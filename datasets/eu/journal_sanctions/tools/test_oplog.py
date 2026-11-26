@@ -9,9 +9,10 @@ from pathlib import Path
 
 import click
 import pytest
+from lxml import html
 from zavod.shed.ojeu.cellar import RelatedAct
 
-from . import check, common, ids, legacy, lookup, migrate
+from . import act, check, common, ids, legacy, lookup, migrate
 from . import replay as replay_module
 from .__main__ import cli
 from .common import OPLOG_COLUMNS, cell_values, encode_row, parse_date, write_oplog
@@ -745,3 +746,15 @@ def test_well_placed_values_do_not_warn() -> None:
     issues: list[check.Issue] = []
     check.check_row(Op(FRAMEWORK, 2, row), issues)
     assert [i.message for i in issues if i.level == "warning"] == []
+
+
+def test_render_keeps_text_outside_table_cells() -> None:
+    # 32006R1791: a cell closed early leaves a <span> and its tail in the <tr>.
+    root = html.fromstring(
+        "<div><table><tr>"
+        '<td><p>‘—</p></td><span class="oj-bold">in Bulgarian:</span>биологичен,’,'
+        "<td>next</td></tr><tr>loose<td>cell</td></tr></table></div>"
+    )
+    lines = act.walk(root)
+    assert lines == ["‘— in Bulgarian: биологичен,’, | next", "loose | cell"]
+    assert act.ink("".join(str(t) for t in root.itertext())) == act.ink("".join(lines))

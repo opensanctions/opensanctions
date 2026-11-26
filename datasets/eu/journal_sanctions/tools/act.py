@@ -32,6 +32,35 @@ def clean(text: str) -> str:
     return re.sub(r"\s+", " ", text).strip()
 
 
+def row_cells(row: html.HtmlElement) -> list[str]:
+    """Render a table row as its cells' texts, losing none of the row's text.
+
+    Malformed HTML can leave text directly inside a <tr>, outside any cell:
+    a cell closed early leaves its remaining elements and text as children
+    or tails in the row. That stray text joins the cell before it, or
+    starts a cell of its own when no cell precedes it.
+    """
+    cells: list[str] = []
+
+    def stray(text: str) -> None:
+        text = clean(text)
+        if not text:
+            return
+        if cells:
+            cells[-1] = clean(f"{cells[-1]} {text}")
+        else:
+            cells.append(text)
+
+    stray(row.text or "")
+    for child in row:
+        if child.tag in ("td", "th"):
+            cells.append(" ¶ ".join(walk(child, nested=True)))
+        elif isinstance(child.tag, str):
+            stray(" ".join(walk(child, nested=True)))
+        stray(child.tail or "")
+    return cells
+
+
 def walk(element: html.HtmlElement, nested: bool = False) -> list[str]:
     """Render an element as lines of text, losing none of it.
 
@@ -57,11 +86,7 @@ def walk(element: html.HtmlElement, nested: bool = False) -> list[str]:
             elif tag == "table":
                 flush()
                 for row in child.xpath("./tr | ./thead/tr | ./tbody/tr | ./tfoot/tr"):
-                    cells = [
-                        " ¶ ".join(walk(cell, nested=True))
-                        for cell in row
-                        if cell.tag in ("td", "th")
-                    ]
+                    cells = row_cells(row)
                     if any(cells):
                         lines.append((" ‖ " if nested else " | ").join(cells))
             elif tag in BLOCK_TAGS:
