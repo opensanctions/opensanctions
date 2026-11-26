@@ -212,11 +212,12 @@ def crawl(context: Context) -> None:
         respondents = respondents_from_lookup(raw_names, entities_res)
         # Backfill the lookup as accepted reviews, so the move to reviewed
         # extraction keeps the names and IDs we already publish.
+        source_value = TextSourceValue(
+            key_parts=raw_names, label="Respondents (text_egard)", text=raw_names
+        )
         review_extraction(
             context,
-            source_value=TextSourceValue(
-                key_parts=raw_names, label="Respondents (text_egard)", text=raw_names
-            ),
+            source_value=source_value,
             original_extraction=respondents,
             origin="lookups",
             default_accepted=True,
