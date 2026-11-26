@@ -72,11 +72,7 @@ def clean_names_str(names_str: str) -> str | None:
 
 
 def respondent_id(context: Context, respondent: Respondent) -> str:
-    # some entity values in the lookups were arrays of current and previous names, while most were just strings. The arrays were stringified and hashed by make_id.
-    if respondent.previous_names:
-        id_ = context.make_id(str([respondent.name, *respondent.previous_names]))
-    else:
-        id_ = context.make_id(respondent.name)
+    id_ = context.make_id(respondent.name)
     assert id_ is not None
     return id_
 
@@ -173,15 +169,27 @@ def emit_respondents(
 
 def crawl(context: Context) -> None:
     # TODO: remove after the first production run. Fixing the placeholder regex
-    # restored the leading letter of the first two names, and Natixis Securities
-    # now lists its current name first. Both changed their IDs.
+    # restored the leading letter of the first two names. The others were keyed
+    # by the str() of a lookup list of current and previous names, and are now
+    # keyed by their current name.
     for old_key, new_key in [
         ("Capital Partners", "M Capital Partners"),
         ("Plus Finance", "A Plus Finance"),
+        (str(["NATEXIS BLEICHROEDER", "NATIXIS SECURITIES"]), "NATIXIS SECURITIES"),
+        (str(["Novactifs Patrimoine", "Ageo Patrimoine"]), "Novactifs Patrimoine"),
+        (str(["Signatures", "ARTECOSA"]), "Signatures"),
+        (str(["Santen SAS", "Novagali Pharma SA"]), "Santen SAS"),
+        (str(["Héraclès", "1855.com"]), "Héraclès"),
         (
-            str(["NATEXIS BLEICHROEDER", "NATIXIS SECURITIES"]),
-            str(["NATIXIS SECURITIES", "NATEXIS BLEICHROEDER"]),
+            str(
+                [
+                    "Caceis Investor Services Bank France",
+                    "RBC Investor Services Bank France",
+                ]
+            ),
+            "Caceis Investor Services Bank France",
         ),
+        (str(["Altaroc Partners", "Amboise Partners SA"]), "Altaroc Partners"),
     ]:
         context.rekey(context.make_id(old_key), context.make_id(new_key))
 
@@ -203,18 +211,24 @@ def crawl(context: Context) -> None:
         if not names_str:
             continue
 
+        source_value = TextSourceValue(
+            key_parts=raw_names, label="Respondents (text_egard)", text=raw_names
+        )
         entities_res = context.lookup("entities", names_str)
-        # No mapping yet
+        # No mapping yet: leave an empty, unaccepted review for a reviewer to fill.
         if entities_res is None:
             context.log.warning(f"No entity mapping for {names_str!r}")
+            review_extraction(
+                context,
+                source_value=source_value,
+                original_extraction=Respondents(respondents=[]),
+                origin="crawler",
+            )
             continue
 
         respondents = respondents_from_lookup(raw_names, entities_res)
         # Backfill the lookup as accepted reviews, so the move to reviewed
-        # extraction keeps the names and IDs we already publish.
-        source_value = TextSourceValue(
-            key_parts=raw_names, label="Respondents (text_egard)", text=raw_names
-        )
+        # extraction keeps the names we already publish.
         review_extraction(
             context,
             source_value=source_value,
