@@ -551,6 +551,19 @@ def test_corrected_in_place_accepts_reprinted_words() -> None:
     assert not check.corrected_in_place(new.replace("listed", "known"), old, text)
 
 
+def test_corrected_in_place_accepts_a_deletion() -> None:
+    # 32024R1778R(01) only deletes a word, so it reprints none of its own.
+    text = haystack(
+        "for: ‘took part as military intelligence officers’, "
+        "read: ‘took part as intelligence officers’."
+    )
+    old = "He took part as military intelligence officers in the attacks."
+    new = "He took part as intelligence officers in the attacks."
+    assert check.corrected_in_place(new, old, text)
+    other = haystack("for: ‘took part as military intelligence officers’.")
+    assert not check.corrected_in_place(new, old, other)
+
+
 def test_fold_applies_later_corrigenda_in_as_of_views(stack: Path) -> None:
     write_oplog(
         stack / "32099R0002R(01).csv",
