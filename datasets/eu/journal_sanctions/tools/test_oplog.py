@@ -3,6 +3,7 @@
 Run from the dataset directory: `python -m pytest --import-mode=importlib tools/`.
 """
 
+import base64
 import csv
 import json
 from pathlib import Path
@@ -813,3 +814,33 @@ def test_legacy_match_breaks_ties_by_measure() -> None:
     assert legacy._match(old, [transport, finance]) is None
     # A single candidate matches whatever measure the old data gives.
     assert legacy._match(dict(old, measure="Asset freeze"), [transport]) is transport
+
+
+def test_images_are_extracted_and_their_readings_rendered(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    # 2026/1895 prints Khmer names only as embedded images.
+    monkeypatch.setattr(act, "IMAGES_DIR", tmp_path / "images")
+    directory = tmp_path / "32099R0002"
+    directory.mkdir()
+    data = base64.b64encode(b"not really a jpeg").decode()
+    (directory / "body.html").write_text(
+        '<div><p>Names: CHEN Di <img src="data:image/jpg;base64,'
+        + data
+        + '"> (Khmer)</p><p><img src="europeanflag.gif"></p></div>',
+        encoding="utf-8",
+    )
+    act.render_text(directory)
+    assert (directory / "images" / "1.jpg").read_bytes() == b"not really a jpeg"
+    assert not (directory / "images" / "2.gif").exists()
+    assert (directory / "text.txt").read_text() == "Names: CHEN Di (Khmer)\n"
+
+    (tmp_path / "images").mkdir()
+    readings = tmp_path / "images" / "32099R0002.csv"
+    readings.write_text("image,text\n1,ឆែន ឌី\n", encoding="utf-8")
+    act.render_text(directory)
+    assert (directory / "text.txt").read_text() == "Names: CHEN Di ឆែន ឌី (Khmer)\n"
+
+    readings.write_text("image,text\n2,ឆែន ឌី\n", encoding="utf-8")
+    with pytest.raises(ValueError, match="no image numbered"):
+        act.render_text(directory)

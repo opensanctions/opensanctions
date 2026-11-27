@@ -7,8 +7,14 @@ table row, cells separated by ` | ` and paragraphs within a cell by ` ¶ `;
 cells of a table nested in a cell are separated by ` ‖ `.
 The rendering knows nothing about annexes, entries or labels: reading the
 act is the transcriber's job.
+
+Some acts print names only as images. Each image embedded in the body is
+written to `images/N.<ext>`, numbered in document order; a transcriber's
+reading of it, kept in `data/images/{celex}.csv`, is rendered in its place.
 """
 
+import base64
+import csv
 import json
 import re
 import time
@@ -25,6 +31,8 @@ from .common import DATASET_DIR
 
 OUT_DIR = Path(__file__).resolve().parent / "out"
 CORPUS_DIR = DATASET_DIR.parents[2] / "data" / "tmp" / "eu_oj"
+IMAGES_DIR = DATASET_DIR / "data" / "images"
+DATA_IMAGE_RE = re.compile(r"^data:image/(\w+);base64,(.*)$", re.DOTALL)
 BLOCK_TAGS = {"p", "div", "h1", "h2", "h3", "h4", "h5", "h6", "li", "ul", "ol", "hr"}
 
 
@@ -109,14 +117,53 @@ def ink(text: str) -> str:
     return re.sub(r"[\s|¶‖]", "", text)
 
 
+def read_readings(celex: str) -> dict[int, str]:
+    """The transcribed readings of an act's images, by image number."""
+    path = IMAGES_DIR / f"{celex}.csv"
+    if not path.exists():
+        return {}
+    readings: dict[int, str] = {}
+    with open(path, encoding="utf-8", newline="") as fh:
+        for row in csv.DictReader(fh):
+            number, text = int(row["image"]), clean(row["text"])
+            if text == "" or number in readings:
+                raise ValueError(f"{path.name}: image {number} is empty or repeated")
+            readings[number] = text
+    return readings
+
+
 def render_text(directory: Path) -> None:
-    """Write `text.txt` from the cached `body.html`, checking nothing is lost."""
+    """Write `text.txt` from the cached `body.html`, checking nothing is lost.
+
+    The act's embedded images are written to `images/`, and the readings
+    transcribed for them are rendered where each image stands.
+    """
     root = html.fromstring((directory / "body.html").read_bytes().decode("utf-8"))
     lines = walk(root)
     if ink("".join(str(t) for t in root.itertext())) != ink("".join(lines)):
         raise ValueError(
             f"{directory.name}: text.txt does not carry all of the body's text"
         )
+    images = []
+    for img in root.iter("img"):
+        match = DATA_IMAGE_RE.match(img.get("src") or "")
+        if match is not None:
+            images.append((img, match))
+    if images:
+        (directory / "images").mkdir(exist_ok=True)
+    for number, (_, match) in enumerate(images, start=1):
+        kind, data = match.groups()
+        path = directory / "images" / f"{number}.{kind}"
+        path.write_bytes(base64.b64decode(data))
+    readings = read_readings(directory.name)
+    unknown = sorted(set(readings) - set(range(1, len(images) + 1)))
+    if unknown:
+        raise ValueError(f"{directory.name}: no image numbered {unknown}")
+    if readings:
+        for number, (img, _) in enumerate(images, start=1):
+            if number in readings:
+                img.tail = f" {readings[number]} {img.tail or ''}"
+        lines = walk(root)
     (directory / "text.txt").write_text("\n".join(lines) + "\n", encoding="utf-8")
 
 
