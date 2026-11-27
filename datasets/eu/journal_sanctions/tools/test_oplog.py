@@ -562,6 +562,16 @@ def test_corrected_in_place_accepts_a_deletion() -> None:
     assert check.corrected_in_place(new, old, text)
     other = haystack("for: ‘took part as military intelligence officers’.")
     assert not check.corrected_in_place(new, old, other)
+    # A cut at the start widens its window inwards: "officers of" alone,
+    # printed anywhere, does not settle it.
+    old = "Military officers of the GRU took part."
+    new = "officers of the GRU took part."
+    text = haystack("for ‘Military officers of the GRU’ read ‘officers of the GRU’")
+    assert check.corrected_in_place(new, old, text)
+    assert not check.corrected_in_place(
+        new, old, haystack("Military … officers of a unit")
+    )
+    assert not check.corrected_in_place("officers", "Military officers", text)
 
 
 def test_fold_applies_later_corrigenda_in_as_of_views(stack: Path) -> None:

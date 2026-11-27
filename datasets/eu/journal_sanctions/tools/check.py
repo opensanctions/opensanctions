@@ -411,8 +411,9 @@ def corrected_in_place(value: str, previous: str, text: str) -> bool:
 
     A corrigendum's "for … read …" reprints only the corrected words of a long
     value; the words around them are carried from the entry it corrects. A
-    correction that only deletes words reprints none of its own, so the
-    words either side of the cut must be printed together.
+    correction that only deletes words reprints none of its own, so four
+    words around the cut, shifted inwards at a value's start or end, must be
+    printed together; fewer than three words settle nothing.
     """
     new_words, old_words = value.split(), previous.split()
     matcher = difflib.SequenceMatcher(a=old_words, b=new_words, autojunk=False)
@@ -423,7 +424,11 @@ def corrected_in_place(value: str, previous: str, text: str) -> bool:
         new = " ".join(new_words[j1:j2])
         old = " ".join(old_words[i1:i2])
         if new == "":
-            new = " ".join(new_words[max(j1 - 2, 0) : j1 + 2])
+            start = min(max(j1 - 2, 0), max(len(new_words) - 4, 0))
+            window = new_words[start : start + 4]
+            if len(window) < 3:
+                return False
+            new = " ".join(window)
         if not new or new not in text or (old and old not in text):
             return False
         changed = True
