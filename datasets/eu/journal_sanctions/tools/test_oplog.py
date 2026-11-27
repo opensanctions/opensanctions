@@ -793,3 +793,23 @@ def test_render_keeps_text_outside_table_cells() -> None:
     lines = act.walk(root)
     assert lines == ["‘— in Bulgarian: биологичен,’, | next", "loose | cell"]
     assert act.ink("".join(str(t) for t in root.itertext())) == act.ink("".join(lines))
+
+
+def test_legacy_match_breaks_ties_by_measure() -> None:
+    # 2026/1941 lists the vessel AVAX under two measures: one entry each.
+    def entry(measure: str, name: str = "AVAX", annex: str = "V") -> Entry:
+        row = make_row("ADD", VESSEL, "2099-01-01", annex=annex, measure=measure)
+        row.update(recordId="1", name=name, schema="Vessel")
+        return Entry(row, "2099-01-01", "2099-01-01")
+
+    transport = entry("Transportation restrictions")
+    finance = entry("Financial restrictions")
+    old = {"annex": "V", "recordId": "1", "name": "AVAX", "measure": ""}
+    assert (
+        legacy._match(dict(old, measure="Financial restrictions"), [transport, finance])
+        is finance
+    )
+    # Without a measure to break it, the tie stays unresolved.
+    assert legacy._match(old, [transport, finance]) is None
+    # A single candidate matches whatever measure the old data gives.
+    assert legacy._match(dict(old, measure="Asset freeze"), [transport]) is transport

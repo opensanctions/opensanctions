@@ -67,18 +67,28 @@ def _norm(name: str) -> str:
     return " ".join(re.sub(r"[\"'‘’“”„«»`]", "", name).casefold().split())
 
 
+def _one(candidates: list[Entry], old: dict[str, str]) -> Entry | None:
+    """The single candidate, else the single one under the old row's measure:
+    a designation under several measures has one live entry per measure."""
+    if len(candidates) == 1:
+        return candidates[0]
+    same = [e for e in candidates if e.row["measure"] == old.get("measure")]
+    return same[0] if len(same) == 1 else None
+
+
 def _match(old: dict[str, str], live: list[Entry]) -> Entry | None:
     """The live designation an old row describes: same annex and number,
-    else the same name in the annex."""
+    else the same name in the annex. The measure only breaks ties, as a
+    transcription can read an entry's measure differently from the old data."""
     in_annex = [e for e in live if e.row["annex"] == old["annex"]]
     by_number = [e for e in in_annex if e.row["recordId"] == old["recordId"]]
-    if old["recordId"] != "" and len(by_number) == 1:
-        return by_number[0]
+    if old["recordId"] != "" and (entry := _one(by_number, old)) is not None:
+        return entry
     candidates = by_number or in_annex
     name = _norm(old["name"])
     by_name = [e for e in candidates if _norm(e.row["name"]) == name]
-    if len(by_name) == 1:
-        return by_name[0]
+    if (entry := _one(by_name, old)) is not None:
+        return entry
     # The old parser kept aliases printed after the name in it:
     # "O Rang (Po Thong Gang)", "… Ltd (aka …) - شركة …".
     by_head = [
@@ -86,9 +96,7 @@ def _match(old: dict[str, str], live: list[Entry]) -> Entry | None:
         for e in candidates
         if name.startswith((_norm(e.row["name"]) + " (", _norm(e.row["name"]) + " -"))
     ]
-    if len(by_head) == 1:
-        return by_head[0]
-    return None
+    return _one(by_head, old)
 
 
 def _config() -> dict[str, Any]:
