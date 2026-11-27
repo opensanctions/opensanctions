@@ -468,6 +468,18 @@ def test_name_parts_join_in_strict_lookups() -> None:
     assert missing_values(row, text) == []
 
 
+def test_values_printing_a_numbered_label_still_match() -> None:
+    # 2026/1356 prints a game "entitled Squad 22: ZOV" in a reason.
+    text = haystack("He promoted a video game, entitled Squad 22: ZOV, online.")
+    row = encode_row({"reason": "He promoted a video game, entitled Squad 22: ZOV"})
+    assert missing_values(row, text) == []
+    assert missing_values(row, haystack("1: Squad 2: ZOV"), loose=False) != []
+    # No value spans the joined text and the text as printed.
+    text = haystack("He promoted Squad 22: ZOV online")
+    spanning = encode_row({"name": "ZOV online He promoted"})
+    assert missing_values(spanning, text) == [("name", "ZOV online He promoted")]
+
+
 def test_run_makes_the_tools_importable(tmp_path: Path) -> None:
     from click.testing import CliRunner
 

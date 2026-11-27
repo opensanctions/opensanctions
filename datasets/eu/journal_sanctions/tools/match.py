@@ -216,16 +216,19 @@ def haystack(text: str, loose: bool = False) -> str:
 
     Render separators and consolidation change markers become spaces, and
     whitespace collapses, so a value split across paragraphs or cells by the
-    rendering still matches, and UN name-part labels go, as transcriptions
-    join the parts. `loose` also applies `loosen`.
+    rendering still matches. UN name-part labels go, as transcriptions join
+    the parts; the text as printed follows on a line of its own, so a value
+    that prints such a label itself ("Squad 22: ZOV") still matches, and no
+    lookup value spans the two. `loose` also applies `loosen`.
     """
     text = SEPARATOR_RE.sub(" ", MARKER_RE.sub(" ", text))
-    text = NAME_PART_RE.sub("", text)
     # Some acts print character references escaped twice or more
     # ("&amp;amp;#x042D;"); the name they encode is what was meant.
     while (unescaped := html.unescape(text)) != text:
         text = unescaped
-    text = " ".join(text.split())
+    printed = " ".join(text.split())
+    joined = " ".join(NAME_PART_RE.sub("", text).split())
+    text = joined if joined == printed else f"{joined}\n{printed}"
     return loosen(text) if loose else text
 
 
