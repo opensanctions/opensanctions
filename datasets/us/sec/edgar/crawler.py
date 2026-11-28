@@ -17,6 +17,7 @@ from lxml import etree
 from lxml import html as lxml_html
 from normality import slugify
 from requests import exceptions as req_exc
+from rigour._core import name_split_phrases_list
 from rigour.ids import EIN, LEI
 from rigour.mime.types import ZIP
 from rigour.names import extract_org_types, is_name
@@ -434,6 +435,28 @@ OWNED_TAIL = re.compile(r",?\s+an?\s+[\d.]+\s*%[- ]?owned\b.*$", re.I)
 ANNUAL_REPORT_COVER = re.compile(
     r"annual\s+report\s+pursuant\s+to\s+section\s+13\s+or\s+15\s*\(d\)", re.I
 )
+# Elements that start a new line within a table cell.
+LINE_TAGS = {"p", "div", "br", "li", "h1", "h2", "h3", "h4", "h5", "h6"}
+# rigour's alias markers ("dba", "f/k/a", "trading as"), plus dotted and closed-up
+# forms. A bare "former" also starts names like "Former Holdings Inc.".
+NAME_MARKERS = {p.lower() for p in name_split_phrases_list()} - {"former"}
+NAME_MARKERS |= {"d.b.a.", "f.k.a.", "fka"}
+# The markers of a former name; the others mark a name in use.
+FORMER_MARKERS = {
+    "earlier known as",
+    "f.k.a.",
+    "f/k/a",
+    "fka",
+    "formerly",
+    "formerly known as",
+    "previously known as",
+}
+NAME_MARK = re.compile(
+    r"^\(?\s*("
+    + "|".join(re.escape(m) for m in sorted(NAME_MARKERS, key=len, reverse=True))
+    + r")(?![\w/])[\s:]*",
+    re.I,
+)
 # Rejected rows that are sentences, e.g. notes on ownership below the table.
 PROSE = re.compile(r"\b(is|are|was|were|has|have|our|we)\b")
 
@@ -485,8 +508,73 @@ def archive_link(href: str | None) -> str | None:
     return f"https://{host}{href[start:]}"
 
 
+@dataclass
+class Line:
+    """One line of a table cell, with a dba or former-name marker stripped."""
+
+    raw: str
+    text: str
+    kind: str  # "plain", "alias" or "former"
+
+
+Cell = list[Line]
+
+
+def cell_lines(cell: etree._Element) -> Cell:
+    """Split a table cell into its lines, as the exhibit renders them."""
+    segments: list[list[tuple[str, bool]]] = [[]]
+
+    def walk(el: etree._Element, italic: bool) -> None:
+        # Comments and processing instructions carry no cell text.
+        if not isinstance(el.tag, str):
+            return
+        style = (el.get("style") or "").replace(" ", "").lower()
+        italic = italic or el.tag in ("i", "em") or "font-style:italic" in style
+        if el.tag in LINE_TAGS and segments[-1]:
+            segments.append([])
+        if el.text:
+            segments[-1].append((el.text, italic))
+        for child in el:
+            walk(child, italic)
+            if child.tail:
+                segments[-1].append((child.tail, italic))
+        if el.tag in LINE_TAGS and segments[-1]:
+            segments.append([])
+
+    walk(cell, False)
+    lines: Cell = []
+    first_italic: bool | None = None
+    for segs in segments:
+        raw = " ".join("".join(t for t, _ in segs).split())
+        if raw == "":
+            continue
+        italic = all(i for t, i in segs if t.strip())
+        if first_italic is None:
+            first_italic = italic
+        text, kind = raw, "plain"
+        marker = NAME_MARK.match(raw)
+        if marker is not None:
+            kind = "former" if marker.group(1).lower() in FORMER_MARKERS else "alias"
+            text = raw[marker.end() :]
+            # "(formerly Acme Corp.)"
+            if raw.startswith("("):
+                text = text.removesuffix(")")
+            text = text.strip(" ,;")
+        elif italic and not first_italic:
+            # "names under which each subsidiary does business (in italics)"
+            kind = "alias"
+        if text == "":
+            text, kind = raw, "plain"
+        lines.append(Line(raw, text, kind))
+    return lines
+
+
+def cell_text(cell: Cell) -> str:
+    return " ".join(line.raw for line in cell)
+
+
 def cells_text(row: etree._Element) -> list[str]:
-    return [h.element_text(c) for c in h.xpath_elements(row, "./td|./th")]
+    return [cell_text(cell_lines(c)) for c in h.xpath_elements(row, "./td|./th")]
 
 
 def find_referenced_ex21(context: Context, pacer: Pacer, url: str) -> list[str]:
@@ -570,6 +658,12 @@ class SubsidiaryRow:
     jurisdiction: str | None
     country: str | None
     percent: str | None
+    aliases: list[str] = field(default_factory=list)
+    previous_names: list[str] = field(default_factory=list)
+
+    def add_marked(self, lines: list[Line]) -> None:
+        self.aliases.extend(ln.text for ln in lines if ln.kind == "alias")
+        self.previous_names.extend(ln.text for ln in lines if ln.kind == "former")
 
 
 def resolve_place(context: Context, value: str) -> str | None:
@@ -608,20 +702,74 @@ def resolve_jurisdiction(context: Context, value: str) -> str | None:
     return None
 
 
-def compact_cells(row: etree._Element) -> list[str]:
-    out: list[str] = []
-    for cell in cells_text(row):
-        if cell == "":
+def compact_cells(row: etree._Element) -> list[Cell]:
+    out: list[Cell] = []
+    for td in h.xpath_elements(row, "./td|./th"):
+        cell = cell_lines(td)
+        if len(cell) == 0:
             continue
         # Tables split "100" and "%" (or "%(1)") into separate cells.
-        if cell.startswith("%") and out and re.fullmatch(r"\d{1,3}(\.\d+)?", out[-1]):
-            out[-1] += "%"
+        prev = cell_text(out[-1]) if out else ""
+        if cell_text(cell).startswith("%") and re.fullmatch(r"\d{1,3}(\.\d+)?", prev):
+            out[-1] = [Line(f"{prev}%", f"{prev}%", "plain")]
             continue
         out.append(cell)
     # Numbered or bulleted lists put the enumerator in its own cell.
-    while len(out) > 1 and ENUM_CELL.match(out[0]):
+    while len(out) > 1 and ENUM_CELL.match(cell_text(out[0])):
         out.pop(0)
     return out
+
+
+@dataclass
+class LogicalRow:
+    """A subsidiary row cut from a table row, with its trade and former names."""
+
+    cells: list[str]
+    marked: list[Line]
+
+
+def expand_row(
+    cells: list[Cell], name_idx: int
+) -> tuple[list[Line], list[list[LogicalRow]]]:
+    """Cut a table row into subsidiary rows at the lines of its name cell.
+
+    Returns the dba or former-name lines that lead the name cell, which belong to
+    the subsidiary of the row above, and the readings of the row to try in order.
+    """
+    lead: list[Line] = []
+    groups: list[tuple[Line, list[Line]]] = []
+    for line in cells[name_idx]:
+        if line.kind == "plain":
+            groups.append((line, []))
+        elif groups:
+            groups[-1][1].append(line)
+        else:
+            lead.append(line)
+    joined = [cell_text(c) for c in cells]
+    if len(groups) == 0:
+        return lead, []
+    if len(groups) == 1:
+        plain, marked = groups[0]
+        return lead, [
+            [
+                LogicalRow(
+                    joined[:name_idx] + [plain.text] + joined[name_idx + 1 :], marked
+                )
+            ]
+        ]
+    readings: list[list[LogicalRow]] = []
+    # Several names in one cell are separate subsidiaries only when the other
+    # columns have a line for each; otherwise the name wraps across lines.
+    others = [c for i, c in enumerate(cells) if i != name_idx and len(c) > 1]
+    if others and all(len(c) == len(groups) for c in others):
+        split: list[LogicalRow] = []
+        for idx, (plain, marked) in enumerate(groups):
+            row = [c[idx].raw if len(c) > 1 else cell_text(c) for c in cells]
+            row[name_idx] = plain.text
+            split.append(LogicalRow(row, marked))
+        readings.append(split)
+    readings.append([LogicalRow(joined, [])])
+    return lead, readings
 
 
 def detect_header(context: Context, cells: list[str]) -> dict[str, int] | None:
@@ -738,28 +886,54 @@ def parse_ex21(context: Context, doc: etree._Element) -> list[SubsidiaryRow]:
     header: dict[str, int] | None = None
     width = 0
     heading: str | None = None
+    # The subsidiary that "dba ..." lines at the top of the next row belong to. It
+    # carries over a repeated page header and single-cell notes between the two.
+    last: SubsidiaryRow | None = None
     # Tables split across pages repeat or drop the header, so it carries over.
     for tr in h.xpath_elements(doc, ".//tr"):
         cells = compact_cells(tr)
         if len(cells) == 0:
             continue
-        found = detect_header(context, cells)
+        texts = [cell_text(c) for c in cells]
+        found = detect_header(context, texts)
         if found is not None:
             header, width, heading = found, len(cells), None
             continue
+        row_header, inline = header, False
         # A row naming only a place groups the rows below it ("IDAHO", "Germany:").
         # It must resolve as a whole, or a name like "Texas Gas" would qualify.
-        if resolve_place(context, cells[0].rstrip(":")) is not None:
-            heading = cells[0].rstrip(":").strip()
+        if resolve_place(context, texts[0].rstrip(":")) is not None:
+            heading = texts[0].rstrip(":").strip()
+            last = None
             if len(cells) == 1:
                 continue
             # The place leads the row and spans the rows below it:
             # "United States | Ash Grove Cement Company | 100".
-            row = parse_row(context, cells[1:], None, 0, heading, inline_heading=True)
-        else:
-            row = parse_row(context, cells, header, width, heading)
-        if row is not None:
-            rows.append(row)
+            cells, row_header, inline = cells[1:], None, True
+        name_idx = 0
+        if row_header is not None and len(cells) == width:
+            name_idx = row_header["name"]
+        lead, readings = expand_row(cells, name_idx)
+        # "dba ..." lines continuing the subsidiary of the row above.
+        if len(lead) > 0:
+            if last is not None:
+                last.add_marked(lead)
+            else:
+                context.log.info("Trade names without a subsidiary", text=texts[0])
+        if len(cells) > 1:
+            last = None
+        for reading in readings:
+            parsed = [
+                parse_row(context, lr.cells, row_header, width, heading, inline)
+                for lr in reading
+            ]
+            if all(p is not None for p in parsed):
+                for sub, lr in zip(parsed, reading):
+                    if sub is not None:
+                        sub.add_marked(lr.marked)
+                        rows.append(sub)
+                        last = sub
+                break
     return rows
 
 
@@ -835,6 +1009,8 @@ def crawl_report(
                 raise ValueError(f"Cannot build subsidiary ID: {row!r}")
             company.add("name", row.name)
             company.add("jurisdiction", row.country)
+            company.add("alias", row.aliases)
+            company.add("previousName", row.previous_names)
             context.emit(company)
             count += 1
             # EX-21 lists entities the registrant controls, directly or not; a
