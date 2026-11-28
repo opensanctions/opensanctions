@@ -207,3 +207,14 @@ def test_multi_dataset_skips_disabled(testdataset1: Dataset):
 
     with pytest.raises(MetadataException):
         get_multi_dataset(catalog, [disabled.name])
+
+
+@pytest.mark.parametrize(
+    "type_, expected",
+    [(None, False), ("source", False), ("external", True), ("External", True)],
+)
+def test_is_external(type_: str | None, expected: bool):
+    data = {"name": "ext_test", "title": "External Test"}
+    if type_ is not None:
+        data["type"] = type_
+    assert Dataset(data).is_external is expected
