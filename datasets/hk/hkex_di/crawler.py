@@ -319,9 +319,15 @@ def make_filer(
         filer.add("address", office)
         return filer, [*reference_names(raw_name), list_name]
 
-    surname = label(doc, "lblDSurname")
-    first, _ = split_resigned(label(doc, "lblDFirstname"))
-    middle = label(doc, "lblDMidname")
+    # Filers enter "-" for a name part they do not have.
+    surname, first, middle = (
+        None if part == "-" else part
+        for part in (
+            label(doc, "lblDSurname"),
+            split_resigned(label(doc, "lblDFirstname"))[0],
+            label(doc, "lblDMidname"),
+        )
+    )
     full = " ".join(p for p in (surname, first, middle) if p is not None)
     filer = context.make("Person")
     filer.id = context.make_id("person", issuer.sid, list_name)
@@ -788,7 +794,11 @@ def crawl(context: Context) -> None:
             context.log.info("No disclosure records", code=code)
             continue
         if len(issuers) > 1:
-            context.log.warning("Several issuers for one stock code", code=code)
+            # The search covers notices since 2003, so a stock code that passed
+            # to another company, or that a company left for the Main Board,
+            # finds every holder. Which one the listing is cannot be told, so
+            # none of them is given its ticker and security.
+            context.log.info("Several issuers for one stock code", code=code)
         archived = search_issuers(context, archive_url, code)
         for issuer in issuers:
             if issuer.sid in seen:
