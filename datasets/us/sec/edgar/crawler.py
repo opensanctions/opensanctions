@@ -430,6 +430,12 @@ JUR_SUFFIX = re.compile(
 )
 TRAILING_PAREN = re.compile(r"^(.*\S)\s*\(([^()]+)\)\s*$")
 OWNED_TAIL = re.compile(r",?\s+an?\s+[\d.]+\s*%[- ]?owned\b.*$", re.I)
+# The cover page of a Form 10-K, which some filers link to in place of its EX-21.
+ANNUAL_REPORT_COVER = re.compile(
+    r"annual\s+report\s+pursuant\s+to\s+section\s+13\s+or\s+15\s*\(d\)", re.I
+)
+# Rejected rows that are sentences, e.g. notes on ownership below the table.
+PROSE = re.compile(r"\b(is|are|was|were|has|have|our|we)\b")
 
 
 class Pacer:
@@ -469,6 +475,9 @@ def archive_link(href: str | None) -> str | None:
     if marker not in href:
         return None
     href = href.replace("/ix?doc=", "/").replace("http://", "https://")
+    # Check Point link protection: "https://protect.checkpoint.com/v2/r01/___https:/
+    # www.sec.gov/Archives/...htm___.YzJ1...".
+    href = href.split("___.")[0]
     # Keep only the last archive URL: "C:/Inet/DocViewServlet?...&docName=http:/www.
     # sec.gov/Archives/...", ".../000119312526128949/https://www.sec.gov/Archives/..."
     start = href.rfind(marker)
@@ -566,6 +575,9 @@ class SubsidiaryRow:
 def resolve_place(context: Context, value: str) -> str | None:
     value = value.strip(" .,;:")
     if value == "":
+        return None
+    # Short words in prose match ISO codes: "as", "and", "it", "de".
+    if len(value) <= 3 and not value.isupper():
         return None
     # Two-letter codes are US states: "DE" is Delaware, not Germany.
     if re.fullmatch(r"[A-Z]{2}|[A-Z]\.[A-Z]\.", value):
@@ -784,18 +796,33 @@ def crawl_report(
     for url in urls:
         try:
             doc = fetch_ex21(context, pacer, url)
+        except req_exc.HTTPError as exc:
+            # Filers link to exhibits they never filed.
+            if exc.response is not None and exc.response.status_code == 404:
+                context.log.info("EX-21 not found", url=url)
+            else:
+                context.log.warning("Cannot fetch EX-21", url=url, error=str(exc))
+            continue
         except req_exc.RequestException as exc:
             context.log.warning("Cannot fetch EX-21", url=url, error=str(exc))
             continue
         except (ValueError, etree.LxmlError) as exc:
             context.log.error("Cannot parse EX-21", url=url, error=str(exc))
             continue
+        if ANNUAL_REPORT_COVER.search(h.element_text(doc)) is not None:
+            context.log.info("EX-21 link points to an annual report", url=url)
+            continue
         rows = parse_ex21(context, doc)
         if len(rows) == 0:
             context.log.info("No subsidiary table in EX-21", url=url)
         for row in rows:
             if len(row.name) > 250 or not is_name(row.name):
-                context.log.warning("Rejected subsidiary name", name=row.name, url=url)
+                if PROSE.search(row.name) is not None:
+                    context.log.info("Skipped prose row", text=row.name, url=url)
+                else:
+                    context.log.warning(
+                        "Rejected subsidiary name", name=row.name, url=url
+                    )
                 continue
             # Registrants often list themselves at the top of the exhibit.
             if slugify(row.name, sep="") == filer_slug:
