@@ -80,12 +80,13 @@ SUB_TYPES: dict[str, set[str]] = {
     "Q105079980": {"role.pep", "gov.religion"},  # anglican archbishop
 }
 
-# Ancestor classes (matched against the item's full P31/P279 closure) whose
-# descendants are categorically never PEP positions. Exclusion is silent —
-# candidates hit by it never reach holder collection or the review UI — so
-# the bar for adding entries is high: only classes that are unambiguously
-# non-PEP-conferring belong here. When in doubt, leave the candidate to the
-# review workflow, where the decision is recorded and reversible.
+# Ancestor classes (matched against the item's own P31/P279 targets and their
+# P279 ancestry, not class-level P31s) whose descendants are categorically
+# never PEP positions. Exclusion is silent — candidates hit by it never reach
+# holder collection or the review UI — so the bar for adding entries is high:
+# only classes that are unambiguously non-PEP-conferring belong here. When in
+# doubt, leave the candidate to the review workflow, where the decision is
+# recorded and reversible.
 EXCLUDE_TYPES: set[str] = {
     "Q114962596",  # historical position
     "Q193622",  # order
@@ -103,7 +104,7 @@ EXCLUDE_TYPES: set[str] = {
 
 # Types that keep an item in the candidate set even when its ancestry hits
 # EXCLUDE_TYPES or misses POSITION_BASICS (allow beats exclude; a reviewed
-# position DB row beats both — see the `vetted` flag on wikidata_position).
+# position DB row beats both).
 ALLOW_TYPES: set[str] = {
     # Members of the College of Cardinals are recognised by the Holy See as
     # PEPs, despite their religious-occupation ancestry:
@@ -173,6 +174,53 @@ MUNI_COUNTRIES = {
 }
 
 
+def _type_targets(item: Item, props: tuple[str, ...]) -> list[str]:
+    """Collect an item's target QIDs for the given property list, filtered the
+    same way as nomenklatura's `_type_props`: skip claims without a QID and
+    ended claims, except that the historical-country class always contributes.
+    Deprecated claims are already excluded from `item.claims`."""
+    targets: list[str] = []
+    for claim in item.claims:
+        if claim.property not in props:
+            continue
+        qid = claim.qid
+        if qid is None:
+            continue
+        if claim.is_ended() and qid != "Q3024240":
+            continue
+        targets.append(qid)
+    return targets
+
+
+def position_types(client: WikidataClient, item: Item) -> set[str]:
+    """The item, its direct P31/P279 targets, and their P279 ancestry.
+
+    Unlike `Item.types`, this does not follow class-level P31 claims above the
+    direct targets: a class's own `instance of` must not spread its type (such
+    as "title of honor") to every office below it. This is the closure the
+    EXCLUDE_TYPES gate tests; allows, position basics and topics keep using
+    `Item.types`.
+
+    Ancestors are followed up to six hops from `item` without fetching the
+    parents of the sixth hop, like `Item.types`. The walk is cycle-safe: the
+    result set is the visited set, so each ancestor is fetched at most once. A
+    missing ancestor keeps its QID and contributes no parents, and a redirected
+    ancestor keeps the QID that was requested.
+    """
+    types: set[str] = {item.id}
+    frontier = set(_type_targets(item, ("P31", "P279"))) - types
+    for _ in range(5):  # fetch hops 1 to 5, which reveals hops 2 to 6
+        types.update(frontier)
+        parents: set[str] = set()
+        for qid in frontier:
+            ancestor = client.fetch_item(qid)
+            if ancestor is not None:
+                parents.update(_type_targets(ancestor, ("P279",)))
+        frontier = parents - types
+    types.update(frontier)
+    return types
+
+
 def wikidata_position(
     context: Context, client: WikidataClient, item: Item
 ) -> Entity | None:
@@ -190,7 +238,8 @@ def wikidata_position(
         if types.isdisjoint(POSITION_BASICS):
             return None
         if not types.isdisjoint(EXCLUDE_TYPES):
-            return None
+            if not position_types(client, item).isdisjoint(EXCLUDE_TYPES):
+                return None
 
     position = context.make("Position")
     position.id = item.id

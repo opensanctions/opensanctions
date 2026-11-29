@@ -27,8 +27,8 @@ from zavod import Context
 # Positions are discovered by evidence of use — someone holds them via P39
 # (position held), or they name an officeholder via P1308 — rather than by
 # traversing wikidata's chaotic ontology of position classes. The class
-# hierarchy is consulted only upward, via `Item.types`, when classifying each
-# candidate in `wikidata_position`.
+# hierarchy is consulted only upward, via `Item.types` and `position_types`,
+# when classifying each candidate in `wikidata_position`.
 
 ABOLISHED_CLAUSE = abolished_clause("position")
 POSITION_CACHE_SIZE = 250_000

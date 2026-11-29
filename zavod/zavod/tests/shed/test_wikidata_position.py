@@ -13,7 +13,11 @@ from zavod.shed.wikidata.country import (
     is_historical_country,
     item_countries,
 )
-from zavod.shed.wikidata.position import wikidata_position, wikidata_occupancy
+from zavod.shed.wikidata.position import (
+    position_types,
+    wikidata_position,
+    wikidata_occupancy,
+)
 from zavod.stateful.model import position_table
 from zavod.stateful.positions import categorise
 
@@ -314,3 +318,204 @@ def test_current_territory_qids() -> None:
     assert current_territory_qids(client, get_territory("de")) == ["Q183"]
     assert "Q55" in current_territory_qids(client, get_territory("nl"))
     assert "Q131404661" in current_territory_qids(client, get_territory("sy"))
+
+
+def test_class_level_exclude_enrolls_for_review(
+    testdataset1: Dataset, zavod_db
+) -> None:
+    """An ancestor class's own P31 to an excluded class must not drop its
+    offices, which instead enroll as non-PEP review rows."""
+    context = make_context(testdataset1)
+    categorise.cache_clear()
+    stub = StubClient()
+
+    country = make_item(stub, "Q39", "Switzerland", [])
+    office_class = make_item(
+        stub,
+        "Q1000100",
+        "Test office class",
+        [
+            {"prop": "P31", "qid": "Q4164871"},  # position
+            {"prop": "P31", "qid": "Q3320743"},  # title of honor
+        ],
+    )
+    item = make_item(
+        stub,
+        "Q1000001",
+        "Test office",
+        [
+            {"prop": "P31", "qid": "Q1000100"},
+            {"prop": "P17", "qid": "Q39"},
+        ],
+    )
+    client = stub_with([country, office_class, item])
+    # `Item.types` fetches ancestors through `item.client`, so point the fixture
+    # at the same stub client `wikidata_position` is given:
+    item.client = client
+
+    assert "Q3320743" in item.types
+    assert wikidata_position(context, client, item) is None
+    [row] = context.db.execute(position_table.select()).fetchall()
+    assert row.entity_id == "Q1000001"
+    assert row.is_pep is False
+    context.close()
+
+
+def test_subclass_exclude_still_drops_position(testdataset1: Dataset, zavod_db) -> None:
+    """An exclude reached through P31 and then P279 above a direct target still
+    drops the office entirely, without a review row."""
+    context = make_context(testdataset1)
+    categorise.cache_clear()
+    stub = StubClient()
+
+    country = make_item(stub, "Q39", "Switzerland", [])
+    office_class = make_item(
+        stub,
+        "Q1000200",
+        "Test subclass of a title of honor",
+        [{"prop": "P279", "qid": "Q3320743"}],  # title of honor
+    )
+    item = make_item(
+        stub,
+        "Q1000002",
+        "Test office with an excluded superclass",
+        [
+            {"prop": "P31", "qid": "Q1000200"},
+            {"prop": "P31", "qid": "Q4164871"},  # position
+            {"prop": "P17", "qid": "Q39"},
+        ],
+    )
+    client = stub_with([country, office_class, item])
+    item.client = client
+
+    # The exclude is only reachable through P31 then P279, and position basics
+    # still pass, so the exclude gate is what drops the office:
+    assert "Q3320743" in item.types
+    assert "Q3320743" in position_types(client, item)
+    assert wikidata_position(context, client, item) is None
+    assert context.db.execute(position_table.select()).fetchall() == []
+    context.close()
+
+
+def test_class_level_allow_survives_class_level_exclude(
+    testdataset1: Dataset, zavod_db
+) -> None:
+    """An allow type inherited through a class's P31 still wins over an
+    exclude, and elective office grants role.pep, so the office is returned and
+    its review row is PEP."""
+    context = make_context(testdataset1)
+    categorise.cache_clear()
+    stub = StubClient()
+
+    country = make_item(stub, "Q39", "Switzerland", [])
+    office_class = make_item(
+        stub,
+        "Q1000300",
+        "Test bishop-like class",
+        [
+            {"prop": "P31", "qid": "Q17279032"},  # elective office
+            {"prop": "P279", "qid": "Q3320743"},  # title of honor
+        ],
+    )
+    item = make_item(
+        stub,
+        "Q1000003",
+        "Test bishop office",
+        [
+            {"prop": "P31", "qid": "Q1000300"},
+            {"prop": "P17", "qid": "Q39"},
+        ],
+    )
+    client = stub_with([country, office_class, item])
+    item.client = client
+
+    # Elective office reaches the office only through the class's P31:
+    assert "Q17279032" in item.types
+    assert "Q17279032" not in position_types(client, item)
+    assert "Q3320743" in position_types(client, item)
+
+    position = wikidata_position(context, client, item)
+    assert position is not None
+    [row] = context.db.execute(position_table.select()).fetchall()
+    assert row.entity_id == "Q1000003"
+    assert row.is_pep is True
+    context.close()
+
+
+def test_position_types_closure() -> None:
+    """`position_types` follows P279 above direct targets only, terminates on
+    P279 cycles, and skips ended claims."""
+    stub = StubClient()
+
+    class_a = make_item(
+        stub,
+        "Q1000400",
+        "Test class A",
+        [
+            {"prop": "P31", "qid": "Q1000402"},  # class-level P31
+            {"prop": "P279", "qid": "Q1000401"},  # class B
+        ],
+    )
+    class_b = make_item(
+        stub,
+        "Q1000401",
+        "Test class B",
+        [{"prop": "P279", "qid": "Q1000400"}],  # cycle back to class A
+    )
+    item = make_item(
+        stub,
+        "Q1000004",
+        "Test cyclic office",
+        [
+            {"prop": "P31", "qid": "Q1000400"},
+            {
+                "prop": "P31",
+                "qid": "Q1000403",
+                "qualifiers": {
+                    "P582": [
+                        {
+                            "snaktype": "value",
+                            "property": "P582",
+                            "datatype": "time",
+                            "datavalue": {
+                                "type": "time",
+                                "value": {
+                                    "time": "+2000-01-01T00:00:00Z",
+                                    "precision": 11,
+                                    "calendarmodel": "http://www.wikidata.org/entity/Q1985727",
+                                },
+                            },
+                        }
+                    ]
+                },
+            },
+        ],
+    )
+    client = stub_with([class_a, class_b, item])
+    item.client = client
+
+    types = item.types
+    assert "Q1000402" in types  # the class-level P31 reaches Item.types
+    assert "Q1000403" not in types  # the ended claim does not
+
+    result = position_types(client, item)
+    assert result == {"Q1000004", "Q1000400", "Q1000401"}
+
+
+def test_position_types_depth_limit() -> None:
+    """`position_types` reaches ancestors six hops from the item and does not
+    follow the parents of the sixth."""
+    stub = StubClient()
+    chain = [
+        make_item(
+            stub,
+            f"Q{n}",
+            f"Test link {n}",
+            [{"prop": "P279", "qid": f"Q{n + 1}"}],
+        )
+        for n in range(1000500, 1000508)
+    ]
+
+    result = position_types(stub_with(chain), chain[0])
+    # The item plus hops one to six; the seventh hop is out of reach:
+    assert result == {f"Q{n}" for n in range(1000500, 1000507)}
