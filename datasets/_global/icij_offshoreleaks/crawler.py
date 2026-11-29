@@ -85,7 +85,6 @@ def make_row_entity(context: Context, row: dict[str, str | None], schema: str) -
 
     proxy.add("status", row.pop("status", None))
     proxy.add("publisher", row.pop("sourceID", None))
-    proxy.add("notes", row.pop("valid_until", None))
     proxy.add("notes", row.pop("note", None))
     proxy.add("sourceUrl", f"https://offshoreleaks.icij.org/nodes/{node_id}")
 
@@ -104,7 +103,7 @@ def make_row_entity(context: Context, row: dict[str, str | None], schema: str) -
     proxy.add("registrationNumber", row.pop("ibcRUC", None), quiet=True)
 
     row.pop("internal_id", None)
-    context.audit_data(row)
+    context.audit_data(row, ignore=["valid_until"])
     emit_entity(context, proxy)
 
 

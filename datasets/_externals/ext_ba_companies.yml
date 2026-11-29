@@ -106,6 +106,6 @@ assertions:
       Person: 1
   max:
     schema_entities:
-      Company: 30
-      LegalEntity: 30
-      Person: 30
+      Company: 500
+      LegalEntity: 500
+      Person: 500

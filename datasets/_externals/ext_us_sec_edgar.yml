@@ -40,7 +40,7 @@ inputs:
   - regulatory
   - sanctions
   - special_interest
-  - us_sec_litigation
+  # - us_sec_litigation
 
 config:
   topic_gated: true

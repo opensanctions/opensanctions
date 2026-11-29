@@ -60,6 +60,7 @@ datasets:
   - gb_fca_firds
   - ge_company_registry
   - gleif
+  # hk_hkex_di: not ready for inclusion yet
   - icij_offshoreleaks
   - iso9362_bic
   - kz_companies
