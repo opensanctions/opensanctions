@@ -17,10 +17,9 @@ from lxml import etree
 from lxml import html as lxml_html
 from normality import slugify
 from requests import exceptions as req_exc
-from rigour._core import name_split_phrases_list
 from rigour.ids import EIN, LEI
 from rigour.mime.types import ZIP
-from rigour.names import extract_org_types, is_name
+from rigour.names import extract_org_types, is_name, name_split_phrases
 
 from zavod import Context, settings
 from zavod import helpers as h
@@ -437,9 +436,10 @@ ANNUAL_REPORT_COVER = re.compile(
 )
 # Elements that start a new line within a table cell.
 LINE_TAGS = {"p", "div", "br", "li", "h1", "h2", "h3", "h4", "h5", "h6"}
-# rigour's alias markers ("dba", "f/k/a", "trading as"), plus dotted and closed-up
-# forms. A bare "former" also starts names like "Former Holdings Inc.".
-NAME_MARKERS = {p.lower() for p in name_split_phrases_list()} - {"former"}
+# rigour's alias markers ("dba", "f/k/a", "trading as"). A bare "former" also starts
+# names like "Former Holdings Inc.".
+NAME_MARKERS = {p.lower() for p in name_split_phrases()} - {"former"}
+# Dotted and closed-up forms that rigour's list lacks.
 NAME_MARKERS |= {"d.b.a.", "f.k.a.", "fka"}
 # The markers of a former name; the others mark a name in use.
 FORMER_MARKERS = {
