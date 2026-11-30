@@ -41,9 +41,11 @@ RELATION_MARKER = re.compile(
 )
 # Where an address starts in a name cell, e.g. "(Address :", "( Address:",
 # ", Address :", "(Address) :", "(Address -", "[Address at", "(having its address
-# at". A cell can list several addresses, each behind its own marker.
+# at", "[Add:". A cell can list several addresses, each behind its own marker. "Add"
+# needs a colon, so names like "Add-Shop E-Retail Limited" stay whole.
 ADDRESS_MARKER = re.compile(
-    r"\s*[,;(\[]?\s*(?:having\s+(?:its\s+)?)?\baddress\)?\s*(?::|-|\bat\b)\s*",
+    r"\s*[,;(\[]?\s*(?:having\s+(?:its\s+)?)?"
+    r"(?:\baddress\)?\s*(?::|-|\bat\b)|\badd\s*:)\s*",
     re.IGNORECASE,
 )
 # The 4th character of a PAN is the holder type, e.g. P = individual, T = trust.
@@ -186,9 +188,6 @@ def extract_related_parties(
     source_url: str | None,
 ) -> tuple[RelatedParties, str | None] | None:
     """Request review of a cell naming related parties; return it once accepted."""
-    if RELATION_MARKER.search(name) is None:
-        return None
-
     source_value = TextSourceValue(
         key_parts=name,
         label="Entity / Individual Name column",
@@ -356,16 +355,21 @@ def crawl_item(context: Context, input_dict: dict[str, str | None]) -> None:
     pan_type = pan_match.group(1) if pan_match is not None else None
 
     debarreds: list[Entity] | None = None
-    related = extract_related_parties(
-        context, entity, name, input_dict.get("source_url")
-    )
-    if related is not None:
+    if RELATION_MARKER.search(name) is not None:
+        related = extract_related_parties(
+            context, entity, name, input_dict.get("source_url")
+        )
+        if related is None:
+            # Not emitted until a reviewer accepts how the cell splits.
+            return
         parties, origin = related
         debarreds = crawl_related_parties(
             context, entity, name, pan_type, parties, origin
         )
     if debarreds is None:
-        entity.add("name", name)
+        # The cell names one party, but can still carry another name of it, or
+        # wording about a role or relative (see names in the yml).
+        h.apply_reviewed_name_string(context, entity, string=name)
         debarreds = [entity]
 
     period = input_dict.pop("period")
@@ -484,6 +488,7 @@ def crawl(context: Context) -> None:
 
         crawl_item(context, item)
 
-    # The raw combined name is retained while an extraction awaits review,
-    # so outstanding reviews should not block publication of this daily dataset.
+    # Rows awaiting a relation review are left out, and names awaiting a name review
+    # keep their original form; neither should block publication of this daily
+    # dataset.
     assert_all_accepted(context, raise_on_unaccepted=False)
