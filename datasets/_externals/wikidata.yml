@@ -341,6 +341,10 @@ lookups:
         value: 1942-02
       - match: "1951-06-31"
         value: 1951-06
+      # Sanusi Lamido Sanusi (Q3791488): P569 holds both 1961-07-31 and the
+      # invalid 1961-06-31 (day precision); keep only the stated month.
+      - match: "1961-06-31"
+        value: 1961-06
   type.url:
     options:
       - match: "http://www.alston.com%20www.alston.com%5D"
