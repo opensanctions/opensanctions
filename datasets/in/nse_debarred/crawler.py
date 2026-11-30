@@ -223,6 +223,17 @@ def crawl_related_parties(
     persons = parties.person_names
     orgs = parties.organisation_names
 
+    # The names must have the shape of the relation: trustees come in groups, every
+    # other cell names one person; a proprietor has exactly one firm and trustees at
+    # most one trust.
+    is_trustee = parties.relation == "trustee"
+    is_proprietor = parties.relation == "proprietor"
+    person_count_fits = is_trustee or len(persons) == 1
+    org_count_fits = (not is_proprietor or len(orgs) == 1) and (
+        not is_trustee or len(orgs) <= 1
+    )
+    names_fit_relation = person_count_fits and org_count_fits
+
     # The row entity, with its ID and PAN, becomes the party the PAN belongs to. An
     # individual's PAN (P) needs exactly one person to go on; any other PAN type must
     # be the one this relation's organisation holds (a trust's, T) and needs exactly
@@ -241,7 +252,7 @@ def crawl_related_parties(
         pan_holder = None
 
     # Every relation names at least one person; without one there is nothing to split.
-    if not persons or pan_holder is None:
+    if not persons or not names_fit_relation or pan_holder is None:
         context.log.warning(
             "Related-parties extraction doesn't fit the row",
             entity_id=row.id,
