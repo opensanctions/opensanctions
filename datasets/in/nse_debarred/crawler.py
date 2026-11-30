@@ -2,7 +2,7 @@ import re
 import shutil
 import zipfile
 from pathlib import Path
-from typing import Any
+from typing import Any, Literal, NamedTuple
 from collections.abc import Iterator
 
 import xlrd
@@ -26,56 +26,155 @@ OTHER_DEBARRMENT_URL = (
     "https://nsearchives.nseindia.com/content/press/prs_ra_others.xls"
 )
 
-OWNERSHIP_MARKER = re.compile(
-    r"\b(?:proprietor(?:y|ship)?|owner)\b|\bprop\.", re.IGNORECASE
+# Pre-filter for cells naming a person together with a firm, trust or company they
+# hold a role in. "Prop Account" is a company's proprietary trading account and
+# "Trustee Company" a company name; neither describes such a relation. The singular
+# "partner" and "director" skip firm names ("Capital Partners") and unnamed parties
+# ("And Its Directors").
+RELATION_MARKER = re.compile(
+    r"\bpropriet(?:or|ors|orship|ory)\b|\bowner\b|\bprop\b(?!\s+account)"
+    r"|\btrustees?\b(?!\s+company)|\bpartner\b|\bdirector\b",
+    re.IGNORECASE,
 )
-LLM_MODEL_VERSION = "gpt-5.4"
+# The 4th character of a PAN is the holder type, e.g. P = individual, T = trust.
+PAN_PATTERN = re.compile(r"[A-Z]{3}([A-Z])[A-Z]\d{4}[A-Z]")
+LLM_MODEL_VERSION = "openai:gpt-5.4"
+# Bump when RelatedParties changes incompatibly, to reset existing reviews.
+CRAWLER_VERSION = 2
 
 
-class OwnershipExtraction(BaseModel):
-    owner_name: str = Field(
-        min_length=1,
-        description="Name of the natural or legal person that owns the business.",
+class RelationRule(NamedTuple):
+    # Whether an action against the person also flags the organisation.
+    flag_organisations: bool
+    # Person where the role can only be held by an individual, else LegalEntity.
+    person_schema: str
+    link_schema: str
+    person_prop: str
+    organisation_prop: str
+    organisation_schema: str
+    role: str
+    # PAN holder type when the row's PAN may be the organisation's, not the person's.
+    organisation_pan_type: str | None
+
+
+# A sole proprietorship is the proprietor's trade name, and a trust acts only through
+# its trustees; neither is a legal person of its own under Indian law, so an action
+# against one is an action against the other. A company is a legal person separate
+# from its directors, and a partnership firm stands for all its partners, not only
+# the one named, so only the person is flagged for those.
+RELATION_RULES = {
+    "proprietor": RelationRule(
+        flag_organisations=True,
+        # A sole proprietor is always an individual.
+        person_schema="Person",
+        link_schema="Ownership",
+        person_prop="owner",
+        organisation_prop="asset",
+        organisation_schema="Company",
+        role="Proprietor",
+        organisation_pan_type=None,
+    ),
+    "trustee": RelationRule(
+        flag_organisations=True,
+        # A trustee can be a company, e.g. a debenture trustee.
+        person_schema="LegalEntity",
+        link_schema="Representation",
+        person_prop="agent",
+        organisation_prop="client",
+        organisation_schema="Organization",
+        role="Trustee",
+        organisation_pan_type="T",
+    ),
+    "partner": RelationRule(
+        flag_organisations=False,
+        # A partner can be a company or another firm.
+        person_schema="LegalEntity",
+        link_schema="Ownership",
+        person_prop="owner",
+        organisation_prop="asset",
+        organisation_schema="Company",
+        role="Partner",
+        organisation_pan_type=None,
+    ),
+    "director": RelationRule(
+        flag_organisations=False,
+        # A company director must be an individual (Companies Act 2013, s.149).
+        person_schema="Person",
+        link_schema="Directorship",
+        person_prop="director",
+        organisation_prop="organization",
+        organisation_schema="Company",
+        role="Director",
+        organisation_pan_type=None,
+    ),
+}
+
+relation_field = Field(
+    description=(
+        "How the parties named in the cell relate, as written in the cell:\n"
+        "- proprietor: an individual and the sole proprietorship firm they own. "
+        "Both the proprietor and the firm are flagged.\n"
+        "- trustee: one or more trustees and the trust they act for. The trust and "
+        "all trustees are flagged.\n"
+        "- partner: a partner and their partnership firm. Only the partner is "
+        "flagged.\n"
+        "- director: a director (incl. managing, whole-time or executive director) "
+        "and their company. Only the director is flagged.\n"
+        "- none: the cell names a single party, or any other relationship (e.g. "
+        "a company's proprietary account, unnamed directors or partners). The cell "
+        "is kept as one unsplit name."
     )
-    asset_name: str = Field(
-        min_length=1,
-        description="Name of the proprietorship, trading firm, or business asset.",
+)
+person_names_field = Field(
+    description=(
+        "The proprietor, partner or director, or each trustee, as a separate name. "
+        "Empty when relation is none."
     )
-    asset_is_debarred: bool = Field(
-        description=(
-            "Whether the source explicitly includes the business itself among the "
-            "debarred parties, rather than only identifying it as the owner's business."
-        )
+)
+organisation_names_field = Field(
+    description=(
+        "The firm, trust or company, each as a separate name. Empty when relation is "
+        "none, or when the cell doesn't name the organisation (e.g. "
+        "'Mr. X, Director' or trustees without their trust)."
     )
+)
 
 
-OWNERSHIP_PROMPT = """
-Extract an owner and their proprietorship or trading business from the supplied
-`Entity / Individual Name` cell of the NSE debarment list.
+class RelatedParties(BaseModel):
+    relation: Literal["proprietor", "trustee", "partner", "director", "none"] = (
+        relation_field
+    )
+    person_names: list[str] = person_names_field
+    organisation_names: list[str] = organisation_names_field
+
+
+PROMPT = f"""
+Extract the parties named in the supplied `Entity / Individual Name` cell of the NSE
+debarment list.
+
+Fields:
+- relation: {relation_field.description}
+- person_names: {person_names_field.description}
+- organisation_names: {organisation_names_field.description}
 
 Rules:
-- Return the owner's name in `owner_name` and the business name in `asset_name`,
-  regardless of which one appears first.
 - Preserve the spelling, capitalization, initials, and honorifics of each name exactly
   as written. Do not correct, expand, or invent names.
-- Remove only the prose expressing the ownership relationship and punctuation or
-  brackets used solely to enclose that prose.
-- Set `asset_is_debarred` to true only if the wording lists both the owner and business
-  as subjects, for example "Business and its Proprietor Person" or
-  "Person & its proprietorship firm viz. Business".
-- Set `asset_is_debarred` to false when the business is only used to identify the
-  owner's trade name, for example "Person, Proprietor of Business".
+- Remove only the prose expressing the relationship (e.g. "Proprietor of", "and its
+  Trustee, viz.", "represented by", "Partner -", "Managing Director") and punctuation
+  or brackets used solely to enclose that prose.
+- Leave addresses and relatives' names (e.g. "W/o. ...") out of all names.
 """
 
 
-def extract_ownership(
+def extract_related_parties(
     context: Context,
     entity: Entity,
     name: str,
     source_url: str | None,
-) -> tuple[OwnershipExtraction, str | None] | None:
-    """Request review of an ownership name and return only accepted extraction."""
-    if OWNERSHIP_MARKER.search(name) is None:
+) -> tuple[RelatedParties, str | None] | None:
+    """Request review of a cell naming related parties; return it once accepted."""
+    if RELATION_MARKER.search(name) is None:
         return None
 
     source_value = TextSourceValue(
@@ -86,9 +185,9 @@ def extract_ownership(
     )
     extraction = run_typed_text_prompt(
         context,
-        prompt=OWNERSHIP_PROMPT,
+        prompt=PROMPT,
         string=source_value.value_string,
-        response_type=OwnershipExtraction,
+        response_type=RelatedParties,
         model=LLM_MODEL_VERSION,
     )
     review = review_extraction(
@@ -96,11 +195,103 @@ def extract_ownership(
         source_value=source_value,
         original_extraction=extraction,
         origin=LLM_MODEL_VERSION,
+        crawler_version=CRAWLER_VERSION,
     )
     review.link_entity(context, entity)
     if not review.accepted:
         return None
     return review.extracted_data, review.origin
+
+
+def crawl_related_parties(
+    context: Context,
+    row: Entity,
+    cell: str,
+    pan_type: str | None,
+    parties: RelatedParties,
+    origin: str | None,
+) -> list[Entity] | None:
+    """Emit the organisations of a related-parties cell and the links to them.
+
+    The row entity becomes the party that holds the row's PAN. Returns the parties
+    to flag per RELATION_RULES, or None when the extraction doesn't fit the row, so
+    the cell is kept unsplit.
+    """
+    if parties.relation == "none":
+        return None
+    rule = RELATION_RULES[parties.relation]
+    persons = parties.person_names
+    orgs = parties.organisation_names
+
+    # The row entity, with its ID and PAN, becomes the party the PAN belongs to. An
+    # individual's PAN (P) needs exactly one person to go on; any other PAN type must
+    # be the one this relation's organisation holds (a trust's, T) and needs exactly
+    # one organisation. Without a PAN, a trust keeps the row, everyone else the
+    # person. None means the PAN fits no single party.
+    pan_holder: Literal["person", "organisation"] | None
+    if pan_type == "P":
+        pan_holder = "person" if len(persons) == 1 else None
+    elif pan_type is not None:
+        pan_holder = "organisation" if pan_type == rule.organisation_pan_type else None
+    elif rule.organisation_pan_type is not None and orgs:
+        pan_holder = "organisation"
+    else:
+        pan_holder = "person"
+    if pan_holder == "organisation" and len(orgs) != 1:
+        pan_holder = None
+
+    # Every relation names at least one person; without one there is nothing to split.
+    if not persons or pan_holder is None:
+        context.log.warning(
+            "Related-parties extraction doesn't fit the row",
+            entity_id=row.id,
+            cell=cell,
+            relation=parties.relation,
+            persons=persons,
+            organisations=orgs,
+            pan_type=pan_type,
+        )
+        return None
+
+    person_entities: list[Entity] = []
+    org_entities: list[Entity] = []
+    if pan_holder == "organisation":
+        row.add("name", orgs[0], origin=origin)
+        org_entities.append(row)
+        orgs = []
+    else:
+        row.add_schema(rule.person_schema)
+        row.add("name", persons[0], origin=origin)
+        person_entities.append(row)
+        persons = persons[1:]
+    for person_name in persons:
+        person = context.make(rule.person_schema)
+        person.id = context.make_id(row.id, person_name)
+        person.add("name", person_name, origin=origin)
+        person_entities.append(person)
+    for org_name in orgs:
+        org = context.make(rule.organisation_schema)
+        org.id = context.make_id(row.id, org_name)
+        org.add("name", org_name, origin=origin)
+        org_entities.append(org)
+
+    for person in person_entities:
+        for org in org_entities:
+            link = context.make(rule.link_schema)
+            link.id = context.make_id(rule.role, person.id, org.id)
+            link.add(rule.person_prop, person, origin=origin)
+            link.add(rule.organisation_prop, org, origin=origin)
+            link.add("role", rule.role)
+            context.emit(link)
+
+    if rule.flag_organisations:
+        return [*person_entities, *org_entities]
+    # The row entity is always a person here: only trustee rows hold an
+    # organisation's PAN, and trusts are flagged.
+    for org in org_entities:
+        org.add("jurisdiction", "in")
+        context.emit(org)
+    return person_entities
 
 
 def load_sheet(workbook: Any, possible_names: list[str]) -> Any:
@@ -112,30 +303,6 @@ def load_sheet(workbook: Any, possible_names: list[str]) -> Any:
     raise ValueError("None of the worksheet names exist")
 
 
-def crawl_ownership(
-    context: Context,
-    owner: Entity,
-    asset_name: str,
-    is_debarred: bool = False,
-    origin: str | None = None,
-) -> Entity:
-    # The source describes these as proprietorship concerns of the debarred
-    # person. Company inherits from both Asset and LegalEntity, so it fits the
-    # range of Ownership:asset (LegalEntity does not).
-    asset = context.make("Company")
-    asset.id = context.make_id(owner.id, asset_name)
-    asset.add("name", asset_name, origin=origin)
-    if is_debarred:
-        asset.add("topics", "debarment", origin=origin)
-    ownership = context.make("Ownership")
-    ownership.id = context.make_id("own", owner.id, asset_name)
-    ownership.add("owner", owner, origin=origin)
-    ownership.add("asset", asset, origin=origin)
-    context.emit(ownership)
-    context.emit(asset)
-    return asset
-
-
 def crawl_item(context: Context, input_dict: dict[str, str | None]) -> None:
     name = input_dict.pop("entity_individual_name")
     pan = input_dict.pop("pan", "")
@@ -145,25 +312,6 @@ def crawl_item(context: Context, input_dict: dict[str, str | None]) -> None:
     entity = context.make("LegalEntity")
     entity.id = context.make_id(name, pan)
 
-    asset = None
-    debarreds = []
-    name_origin = None
-
-    ownership_result = extract_ownership(
-        context, entity, name, input_dict.get("source_url")
-    )
-    if ownership_result is not None:
-        ownership, name_origin = ownership_result
-        name = ownership.owner_name
-        asset = crawl_ownership(
-            context,
-            entity,
-            ownership.asset_name,
-            is_debarred=ownership.asset_is_debarred,
-            origin=name_origin,
-        )
-        if ownership.asset_is_debarred:
-            debarreds.append(asset)
     address = None
     names = h.multi_split(name, ["(Address :"])
     if len(names) == 2:
@@ -171,18 +319,29 @@ def crawl_item(context: Context, input_dict: dict[str, str | None]) -> None:
         address = names[1].replace(")", "").strip()
         address = address.split(", RTA Folio No:")[0].strip()
 
-    # It's a target if it wasn't revoked
-    period = input_dict.pop("period")
-    is_revoked = period and "revoked" in period.lower()
-    topics = "reg.warn" if is_revoked else "debarment"
+    pan_match = PAN_PATTERN.fullmatch(pan.strip()) if pan else None
+    pan_type = pan_match.group(1) if pan_match is not None else None
 
-    entity.add("name", name, origin=name_origin)
+    debarreds: list[Entity] | None = None
+    related = extract_related_parties(
+        context, entity, name, input_dict.get("source_url")
+    )
+    if related is not None:
+        parties, origin = related
+        debarreds = crawl_related_parties(
+            context, entity, name, pan_type, parties, origin
+        )
+    if debarreds is None:
+        entity.add("name", name)
+        debarreds = [entity]
+
+    period = input_dict.pop("period")
+    is_revoked = period is not None and "revoked" in period.lower()
+
     if address is not None:
         entity.add("address", address)
-    entity.add("jurisdiction", "in")
     if pan and "not provided" not in pan.lower():
         entity.add("taxNumber", pan)
-    entity.add("topics", topics)
     din_cin: str = input_dict.pop("din_cin", None) or ""
     if din_cin and "-" not in din_cin:
         entity.add("description", din_cin)
@@ -197,9 +356,8 @@ def crawl_item(context: Context, input_dict: dict[str, str | None]) -> None:
         input_dict.pop("nse_circular_no_for_debarment_url", None),
     ]
 
-    debarreds.append(entity)
-
     for debarred in debarreds:
+        debarred.add("jurisdiction", "in")
         sanction = h.make_sanction(context, debarred, key=nse_circular_no)
         h.apply_date(sanction, "date", order_date)
         sanction.add("description", "Order Particulars: " + order_particulars)
@@ -214,8 +372,12 @@ def crawl_item(context: Context, input_dict: dict[str, str | None]) -> None:
                 # in the future.
                 two_digit_year_base=1990,
             )
+        # The risk topic applies only while the debarment is in force. A revocation
+        # whose date didn't parse would read as open-ended, so it counts as ended.
+        if h.is_active(sanction) and not (is_revoked and not sanction.has("endDate")):
+            debarred.add("topics", "debarment")
 
-        context.emit(entity)
+        context.emit(debarred)
         context.emit(sanction)
 
     # There is some random data in the 17 and 18 columns
@@ -290,6 +452,6 @@ def crawl(context: Context) -> None:
 
         crawl_item(context, item)
 
-    # The raw combined name is retained while an ownership extraction awaits review,
+    # The raw combined name is retained while an extraction awaits review,
     # so outstanding reviews should not block publication of this daily dataset.
     assert_all_accepted(context, raise_on_unaccepted=False)
