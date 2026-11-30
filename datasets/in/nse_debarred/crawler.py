@@ -80,7 +80,7 @@ def extract_ownership(
 
     source_value = TextSourceValue(
         key_parts=name,
-        label="Entity / Individual Name ownership extraction",
+        label="Entity / Individual Name column",
         text=name,
         url=source_url,
     )
