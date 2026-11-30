@@ -39,13 +39,14 @@ tags:
 
 assertions:
   min:
+    # Owners and controllers are only emitted once their review is accepted, so
+    # there's no lower bound on them.
     schema_entities:
       Company: 15
-      LegalEntity: 10
   max:
+    entity_count: 100
     schema_entities:
       Company: 100
-      LegalEntity: 100
 
 lookups:
   company_name:
@@ -56,6 +57,10 @@ lookups:
         props:
           previousName: UAB „Eurochem Logistics International“
       - match: UAB „PureFert Baltic“ (iki 2024 m. lapkričio 8 d. – UAB „PhosAgro Baltic“)
+        name: UAB PureFert Baltic
+        props:
+          previousName: UAB „PhosAgro Baltic“
+      - match: UAB „PureFert Baltic“ (iki 2024-11-08 – UAB „PhosAgro Baltic“)
         name: UAB PureFert Baltic
         props:
           previousName: UAB „PhosAgro Baltic“
