@@ -1,5 +1,6 @@
 title: Israel Sanctioned Crypto Wallets List
 entry_point: crawler.py
+ci_test: false  # no zyte in CI
 prefix: il-nbctf
 coverage:
   frequency: daily
@@ -25,11 +26,11 @@ publisher:
     financial infrastructure of terrorist organizations, perpetrators and parties involved
     in Terror Financing.
   country: il
-  url: https://matal.mod.gov.il/en/about-nbctf/
+  url: https://nbctf.mod.gov.il/en/about-nbctf/
   official: true
-url: https://matal.mod.gov.il/en/sanctions/
+url: https://nbctf.mod.gov.il/en/sanctions/
 data:
-  url: https://matal.mod.gov.il/umbraco/delivery/api/v2/content?filter=contentType:cryptocurrencyWallet
+  url: https://nbctf.mod.gov.il/umbraco/delivery/api/v2/content?filter=contentType:cryptocurrencyWallet
   format: JSON
 http:
   user_agent: "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36 (zavod; opensanctions.org)"

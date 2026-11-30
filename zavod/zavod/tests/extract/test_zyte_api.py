@@ -376,6 +376,45 @@ def test_fetch_json(testdataset1: Dataset):
     context.close()
 
 
+def test_fetch_json_headers(testdataset1: Dataset):
+    context = make_context(testdataset1)
+
+    with requests_mock.Mocker() as m:
+        m.post(
+            "https://api.zyte.com/v1/extract",
+            json={
+                "httpResponseBody": b64encode(b'{"name": "Sally"}').decode(),
+                "httpResponseHeaders": [
+                    {"name": "content-type", "value": "application/json"}
+                ],
+                "statusCode": 200,
+            },
+        )
+        fetch_json(
+            context,
+            "https://test.com/data.json",
+            headers={"Accept-Language": "he"},
+        )
+        request_body = m.request_history[0].json()
+        assert request_body["customHttpRequestHeaders"] == [
+            {"name": "Accept", "value": "application/json"},
+            {"name": "Accept-Language", "value": "he"},
+        ]
+
+        # Given headers override the default Accept header.
+        fetch_json(
+            context,
+            "https://test.com/data.json",
+            headers={"Accept": "application/vnd.api+json"},
+        )
+        request_body = m.request_history[1].json()
+        assert request_body["customHttpRequestHeaders"] == [
+            {"name": "Accept", "value": "application/vnd.api+json"},
+        ]
+
+    context.close()
+
+
 def test_fetch_json_expect_json(testdataset1: Dataset):
     context = make_context(testdataset1)
 

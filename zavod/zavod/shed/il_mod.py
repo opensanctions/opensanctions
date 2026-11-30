@@ -2,12 +2,17 @@
 Defense's National Bureau for Counter Terror Financing (NBCTF) site."""
 
 import re
+from secrets import token_urlsafe
 from typing import Any
+from urllib.parse import urlencode
 
 from zavod import Context, Entity
 from zavod import helpers as h
+from zavod.extract import zyte_api
 
-BASE_URL = "https://matal.mod.gov.il"
+# The site is behind an Imperva/Incapsula bot challenge, so the API is
+# requested via Zyte.
+BASE_URL = "https://nbctf.mod.gov.il"
 API_URL = f"{BASE_URL}/umbraco/delivery/api/v2/content"
 LANGS = {"en": "eng", "he": "heb", "ar": "ara"}
 SPLITS = [";", "Id Number", "a) ", "b) ", "c) ", " :", "\n", "• "]
@@ -45,14 +50,20 @@ def fetch_content(context: Context, content_type: str, lang: str) -> dict[str, I
     items: dict[str, Item] = {}
     total = None
     while total is None or len(items) < total:
-        data = context.fetch_json(
-            API_URL,
-            params={
-                "filter": f"contentType:{content_type}",
-                "sort": "createDate:asc",
-                "skip": len(items),
-                "take": 1000,
-            },
+        params = {
+            "filter": f"contentType:{content_type}",
+            "sort": "createDate:asc",
+            "skip": len(items),
+            "take": 1000,
+            # Imperva caches responses for up to 2 hours, and its edge nodes can
+            # hold copies of different ages. Without a unique URL, the en/he/ar
+            # listings can disagree on which items exist.
+            "cache_bust": token_urlsafe(8),
+        }
+        # The API picks the culture from Accept-Language.
+        data = zyte_api.fetch_json(
+            context,
+            f"{API_URL}?{urlencode(params)}",
             headers={"Accept-Language": lang},
         )
         total = data["total"]
