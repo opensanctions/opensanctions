@@ -23,12 +23,15 @@ def crawl_term(
             context.log.warning("Unknown deputy status", status=status, url=href)
             continue
         # Profile addresses end in the term and the deputy's name, numbered or located
-        # for namesakes: 14-ainars-latkovskis, 9-andris-berzins-2. Without the term,
-        # this is the name slug the previous source (titania.saeima.lv) was keyed on.
-        slug = href.rstrip("/").rsplit("/", 1)[-1].split("-", 1)[1]
-
+        # for namesakes: 14-ainars-latkovskis, 9-andris-berzins-2. The name alone
+        # merges namesakes, so each term's profile is its own person, left to dedupe.
+        profile = href.rstrip("/").rsplit("/", 1)[-1]
         person = context.make("Person")
-        person.id = context.make_slug(slug)
+        person.id = context.make_id(profile)
+        # One-off migration, remove after the first production run: the previous
+        # source (titania.saeima.lv) published the 14th Saeima keyed on the name slug.
+        if profile.startswith("14-"):
+            context.rekey(context.make_slug(profile.split("-", 1)[1]), person.id)
         h.apply_name(
             person,
             first_name=card.get("data-vards"),
