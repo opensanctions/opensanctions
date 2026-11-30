@@ -1,9 +1,13 @@
+import json
+from base64 import b64encode
 from typing import Any
+from urllib.parse import parse_qs, urlparse
 
 import pytest
 import requests_mock
 
 from zavod import Context
+from zavod.extract.zyte_api import ZYTE_API_URL
 from zavod.shed.il_mod import (
     API_URL,
     Item,
@@ -22,25 +26,43 @@ def make_item(item_id: str, **props: Any) -> Item:
     return {"id": item_id, "route": {"path": f"/x/{item_id}/"}, "properties": props}
 
 
+def zyte_response(data: dict[str, Any]) -> dict[str, Any]:
+    return {
+        "httpResponseBody": b64encode(json.dumps(data).encode()).decode(),
+        "httpResponseHeaders": [{"name": "content-type", "value": "application/json"}],
+        "statusCode": 200,
+    }
+
+
+def target_request(zyte_request: Any) -> tuple[dict[str, list[str]], dict[str, str]]:
+    """The query params and headers of the request Zyte is asked to make."""
+    body = zyte_request.json()
+    url = urlparse(body["url"])
+    assert f"{url.scheme}://{url.netloc}{url.path}" == API_URL
+    headers = {h["name"]: h["value"] for h in body["customHttpRequestHeaders"]}
+    return parse_qs(url.query), headers
+
+
 def test_fetch_content_pages(vcontext: Context) -> None:
     pages = [
         {"total": 3, "items": [make_item("a"), make_item("b")]},
         {"total": 3, "items": [make_item("c")]},
     ]
     with requests_mock.Mocker() as m:
-        m.get(API_URL, [{"json": page} for page in pages])
+        m.post(ZYTE_API_URL, [{"json": zyte_response(page)} for page in pages])
         items = fetch_content(vcontext, "operative", "en")
-        assert m.request_history[1].qs["skip"] == ["2"]
+        params, _ = target_request(m.request_history[1])
+        assert params["skip"] == ["2"]
     assert list(items) == ["a", "b", "c"]
 
 
 def test_fetch_content_short(vcontext: Context) -> None:
     with requests_mock.Mocker() as m:
-        m.get(
-            API_URL,
+        m.post(
+            ZYTE_API_URL,
             [
-                {"json": {"total": 2, "items": [make_item("a")]}},
-                {"json": {"total": 2, "items": []}},
+                {"json": zyte_response({"total": 2, "items": [make_item("a")]})},
+                {"json": zyte_response({"total": 2, "items": []})},
             ],
         )
         with pytest.raises(ValueError, match="Got 1 of 2"):
@@ -49,11 +71,13 @@ def test_fetch_content_short(vcontext: Context) -> None:
 
 def test_fetch_variants(vcontext: Context) -> None:
     def respond(request: Any, context: Any) -> dict[str, Any]:
-        lang = request.headers["Accept-Language"]
-        return {"total": 1, "items": [make_item("a", fullName=f"name-{lang}")]}
+        _, headers = target_request(request)
+        lang = headers["Accept-Language"]
+        data = {"total": 1, "items": [make_item("a", fullName=f"name-{lang}")]}
+        return zyte_response(data)
 
     with requests_mock.Mocker() as m:
-        m.get(API_URL, json=respond)
+        m.post(ZYTE_API_URL, json=respond)
         variants = fetch_variants(vcontext, "operative")
     names = [
         None if item is None else item["properties"]["fullName"]
@@ -64,13 +88,15 @@ def test_fetch_variants(vcontext: Context) -> None:
 
 def test_fetch_variants_missing(vcontext: Context) -> None:
     def respond(request: Any, context: Any) -> dict[str, Any]:
-        lang = request.headers["Accept-Language"]
+        _, headers = target_request(request)
+        lang = headers["Accept-Language"]
         if lang == "ar":
-            return {"total": 0, "items": []}
-        return {"total": 1, "items": [make_item("a", fullName=f"name-{lang}")]}
+            return zyte_response({"total": 0, "items": []})
+        data = {"total": 1, "items": [make_item("a", fullName=f"name-{lang}")]}
+        return zyte_response(data)
 
     with requests_mock.Mocker() as m:
-        m.get(API_URL, json=respond)
+        m.post(ZYTE_API_URL, json=respond)
         variants = fetch_variants(vcontext, "operative")
     item_en, item_he, item_ar = variants["a"]
     assert item_en["properties"]["fullName"] == "name-en"
