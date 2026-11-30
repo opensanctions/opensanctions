@@ -5,8 +5,8 @@ coverage:
   start: "2023-08-20"
   frequency: monthly
 deploy:
-  memory: "11400Mi"
-  memory_limit: "11400Mi"
+  memory: "7000Mi"
+  memory_limit: "7000Mi"
   disk: 30Gi
 ci_test: false
 exports:
