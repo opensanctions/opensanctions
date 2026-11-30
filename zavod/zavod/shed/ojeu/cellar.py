@@ -100,6 +100,13 @@ SELECT DISTINCT ?celex ?framework_celex ?relation ?title ?doc_date ?type WHERE {
 ORDER BY ?doc_date ?celex ?framework_celex ?relation
 """
 
+# Every consolidated text points at the framework act it consolidates through
+# `act_consolidated_based_on_resource_legal`, so the query follows that link
+# from each framework to its versions. It is an indexed lookup and returns the
+# same versions as matching the CELEX prefix ("02014R0269-") as a string, which
+# scans every CELEX in CELLAR and takes minutes. The similar-sounding
+# `act_consolidated_consolidates_resource_legal` lists the amending acts, and on
+# older versions omits the framework itself.
 CONSOLIDATIONS_QUERY = """
 PREFIX cdm: <http://publications.europa.eu/ontology/cdm#>
 PREFIX xsd: <http://www.w3.org/2001/XMLSchema#>
@@ -107,9 +114,8 @@ PREFIX xsd: <http://www.w3.org/2001/XMLSchema#>
 SELECT DISTINCT ?framework_celex ?cons_celex WHERE {
   VALUES ?framework_celex { FRAMEWORK_VALUES }
   ?framework cdm:resource_legal_id_celex ?framework_celex .
-  ?consolidated cdm:resource_legal_id_celex ?cons_celex .
-  FILTER(STRSTARTS(STR(?cons_celex),
-                   CONCAT("0", SUBSTR(STR(?framework_celex), 2), "-")))
+  ?consolidated cdm:act_consolidated_based_on_resource_legal ?framework ;
+                cdm:resource_legal_id_celex ?cons_celex .
 }
 """
 

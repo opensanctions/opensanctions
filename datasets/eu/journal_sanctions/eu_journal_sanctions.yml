@@ -12,11 +12,6 @@ deploy:
 load_statements: true
 ci_test: false
 http:
-  # The CELLAR consolidation query scans every consolidated CELEX to match each
-  # framework's version family, and takes ~2 minutes for the 45 frameworks.
-  # `zavod --debug crawl` skips the CELLAR discovery checks, which is the fast
-  # way to iterate on the reviewed CSVs.
-  timeout: 300
   # Every CELLAR metadata query is a POST carrying a read-only SPARQL SELECT,
   # and POST is not in urllib3's default retry set, so a single slow response
   # drops the whole consolidation check for that run ("Could not list
