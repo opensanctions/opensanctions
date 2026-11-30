@@ -103,6 +103,35 @@ dates:
     - "DEBARMENT REVOKED VIDE SEBI ORDER DATED %d-%b-%y"
     - "REVOKED ON %d.%m.%Y IN CASE OF HIND AGRO OILS LTD"
 
+# Names of cells without relation wording go to name-cleaning review when they
+# carry another name of the entity or wording about a role or relative.
+names:
+  schema_rules:
+    LegalEntity:
+      # "M/s" (Messrs) prefixes thousands of firm names.
+      allow_chars: "/"
+      reject_strings:
+        - " s/o "
+        - " d/o "
+        - " w/o "
+        - " u/g "
+        - "karta"
+        - "(minor)"
+        - "f&g"
+        - "late "
+        - " and its "
+        - "constituent"
+        # "(Promoter)" labels, not company names like "IFL Promoters Ltd".
+        - "promoter)"
+        - "promoters of"
+        - "father's name"
+        - "listed at"
+        - "represented by"
+        - "in capacity"
+        - "known as"
+        - "formerly"
+        - "erstwhile"
+
 assertions:
   min:
     schema_entities:
