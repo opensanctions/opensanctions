@@ -44,19 +44,24 @@ assertions:
   min:
     schema_entities:
       Person: 120
-      LegalEntity: 8
+      LegalEntity: 11
   max:
     schema_entities:
-      Person: 250
-      LegalEntity: 40
+      Person: 300
+      LegalEntity: 30
 
 lookups:
+  # Person names that don't fit "SURNAME, GIVEN (AKA X)", mapped to name parts.
   names:
     options:
       - match: ADAMSON, KERMIT ‘MIKE’ ARTHUR
         first_name: KERMIT ARTHUR
         last_name: ADAMSON
         weakAlias: MIKE
+      - match: CARRILLO, JUVENAL JR.
+        first_name: JUVENAL
+        last_name: CARRILLO
+        suffix: JR
       - match: CONICA, ELWOOD HENRY (JR)
         first_name: ELWOOD HENRY
         last_name: CONICA

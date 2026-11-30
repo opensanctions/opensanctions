@@ -13,6 +13,8 @@ REGEX_AKA = re.compile(
     r"^(?P<name>[^()]+?) \(AKA (?P<akas>[A-Z'-]+(?: OR [A-Z'-]+)*)\)$"
 )
 REGEX_IRREGULAR = re.compile(r"[()‘’]")
+# Not part of a given name: suffixes, credentials, legal forms ("JUVENAL JR.").
+REGEX_NOT_NAME = re.compile(r"\b(JR|SR|II|III|IV|LPN|RN|MD|LLC|INC|PLLC|PC|LLP|CORP)\b")
 # Exclusions cannot predate the 1977 Medicare-Medicaid Anti-Fraud and Abuse Amendments.
 TWO_DIGIT_YEAR_BASE = 1977
 
@@ -59,7 +61,11 @@ def crawl_item(context: Context, row: dict[str, str | None]) -> None:
         else:
             main_name = name
         parts = main_name.split(",")
-        if len(parts) != 2 or REGEX_IRREGULAR.search(main_name):
+        if (
+            len(parts) != 2
+            or REGEX_IRREGULAR.search(main_name)
+            or REGEX_NOT_NAME.search(main_name)
+        ):
             context.log.warning("Irregular person name, add a lookup", name=name)
             entity.add_schema("Person")
             entity.add("name", name)
