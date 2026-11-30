@@ -436,6 +436,9 @@ ANNUAL_REPORT_COVER = re.compile(
 )
 # Elements that start a new line within a table cell.
 LINE_TAGS = {"p", "div", "br", "li", "h1", "h2", "h3", "h4", "h5", "h6"}
+# Zero-width space, non-joiner, joiner, word joiner and BOM, plus the space that
+# joins split segments.
+INVISIBLE = "\u200b\u200c\u200d\u2060\ufeff "
 # rigour's alias markers ("dba", "f/k/a", "trading as"). A bare "former" also starts
 # names like "Former Holdings Inc.".
 NAME_MARKERS = {p.lower() for p in name_split_phrases()} - {"former"}
@@ -546,7 +549,9 @@ def cell_lines(cell: etree._Element) -> Cell:
     first_italic: bool | None = None
     for segs in segments:
         raw = " ".join("".join(t for t, _ in segs).split())
-        if raw == "":
+        # Spacer paragraphs hold only zero-width characters, which str.split()
+        # keeps; counted as lines, they misalign multi-line cells.
+        if raw.strip(INVISIBLE) == "":
             continue
         italic = all(i for t, i in segs if t.strip())
         if first_italic is None:
