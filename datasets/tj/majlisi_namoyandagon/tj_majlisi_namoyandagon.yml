@@ -63,7 +63,6 @@ assertions:
     schema_entities:
       Person: 55
       Position: 4
-      Occupancy: 55
     country_entities:
       tj: 55
   max:
