@@ -30,10 +30,20 @@ OTHER_DEBARRMENT_URL = (
 # hold a role in. "Prop Account" is a company's proprietary trading account and
 # "Trustee Company" a company name; neither describes such a relation. The singular
 # "partner" and "director" skip firm names ("Capital Partners") and unnamed parties
-# ("And Its Directors").
+# ("And Its Directors"). A trust's "representatives" act as its trustees, and a
+# chairman or "MD" (managing director) sits on the board. "MD" is matched in capitals
+# after a comma only, since "Md." abbreviates the name Mohammed.
 RELATION_MARKER = re.compile(
     r"\bpropriet(?:or|ors|orship|ory)\b|\bowner\b|\bprop\b(?!\s+account)"
-    r"|\btrustees?\b(?!\s+company)|\bpartner\b|\bdirector\b",
+    r"|\btrustees?\b(?!\s+company)|\brepresentatives\b"
+    r"|\bpartner\b|\bdirector\b|\bchairman\b|(?-i:,\s*MD\b)",
+    re.IGNORECASE,
+)
+# Where an address starts in a name cell, e.g. "(Address :", "( Address:",
+# ", Address :", "(Address) :", "(Address -", "[Address at", "(having its address
+# at". A cell can list several addresses, each behind its own marker.
+ADDRESS_MARKER = re.compile(
+    r"\s*[,;(\[]?\s*(?:having\s+(?:its\s+)?)?\baddress\)?\s*(?::|-|\bat\b)\s*",
     re.IGNORECASE,
 )
 # The 4th character of a PAN is the holder type, e.g. P = individual, T = trust.
@@ -112,14 +122,15 @@ RELATION_RULES = {
 relation_field = Field(
     description=(
         "How the parties named in the cell relate, as written in the cell:\n"
-        "- proprietor: an individual and the sole proprietorship firm they own. "
-        "Both the proprietor and the firm are flagged.\n"
-        "- trustee: one or more trustees and the trust they act for. The trust and "
-        "all trustees are flagged.\n"
+        "- proprietor: an individual and the sole proprietorship firm(s) they own, "
+        "if named. The proprietor and all firms are flagged.\n"
+        "- trustee: one or more trustees (or a trust's representatives) and the "
+        "trust they act for. The trust and all trustees are flagged.\n"
         "- partner: a partner and their partnership firm. Only the partner is "
         "flagged.\n"
-        "- director: a director (incl. managing, whole-time or executive director) "
-        "and their company. Only the director is flagged.\n"
+        "- director: a director or chairman (incl. managing director or MD, "
+        "whole-time or executive director) and their company. Only the director "
+        "is flagged.\n"
         "- none: the cell names a single party, or any other relationship (e.g. "
         "a company's proprietary account, unnamed directors or partners). The cell "
         "is kept as one unsplit name."
@@ -135,7 +146,8 @@ organisation_names_field = Field(
     description=(
         "The firm, trust or company, each as a separate name. Empty when relation is "
         "none, or when the cell doesn't name the organisation (e.g. "
-        "'Mr. X, Director' or trustees without their trust)."
+        "'Mr. X, Director', 'Mr. X, Sole Proprietor' or trustees without their "
+        "trust)."
     )
 )
 
@@ -224,14 +236,11 @@ def crawl_related_parties(
     orgs = parties.organisation_names
 
     # The names must have the shape of the relation: trustees come in groups, every
-    # other cell names one person; a proprietor has exactly one firm and trustees at
-    # most one trust.
+    # other cell names one person; trustees act for at most one trust. A proprietor
+    # may trade under several firms, or the cell may not name the firm at all.
     is_trustee = parties.relation == "trustee"
-    is_proprietor = parties.relation == "proprietor"
     person_count_fits = is_trustee or len(persons) == 1
-    org_count_fits = (not is_proprietor or len(orgs) == 1) and (
-        not is_trustee or len(orgs) <= 1
-    )
+    org_count_fits = not is_trustee or len(orgs) <= 1
     names_fit_relation = person_count_fits and org_count_fits
 
     # The row entity, with its ID and PAN, becomes the party the PAN belongs to. An
@@ -305,6 +314,24 @@ def crawl_related_parties(
     return person_entities
 
 
+def split_addresses(cell: str) -> tuple[str, list[str]]:
+    """Split a name cell into the name and the addresses that follow it."""
+    name, *parts = ADDRESS_MARKER.split(cell)
+    addresses: list[str] = []
+    for part in parts:
+        # Folio and PAN details trail some addresses.
+        address = part.split(", RTA Folio No")[0].strip(" ,")
+        # Drop closing brackets left over from the bracket the address opened in.
+        while address and address[-1] in ")]":
+            opener = "(" if address[-1] == ")" else "["
+            if address.count(opener) >= address.count(address[-1]):
+                break
+            address = address[:-1].rstrip(" ,")
+        if address:
+            addresses.append(address)
+    return name.strip(" ,;"), addresses
+
+
 def load_sheet(workbook: Any, possible_names: list[str]) -> Any:
     for name in possible_names:
         try:
@@ -323,12 +350,7 @@ def crawl_item(context: Context, input_dict: dict[str, str | None]) -> None:
     entity = context.make("LegalEntity")
     entity.id = context.make_id(name, pan)
 
-    address = None
-    names = h.multi_split(name, ["(Address :"])
-    if len(names) == 2:
-        name = names[0]
-        address = names[1].replace(")", "").strip()
-        address = address.split(", RTA Folio No:")[0].strip()
+    name, addresses = split_addresses(name)
 
     pan_match = PAN_PATTERN.fullmatch(pan.strip()) if pan else None
     pan_type = pan_match.group(1) if pan_match is not None else None
@@ -349,8 +371,7 @@ def crawl_item(context: Context, input_dict: dict[str, str | None]) -> None:
     period = input_dict.pop("period")
     is_revoked = period is not None and "revoked" in period.lower()
 
-    if address is not None:
-        entity.add("address", address)
+    entity.add("address", addresses)
     if pan and "not provided" not in pan.lower():
         entity.add("taxNumber", pan)
     din_cin: str = input_dict.pop("din_cin", None) or ""
