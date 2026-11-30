@@ -481,6 +481,26 @@ def test_values_printing_a_numbered_label_still_match() -> None:
     assert missing_values(spanning, text) == [("name", "ZOV online He promoted")]
 
 
+def test_names_printed_with_labelled_parts_still_match() -> None:
+    # 747/2014 prints "Last name : ELHASSAN First name(s) : Gaffar Mohammed".
+    text = haystack(
+        "| 1. | Last name : ELHASSAN First name(s) : Gaffar Mohammed "
+        "Alias : Gaffar Mohmed Elhassan Date of birth : 24 June 1952"
+    )
+    row = encode_row({"name": "ELHASSAN Gaffar Mohammed"})
+    assert missing_values(row, text) == []
+    loose = haystack("Last name : ELHASSAN First name(s) : Gaffar", loose=True)
+    assert missing_values(encode_row({"name": "ELHASSAN Gaffar"}), loose, True) == []
+    # The parts must stay in order, and only a short label may come between.
+    for name in ("Gaffar Mohammed ELHASSAN", "ELHASSAN Mohammed"):
+        assert missing_values(encode_row({"name": name}), text) == [("name", name)]
+    text = haystack("ELHASSAN, a general, Gaffar; ELHASSAN Place of birth of: Gaffar")
+    assert missing_values(encode_row({"name": "ELHASSAN Gaffar"}), text) != []
+    # Only names: other values are printed as written.
+    reason = encode_row({"reason": "ELHASSAN Gaffar"})
+    assert missing_values(reason, haystack("ELHASSAN First name : Gaffar")) != []
+
+
 def test_run_makes_the_tools_importable(tmp_path: Path) -> None:
     from click.testing import CliRunner
 

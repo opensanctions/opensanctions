@@ -205,6 +205,18 @@ LOOSE_CHARS = str.maketrans(
 NAME_PART_RE = re.compile(r"(?<![\w:])\d{1,2}: ")
 
 
+# Some acts label every part of a name ("Last name : ELHASSAN First name(s) :
+# Gaffar Mohammed"); transcriptions join the parts. A label is up to three
+# words before a colon, between two parts of the name.
+LABEL_GAP = r" (?:[^\W\d][\w()]*(?: [^\W\d][\w()]*){0,2} ?: )?"
+
+
+def labelled_name(needle: str, text: str) -> bool:
+    """Whether a name is printed in `text` with short labels between its parts."""
+    pattern = LABEL_GAP.join(re.escape(part) for part in needle.split(" "))
+    return re.search(pattern, text) is not None
+
+
 def loosen(text: str) -> str:
     """Casefold and unify quotes, dashes and lookalike letters, for
     consolidation lookups."""
@@ -270,6 +282,8 @@ def missing_values(
             # its sentences is still printed whole.
             sentences = SENTENCE_RE.split(needle)
             if len(sentences) > 1 and all(s in text for s in sentences):
+                continue
+            if column in NAME_COLUMNS and labelled_name(needle, text):
                 continue
             missing.append((column, value))
     return missing
