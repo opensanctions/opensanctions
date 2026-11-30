@@ -13,7 +13,7 @@ exports:
 deploy:
   cpu: "3000m"
   memory: "12Gi"
-  disk: "30Gi"
+  disk: "50Gi"
 load_statements: true
 ci_test: false
 summary: >-
