@@ -232,6 +232,13 @@ def haystack(text: str, loose: bool = False) -> str:
     return loosen(text) if loose else text
 
 
+def squeeze(text: str) -> str:
+    """A `haystack` without spaces, for lookups that ignore spacing; its
+    joined and printed versions stay on separate lines, so no lookup value
+    spans the two."""
+    return "\n".join("".join(line.split()) for line in text.split("\n"))
+
+
 def missing_values(
     row: dict[str, str],
     text: str,

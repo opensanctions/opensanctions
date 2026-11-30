@@ -37,7 +37,7 @@ from .common import (
     related_acts,
     split_multi,
 )
-from .match import haystack, loosen, missing_values, name_score, row_forms
+from .match import haystack, loosen, missing_values, name_score, row_forms, squeeze
 from .replay import Op, State, apply, load_ops, replay
 
 ID_RE = re.compile(r"^[0-9a-f]{40}$")
@@ -508,7 +508,7 @@ def compare(framework: str, consolidation: str) -> int:
     raw = (directory / "text.txt").read_text(encoding="utf-8")
     # Consolidations recase names and retypeset quotes, so match loosely.
     text = haystack(raw, loose=True)
-    squeezed = "".join(text.split())
+    squeezed = squeeze(text)
     files = {path.stem for path in regime_files(framework)}
     amended, corrected = cited_acts(raw)
     later: list[str] = []

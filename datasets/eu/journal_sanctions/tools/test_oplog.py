@@ -17,7 +17,7 @@ from . import act, check, common, ids, legacy, lookup, migrate
 from . import replay as replay_module
 from .__main__ import cli
 from .common import OPLOG_COLUMNS, cell_values, encode_row, parse_date, write_oplog
-from .match import decide, haystack, missing_values, rank
+from .match import decide, haystack, loosen, missing_values, rank, squeeze
 from .replay import Entry, Op, replay
 
 FRAMEWORK = "32099R0001"
@@ -844,3 +844,39 @@ def test_images_are_extracted_and_their_readings_rendered(
     readings.write_text("image,text\n2,ឆែន ឌី\n", encoding="utf-8")
     with pytest.raises(ValueError, match="no image numbered"):
         act.render_text(directory)
+
+
+@pytest.mark.parametrize(
+    "readings", ["image,text\n1,\n", "image,text\n1,ឆែន ឌី\n1,ឆែន\n"]
+)
+def test_image_readings_must_be_filled_and_unique(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, readings: str
+) -> None:
+    monkeypatch.setattr(act, "IMAGES_DIR", tmp_path / "images")
+    (tmp_path / "images").mkdir()
+    (tmp_path / "images" / "32099R0002.csv").write_text(readings, encoding="utf-8")
+    directory = tmp_path / "32099R0002"
+    directory.mkdir()
+    data = base64.b64encode(b"jpeg").decode()
+    (directory / "body.html").write_text(
+        f'<p>Names: <img src="data:image/jpg;base64,{data}"></p>', encoding="utf-8"
+    )
+    with pytest.raises(ValueError, match="empty or repeated"):
+        act.render_text(directory)
+
+
+def test_name_parts_are_joined_after_unescaping() -> None:
+    # An escaped colon still marks a UN name part once it is decoded.
+    text = haystack("Name: 1&#58; ABU 2&#58; ZAYD")
+    assert missing_values(encode_row({"name": "ABU ZAYD"}), text) == []
+    assert missing_values(encode_row({"name": "1: ABU 2: ZAYD"}), text) == []
+
+
+def test_spacing_lookups_stay_within_one_version_of_the_text() -> None:
+    text = haystack("He promoted Squad 22: ZOV online", loose=True)
+    squeezed = squeeze(text)
+    # A value that differs only in spacing is found in either version.
+    assert "".join(loosen("Squad ZOV on line").split()) in squeezed
+    assert "".join(loosen("Squad 22 : ZOV").split()) in squeezed
+    # A value that would span the joined and printed versions is not.
+    assert "".join(loosen("ZOV online He promoted").split()) not in squeezed
