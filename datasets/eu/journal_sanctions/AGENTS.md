@@ -33,6 +33,9 @@ the tools from this directory as `python -m tools <command>`.
    local corpus (see below) when it holds the act, else from CELLAR: `body.html`,
    `meta.json` (publication and entry-into-force dates) and `text.txt` (one
    line per paragraph or table row, nothing dropped).
+   Embedded images go to `images/N.<ext>`. A name printed only as an image is
+   typed into `data/images/C.csv` (`image`, `text`), which `act` renders in
+   its place; `check` trusts these readings, so review them against the images.
 2. Read the act and decide what it does to `F`'s list.
 3. Write `data/regulations/F/C.csv` with `id` left empty, by hand or with a
    throwaway script in `tools/out/C/` run by `python -m tools run SCRIPT`,

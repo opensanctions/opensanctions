@@ -107,8 +107,6 @@ are differences in print, not transcription mistakes:
   spacing, dropped apostrophes;
 - the acts print Latin "i" inside Cyrillic names, or other Persian letter
   forms;
-- names the acts print only as images (Korean, Chinese, some Persian) are
-  text in the consolidation;
 - EUR-Lex redacts some entries as "(*n)".
 
 The files keep the act's text. An act the consolidation cites but CELLAR
