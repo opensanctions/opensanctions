@@ -396,8 +396,23 @@ def fetch_json(
     cache_days: int | None = None,
     expected_media_type: str | None = "application/json",
     geolocation: str | None = None,
+    headers: dict[str, str] | None = None,
 ) -> Any:
     """
+    Fetch a JSON document using the Zyte API.
+
+    Args:
+        context: The context object.
+        url: The URL of the JSON document.
+        cache_days: The allowed age of a cache hit. If set, the response is
+            also written to the cache.
+        expected_media_type: If set, assert that the media type in the
+            response content-type header matches this value.
+        geolocation: The country code to route the request through.
+        headers: HTTP headers to send to the target server, by name, in
+            addition to `Accept: application/json`, which they can override.
+            They are part of the cache key.
+
     Returns:
         A JSON document.
     """
@@ -407,7 +422,7 @@ def fetch_json(
         ZyteAPIRequest(
             scrape_type=ZyteScrapeType.HTTP_RESPONSE_BODY,
             url=url,
-            headers={"Accept": "application/json"},
+            headers={"Accept": "application/json", **(headers or {})},
             geolocation=geolocation,
         ),
         cache_days=cache_days,

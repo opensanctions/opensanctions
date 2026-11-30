@@ -139,7 +139,9 @@ def crawl_wallet(
         assert wallet.id is not None
         apply_address(context, wallet, address, coin)
         wallet.add("holder", wallet_holders)
-        wallet.add("sourceUrl", source_url(wallet_item))
+        # The site has no pages for wallet items' own routes (/en/assets/...),
+        # but the order page lists its wallet addresses.
+        wallet.add("sourceUrl", source_url(order))
 
         sanction = h.make_sanction(
             context, wallet, key=order["properties"]["orderNumber"]
