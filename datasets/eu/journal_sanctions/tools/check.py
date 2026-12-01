@@ -31,6 +31,7 @@ from .common import (
     OPS,
     REGULATIONS_DIR,
     cell_values,
+    is_judgment,
     parse_date,
     read_oplog,
     regime_files,
@@ -127,6 +128,11 @@ def check_row(op: Op, issues: list[Issue]) -> None:
     published, effective = iso(row["publishedDate"]), iso(row["effectiveDate"])
     if published is None or effective is None:
         error("publishedDate and effectiveDate must be ISO dates")
+    elif is_judgment(op.celex):
+        # An annulment takes effect once the period for an appeal has run
+        # out (Article 60 of the Statute of the Court of Justice).
+        if effective <= published:
+            warn(f"effectiveDate {effective} is not after the judgment")
     elif abs((effective - published).days) > 1:
         warn(
             f"effectiveDate {effective} is not within a day of publication; check the final article"
@@ -388,7 +394,8 @@ def check_against_act(framework: str, celex: str, issues: list[Issue]) -> None:
                     f"publishedDate {row['publishedDate']} is not CELLAR's {published}",
                 )
             )
-        if row["effectiveDate"] not in in_force:
+        # A judgment has no entry into force; `check_row` checks its date.
+        if row["effectiveDate"] not in in_force and not is_judgment(celex):
             stated = act_in_force(text, published)
             agrees = "agrees" if stated == row["effectiveDate"] else "disagrees"
             issues.append(

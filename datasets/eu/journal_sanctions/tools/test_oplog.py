@@ -1010,3 +1010,25 @@ def test_an_act_is_published_in_the_official_journal(
     write_oplog(stack / "32099R0002.csv", [deletion])
     found = [i.message for i in against_act("32099R0002") if i.level == "error"]
     assert found == ["publishedDate 2099-02-01 is not CELLAR's 2099-02-03"]
+
+
+def test_a_judgment_takes_effect_after_it_is_delivered(
+    stack: Path, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    fetched(tmp_path, monkeypatch, JUDGMENT, None)
+    deletion = make_row("DEL", BOB, "2099-02-01", recordId="2", name="Bob Jones")
+    deletion["effectiveDate"] = "2099-04-11"
+    write_oplog(stack / f"{JUDGMENT}.csv", [deletion])
+    issues = check.validate_framework(FRAMEWORK) + against_act(JUDGMENT)
+    assert [i for i in issues if "effectiveDate" in i.message] == []
+
+
+def test_a_judgment_does_not_take_effect_when_delivered(
+    stack: Path, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    fetched(tmp_path, monkeypatch, JUDGMENT, None)
+    deletion = make_row("DEL", BOB, "2099-02-01", recordId="2", name="Bob Jones")
+    write_oplog(stack / f"{JUDGMENT}.csv", [deletion])
+    issues = check.validate_framework(FRAMEWORK) + against_act(JUDGMENT)
+    found = [(i.level, i.message) for i in issues if "effectiveDate" in i.message]
+    assert found == [("warning", "effectiveDate 2099-02-01 is not after the judgment")]
