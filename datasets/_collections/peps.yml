@@ -163,6 +163,7 @@ children:
   - li_landtag
   - lk_parliament
   - lt_seimas
+  - lt_soe_managers
   - lu_bourgmestres
   - lu_chamber
   - lv_saeima
