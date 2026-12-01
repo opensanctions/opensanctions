@@ -35,10 +35,12 @@ children:
   - ext_ror
   - ext_ru_egrul
   - ext_tokyo_mou_psc
+  - ext_tr_kap
   - ext_ua_edr
   - ext_us_cms_npi
   - ext_us_irs_ffi
   - ext_us_ofac_press_releases
+  - ext_us_sec_edgar
   - opencorporates
   - openfigi
   - permid
