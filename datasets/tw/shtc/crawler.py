@@ -1,7 +1,9 @@
 import csv
+import json
 import re
 
 import datapatch
+from lxml import etree, html
 from rigour.mime.types import CSV
 from zavod.extract.names.clean import Names
 from zavod.extract import zyte_api
@@ -13,6 +15,25 @@ from zavod import Context, Entity
 from zavod import helpers as h
 
 OCTET_STREAM = "application/octet-stream"
+# trade.gov.tw bans Zyte requests from other locations.
+GEOLOCATION = "TW"
+# The document table on the dataset page is filled in by JS from this endpoint.
+# When Zyte renders the page in a browser, trade.gov.tw blocks the page's scripts,
+# so the table stays empty. We fetch the endpoint directly instead, and check that
+# the page would still make this request: the URL is built by the script hashed
+# in TABLE_SCRIPT_HASH from the values of the hidden inputs in TABLE_PAGE_STATE.
+TABLE_URL = (
+    "https://www.trade.gov.tw/App_Ashx/getDataByNodeidEn.ashx"
+    "?nodeID=298&keyword=&calendarTo=&calendarFrom=&datatime=all&pageindex=0"
+)
+TABLE_SCRIPT_HASH = "f2935a4f6b11ed76154e323f92b47a5ae6fa74e1"
+TABLE_PAGE_STATE = {
+    "ContentPlaceHolder1_hidKeyword": "",
+    "ContentPlaceHolder1_hidcalendarTo": "",
+    "ContentPlaceHolder1_hidcalendarFrom": "",
+    "ContentPlaceHolder1_hidDateRange": "",
+    "ContentPlaceHolder1_start": "0",
+}
 ADDRESS_SPLITS = [
     "Branch Office 1:",
     "Branch Office 2:",
@@ -123,23 +144,71 @@ def crawl_row(context: Context, row: dict[str, str]) -> None:
     context.audit_data(row)
 
 
+def check_table_request(context: Context, doc: etree._Element) -> None:
+    """Warn if the page might no longer request TABLE_URL to fill its document table."""
+    script = h.xpath_element(
+        doc, ".//script[contains(text(), 'getDataByNodeidEn.ashx')]"
+    )
+    if not h.assert_dom_hash(script, TABLE_SCRIPT_HASH):
+        context.log.warning(
+            "The script loading the document table changed: check that TABLE_URL is "
+            "still the request it makes on page load, then accept the new hash."
+        )
+    for input_id, expected in TABLE_PAGE_STATE.items():
+        value = h.xpath_element(doc, f".//input[@id='{input_id}']").get("value") or ""
+        if value != expected:
+            context.log.warning(
+                "Page state used to build the document table request changed: "
+                "check that TABLE_URL is still the request the page makes on load.",
+                input_id=input_id,
+                expected=expected,
+                value=value,
+            )
+
+
 def crawl(context: Context) -> None:
     # On the dataset page is a link to a PDF file that contains a link to the CSV file.
     # Assert on the content of the PDF file in the hope that it changes when the list is
     # updated.
-    url_xpath = ".//a[@title='SHTC Entity List']/@href"
     source_url = context.dataset.model.url
     assert source_url is not None, "Dataset model URL is not set"
     doc = zyte_api.fetch_html(
         context,
         source_url,
-        url_xpath,
+        ".//input[@id='ContentPlaceHolder1_start']",
+        html_source="httpResponseBody",
+        geolocation=GEOLOCATION,
         cache_days=1,
     )
-    urls = h.xpath_strings(doc, url_xpath)
+    check_table_request(context, doc)
+
+    _, _, _, table_json = zyte_api.fetch_text(
+        context,
+        TABLE_URL,
+        geolocation=GEOLOCATION,
+        headers={"X-Requested-With": "XMLHttpRequest", "Referer": source_url},
+    )
+    table_data = json.loads(table_json)
+    if table_data["Html"] is None:
+        raise ValueError(
+            "The document table endpoint returned no documents. trade.gov.tw "
+            "sometimes returns an empty table to requests via Zyte; check whether "
+            "the table shows on the dataset page in a browser from Taiwan."
+        )
+    # The page shows 10 documents per page; more would push some to later pages.
+    if table_data["Count"] > 10:
+        context.log.warning(
+            "More documents than fit on the first page of the document table: "
+            "check whether the SHTC Entity List is still on the first page.",
+            count=table_data["Count"],
+        )
+    table = html.fromstring(table_data["Html"])
+
+    url_xpath = ".//a[@title='SHTC Entity List']/@href"
+    urls = h.xpath_strings(table, url_xpath)
     assert len(urls) == 1, 'Expected exactly one document called "SHTC Entity List"'
     _, _, _, links_pdf = zyte_api.fetch_resource(
-        context, "shtc_links.pdf", urls[0], OCTET_STREAM
+        context, "shtc_links.pdf", urls[0], OCTET_STREAM, geolocation=GEOLOCATION
     )
     if not h.assert_file_hash(links_pdf, "d046359c5be70faccb040a94035bba54faff6e80"):
         context.log.warning(
@@ -151,7 +220,7 @@ def crawl(context: Context) -> None:
 
     # Crawl the CSV file
     _, _, _, path = zyte_api.fetch_resource(
-        context, "shtc_list.csv", context.data_url, CSV
+        context, "shtc_list.csv", context.data_url, CSV, geolocation=GEOLOCATION
     )
     context.export_resource(path, mime_type=CSV, title=context.SOURCE_TITLE)
     # utf-8-sig filters out weird Microsoft BOM artifacts

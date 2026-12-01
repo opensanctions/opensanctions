@@ -10,10 +10,7 @@ TOPICS = ["gov.national", "gov.legislative"]
 
 
 def crawl_member(
-    context: Context,
-    data: dict[str, Any],
-    english_name: str | None,
-    migrate_id: bool,
+    context: Context, data: dict[str, Any], english_name: str | None
 ) -> None:
     uuid = data.pop("uuid")
     full_name = data.pop("fullName")
@@ -39,12 +36,6 @@ def crawl_member(
 
     person = context.make("Person")
     person.id = context.make_id(uuid)
-    # TODO: Remove once production has run the crawler once with UUID-based IDs.
-    # IDs used to be keyed on the English name shown on the member's page, for
-    # the members of the current composition only. Two different members are
-    # called Tarmo Tamm, so their old merged entity is not carried over.
-    if migrate_id and english_name is not None and english_name != "Tarmo Tamm":
-        context.rekey(context.make_id(english_name), person.id)
     h.apply_name(
         person,
         full=full_name,
@@ -121,8 +112,6 @@ def crawl_member(
 def crawl(context: Context) -> None:
     earliest = h.earliest_term_start(TOPICS)
     compositions = context.fetch_json("https://api.riigikogu.ee/api/memberships")
-    compositions = sorted(compositions, key=lambda c: c["number"], reverse=True)
-    current_number = compositions[0]["number"]
     for composition in compositions:
         number = composition.pop("number")
         end_date = composition.pop("endDate")
@@ -148,6 +137,4 @@ def crawl(context: Context) -> None:
             m["uuid"]: m["fullName"] for m in members_en if m["fullName"] is not None
         }
         for member in members:
-            english_name = english_names.get(member["uuid"])
-            migrate_id = number == current_number
-            crawl_member(context, member, english_name, migrate_id)
+            crawl_member(context, member, english_names.get(member["uuid"]))

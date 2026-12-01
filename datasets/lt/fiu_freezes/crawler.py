@@ -145,17 +145,12 @@ def crawl_controller(context: Context, item: HtmlElement, company: Entity) -> No
         origin=DEFAULT_MODEL,
     )
 
-    old_sanctioned_id = context.make_slug("sanctioned", raw_name.strip(" ,;.*"))
-    sanctioned_id = context.make_id(raw_name)
-    # TODO: remove after prod run
-    context.rekey(old_sanctioned_id, sanctioned_id)
-
     if not review.accepted:
         return
 
     data = review.extracted_data
     entity = context.make("LegalEntity")
-    entity.id = sanctioned_id
+    entity.id = context.make_id(raw_name)
     entity.add("name", data.name, origin=review.origin, original_value=text)
     for alias in data.names:
         entity.add("alias", alias.name, lang=alias.lang, origin=review.origin)
