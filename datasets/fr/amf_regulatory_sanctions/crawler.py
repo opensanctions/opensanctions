@@ -254,7 +254,6 @@ def crawl(context: Context) -> None:
                 download_url = download_links.get("url")
                 if download_url and isinstance(download_url, str):
                     source_urls.append(urljoin(context.data_url, download_url))
-                    breakpoint()
 
         context.audit_data(
             infos_dict,
