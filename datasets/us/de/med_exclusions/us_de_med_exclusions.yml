@@ -272,7 +272,7 @@ lookups:
         values: ["OKO000003"]
       - match: "RN757358/\nPN270730"
         values: ["RN757358", "PN270730"]
-      - match: "2\n54128(OH)"
+      - match: "254128(OH)"
         values: ["254128"]
       - match: "PROMIS#001400491\nMA049957"
         values:
