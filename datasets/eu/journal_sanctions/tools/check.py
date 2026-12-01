@@ -372,7 +372,8 @@ def check_against_act(framework: str, celex: str, issues: list[Issue]) -> None:
     if not (directory / "text.txt").exists():
         return
     meta = json.loads((directory / "meta.json").read_text())
-    text = haystack((directory / "text.txt").read_text(encoding="utf-8"))
+    raw = (directory / "text.txt").read_text(encoding="utf-8")
+    text = haystack(raw)
     # A MOD or DEL reproduces its target's row; values carried over from the
     # target need not be printed in this act.
     targets = replay(framework, before=celex).live
@@ -406,6 +407,18 @@ def check_against_act(framework: str, celex: str, issues: list[Issue]) -> None:
                     f"the act's final article says {stated} ({agrees})",
                 )
             )
+        # A judgment names the designee it annuls, though not always as the
+        # list does.
+        if is_judgment(celex) and row["op"] == "DEL":
+            if missing_values(row, haystack(raw, loose=True), loose=True):
+                issues.append(
+                    Issue(
+                        "warning",
+                        where,
+                        f"name not in the judgment: {row['name']!r}; "
+                        "check that it annuls this designation",
+                    )
+                )
         for column, value in missing_values(row, text, carried=carried):
             previous = cell_values(carried, column) if carried is not None else []
             if any(corrected_in_place(value, p, text) for p in previous):

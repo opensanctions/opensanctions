@@ -969,7 +969,11 @@ JUDGMENT = "62099TJ0001"
 
 
 def fetched(
-    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, celex: str, published: str | None
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+    celex: str,
+    published: str | None,
+    text: str = "Annuls the listing of Bob Jones.",
 ) -> None:
     """Place an act in tools/out as `act` leaves it, delivered on 2099-02-01."""
     monkeypatch.setattr(check, "OUT_DIR", tmp_path / "out")
@@ -984,7 +988,7 @@ def fetched(
         "entry_into_force": [],
     }
     (directory / "meta.json").write_text(json.dumps(meta))
-    (directory / "text.txt").write_text("Annuls the listing of Bob Jones.\n")
+    (directory / "text.txt").write_text(text + "\n")
 
 
 def against_act(celex: str) -> list[check.Issue]:
@@ -1032,3 +1036,32 @@ def test_a_judgment_does_not_take_effect_when_delivered(
     issues = check.validate_framework(FRAMEWORK) + against_act(JUDGMENT)
     found = [(i.level, i.message) for i in issues if "effectiveDate" in i.message]
     assert found == [("warning", "effectiveDate 2099-02-01 is not after the judgment")]
+
+
+def test_a_judgment_names_the_designee_it_annuls(
+    stack: Path, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    fetched(
+        tmp_path, monkeypatch, JUDGMENT, None, "Annuls the listing of Mr BOB JONES."
+    )
+    deletion = make_row("DEL", BOB, "2099-02-01", recordId="2", name="Bob Jones")
+    deletion["effectiveDate"] = "2099-04-11"
+    write_oplog(stack / f"{JUDGMENT}.csv", [deletion])
+    assert against_act(JUDGMENT) == []
+
+
+def test_a_judgment_that_does_not_name_the_designee_warns(
+    stack: Path, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    fetched(tmp_path, monkeypatch, JUDGMENT, None, "Annuls the listing of Mr Smith.")
+    deletion = make_row("DEL", BOB, "2099-02-01", recordId="2", name="Bob Jones")
+    deletion["effectiveDate"] = "2099-04-11"
+    write_oplog(stack / f"{JUDGMENT}.csv", [deletion])
+    found = [(i.level, i.message) for i in against_act(JUDGMENT)]
+    assert found == [
+        (
+            "warning",
+            "name not in the judgment: 'Bob Jones'; "
+            "check that it annuls this designation",
+        )
+    ]
