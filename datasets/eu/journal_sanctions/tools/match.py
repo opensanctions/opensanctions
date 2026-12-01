@@ -203,6 +203,9 @@ LOOSE_CHARS = str.maketrans(
 # UN lists print names in numbered parts ("1: ABU 2: ZAYD"); transcriptions
 # join them.
 NAME_PART_RE = re.compile(r"(?<![\w:])\d{1,2}: ")
+# Brackets left empty where an act prints a word as an image ("Bashar ( )
+# AL-ASSAD ( )"); transcriptions leave the image out.
+EMPTY_BRACKETS_RE = re.compile(r"\(\s*\)")
 
 
 # Some acts label every part of a name ("Last name : ELHASSAN First name(s) :
@@ -228,10 +231,11 @@ def haystack(text: str, loose: bool = False) -> str:
 
     Render separators and consolidation change markers become spaces, and
     whitespace collapses, so a value split across paragraphs or cells by the
-    rendering still matches. UN name-part labels go, as transcriptions join
-    the parts; the text as printed follows on a line of its own, so a value
-    that prints such a label itself ("Squad 22: ZOV") still matches, and no
-    lookup value spans the two. `loose` also applies `loosen`.
+    rendering still matches. UN name-part labels and empty brackets go, as
+    transcriptions join the parts and leave out images; the text as printed
+    follows on a line of its own, so a value that prints such a label itself
+    ("Squad 22: ZOV") still matches, and no lookup value spans the two.
+    `loose` also applies `loosen`.
     """
     text = SEPARATOR_RE.sub(" ", MARKER_RE.sub(" ", text))
     # Some acts print character references escaped twice or more
@@ -239,7 +243,7 @@ def haystack(text: str, loose: bool = False) -> str:
     while (unescaped := html.unescape(text)) != text:
         text = unescaped
     printed = " ".join(text.split())
-    joined = " ".join(NAME_PART_RE.sub("", text).split())
+    joined = " ".join(EMPTY_BRACKETS_RE.sub("", NAME_PART_RE.sub("", text)).split())
     text = joined if joined == printed else f"{joined}\n{printed}"
     return loosen(text) if loose else text
 

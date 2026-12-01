@@ -501,6 +501,25 @@ def test_names_printed_with_labelled_parts_still_match() -> None:
     assert missing_values(reason, haystack("ELHASSAN First name : Gaffar")) != []
 
 
+def test_names_printed_beside_word_images_still_match() -> None:
+    # Syrian acts print each Arabic word as an image in brackets beside its
+    # Latin word; without readings the brackets are left empty.
+    text = haystack("| 1. | Bashar ( ) AL-ASSAD ( ) | President of the Republic")
+    assert missing_values(encode_row({"name": "Bashar AL-ASSAD"}), text) == []
+    # Most print the image in a paragraph of its own inside the brackets.
+    text = haystack("1. | Bashar ( ¶ ) Al-Assad ( ¶ ) | Date of birth")
+    assert missing_values(encode_row({"name": "Bashar Al-Assad"}), text) == []
+    loose = haystack("‘Nizar ( ) Al-Assad ( )’;", loose=True)
+    assert missing_values(encode_row({"name": "Nizar Al-Assad"}), loose, True) == []
+    # Brackets with text in them stay, and no value spans the joined text and
+    # the text as printed ("AL-ASSAD" ends one, "Maher" starts the other).
+    text = haystack("Maher (a.k.a. Mahir) AL-ASSAD ( )")
+    for name in ("Maher AL-ASSAD", "AL-ASSAD Maher"):
+        assert missing_values(encode_row({"name": name}), text) == [("name", name)]
+    # The text as printed still matches.
+    assert missing_values(encode_row({"name": "AL-ASSAD ( )"}), text) == []
+
+
 def test_run_makes_the_tools_importable(tmp_path: Path) -> None:
     from click.testing import CliRunner
 
