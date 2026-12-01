@@ -12691,6 +12691,9 @@ lookups:
         schema: Company
         props:
           kppCode: "7704010014"
+      # Both fields are bare labels and carry no identifier; the OGRN is given in a
+      # separate entry of the same record, and no INN value is published.
+      - match: "INN: OGRN"
   # =====================================
   #
   #  ADDRESSES
