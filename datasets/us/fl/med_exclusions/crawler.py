@@ -1,6 +1,5 @@
 import re
 from collections import Counter
-from datetime import date
 from urllib.parse import urlencode, urljoin
 
 from lxml import html
@@ -55,10 +54,6 @@ def crawl_item(context: Context, row: dict[str, str | None]) -> None:
         context, entity, key=f"{case_number}-{sanction_type}-{sanction_date}"
     )
     h.apply_date(sanction, "startDate", sanction_date)
-    if sanction_type == "SUSPENSION":
-        # Fla. Stat. 409.913(16)(a) limits a suspension to "not more than 1 year".
-        start = date.fromisoformat(sanction_date)
-        h.apply_date(sanction, "endDate", start.replace(year=start.year + 1))
     sanction.add("provisions", sanction_type)
     sanction.add("authorityId", case_number)
     sanction.add("reason", row.pop("violation_code"))
