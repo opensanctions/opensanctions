@@ -92,6 +92,14 @@ assertions:
       Person: 3900
       Position: 3250
 
+lookups:
+  type.date:
+    options:
+      # Q135916309 P488 Q96048074 has the P580 start "+20219-02", truncated to month
+      # precision. Read as 2019 rather than 2021.
+      - match: "20219-0"
+        value: "2019-02"
+
 config:
   # Seat statements on the enterprise, matched in order: a row with a
   # `qualifier` matches claims carrying that P2868 (subject has role) value; a
