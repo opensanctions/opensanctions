@@ -5,6 +5,7 @@ coverage:
   frequency: daily
   start: 2024-08-16
 load_statements: true
+ci_test: false  # LLM calls
 entry_point: crawler.py
 summary: >-
   Decisions of the Sanctions Commission of the AMF (Autorité des marchés financiers).
