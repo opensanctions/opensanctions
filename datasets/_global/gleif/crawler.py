@@ -273,9 +273,11 @@ def parse_lei_record(
     # proxy.add("sourceUrl", f"https://search.gleif.org/#/record/{lei}")
 
     for isin in isins.get(lei, []):
+        security = h.make_security(context, isin)
+        if security is None:
+            continue
         proxy.add_schema("Company")
         proxy.add("topics", "corp.public")
-        security = h.make_security(context, isin)
         security.add("issuer", proxy.id)
         security.add("country", entity.findtext("LegalJurisdiction"))
         context.emit(security)
