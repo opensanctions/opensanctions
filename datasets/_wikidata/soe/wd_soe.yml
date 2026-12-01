@@ -26,7 +26,7 @@ entry_point: crawler.py
 prefix: wd
 coverage:
   frequency: weekly
-  start: 2026-11-15
+  start: 2026-12-01
 deploy:
   memory: "2000Mi"
   memory_limit: "4000Mi"
@@ -91,6 +91,14 @@ assertions:
     schema_entities:
       Person: 3900
       Position: 3250
+
+lookups:
+  type.date:
+    options:
+      # Q135916309 P488 Q96048074 has the P580 start "+20219-02", truncated to month
+      # precision. Read as 2019 rather than 2021.
+      - match: "20219-0"
+        value: "2019-02"
 
 config:
   # Seat statements on the enterprise, matched in order: a row with a

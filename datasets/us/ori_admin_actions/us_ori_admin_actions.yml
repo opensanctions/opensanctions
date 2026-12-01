@@ -3,7 +3,7 @@ entry_point: crawler.py
 prefix: us-ori
 coverage:
   frequency: daily
-  start: "2026-08-26"
+  start: "2026-12-01"
 load_statements: true
 summary: >-
   Researchers debarred or restricted for misconduct in federally funded research
