@@ -1,0 +1,8 @@
+op,id,publishedDate,effectiveDate,recordId,programKey,annex,measure,listingDate,endDate,schema,name,alias,weakAlias,previousName,country,nationality,jurisdiction,birthDate,birthPlace,position,passportNumber,gender,appearance,fatherName,motherName,incorporationDate,legalForm,sector,registrationNumber,taxNumber,idNumber,innCode,ogrnCode,kppCode,okpoCode,leiCode,swiftBic,ticker,imoNumber,mmsi,flag,address,phone,email,website,notes,related,extra,reason
+DEL,014e5605fa18971ed8589692b2ade666d097fcc4,2015-01-22,2015-04-01,25,EU-IRN,IX.III.B,Asset freeze,,,Company,Kerman Shipping Company Ltd,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,
+DEL,06b286da5e32b4dce6fb98415d1476c151fcc134,2015-01-22,2015-04-01,26,EU-IRN,IX.III.B,Asset freeze,,,Company,Woking Shipping Investments Ltd,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,
+DEL,7bdddcdda73cd5f877ad6199d551bf2cba1c74a5,2015-01-22,2015-04-01,26.a,EU-IRN,IX.III.B,Asset freeze,,,Company,Shere Shipping Company Limited,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,
+DEL,d944dc6ee34aaa9c8c7ceaa548c0743ed28b7b8d,2015-01-22,2015-04-01,26.b,EU-IRN,IX.III.B,Asset freeze,,,Company,Tongham Shipping Co. Ltd,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,
+DEL,1a3ad3a0216c4ee94ce940c9ba6071ef16f4ea95,2015-01-22,2015-04-01,26.c,EU-IRN,IX.III.B,Asset freeze,,,Company,Uppercourt Shipping Company Limited,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,
+DEL,e175b20bcd1838aeeb9ff1dc5ee3aeff20efab66,2015-01-22,2015-04-01,26.d,EU-IRN,IX.III.B,Asset freeze,,,LegalEntity,Vobster Shipping Company,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,
+DEL,af920ccd44c1f9b80a08fb4ccf87d073d2406a19,2015-01-22,2015-04-01,27,EU-IRN,IX.III.B,Asset freeze,,,Company,Lancelin Shipping Company Ltd,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,
