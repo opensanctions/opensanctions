@@ -2,7 +2,7 @@ title: US Idaho Medicaid Exclusion List
 entry_point: crawler.py
 prefix: us-medid
 coverage:
-  start: "2026-11-14"
+  start: "2026-12-01"
   schedule: "13 5 1,15 * *"
 load_statements: true
 ci_test: false  # Zyte is not available in CI

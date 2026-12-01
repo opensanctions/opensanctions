@@ -3,7 +3,7 @@ prefix: lt-soe
 url: https://governance.lt/apie-imones/atviri-duomenys/
 coverage:
   frequency: monthly
-  start: "2026-11-25"
+  start: "2026-12-01"
 load_statements: true
 entry_point: crawler.py
 summary: >-
