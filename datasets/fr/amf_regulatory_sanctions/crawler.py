@@ -5,11 +5,14 @@ from typing import Any, Literal
 from urllib.parse import urljoin
 from zoneinfo import ZoneInfo
 
-from datapatch import Result
-from normality import squash_spaces
-from pydantic import BaseModel
+from pydantic import BaseModel, Field
 from zavod import Context, helpers as h
-from zavod.stateful.review import TextSourceValue, review_extraction
+from zavod.extract.llm import DEFAULT_MODEL, run_typed_text_prompt
+from zavod.stateful.review import (
+    TextSourceValue,
+    assert_all_accepted,
+    review_extraction,
+)
 
 PREFIXES = [
     "Sociétés",
@@ -36,19 +39,42 @@ PREFIXES = [
     "Melle",
 ]
 
-
-# A placeholder letter must not run on into the rest of a real name, such as
-# "M Capital Partners", "A Plus Finance", "X-Trade" or "B*CAPITAL".
+# The AMF anonymises some respondents as single-letter placeholders: "M. X",
+# "Société A", "MM. A, B et C". A placeholder letter must not run on into the
+# rest of a real name, such as "M Capital Partners", "X-Trade" or "B*CAPITAL".
 placeholder = r"[A-Z](?![\w*-]|\s+[A-Z][a-zà-ÿ])"
 comma_prefix_anon = "(,|et) +(" + "|".join(PREFIXES) + r")[\. \b]+" + placeholder
 prefix_anon = "(" + "|".join(PREFIXES) + r")[\. \b]+" + placeholder
 comma_anon = r"(,|et) +" + placeholder
 
+ENTITY_SCHEMA_DESCRIPTION = (
+    "Person for individuals, usually introduced by M., Mme, MM., Monsieur or "
+    "Madame. LegalEntity for companies, banks, funds and other organisations."
+)
+NAME_DESCRIPTION = (
+    "The name as written in the text, without a leading 'La société', 'Société' "
+    "or 'M.'/'Mme' prefix unless the prefix is part of the name, as in "
+    "'Société Générale'."
+)
+PREVIOUS_NAMES_DESCRIPTION = (
+    "Former names of the same entity, introduced by 'anciennement' or "
+    "'anciennement dénommée'."
+)
+SUCCESSIONS_DESCRIPTION = (
+    "Pairs where one listed entity takes over the rights of another, introduced "
+    "by 'venant aux droits de' or 'aux droits de laquelle vient'. Both names "
+    "must also be listed as respondents."
+)
+
 
 class Respondent(BaseModel):
-    entity_schema: Literal["Person", "LegalEntity"]
-    name: str
-    previous_names: list[str] = []
+    entity_schema: Literal["Person", "LegalEntity"] = Field(
+        description=ENTITY_SCHEMA_DESCRIPTION
+    )
+    name: str = Field(description=NAME_DESCRIPTION)
+    previous_names: list[str] = Field(
+        default=[], description=PREVIOUS_NAMES_DESCRIPTION
+    )
 
 
 class Succession(BaseModel):
@@ -58,15 +84,49 @@ class Succession(BaseModel):
 
 class Respondents(BaseModel):
     respondents: list[Respondent]
-    successions: list[Succession] = []
+    successions: list[Succession] = Field(
+        default=[], description=SUCCESSIONS_DESCRIPTION
+    )
 
 
-def clean_names_str(names_str: str) -> str | None:
-    names_str = re.sub(comma_prefix_anon, "", names_str)
-    names_str = re.sub(prefix_anon, "", names_str)
-    names_str = re.sub(comma_anon, "", names_str)
-    names_str = squash_spaces(names_str)
-    return names_str
+PROMPT = f"""
+Extract the respondents named in the attached text. The text lists the persons and
+organisations concerned by a decision of the Sanctions Commission of the French
+Autorité des marchés financiers (AMF). It is in French and may separate respondents
+with line breaks (<br />), commas or "et".
+
+The AMF anonymises some respondents with single capital letters, e.g. "M. X",
+"Société A", "MM. A, B et C" or "Sociétés X, Y et Z". NEVER include these
+placeholders. A single letter that is part of a real name, e.g.
+"M Capital Partners" or "X-Trade Brokers", is not a placeholder.
+
+If the text names no real respondent, return an empty list of respondents.
+
+ONLY include names that appear in the text. NEVER infer, translate, correct or
+generate names.
+
+Specific fields:
+
+`entity_schema`: {ENTITY_SCHEMA_DESCRIPTION}
+
+`name`: {NAME_DESCRIPTION}
+
+`previous_names`: {PREVIOUS_NAMES_DESCRIPTION}
+
+`successions`: {SUCCESSIONS_DESCRIPTION}
+"""
+
+
+def has_real_name(raw: str) -> bool:
+    """Whether anything but placeholders, prefixes and punctuation is left.
+
+    Skipping placeholder-only text saves an LLM call and a review that could
+    only ever extract no respondents."""
+    residue = re.sub(comma_prefix_anon, "", raw)
+    residue = re.sub(prefix_anon, "", residue)
+    residue = re.sub(comma_anon, "", residue)
+    residue = re.sub(r"<br\s*/?>", " ", residue)
+    return re.search(r"\w{2,}", residue) is not None
 
 
 def respondent_id(context: Context, respondent: Respondent) -> str:
@@ -75,39 +135,33 @@ def respondent_id(context: Context, respondent: Respondent) -> str:
     return id_
 
 
-def respondents_from_lookup(res: Result) -> Respondents:
-    respondents: list[Respondent] = []
-    for value in res.entities or []:
-        if isinstance(value, list):
-            name, *previous_names = value
-            respondents.append(
-                Respondent(
-                    entity_schema="LegalEntity",
-                    name=name,
-                    previous_names=previous_names,
-                )
-            )
-            continue
-        assert isinstance(value, str), value
-        respondents.append(Respondent(entity_schema="LegalEntity", name=value))
-
-    successions: list[Succession] = []
-    for rel in res.relationships or []:
-        assert rel["schema"] == "Succession", rel
-        assert rel["from_prop"] == "predecessor", rel
-        assert rel["to_prop"] == "successor", rel
-        assert rel["role"] == "venant aux droits", rel
-        # A list names one entity by its current and previous names.
-        predecessor = rel["from"][0] if isinstance(rel["from"], list) else rel["from"]
-        successor = rel["to"][0] if isinstance(rel["to"], list) else rel["to"]
-        successions.append(Succession(predecessor=predecessor, successor=successor))
-    return Respondents(respondents=respondents, successions=successions)
-
-
 def parse_listing_date(timestamp: str) -> str:
     # The AMF publishes from Paris; UTC would shift late-evening entries a day back.
     published = datetime.fromtimestamp(int(timestamp), ZoneInfo("Europe/Paris"))
     return published.date().isoformat()
+
+
+def extract_respondents(context: Context, raw: str) -> tuple[Respondents, str] | None:
+    """Return the accepted respondents named in the text and their origin, or None
+    while the extraction awaits review."""
+    source_value = TextSourceValue(
+        key_parts=raw, label="Respondents (text_egard)", text=raw
+    )
+    prompt_result = run_typed_text_prompt(
+        context, PROMPT, source_value.value_string, response_type=Respondents
+    )
+    # An accepted review of the same text, e.g. from the lookup backfill, is
+    # kept even when the prompt result differs from its original extraction.
+    review = review_extraction(
+        context,
+        source_value=source_value,
+        original_extraction=prompt_result,
+        origin=DEFAULT_MODEL,
+    )
+    if not review.accepted:
+        return None
+    assert review.origin is not None, review.key
+    return review.extracted_data, review.origin
 
 
 def emit_respondents(
@@ -122,12 +176,11 @@ def emit_respondents(
 ) -> None:
     ids: dict[str, str] = {}
     for respondent in respondents.respondents:
-        # Names and schemata stay as published until the switch to reviewed
-        # extraction, so the backfill doesn't change them.
-        entity = context.make("LegalEntity")
+        entity = context.make(respondent.entity_schema)
         entity.id = respondent_id(context, respondent)
         ids[respondent.name] = entity.id
-        entity.add("name", [respondent.name, *respondent.previous_names], origin=origin)
+        entity.add("name", respondent.name, origin=origin)
+        entity.add("previousName", respondent.previous_names, origin=origin)
         entity.add("topics", "reg.action")
         entity.add("sourceUrl", source_urls)
 
@@ -146,36 +199,11 @@ def emit_respondents(
         relation.id = context.make_id(predecessor_id, successor_id)
         relation.add("predecessor", predecessor_id)
         relation.add("successor", successor_id)
-        relation.add("role", "venant aux droits")
+        relation.add("role", "venant aux droits", origin=origin)
         context.emit(relation)
 
 
 def crawl(context: Context) -> None:
-    # TODO: remove after the first production run. Fixing the placeholder regex
-    # restored the leading letter of the first two names. The others were keyed
-    # by the str() of a lookup list of current and previous names, and are now
-    # keyed by their current name.
-    for old_key, new_key in [
-        ("Capital Partners", "M Capital Partners"),
-        ("Plus Finance", "A Plus Finance"),
-        (str(["NATEXIS BLEICHROEDER", "NATIXIS SECURITIES"]), "NATIXIS SECURITIES"),
-        (str(["Novactifs Patrimoine", "Ageo Patrimoine"]), "Novactifs Patrimoine"),
-        (str(["Signatures", "ARTECOSA"]), "Signatures"),
-        (str(["Santen SAS", "Novagali Pharma SA"]), "Santen SAS"),
-        (str(["Héraclès", "1855.com"]), "Héraclès"),
-        (
-            str(
-                [
-                    "Caceis Investor Services Bank France",
-                    "RBC Investor Services Bank France",
-                ]
-            ),
-            "Caceis Investor Services Bank France",
-        ),
-        (str(["Altaroc Partners", "Amboise Partners SA"]), "Altaroc Partners"),
-    ]:
-        context.rekey(context.make_id(old_key), context.make_id(new_key))
-
     response = context.fetch_json(context.data_url)
     if "data" not in response:
         context.log.info("No data available.")
@@ -190,35 +218,13 @@ def crawl(context: Context) -> None:
         context.audit_data(data_entry)
 
         raw_names = unescape(infos_dict.pop("text_egard"))
-        names_str = clean_names_str(raw_names)
-        if not names_str:
+        if not has_real_name(raw_names):
             continue
 
-        source_value = TextSourceValue(
-            key_parts=raw_names, label="Respondents (text_egard)", text=raw_names
-        )
-        entities_res = context.lookup("entities", names_str)
-        # No mapping yet: leave an empty, unaccepted review for a reviewer to fill.
-        if entities_res is None:
-            context.log.warning(f"No entity mapping for {names_str!r}")
-            review_extraction(
-                context,
-                source_value=source_value,
-                original_extraction=Respondents(respondents=[]),
-                origin="crawler",
-            )
+        extracted = extract_respondents(context, raw_names)
+        if extracted is None:
             continue
-
-        respondents = respondents_from_lookup(entities_res)
-        # Backfill the lookup as accepted reviews, so the move to reviewed
-        # extraction keeps the names we already publish.
-        review_extraction(
-            context,
-            source_value=source_value,
-            original_extraction=respondents,
-            origin="lookups",
-            default_accepted=True,
-        )
+        respondents, origin = extracted
         if not respondents.respondents:
             continue
 
@@ -251,9 +257,11 @@ def crawl(context: Context) -> None:
         emit_respondents(
             context,
             respondents,
-            origin="lookups",
+            origin=origin,
             reason=reason,
             listing_date=listing_date,
             title=title,
             source_urls=source_urls,
         )
+
+    assert_all_accepted(context, raise_on_unaccepted=False)
