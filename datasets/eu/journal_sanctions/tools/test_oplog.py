@@ -208,6 +208,14 @@ def test_parse_date_shapes() -> None:
     assert parse_date("approximately 1962") is None
 
 
+def test_parse_date_dotted_with_space() -> None:
+    # Acts print "24.12. 2001", a space after a dot of a dotted date.
+    assert parse_date("24.12. 2001") == (2001, 12, 24)
+    assert parse_date("7. 9.1967") == (1967, 9, 7)
+    assert parse_date("24.12.  2001") is None
+    assert parse_date("24 .12.2001") is None
+
+
 def test_encode_row_round_trip() -> None:
     row = encode_row(
         {"op": "ADD", "name": "Foo", "alias": ["A; B", 'C "D"'], "reason": "R."}

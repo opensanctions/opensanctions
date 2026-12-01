@@ -116,7 +116,7 @@ MONTHS = {
         start=1,
     )
 }
-DOTTED_RE = re.compile(r"^(\d{1,2})\.(\d{1,2})\.(\d{4})$")
+DOTTED_RE = re.compile(r"^(\d{1,2})\. ?(\d{1,2})\. ?(\d{4})$")
 # Full month names ("2 December 1985") and UN abbreviations ("26 Feb. 2011").
 WORDED_RE = re.compile(r"^(\d{1,2}) ([A-Za-z]+)(\.?) (\d{4})$")
 
