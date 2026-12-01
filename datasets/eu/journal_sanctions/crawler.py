@@ -322,7 +322,7 @@ def crawl(context: Context) -> None:
     crawl_csv_consolidated(context)
     crawl_csv_amendments(context)
 
-    # Discovery emits no entity and costs minutes of CELLAR queries, so
+    # Discovery emits no entity and depends on CELLAR being reachable, so
     # `zavod --debug crawl` skips it and iterating on the CSVs stays fast.
     if settings.DEBUG is False:
         check_new_amendments(context)
