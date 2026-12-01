@@ -671,8 +671,10 @@ def crawl_issuer(
 
     if listings is not None:
         primary = listings[0]
+        security = None
         if primary.isin is not None:
             security = h.make_security(context, primary.isin)
+        if security is not None:
             security.add("issuer", entity)
             security.add("name", primary.name)
             for listing in listings:

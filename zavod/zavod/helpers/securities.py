@@ -15,13 +15,8 @@ def make_security(context: Context, isin: str) -> Entity | None:
     (whitespace and case) before it is used. Only a validated ISIN is used to
     infer the security's country.
 
-    Args:
-        context: The runner context.
-        isin: The ISIN as it appears in the source.
-
     Returns:
-        A new entity of type ``Security``, or ``None`` if the value is not a
-        valid ISIN. A warning is logged in that case.
+        A ``Security`` entity, or ``None`` (with a warning) for an invalid ISIN.
     """
     normalized = ISIN.normalize(isin)
     if normalized is None:

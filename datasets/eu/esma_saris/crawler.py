@@ -64,7 +64,7 @@ def crawl(context: Context) -> None:
             isin = row.pop("instrumentIdentifier")
             if isin is None:
                 context.log.warn("No ISIN", row=row)
-                return
+                continue
             entity = h.make_security(context, isin)
             if entity is None:
                 continue
