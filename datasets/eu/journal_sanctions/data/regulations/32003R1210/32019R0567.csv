@@ -1,0 +1,10 @@
+op,id,publishedDate,effectiveDate,recordId,programKey,annex,measure,listingDate,endDate,schema,name,alias,weakAlias,previousName,country,nationality,jurisdiction,birthDate,birthPlace,position,passportNumber,gender,appearance,fatherName,motherName,incorporationDate,legalForm,sector,registrationNumber,taxNumber,idNumber,innCode,ogrnCode,kppCode,okpoCode,leiCode,swiftBic,ticker,imoNumber,mmsi,flag,address,phone,email,website,notes,related,extra,reason
+DEL,6e2292f7306869e8866aa2258be078680a9faab7,2019-04-10,2019-04-11,48,EU-IRQ,III,Asset freeze,,,LegalEntity,GENERAL ESTABLISHMENT FOR THARTHAR PROJECT,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,
+DEL,dbf34784dadc8d87e80033bb27eb447194032d24,2019-04-10,2019-04-11,58,EU-IRQ,III,Asset freeze,,,LegalEntity,IRAQI BROADCASTING AND TELEVISION ESTABLISHMENT,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,
+DEL,33c49e73e6d6db3252ef789fc5b5bd4ea5a5f20c,2019-04-10,2019-04-11,64,EU-IRQ,III,Asset freeze,,,LegalEntity,IRAQI NEWS AGENCY,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,
+DEL,badb0fafab9d7d9a5eab68247135fba4e752270e,2019-04-10,2019-04-11,81,EU-IRQ,III,Asset freeze,,,LegalEntity,"MINISTRY OF YOUTH, DIRECTORATE-GENERAL OF PLANNING AND FOLLOW UP, IMPORT SECTION",,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,
+DEL,d4385ad85045c4ccdcc095504b5e52bfa62d8635,2019-04-10,2019-04-11,140,EU-IRQ,III,Asset freeze,,,LegalEntity,STATE ENTERPRISE FOR IRRIGATION PROJECTS,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,
+DEL,48b9c613009424412ec02b58f0c884b8ca1dea28,2019-04-10,2019-04-11,164,EU-IRQ,III,Asset freeze,,,LegalEntity,STATE ESTABLISHMENT OF HADITHA DAM,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,
+DEL,a0a6898273dca07cafef196b7f25e385a9961d2d,2019-04-10,2019-04-11,165,EU-IRQ,III,Asset freeze,,,LegalEntity,STATE ESTABLISHMENT OF HEMREEN DAM,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,
+DEL,077f0c3892b4d6ff00857127945d927f748e0f10,2019-04-10,2019-04-11,169,EU-IRQ,III,Asset freeze,,,LegalEntity,STATE ESTABLISHMENT OF MOSUL DAM,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,
+DEL,0f7c0e306ffb47fbcbbbfa21b7321cdaaeb68017,2019-04-10,2019-04-11,170,EU-IRQ,III,Asset freeze,,,LegalEntity,STATE ESTABLISHMENT OF SMALL DAMS AND REGULATORS,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,
