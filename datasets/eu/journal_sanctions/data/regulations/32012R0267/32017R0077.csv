@@ -1,0 +1,5 @@
+op,id,publishedDate,effectiveDate,recordId,programKey,annex,measure,listingDate,endDate,schema,name,alias,weakAlias,previousName,country,nationality,jurisdiction,birthDate,birthPlace,position,passportNumber,gender,appearance,fatherName,motherName,incorporationDate,legalForm,sector,registrationNumber,taxNumber,idNumber,innCode,ogrnCode,kppCode,okpoCode,leiCode,swiftBic,ticker,imoNumber,mmsi,flag,address,phone,email,website,notes,related,extra,reason
+DEL,2675b3c6507735540ca409ed79e7fe9636059e51,2017-01-17,2017-01-18,(a),EU-IRN,IX.I.B,Asset freeze,,,Company,Bank Saderat PLC (London),,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,
+DEL,4c437a6a27de8888cecd2d857a89e7316ab7fffb,2017-01-17,2017-01-18,48,EU-IRN,IX.I.B,Asset freeze,,,LegalEntity,Neka Novin,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,
+DEL,ae6a4001c35461c52ff90676693fbfb713a74bd1,2017-01-17,2017-01-18,65,EU-IRN,IX.I.B,Asset freeze,,,Company,West Sun Trade GMBH,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,
+DEL,82f1850d61be340a73f41671b651deeca76a8c6b,2017-01-17,2017-01-18,159,EU-IRN,IX.I.B,Asset freeze,,,LegalEntity,Oil industry Pension Fund Investment Company (OPIC),,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,
