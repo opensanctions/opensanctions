@@ -127,3 +127,7 @@ lookups:
         names:
           - SCZ Investments, LLC
           - Rotunda Pharmacy
+      - match: JABAM, LLC d/b/a Roma Pharmacy
+        names:
+          - JABAM, LLC
+          - Roma Pharmacy
