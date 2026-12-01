@@ -501,23 +501,67 @@ def test_names_printed_with_labelled_parts_still_match() -> None:
     assert missing_values(reason, haystack("ELHASSAN First name : Gaffar")) != []
 
 
-def test_names_printed_beside_word_images_still_match() -> None:
-    # Syrian acts print each Arabic word as an image in brackets beside its
-    # Latin word; without readings the brackets are left empty.
-    text = haystack("| 1. | Bashar ( ) AL-ASSAD ( ) | President of the Republic")
-    assert missing_values(encode_row({"name": "Bashar AL-ASSAD"}), text) == []
-    # Most print the image in a paragraph of its own inside the brackets.
-    text = haystack("1. | Bashar ( ¶ ) Al-Assad ( ¶ ) | Date of birth")
-    assert missing_values(encode_row({"name": "Bashar Al-Assad"}), text) == []
-    loose = haystack("‘Nizar ( ) Al-Assad ( )’;", loose=True)
-    assert missing_values(encode_row({"name": "Nizar Al-Assad"}), loose, True) == []
-    # Brackets with text in them stay, and no value spans the joined text and
-    # the text as printed ("AL-ASSAD" ends one, "Maher" starts the other).
+# Syrian acts print each Arabic word of a name as an image in brackets beside
+# its Latin word. Transcriptions leave the images out, so the brackets they
+# leave behind, empty or holding only the commas printed between images, must
+# not stop the Latin name from matching. Printed text is quoted from the acts.
+WORD_IMAGES = [
+    # One image per word (2013/363), the image in a paragraph of its own.
+    ("1. | Bashar ( ¶ ) Al-Assad ( ¶ ) | Date of birth", "Bashar Al-Assad"),
+    # The image inline in the same paragraph.
+    ("| 1. | Bashar ( ) AL-ASSAD ( ) | President", "Bashar AL-ASSAD"),
+    # Several images between printed commas (2013/363, 2013/363 R(03)).
+    ("125. | Hassan ( ¶ , ¶ ) al-Sari ( ¶ ) | Born: 1953", "Hassan al-Sari"),
+    (
+        "15. | Hisham ( ¶ ) Ikhtiyar ( ¶ , ¶ , ¶ ) (a.k.a. Al Ikhtiyar, Bikhtiyar)",
+        "Hisham Ikhtiyar (a.k.a. Al Ikhtiyar, Bikhtiyar)",
+    ),
+    # An image bracket just inside a closing bracket (2018/774).
+    (
+        "50. ‖ Tarif ( ¶ ) Akhras ( ¶ ) (a.k.a. Al Akhras ( ¶ )) ‖ Date of birth",
+        "Tarif Akhras (a.k.a. Al Akhras)",
+    ),
+]
+
+
+@pytest.mark.parametrize("printed, name", WORD_IMAGES)
+def test_names_printed_beside_word_images_match(printed: str, name: str) -> None:
+    row = encode_row({"name": name})
+    assert missing_values(row, haystack(printed)) == []
+    loose = haystack(printed, loose=True)
+    assert missing_values(row, loose, loose=True) == []
+
+
+@pytest.mark.parametrize(
+    "printed, name",
+    [
+        # Brackets with printed content are not image placeholders.
+        ("Maher (a.k.a. Mahir) AL-ASSAD ( )", "Maher AL-ASSAD"),
+        ("Foo ( ; ) Bar", "Foo Bar"),
+        ("Foo ( - ) Bar", "Foo Bar"),
+        ("Account (1, 2) Bank", "Account Bank"),
+        # A stray bracket is printed, not repaired (2016/1735).
+        (
+            "Abdul-Sattar ( ¶ (a.k.a. Abd al-Sattar) Al Sayed ( ¶ )",
+            "Abdul-Sattar (a.k.a. Abd al-Sattar) Al Sayed",
+        ),
+        # The words stay in their printed order.
+        ("Bashar ( ¶ ) Al-Assad ( ¶ )", "Al-Assad Bashar"),
+    ],
+)
+def test_brackets_with_printed_content_stay(printed: str, name: str) -> None:
+    row = encode_row({"name": name})
+    assert missing_values(row, haystack(printed)) == [("name", name)]
+
+
+def test_word_image_brackets_keep_the_text_as_printed() -> None:
     text = haystack("Maher (a.k.a. Mahir) AL-ASSAD ( )")
-    for name in ("Maher AL-ASSAD", "AL-ASSAD Maher"):
-        assert missing_values(encode_row({"name": name}), text) == [("name", name)]
-    # The text as printed still matches.
+    # A value can still quote the brackets as printed.
     assert missing_values(encode_row({"name": "AL-ASSAD ( )"}), text) == []
+    # No value spans the joined text and the text as printed: "AL-ASSAD" ends
+    # one and "Maher" starts the other.
+    spanning = encode_row({"name": "AL-ASSAD Maher"})
+    assert missing_values(spanning, text) == [("name", "AL-ASSAD Maher")]
 
 
 def test_run_makes_the_tools_importable(tmp_path: Path) -> None:

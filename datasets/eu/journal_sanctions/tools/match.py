@@ -204,8 +204,10 @@ LOOSE_CHARS = str.maketrans(
 # join them.
 NAME_PART_RE = re.compile(r"(?<![\w:])\d{1,2}: ")
 # Brackets left empty where an act prints a word as an image ("Bashar ( )
-# AL-ASSAD ( )"); transcriptions leave the image out.
-EMPTY_BRACKETS_RE = re.compile(r"\(\s*\)")
+# AL-ASSAD ( )"), or several images between printed commas ("Ikhtiyar ( , ,
+# )"); transcriptions leave the images out. Inside a closing bracket the
+# empty one takes its leading space with it ("(a.k.a. Al Akhras ( ))").
+EMPTY_BRACKETS_RE = re.compile(r"\s*\(\s*(?:,\s*)*\)(?=\))|\(\s*(?:,\s*)*\)")
 
 
 # Some acts label every part of a name ("Last name : ELHASSAN First name(s) :
