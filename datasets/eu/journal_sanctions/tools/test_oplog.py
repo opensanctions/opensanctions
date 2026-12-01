@@ -963,3 +963,50 @@ def test_spacing_lookups_stay_within_one_version_of_the_text() -> None:
     assert "".join(loosen("Squad 22 : ZOV").split()) in squeezed
     # A value that would span the joined and printed versions is not.
     assert "".join(loosen("ZOV online He promoted").split()) not in squeezed
+
+
+JUDGMENT = "62099TJ0001"
+
+
+def fetched(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, celex: str, published: str | None
+) -> None:
+    """Place an act in tools/out as `act` leaves it, delivered on 2099-02-01."""
+    monkeypatch.setattr(check, "OUT_DIR", tmp_path / "out")
+    monkeypatch.setattr(check, "REGULATIONS_DIR", tmp_path / "regulations")
+    monkeypatch.setattr(replay_module, "OUT_DIR", tmp_path / "out")
+    directory = tmp_path / "out" / celex
+    directory.mkdir(parents=True)
+    meta: dict[str, str | list[str] | None] = {
+        "celex": celex,
+        "document_date": "2099-02-01",
+        "publication_date": published,
+        "entry_into_force": [],
+    }
+    (directory / "meta.json").write_text(json.dumps(meta))
+    (directory / "text.txt").write_text("Annuls the listing of Bob Jones.\n")
+
+
+def against_act(celex: str) -> list[check.Issue]:
+    issues: list[check.Issue] = []
+    check.check_against_act(FRAMEWORK, celex, issues)
+    return issues
+
+
+def test_a_judgment_is_published_on_the_day_it_was_delivered(
+    stack: Path, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    fetched(tmp_path, monkeypatch, JUDGMENT, None)
+    deletion = make_row("DEL", BOB, "2099-02-01", recordId="2", name="Bob Jones")
+    write_oplog(stack / f"{JUDGMENT}.csv", [deletion])
+    assert [i for i in against_act(JUDGMENT) if i.level == "error"] == []
+
+
+def test_an_act_is_published_in_the_official_journal(
+    stack: Path, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    fetched(tmp_path, monkeypatch, "32099R0002", "2099-02-03")
+    deletion = make_row("DEL", BOB, "2099-02-01", recordId="2", name="Bob Jones")
+    write_oplog(stack / "32099R0002.csv", [deletion])
+    found = [i.message for i in against_act("32099R0002") if i.level == "error"]
+    assert found == ["publishedDate 2099-02-01 is not CELLAR's 2099-02-03"]

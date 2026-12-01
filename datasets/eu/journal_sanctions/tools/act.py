@@ -20,6 +20,7 @@ import re
 import time
 from collections.abc import Callable
 from pathlib import Path
+from typing import Any
 
 import click
 import requests
@@ -27,7 +28,7 @@ from lxml import html
 from zavod.shed.ojeu.celex import normalize
 from zavod.shed.ojeu.cellar import CellarClient, cli_client, extract_body_html
 
-from .common import DATASET_DIR
+from .common import DATASET_DIR, is_judgment
 
 OUT_DIR = Path(__file__).resolve().parent / "out"
 CORPUS_DIR = DATASET_DIR.parents[2] / "data" / "tmp" / "eu_oj"
@@ -167,6 +168,17 @@ def render_text(directory: Path) -> None:
     (directory / "text.txt").write_text("\n".join(lines) + "\n", encoding="utf-8")
 
 
+def published_on(meta: dict[str, Any]) -> str | None:
+    """An act's publication date in its CELLAR metadata.
+
+    A judgment is not published in the Official Journal; it counts as
+    published on the day it was delivered, the date of the document.
+    """
+    key = "document_date" if is_judgment(meta["celex"]) else "publication_date"
+    published: str | None = meta[key]
+    return published
+
+
 def retrying[T](call: Callable[[], T], tries: int = 3) -> T:
     """Run a CELLAR call, retrying timeouts and server errors with backoff."""
     for attempt in range(tries):
@@ -240,7 +252,7 @@ def main(celex: str, directory: Path | None) -> None:
     meta = obtain_act(celex, directory)
     click.echo(f"{celex}  {meta['title']}")
     click.echo(
-        f"  adopted {meta['document_date']}  published {meta['publication_date']}"
+        f"  adopted {meta['document_date']}  published {published_on(meta)}"
         f"  in force {meta['entry_into_force']}  amends {meta['amends']}"
     )
     click.echo(f"  -> {directory}")

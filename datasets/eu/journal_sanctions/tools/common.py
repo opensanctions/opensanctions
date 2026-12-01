@@ -140,6 +140,20 @@ def parse_date(text: str) -> tuple[int, int, int] | None:
     return None if month is None else (int(year), month, int(day))
 
 
+# A judgment of the Court of Justice or the General Court: case law (sector 6),
+# document type CJ or TJ ("62011TJ0024").
+JUDGMENT_RE = re.compile(r"^6\d{4}[CT]J\d{4}$")
+
+
+def is_judgment(celex: str) -> bool:
+    """Tell whether a CELEX names a judgment of the EU courts.
+
+    A judgment that annuls a designation is filed like an act, but it is not
+    published in the Official Journal and has no entry into force.
+    """
+    return JUDGMENT_RE.match(celex) is not None
+
+
 def mint_id(framework: str, record_id: str, name: str) -> str:
     """Mint the `id` for a designation at its first ADD.
 

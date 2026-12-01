@@ -22,7 +22,7 @@ from followthemoney import model
 from zavod.shed.ojeu.cellar import cli_client
 from zavod.stateful.programs import Measure, get_program_by_key
 
-from .act import OUT_DIR, fetch_act, obtain_act
+from .act import OUT_DIR, fetch_act, obtain_act, published_on
 from .common import (
     DEL_COLUMNS,
     ENTITY_COLUMNS,
@@ -370,24 +370,26 @@ def check_against_act(framework: str, celex: str, issues: list[Issue]) -> None:
     # A MOD or DEL reproduces its target's row; values carried over from the
     # target need not be printed in this act.
     targets = replay(framework, before=celex).live
+    published = published_on(meta)
+    if published is None:
+        raise ValueError(f"CELLAR gives {celex} no publication date")
     # CELLAR records no entry into force for corrigenda; they take effect on
     # publication.
-    in_force = meta["entry_into_force"] or [meta["publication_date"]]
+    in_force = meta["entry_into_force"] or [published]
     for line, row in enumerate(read_oplog(path), start=2):
         where = f"{celex}:{line}"
         target = targets.get((row["id"], row["programKey"], row["measure"]))
         carried = target.row if target is not None and row["op"] != "ADD" else None
-        if row["publishedDate"] != meta["publication_date"]:
+        if row["publishedDate"] != published:
             issues.append(
                 Issue(
                     "error",
                     where,
-                    f"publishedDate {row['publishedDate']} is not CELLAR's "
-                    f"{meta['publication_date']}",
+                    f"publishedDate {row['publishedDate']} is not CELLAR's {published}",
                 )
             )
         if row["effectiveDate"] not in in_force:
-            stated = act_in_force(text, meta["publication_date"])
+            stated = act_in_force(text, published)
             agrees = "agrees" if stated == row["effectiveDate"] else "disagrees"
             issues.append(
                 Issue(
