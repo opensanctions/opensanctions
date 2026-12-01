@@ -75,19 +75,7 @@ def respondent_id(context: Context, respondent: Respondent) -> str:
     return id_
 
 
-def is_person(raw: str, name: str) -> bool:
-    """A name directly after M./Mme/..., or in a list after MM. without a company
-    prefix in between, names a person."""
-    escaped = re.escape(name)
-    if re.search(r"(?<!\w)(M\.?|Mme\.?|Monsieur|Madame|Melle|Mlle)\s+" + escaped, raw):
-        return True
-    match = re.search(r"(?<!\w)MM\.?\s+([^<]*?)" + escaped, raw)
-    if match is None:
-        return False
-    return re.search(r"soci[ée]t[ée]|cabinet|banque", match.group(1), re.I) is None
-
-
-def respondents_from_lookup(raw: str, res: Result) -> Respondents:
+def respondents_from_lookup(res: Result) -> Respondents:
     respondents: list[Respondent] = []
     for value in res.entities or []:
         if isinstance(value, list):
@@ -101,10 +89,7 @@ def respondents_from_lookup(raw: str, res: Result) -> Respondents:
             )
             continue
         assert isinstance(value, str), value
-        schema: Literal["Person", "LegalEntity"] = (
-            "Person" if is_person(raw, value) else "LegalEntity"
-        )
-        respondents.append(Respondent(entity_schema=schema, name=value))
+        respondents.append(Respondent(entity_schema="LegalEntity", name=value))
 
     successions: list[Succession] = []
     for rel in res.relationships or []:
@@ -224,7 +209,7 @@ def crawl(context: Context) -> None:
             )
             continue
 
-        respondents = respondents_from_lookup(raw_names, entities_res)
+        respondents = respondents_from_lookup(entities_res)
         # Backfill the lookup as accepted reviews, so the move to reviewed
         # extraction keeps the names we already publish.
         review_extraction(
