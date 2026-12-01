@@ -52,7 +52,11 @@ they transcribe, as bare uppercase CELEX identifiers
   as based on it); an act that changes no designation gets a header-only
   file, so coverage stays checkable;
 - `{celex}R({nn}).csv` — an English corrigendum of the framework or of a
-  related act.
+  related act;
+- `{celex}.csv` — a judgment of the EU courts that annuls designations,
+  filed like an act: a `DEL` for each, with `publishedDate` the date of the
+  judgment and `effectiveDate` the date the annulment takes effect
+  (Article 60 of the Statute of the Court of Justice).
 
 The path is authoritative: rows carry no CELEX columns. Files are UTF-8,
 comma-delimited, and start with this exact header:
