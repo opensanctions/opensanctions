@@ -11,8 +11,6 @@ from pydantic import BaseModel
 from zavod import Context, helpers as h
 from zavod.stateful.review import TextSourceValue, review_extraction
 
-# Base URL for sourceUrl links
-BASE_URL = "https://www.amf-france.org"
 PREFIXES = [
     "Sociétés",
     "Société",
@@ -246,7 +244,7 @@ def crawl(context: Context) -> None:
         link: Any = infos_dict.pop("link", None)
         if link is not None:
             if isinstance(link, str):
-                source_urls.append(urljoin(BASE_URL, link))
+                source_urls.append(urljoin(context.data_url, link))
             elif isinstance(link, dict) and "url" in link:
                 source_urls.append(link["url"])
 
@@ -255,7 +253,8 @@ def crawl(context: Context) -> None:
             if download_links := download.get("sanction", {}).get("links", {}):
                 download_url = download_links.get("url")
                 if download_url and isinstance(download_url, str):
-                    source_urls.append(urljoin(BASE_URL, download_url))
+                    source_urls.append(urljoin(context.data_url, download_url))
+                    breakpoint()
 
         context.audit_data(
             infos_dict,
