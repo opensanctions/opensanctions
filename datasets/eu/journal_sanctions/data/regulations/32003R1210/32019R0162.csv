@@ -1,0 +1,9 @@
+op,id,publishedDate,effectiveDate,recordId,programKey,annex,measure,listingDate,endDate,schema,name,alias,weakAlias,previousName,country,nationality,jurisdiction,birthDate,birthPlace,position,passportNumber,gender,appearance,fatherName,motherName,incorporationDate,legalForm,sector,registrationNumber,taxNumber,idNumber,innCode,ogrnCode,kppCode,okpoCode,leiCode,swiftBic,ticker,imoNumber,mmsi,flag,address,phone,email,website,notes,related,extra,reason
+DEL,1a1ba5f0abc88d0884d6eb1b0b4ae6db82f644c3,2019-02-04,2019-02-05,45,EU-IRQ,III,Asset freeze,,,LegalEntity,GENERAL ESTABLISHMENT FOR HOSPITALITY AFFAIRS,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,
+DEL,dabc3d263589b6e813379ace1515b2a5585b9178,2019-02-04,2019-02-05,50,EU-IRQ,III,Asset freeze,,,LegalEntity,GENERAL ESTABLISHMENT FOR TRAVEL AND TOURIST SERVICES,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,
+DEL,b3164b62e8f811e9b61a659a458bc519523f1fff,2019-02-04,2019-02-05,93,EU-IRQ,III,Asset freeze,,,LegalEntity,NATIONAL COMPUTER CENTRE,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,
+DEL,786ec3ffbb870bd953ea0c7fb5907fa4c08056fc,2019-02-04,2019-02-05,121,EU-IRQ,III,Asset freeze,,,LegalEntity,STATE CONTRACTING BUILDINGS COMPANY,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,
+DEL,43344d9cd6f2f85b887b5c2d8623b0cf80f1375d,2019-02-04,2019-02-05,149,EU-IRQ,III,Asset freeze,,,LegalEntity,STATE ENTERPRISE FOR RUBBER INDUSTRIES,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,
+DEL,0bebea42e89e5f1823a9194a332cff015e1eab8b,2019-02-04,2019-02-05,175,EU-IRQ,III,Asset freeze,,,LegalEntity,STATE ORGANISATION FOR BUILDINGS,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,
+DEL,8c00aff0c278c4f53b1bb075b78097aaed3fa010,2019-02-04,2019-02-05,189,EU-IRQ,III,Asset freeze,,,LegalEntity,STATE ORGANISATION FOR TOURISM,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,
+DEL,f784d7a71b3afc3ff852678d69ebfed3b5b5c32f,2019-02-04,2019-02-05,94,EU-IRQ,IV,Asset freeze,,,LegalEntity,AL-HUDA STATE COMPANY FOR RELIGIOUS TOURISM,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,
