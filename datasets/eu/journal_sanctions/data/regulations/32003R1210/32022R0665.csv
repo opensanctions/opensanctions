@@ -1,0 +1,4 @@
+op,id,publishedDate,effectiveDate,recordId,programKey,annex,measure,listingDate,endDate,schema,name,alias,weakAlias,previousName,country,nationality,jurisdiction,birthDate,birthPlace,position,passportNumber,gender,appearance,fatherName,motherName,incorporationDate,legalForm,sector,registrationNumber,taxNumber,idNumber,innCode,ogrnCode,kppCode,okpoCode,leiCode,swiftBic,ticker,imoNumber,mmsi,flag,address,phone,email,website,notes,related,extra,reason
+DEL,c0dca2448fe0306d34a776fba955dce969b89c1b,2022-04-22,2022-04-23,3,EU-IRQ,III,Asset freeze,,,LegalEntity,Rasheed Bank,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,
+DEL,4b0ed73fdf5bd4b7e74d3e852764c09bc6524bec,2022-04-22,2022-04-23,72,EU-IRQ,IV,Asset freeze,,,Person,Asil Sami Mohammad Madhi Tabrah,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,
+DEL,6d82e26cb8e451226bc000859655689920fc50bb,2022-04-22,2022-04-23,75,EU-IRQ,IV,Asset freeze,,,Person,Maki Mustafa Hamudat,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,
