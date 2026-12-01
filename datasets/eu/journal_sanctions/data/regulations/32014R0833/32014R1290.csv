@@ -1,0 +1,10 @@
+op,id,publishedDate,effectiveDate,recordId,programKey,annex,measure,listingDate,endDate,schema,name,alias,weakAlias,previousName,country,nationality,jurisdiction,birthDate,birthPlace,position,passportNumber,gender,appearance,fatherName,motherName,incorporationDate,legalForm,sector,registrationNumber,taxNumber,idNumber,innCode,ogrnCode,kppCode,okpoCode,leiCode,swiftBic,ticker,imoNumber,mmsi,flag,address,phone,email,website,notes,related,extra,reason
+MOD,7ff9727886bdf869fac0832439b13237f56e7547,2014-12-05,2014-12-06,,EU-RUS,IV,Export control,,,Company,JSC Sirius,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,
+MOD,5b803e8d4f88464f88be6830ba2649e40001215b,2014-12-05,2014-12-06,,EU-RUS,IV,Export control,,,Company,OJSC Stankoinstrument,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,
+MOD,349669f55f0e3b780cfa98351708daefdfc657e3,2014-12-05,2014-12-06,,EU-RUS,IV,Export control,,,Company,OAO JSC Chemcomposite,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,
+MOD,efe03d913ce3702aa12b29a91f1e062acb1ee951,2014-12-05,2014-12-06,,EU-RUS,IV,Export control,,,Company,JSC Kalashnikov,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,
+MOD,b962bc7c6216f51a5287cce22ed888e6b4ab478b,2014-12-05,2014-12-06,,EU-RUS,IV,Export control,,,Company,JSC Tula Arms Plant,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,
+MOD,ea8042d9655e2638a909bb404d2d1c9177269385,2014-12-05,2014-12-06,,EU-RUS,IV,Export control,,,LegalEntity,NPK Technologii Maschinostrojenija,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,
+MOD,ac515b28f0492498f0838304a2c574d85566854d,2014-12-05,2014-12-06,,EU-RUS,IV,Export control,,,Company,OAO Wysokototschnye Kompleksi,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,
+MOD,b4f7ee20effe8d73dbfe2a2b77ccdcb8b544a1c7,2014-12-05,2014-12-06,,EU-RUS,IV,Export control,,,Company,OAO Almaz Antey,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,
+MOD,4c2c40672c519a04d654c89d1d6b631016061f1f,2014-12-05,2014-12-06,,EU-RUS,IV,Export control,,,Company,OAO NPO Bazalt,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,
