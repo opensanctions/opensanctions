@@ -39,7 +39,7 @@ def crawl_item(row: dict[str, str | None], context: Context) -> None:
 
     entity = context.make("LegalEntity")
     name = row.pop("excluded_providers_entities_and_or_individuals")
-    if (name or "").startswith("Effective February"):
+    if (name or "").startswith("Effective "):
         return
 
     npi = row.pop("sanctioned_excluded_npi")
