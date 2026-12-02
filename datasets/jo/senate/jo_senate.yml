@@ -10,7 +10,6 @@ coverage:
   frequency: monthly
   start: 2026-11-27
 load_statements: true
-ci_test: false  # Zyte
 summary: >-
   Royal appointees to the upper chamber of Parliament, sitting term only
 description: |
