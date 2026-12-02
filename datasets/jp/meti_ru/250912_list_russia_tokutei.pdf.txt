@@ -31,7 +31,8 @@ of the President of Russia
 所在地：1-ya Reysovaya Street, 1, Moscow 119027, Russia.
 ９ 連邦国家単一企業ドゥホフ名称オートメーション研究所
 Federal State Unitary Enterprise Dukhov Automatics Research Institute (VNIIA)
-所在地：22, Sushchevskaya UI, Moscow 127055RU.10 対外諜報庁
+所在地：22, Sushchevskaya UI, Moscow 127055RU.
+10 対外諜報庁
 Foreign Intelligence Service (SVR)
 所在地：Yasenevo 11 Kolpachny, Moscow, 0101000.
 11 内務省ニジニ・ノヴゴロド本部専門法科学センター
@@ -64,7 +65,8 @@ JSC Kazan Helicopter Plant Repair Service, a.k.a., the following two aliases:
 -Kazanski Vertoletny Zavod Remservis; and
 -KVZ Remservis
 所在地：Ulitsa Tetsevskaya 14, Kazan, Russia.
-18 株式会社ロケット・宇宙センター「プログレス」JSC Rocket and Space Centre – Progress
+18 株式会社ロケット・宇宙センター「プログレス」
+JSC Rocket and Space Centre – Progress
 所在地：Zemetsa Street 18, Samarskaya Oblast, Samara 443009, Russia.
 19 株式会社カメンスク・ウラリスキー冶金工場
 Kamensk-Uralsky Metallurgical Works J.S. Co.
@@ -98,7 +100,8 @@ Moscow Institute of Physics and Technology, a.k.a., the following two aliases:
 所在地：Dolgoprudny Campus: 9 Institutskiy per., Dolgoprudny, Moscow Region 141701,
 Russia; and Zhukovsky Campus: Ulitsa Gagarina 16, Zhukovsky, Moscow Region 140180,
 Russia; and Moscow Campus 1 Stroyeniye 1, Klimentovsky Pereulok, Moscow Region
-115184, Russia.25 株式会社学術生産公団高精度コンプレックス
+115184, Russia.
+25 株式会社学術生産公団高精度コンプレックス
 NPO High Precision Systems JSC
 所在地：Kievskaya Street 7, Moscow, Russia.
 26 株式会社学術生産公団スプラフ
@@ -130,7 +133,8 @@ Radiotechnical and Information Systems (RTI) Concern
 所在地：127083, Moscow, 8 marta, 10/1 Russia.
 35 有限責任会社ラパルト・サービス
 Rapart Services LLC
-所在地：Aeroportovskaya str. 6/2, Solnechnogorskiy region, Dubrobki 141580, Russia.36 公開株式会社ロスオボロンエクスポルト
+所在地：Aeroportovskaya str. 6/2, Solnechnogorskiy region, Dubrobki 141580, Russia.
+36 公開株式会社ロスオボロンエクスポルト
 Rosoboronexport OJSC (ROE)
 所在地：Strada Strominka 27, Moscow, 107076 Russia.
 37 国営企業ロステック
@@ -162,7 +166,8 @@ Sukhoi Civil Aircraft
 OP JSC SCA, Zukhovskiy 140180, Russia; and 23b Bld 2 Polikarpova St, Moscow 125824,
 Russia; and 26, Bld. 5, Leninskaya Sloboda Street, Moscow, 115280, Russia; and
 Antonova Avenue 1, Ulianovsk 432072, Russia; and Leningradskaya Street 80 / 4A,
-Komsomolsk-On-Amur 681007, Russia.44 株式会社戦術ミサイル兵器コーポレーション
+Komsomolsk-On-Amur 681007, Russia.
+44 株式会社戦術ミサイル兵器コーポレーション
 Tactical Missiles Corporation JSC
 所在地：KorolevIlyicha Street, 7, 141080, Russia.
 45 株式会社ツポレフ
@@ -195,7 +200,8 @@ AO Center of Shipbuilding and Ship Repairing JSC, a.k.a., the following one alia
 AO Kronshtadt, a.k.a., the following four aliases:
 -Kronshtadt Group;
 -Kronshtadt;
--Kronde Group; and-ZAO Kronshtadt.
+-Kronde Group; and
+-ZAO Kronshtadt.
 所在地：18 Stromynka Street, Moscow, Russia, 107076; and In. 3-Ya V.O., D. 62 litera
 A Pom 162, St. Petersburg, Russia, 199178; and 54 Maly Prospekt Vasilyevskogo Ostrova,
 Building 4P, St. Petersburg, Russia, 199178.
@@ -231,7 +237,8 @@ aliases:
 -Central Research Institute Cyclone JSC; and
 -Intercyclone LLC.
 所在地：77 Shelkovskoe Highway, Moscow, Russia, 107207.
-57 クロッカス・ナノ・エレクトロニクスCrocus Nano Electronics
+57 クロッカス・ナノ・エレクトロニクス
+Crocus Nano Electronics
 所在地：42 Volgoradski Avenue, Fifth Floor, Moscow, Russia, 109316.
 58 ダリザヴォート船舶修理センター（別称、公開株式会社ダリザヴォート船舶修理センター及び
 株式会社CSD）
@@ -266,7 +273,8 @@ Highway, Room 121, Moscow, Russia, 125424.
 63 フォルステクノロジー有限会社（別称、有限会社 FT、フォルスマリーン、有限会社スマートマ
 リーン及び有限会社フォルステクノロジー）
 Forss Technology Ltd., a.k.a., the following four aliases:
--FT Ltd;-Forss Marine;
+-FT Ltd;
+-Forss Marine;
 -OOO Smart Marin; and
 -OOO Forss Teknologii.
 所在地：51 Magnitogorskaya Street, D. Letter E Office 210, Saint Petersburg, Russia,
@@ -299,7 +307,8 @@ LLC Center
 所在地：21 Yablochkova Street, Building 3, Floor 3, Premise VIII, Room 1L, Moscow,
 Russia, 127322.
 71 レベジェフ名称MCST（別称、SPARCテクノロジー・モスクワ・センター、株式会社 MTSST及び
-非公開株式会社エルブルス MCST）MCST Lebedev, a.k.a., the following three aliases:
+非公開株式会社エルブルス MCST）
+MCST Lebedev, a.k.a., the following three aliases:
 -Moscow Center of SPARC Technologies;
 -AO MTSST; and
 -ZAO Elbrus-MCST.
@@ -335,7 +344,8 @@ N. A. Dollezhal; and
 76 ネルパ造船所（別称、SRZネルパ）
 Nerpa Shipyard, a.k.a., the following one alias:
 -SRZ Nerpa.
-所在地：Snezhnogorsk, Murmansk Region, Russia, 184682.77 NMテック
+所在地：Snezhnogorsk, Murmansk Region, Russia, 184682.
+77 NMテック
 NM-Tekh
 所在地：4A Solnechnaya, House 6, Floor 1, Apartment XII, Office 4, Zelenograd, Moscow
 Oblast, Russia.
@@ -369,7 +379,8 @@ NTC Metrotek, a.k.a., the following four aliases:
 82 公開株式会社ゴスニイクヒムアナリット（別称、国立化学・分析研究所）
 OAO GosNIIkhimanalit, a.k.a., the following one alias:
 -State Research Chemical-Analytical Institute.
-所在地：17 Bumazhnaya Street, St. Petersburg, Russia, 190020.83 公開株式会社スヴェトロフスコエ・プレドプリヤティエ・エラ（別称、株式会社スヴェトロフ
+所在地：17 Bumazhnaya Street, St. Petersburg, Russia, 190020.
+83 公開株式会社スヴェトロフスコエ・プレドプリヤティエ・エラ（別称、株式会社スヴェトロフ
 スコエ・プレドプリヤティエ・エラ及び SPエラ）
 OAO Svetlovskoye Predpriyatiye Era, a.k.a., the following two aliases:
 -JSC Svetlovskoye Predpriyatiye Era; and
@@ -403,7 +414,8 @@ Photon Pro LLP, a.k.a., the following one alias:
 PJSC Zvezda
 所在地：123 Babushkina Street, St. Petersburg, Russia, 192012.
 90 ストレラ生産連合体
-Production Association Strela所在地：26 Shevchenko Street, Orenburg, Russia, 460005.
+Production Association Strela
+所在地：26 Shevchenko Street, Orenburg, Russia, 460005.
 91 ラジオオートマティック（別称、有限会社テストプレシジョン）
 Radioavtomatika, a.k.a., the following one alias:
 -Testprecision LLC.
@@ -437,7 +449,8 @@ Rubin Sever Design Bureau, a.k.a., the following three aliases:
 -Rubin Sever AO;
 -Konstruktorskoe Byuro Rubin-Sever, PAO; and
 -Aktsionernoe Obshchestvo “Konstruktorskoe Byuro “Rubin-Sever”.
-所在地：58 Arkhangelskoe Highway, Severodvinsk, Arkhangelskaya Oblast, Russia, 164500.96 ロシア・スペース・システム（RKS）
+所在地：58 Arkhangelskoe Highway, Severodvinsk, Arkhangelskaya Oblast, Russia, 164500.
+96 ロシア・スペース・システム（RKS）
 Russian Space Systems (RKS)
 所在地：222 Sosnovaya, Tsiolkovski, Amurskaya Oblast, Russia, 676470; and 53G
 Aviamotornaya, Moscow, Russia, 111024; and 51 Dekabristov, Moscow, Russia, 127490.
@@ -471,7 +484,8 @@ Scientific Research Institute NII Submikron
 102 セルゲイ・イオノフ
 Sergey IONOV
 所在地：Marshala Govorova Str. 40, Lit. A, Office 34, St. Petersburg 198095, Russia.
-103 セルニヤエンジニアリング（別称、セルニアエンジニアリング）Serniya Engineering, a.k.a., the following one alias:
+103 セルニヤエンジニアリング（別称、セルニアエンジニアリング）
+Serniya Engineering, a.k.a., the following one alias:
 -Sernia Engineering.
 所在地：57A Vavilova Street, Floor 2, Apartment 211, Room 211-3, Moscow, Russia,
 117292; and 20 Ogorodnyy Driveway, Building 27, Floor 6, Office 8, Moscow, Russia,
@@ -508,7 +522,8 @@ State Scientific Center AO GNTs RF – FEI A.I. Leypunskiy Physico -Energy Insti
 a.k.a., the following two aliases:
 -Leypunsky Institute of Physics and Power Engineering; and
 -IPPE.
-所在地：1 Bondarenko Square, Obninsk, Kaluga Oblast, Russia, 249020.109 バヒレフ国立機械製造科学研究所（GosNIIMash）（別称、株式会社機械工学科学研究所、
+所在地：1 Bondarenko Square, Obninsk, Kaluga Oblast, Russia, 249020.
+109 バヒレフ国立機械製造科学研究所（GosNIIMash）（別称、株式会社機械工学科学研究所、
 V.V. バヒレフ名称国立機械工学研究所及び GosNIImash）
 State Scientific Research Institute of Machine Building Bakhirev (GosNIImash),
 a.k.a., the following three aliases:
@@ -544,7 +559,8 @@ one alias:
 114 株式会社統一造船会社「アイスベルグ中央設計建設」（別称、アイスバーグ中央設計局）
 United Shipbuilding Corporation JSC “Aysberg Central Design Building”, a.k.a.,
 the following one alias:
--Iceberg Central Design Bureau.所在地：36 Bolshoi Avenue V. I., St. Petersburg, Russia, 199034.
+-Iceberg Central Design Bureau.
+所在地：36 Bolshoi Avenue V. I., St. Petersburg, Russia, 199034.
 115 株式会社統一造船会社 「バルティック造船工場」（別称、株式会社バルティック工場及びバ
 ルティック造船所）
 United Shipbuilding Corporation JSC “Baltic Shipbuilding Factory”, a.k.a., the
@@ -579,7 +595,8 @@ Onega”, a.k.a., the following two aliases:
 -Nauchno - issledovatelskoe proektno - teknnologicheskoe byuro Onega PJSC; and
 -SC NIPTB Onega.
 所在地：12 Mashinostroitelei Thoroughfare, Severodvinsk, Arkhangelskaya Oblast,
-Russia, 164509.120 統一造船会社「中央・ネフスキー造船所」（別称、株式会社 SNSZ、株式会社「中央・ネフス
+Russia, 164509.
+120 統一造船会社「中央・ネフスキー造船所」（別称、株式会社 SNSZ、株式会社「中央・ネフス
 キー造船プラント」、中央ネヴァ造船プラント及び連邦国家単一企業 「中央・ネフスキー造
 船プラント」）
 United Shipbuilding Corporation “Sredne - Nevsky Shipyard”, a.k.a., the following
@@ -613,7 +630,8 @@ VTK Ltd, a.k.a., the following three aliases:
 -BTK; and
 -OOO VTK.
 所在地：14 Professora Kachalova Street, Letter A, Saint Petersburg, Russia, 192019.
-127 ヤロスラヴリ造船工場（別称、公共株式会社ヤロスラヴリ造船工場）Yaroslavl Shipbuilding Factory, a.k.a., the following one alias:
+127 ヤロスラヴリ造船工場（別称、公共株式会社ヤロスラヴリ造船工場）
+Yaroslavl Shipbuilding Factory, a.k.a., the following one alias:
 -PAO Yaroslavskiy sudostroitelnyy zavod.
 所在地：1 Korabelnaya Street, Yaroslavl, Russia, 150006.
 128 非公開株式会社エルミクス・VS
@@ -646,7 +664,8 @@ alias:
 Almaz JSC, a.k.a., the following one alias:
 —Almaz.
 所在地：16 Tupoleva Street, Rostov-na-Donu, Rostovskaya Oblast, 344093, Russia.
-135 ドルゴプルドニー自動設計局（別称、株式会社 DKBA、ドルゴプルドニー及びドルゴプルドノ自動設計局）
+135 ドルゴプルドニー自動設計局（別称、株式会社 DKBA、ドルゴプルドニー及びドルゴプルドノ
+自動設計局）
 Dolgoprudniy Design Bureau of Automatics, a.k.a., the following three aliases:
 —DKBA JSC;
 —Dolgoprudny; and
@@ -681,7 +700,8 @@ Lutch Design Office JSC, a.k.a., the following three aliases:
 —Lutch Design Bureau JCS;
 —Lutch JSC; and
 —KB-Lutch.
-所在地：25 Pobeda Blvd. Rybinsk, Yaroslavskaya Oblast, 152920, Russia.142 株式会社メテオールプラント
+所在地：25 Pobeda Blvd. Rybinsk, Yaroslavskaya Oblast, 152920, Russia.
+142 株式会社メテオールプラント
 Meteor Plant JSC
 所在地：1 Gorky St., Volzhkiy, Volgograd Oblast, 404130, Russia.
 143 株式会社モスクワ通信研究所（別称、株式会社 MNIIS）
@@ -715,7 +735,8 @@ Polyot Chelyabinsk Radio Plant JSC, a.k.a., the following one alias:
 フ遠隔通信機器(ADS)プラント）
 Pskov Distance Communications Equipment Plant, a.k.a., the following two aliases:
 —Pskov Plant ADS JSC; and
-—Pskov Distance Communications Equipment (ADS) Plant JSC.所在地：4 Yuri Gagarin Street, Pskov, Pskovskaya Oblast, 180004, Russia.
+—Pskov Distance Communications Equipment (ADS) Plant JSC.
+所在地：4 Yuri Gagarin Street, Pskov, Pskovskaya Oblast, 180004, Russia.
 150 株式会社ラジオザヴォド
 Radiozavod JSC
 所在地：1 Baydukova Street, Penza, Penzenskaya Oblast, 440015, Russia.
@@ -748,7 +769,8 @@ Scientific-Production Enterprise “Kant”, a.k.a., the following two aliases:
 157 学術生産企業「ラジオスヴャジ」（別称、ラジオスヴャジ）
 Scientific Production Enterprise “Radiosviaz”, a.k.a., the following one alias:
 —Radiosviaz.
-所在地：19 Dekabristov Street, Krasnoyarsk, 660021, Russia.158 学術生産企業「スヴャジ」（別称、スヴャジ）
+所在地：19 Dekabristov Street, Krasnoyarsk, 660021, Russia.
+158 学術生産企業「スヴャジ」（別称、スヴャジ）
 Scientific-Production Enterprise “Svyaz”, a.k.a., the following two aliases:
 —Svyaz; and
 —NPP Svyaz.
@@ -782,7 +804,8 @@ Neptune JSC, a.k.a., the following one alias:
 所在地：80-1/A, 7th Line of Vasilyavskiy Island, St. Petersburg, 199178, Russia.
 164 通信管理システム科学研究所（別称、NIISU 及び株式会社NIISU）
 Scientific Research Institute of Communication Management Systems, a.k.a., the
-following two aliases:—NIISU; and
+following two aliases:
+—NIISU; and
 —NIISU JSC.
 所在地：25/3B Zvetochnaya St., Room 417, St. Petersburg, 196006, Russia.
 165 リレー・テクノロジー特別設計技術局（別称、株式会社リレー・テクノロジー局及び JSCT SKTB
@@ -818,7 +841,8 @@ Tactical Missile Corporation, AO TMKB “Soyuz”, a.k.a., the following four al
 学機械工場、第一労働組合組織「アゾフ光学機械工場」ロシア工業労働者労働組合及び株式
 会社AOMZ）
 Tactical Missile Corporation, Azov Optical and Mechanical Plant, a.k.a., the
-following three aliases:—PPO Azovski Optiko-Mekhanicheski Zavod;
+following three aliases:
+—PPO Azovski Optiko-Mekhanicheski Zavod;
 —Pervichnaya Profsoyuznaya Organizatsiya “Azovski Optiko-Mekhanicheski Zavod”
 Rossiskogo Profsoyuza Rabotnikov Promyshlennosti; and
 —JSC AOMZ.
@@ -853,7 +877,8 @@ following two aliases:
 —Electric Traction; and
 —ZAO Elekrotjaga.
 所在地：50-A Kalinina Str., St. Petersburg, 198095, Russia.
-175 戦術ミサイル兵器コーポレーション、株式会社 GosNIIMash（別称、第一労働組合組織工業労働者労働組合 V 「GOSNIIMASH」、国立機械工学研究所、ロシア工業労働者労働組合 V
+175 戦術ミサイル兵器コーポレーション、株式会社 GosNIIMash（別称、第一労働組合組織工業労
+働者労働組合 V 「GOSNIIMASH」、国立機械工学研究所、ロシア工業労働者労働組合 V
 「GOSNIIMASH」、株式会社 V.V.バヒレフ名称「国立機械工学研究所」及び SKB DNIKhTI）
 Tactical Missile Corporation, Joint Stock Company GosNIIMash, a.k.a., the following
 five aliases:
@@ -888,7 +913,8 @@ one alias:
 Tactical Missile Corporation, Joint Stock Company Ravenstvo-service
 所在地：19 Promyshlennaya Street, St. Petersburg, 198099, Russia.
 181 戦術ミサイル兵器コーポレーション、株式会社「自動設計研究所」（別称、NIC ASK、株式会
-社ASK）Tactical Missile Corporation, Joint-Stock Company “Research Center for Automated
+社ASK）
+Tactical Missile Corporation, Joint-Stock Company “Research Center for Automated
 Design”, a.k.a., following two aliases:
 —NIC ASK; and
 —ASK JSC.
@@ -923,7 +949,8 @@ Bureau “Vympel” By Name I.I. Toropov”, a.k.a., the following two aliases:
 —Vympel NPO.
 所在地：90 Voloklamskoe Shosse, Moscow, 125424, Russia.
 187 戦術ミサイル兵器コーポレーション、株式会社「ウラルエレメント」（別称、ヴェルフネウフ
-ァレイ・プラント「ウラルエレメント」）Tactical Missile Corporation, Joint Stock Company “URALELEMENT”, a.k.a., the
+ァレイ・プラント「ウラルエレメント」）
+Tactical Missile Corporation, Joint Stock Company “URALELEMENT”, a.k.a., the
 following one alias:
 —Verkhneufalei Plant “Uralelement”.
 所在地：24 Dmitrieva St., Verkhny Ufaley, Chelyabinsk Region, 456800, Russia.
@@ -958,7 +985,8 @@ Tactical Missile Corporation, NPO Lightning, a.k.a., the following one alias:
 Tactical Missile Corporation, Petrovsky Electromechanical Plant “Molot”,
 所在地：40 Gogol Street, Petrovsk, Saratov Region, 412541, Russia.
 193 戦術ミサイル兵器コーポレーション、公共株式会社 ANPPテンプ・アヴィア（別称、ANPP「テ
-ンプ・アヴィア」、公共株式会社「アルザマス研究製造企業」、テンプ・アヴィア、ANPPテンプ・エアー、株式会社アルザマス研究製造企業「テンプ・アヴィア」及び公共株式会社アル
+ンプ・アヴィア」、公共株式会社「アルザマス研究製造企業」、テンプ・アヴィア、ANPPテン
+プ・エアー、株式会社アルザマス研究製造企業「テンプ・アヴィア」及び公共株式会社アル
 ザマス学術製造企業「テンプ・アヴィア」）
 Tactical Missile Corporation, PJSC ANPP Temp Avia, a.k.a., the following six
 aliases:
@@ -995,7 +1023,8 @@ Tactical Missile Corporation, RKB Globus, a.k.a., the following two aliases:
 —Federal State Unitary Enterprise RKB Globus.
 所在地：6 Vysokovoltnaya Street, Ryazan, 390013, Russia.
 197 戦術ミサイル兵器コーポレーション､スモレンスク航空プラント（別称､株式会社「SmAZ」）
-Tactical Missile Corporation, Smolensk Aviation Plant, a.k.a., the following onealias:
+Tactical Missile Corporation, Smolensk Aviation Plant, a.k.a., the following one
+alias:
 —JSC “SmAZ”.
 所在地：74 Frunze Street, Smolensk, 214006, Russia.
 198 戦術ミサイル兵器コーポレーション、TRVエンジニアリング（別称、有限会社ズヴェズダ・ス
@@ -1030,7 +1059,8 @@ AO Rubin, a.k.a., the following one aliases:
 -Aktsionernoe Obshchestvo Rubin.
 所在地：8 11 Line of Vasilievsky Island, St. Petersburg, 199034, Russia.
 203 株式会社スホイ支部、ユーリー・ガガーリン名称コムソモーリスク・ナ・アムーレ航空機工
-場（別称、KNAAZ、航空持株会社 AKhK24912 スホイ）Branch of AO Company Sukhoi Yuri Gagarin Komsomolsk on Amur Aircraft Plant, a.k.a.,
+場（別称、KNAAZ、航空持株会社 AKhK24912 スホイ）
+Branch of AO Company Sukhoi Yuri Gagarin Komsomolsk on Amur Aircraft Plant, a.k.a.,
 the following two aliases:
 -KNAAZ; and
 -Aviation Holding Company AKhK24912 Sukhoi.
@@ -1065,7 +1095,8 @@ Research Institute Gradient, a.k.a., the following one alias:
 称、株式会社AZRP、アルザール）
 Concern Radio-Electronic Technologies, Joint Stock Company Almetyevsk Radiopribor
 Plant, a.k.a., the following two aliases:
--JSC AZRP; and-Alzar.
+-JSC AZRP; and
+-Alzar.
 所在地：2 Stroiteley Prospect, Almetyevsk, Almetyevsk Region, Republic of Tatarstan,
 423461, Russia
 210 コンツェルン無線・電子テクノロジー、株式会社 P.A.エフィモフ名称試験設計局エレクトロ
@@ -1100,7 +1131,8 @@ Research Institute of Radio Engineering, a.k.a., the following one alias:
 所在地：59 Kavkazky Boulevard, Floor 3, Space XIV, Room 21, Moscow, 115516, Russia.
 215 コンツェルン無線・電子テクノロジー、株式会社ラジオプリボル（別称、ラジオプリボル）
 Concern Radio-Electronic Technologies, Joint Stock Company Radiopribor, a.k.a., the
-following one alias:-Radiopribor.
+following one alias:
+-Radiopribor.
 所在地：2 Fatkulina Street, Kazan, Republic of Tartarstan, 420021，Russia.
 216 コンツェルン無線・電子テクノロジー、株式会社ラメンスコエ機材工学局（別称、RPKB）
 Concern Radio-Electronic Technologies, Joint Stock Company Ramenskoe Instrument
@@ -1134,7 +1166,8 @@ Concern Radio-Electronic Technologies, Joint Stock Company Taganrog Communicatio
 Scientific Research Institute, a.k.a., the following one alias:
 -TNIIS.
 所在地：3 Sedova Street, Taganrog, Rostov Oblast, 347913, Russia.
-222 コンツェルン無線・電子テクノロジー、株式会社ウラル機材工学工場（別称、株式会社 UPZ）Concern Radio-Electronic Technologies, Joint Stock Company Ural Instrument
+222 コンツェルン無線・電子テクノロジー、株式会社ウラル機材工学工場（別称、株式会社 UPZ）
+Concern Radio-Electronic Technologies, Joint Stock Company Ural Instrument
 Engineering Plant, a.k.a., the following one alias:
 -JSC UPZ.
 所在地：25 Km Tract Street, Sysert district, Sverdlovsk Oblast, 624000, Russia.
@@ -1169,7 +1202,8 @@ Plant Signal, a.k.a., the following one alias:
 所在地：9A 2nd Yugo-Zapadny Proezd, Stavropol, Stavropol Krai, 355037, Russia.
 228 コンツェルン無線・電子テクノロジー、公共株式会社テクプリボル（別称、テクプリボル）
 Concern Radio-Electronic Technologies, Public Joint Stock Company Techpribor,
-a.k.a., the following one alias:-Techpribor.
+a.k.a., the following one alias:
+-Techpribor.
 所在地：5A Varshavskaya Street, Saint Petersburg, 196128, Russia.
 229 コンツェルン無線・電子テクノロジー、ラメンスコエ機材製作工場
 Concern Radio-Electronic Technologies, Ramensky Instrument Engineering Plant,
@@ -1203,7 +1237,8 @@ Plant, a.k.a., the following one alias:
 Institute of Marine Technology Problems Far East Branch Russian Academy of Sciences,
 a.k.a., the following one alias:
 -IPMT FEB RAS.
-所在地：5A Sukhanov Street, Vladivostok, 690091, Russia.235 イルクーツク航空工場
+所在地：5A Sukhanov Street, Vladivostok, 690091, Russia.
+235 イルクーツク航空工場
 Irkutsk Aviation Plant
 所在地：3 Novatorov Street, Irkutsk, 664020, Russia.
 236 株式会社アエロコンポジット（別称、アエロコンポジット）
@@ -1236,7 +1271,8 @@ the following one alias:
 Joint Stock Company Federal Research and Production Center Altai
 所在地：1 Socialist Street, Biysk, Altai Territory, 659322, Russia.
 242 株式会社特別設計本局プロジェクター
-Joint Stock Company Head Special Design Bureau Prozhektor所在地：56 Highway Enthusiasts, Moscow, 111123, Russia.
+Joint Stock Company Head Special Design Bureau Prozhektor
+所在地：56 Highway Enthusiasts, Moscow, 111123, Russia.
 243 株式会社イリューシン名称航空コンプレックス（別称、公共株式会社イリューシン）
 Joint Stock Company Ilyushin Aviation Complex, a.k.a., the following one alias:
 -PAO Ilyushin.
@@ -1270,7 +1306,8 @@ Joint Stock Company Votkinsky Zavod
 所在地：2 Kirova Street, Votkinsk, Udmurt Republic, 427430, Russia.
 249 RSK MiG支部、カリャジン機械製造工場
 Kalyazinsky Machine Building Factory – Branch of RSK MiG
-所在地：5 Industrialnaya Ultisa, Kalyazin, Tver Oblast, 171573, Russia.250 深海調査総局（別称、GUGI、海軍水路部、ロシア連邦国防省航行・海洋局）
+所在地：5 Industrialnaya Ultisa, Kalyazin, Tver Oblast, 171573, Russia.
+250 深海調査総局（別称、GUGI、海軍水路部、ロシア連邦国防省航行・海洋局）
 Main Directorate of Deep-Sea Research, a.k.a., the following three aliases:
 -GUGI;
 -Hydrographic Service of the Navy; and
@@ -1304,7 +1341,8 @@ aliases:
 所在地：10/1 8th March St., North Administrative Okrug, Moscow, 127083, Russia.
 256 ロシア連邦原子力センター・全ロシア実験物理学研究所（別称、NIIIS、セダコフ名称計測シ
 ステム調査研究所、Yu.E.セダコフ名称NIIIS、RFNC-VNIIEF）
-Russian Federal Nuclear Center – All Russian Research Institute of ExperimentalPhysics, a.k.a., the following four aliases:
+Russian Federal Nuclear Center – All Russian Research Institute of Experimental
+Physics, a.k.a., the following four aliases:
 -NIIIS;
 -Sedakov Research Institute of Measuring Systems;
 -NIIIS Named After Yu.E. Sedakov; and
@@ -1339,7 +1377,8 @@ St. Petersburg Shipbuilding Institution Krylov, a.k.a., the following one alias:
 ーションSPUCCB TM）
 Strategic Control Posts Corporation, a.k.a., the following two aliases:
 -Central Design Bureau of Heavy Machine Building SPU TsKB TM; and
--JSC Corporation SPUCCB TM.所在地：12A Vozvodnaya St., Moscow, 111024, Russia.
+-JSC Corporation SPUCCB TM.
+所在地：12A Vozvodnaya St., Moscow, 111024, Russia.
 263 TsKB MT ルビン（別称、海洋工学中央設計局ルビン）
 TsKB MT Rubin, a.k.a., the following two aliases:
 -Tsentralnoe Konstruktorskoe Byuro Morskoi Tekhniki Rubin; and
@@ -1372,7 +1411,8 @@ the following two aliases:
 —All-Russian Research Institute for Optical and Physical Measurements Federal State
 Unitary Enterprise; and
 —FSUE VNIIOFI.
-所在地：46 Ozernaya St., Moscow, 119361, Russia.269 アルザマス学術・製造企業テンプ・アヴィア（別称、OKB テンプ、株式会社テンプ・アヴィ
+所在地：46 Ozernaya St., Moscow, 119361, Russia.
+269 アルザマス学術・製造企業テンプ・アヴィア（別称、OKB テンプ、株式会社テンプ・アヴィ
 ア・アルザマス学術・製造団体、ANPPテンプ・アヴィア）
 Arzamas Scientific Production Enterprise Temp Avia, a.k.a., the following three
 aliases:
@@ -1407,7 +1447,8 @@ one alias:
 275 有限会社Ineko
 Ineko LLC, a.k.a., the following one alias:
 —OOO Ineko.
-所在地：Building 41, 3 Zheleznodorozhniy Lane, Dmitrov, Moscow, Russia; and 9Melitopolskaya ul., Str. 3, Moscow, Russia.
+所在地：Building 41, 3 Zheleznodorozhniy Lane, Dmitrov, Moscow, Russia; and 9
+Melitopolskaya ul., Str. 3, Moscow, Russia.
 276 株式会社インフォルマアクスティカ
 Informakustika JSC
 所在地：22A Polytechnic St., St. Petersburg, 194021, Russia.
@@ -1441,7 +1482,8 @@ following one alias:
 所在地：4 Karla Marksa St., Kaluga, 248000, Russia.
 282 公開株式会社ペラ造船所（別称、公開株式会社レニングラード造船所ペラ）
 OJSC Pella Shipyard, a.k.a., the following one alias:
-—OJSC Leningrad Shipyard Pella.所在地：4 Tsentralnaya St., Kirovski raion, Otradnoe, Leningradskaya Obl., 187330,
+—OJSC Leningrad Shipyard Pella.
+所在地：4 Tsentralnaya St., Kirovski raion, Otradnoe, Leningradskaya Obl., 187330,
 Russia.
 283 株式会社科学製造センター・ヴィグスタル（別称、AO科学製造センター・ヴィグスタル、株
 式会社SRCヴィグスタル）
@@ -1475,7 +1517,8 @@ three aliases:
 -A. Lyulki OKB;
 -FL A. Lyulki OKB; and
 -A. Lyulki Experimental-Design Bureau Branch of UEC-UMPO.
-所在地：8 Kasatkin Street, Building 8, Moscow 129301, Russia.289 Ａ．リュリキ科学技術センター（別称、FL NTTs Ａ．リュリキ、UEC-Saturn支部Ａ.リュリキ
+所在地：8 Kasatkin Street, Building 8, Moscow 129301, Russia.
+289 Ａ．リュリキ科学技術センター（別称、FL NTTs Ａ．リュリキ、UEC-Saturn支部Ａ.リュリキ
 科学技術センター）
 A. Lyulki Science and Technology Center, a.k.a., the following two aliases:
 -FL NTTs A. Lyulki; and
@@ -1510,7 +1553,8 @@ Zhukovsky, Moscow Oblast, 140180, Russia.
 Federal State Unitary Enterprise State Scientific-Research Institute for Aviation
 Systems, a.k.a., the following one alias:
 -GosNIIAS.
-所在地：7 Viktorenko Street, Moscow, 125167, Russia.296 株式会社第121航空修理工場（別称、121 ARZ）
+所在地：7 Viktorenko Street, Moscow, 125167, Russia.
+296 株式会社第121航空修理工場（別称、121 ARZ）
 Joint Stock Company 121 Aviation Repair Plant, a.k.a., the
 following one alias:
 -121 ARZ.
@@ -1544,7 +1588,8 @@ Joint Stock Company 766 UPTK
 143432, Russia.
 302 株式会社アラミル航空修理工場（別称、AARZ）
 Joint Stock Company Aramil Aviation Repair Plant, a.k.a., the
-following one alias:-AARZ.
+following one alias:
+-AARZ.
 所在地：Garnizon Street, Aramil, Sysertsky Region, Sverdlovsk Oblast. 624000, Russia.
 303 株式会社アヴィアレモント（別称、アヴィアレモント）
 Joint Stock Company Aviaremont, a.k.a., the following
@@ -1578,7 +1623,8 @@ Joint Stock Company Remdizel
 Russia.
 309 株式会社特別工業技術拠点ズヴョーズダチカ（別称、SPTBズヴョーズダチカ）
 Joint Stock Company Special Industrial and Technical Base Zvezdochka, a.k.a., the
-following one alias:-SPTB Zvezdochka.
+following one alias:
+-SPTB Zvezdochka.
 所在地：2/7 Komsomolskaya Street, Polyarnyy, Murmansk Oblast 184650, Russia.
 310 株式会社STAR（別称、UEC-STAR）
 Joint Stock Company STAR, a.k.a., the following two aliases:
@@ -1612,7 +1658,8 @@ Lytkarino Machine-Building Plant, a.k.a., the following one alias:
 316 モスクワ航空大学（別称、MAI）
 Moscow Aviation Institute, a.k.a., the following one alias:
 -MAI.
-所在地：4 Volokolamskoe Shosse,Moscow, 125993, Russia.317 モスクワ熱技術研究所（別称、MITT）
+所在地：4 Volokolamskoe Shosse,Moscow, 125993, Russia.
+317 モスクワ熱技術研究所（別称、MITT）
 Moscow Institute of Thermal Technology, a.k.a., the following one alias:
 -MITT.
 所在地：10 Berezovaya Alleya, Moscow, 127273, Russia.
@@ -1646,7 +1693,8 @@ Open Joint Stock Company 275 Aviation Repair Plant, a.k.a., the following one al
 所在地：141 Dzherzhinskogo Street, Krasnodar, Krasnodar Krai, 350051, Russia.
 323 公開株式会社第308航空修理工場（別称、308 ARZ）
 Open Joint Stock Company 308 Aviation Repair Plant, a.k.a., the following one alias:
--308 ARZ.所在地：118-V Lezhnevskaya Street, Ivanovo, Ivanov Oblast, 153035, Russia.
+-308 ARZ.
+所在地：118-V Lezhnevskaya Street, Ivanovo, Ivanov Oblast, 153035, Russia.
 324 公開株式会社第322航空修理工場（別称、322 ARZ）
 Open Joint Stock Company 322 Aviation Repair Plant, a.k.a., the following one alias:
 -322 ARZ.
@@ -1680,7 +1728,8 @@ one alias:
 Russian Institute of Radio Navigation and Time, a.k.a., the following one alias:
 -RIRT.
 所在地：120 Obukhovskoy Oborony, Prospekt (Avenue), Letter EC, St. Petersburg, 192012,
-Russia; and 19 Staraya Basmannaya Street, Building 12, Moscow, 105066, Russia.331 サリュート・ガスタービン研究製造センター
+Russia; and 19 Staraya Basmannaya Street, Building 12, Moscow, 105066, Russia.
+331 サリュート・ガスタービン研究製造センター
 Salute Gas Turbine Research and Production Center
 所在地：16 Prospect Budennogo, Moscow 105118, Russia.
 332 ズヴョーズダチカ造船所・学術生産団体ヴィント（別称､SPUヴィント、学術生産公団ヴィン
@@ -1714,7 +1763,8 @@ Tula Arms Plant, a.k.a., the following four aliases:
 337 連邦汎用技術センター(FTsDT)ソユーズ（別称、FSUE FCDTソユーズ）
 Federal Center for Dual-Use Technology (FTsDT) Soyuz, a.k.a., the following one
 alias:
--FSUE FCDT Soyuz.所在地：42 Academician Zhukov St., Dzerzhinsky, 140090, Russia.
+-FSUE FCDT Soyuz.
+所在地：42 Academician Zhukov St., Dzerzhinsky, 140090, Russia.
 338 ロシア科学アカデミー(RAS)Ａ．Ａ．ハルケヴィチ情報伝達問題研究所(IITP)（別称、情報伝
 達問題研究所、情報伝達問題研究所 RAN）
 A.A. Kharkevich Institute for Information Transmission Problems (IITP), Russian
@@ -1749,7 +1799,8 @@ of Science and Higher Education of Russia, a.k.a., the following three aliases:
 所在地：34 Nakhimovski Prospekt, Moscow, 117218, Russia; and 36 Nakhimovsky Prospekt,
 Moscow, 117218, Russia.
 343 連邦国家単一企業全ロシア物理・技術・無線工学観測研究所（別称、VNIIFTRI）
-Federal State Unitary Enterprise All-Russian Research Institute of Physical,Technical and Radio Engineering Measurements, a.k.a., the following one alias:
+Federal State Unitary Enterprise All-Russian Research Institute of Physical,
+Technical and Radio Engineering Measurements, a.k.a., the following one alias:
 -VNIIFTRI.
 所在地：Mendeleevo Village, Mendeleevo, Moscow Oblast, 141570, Russia.
 344 連邦技術規制・計量庁（別称、ロススタンダード）
@@ -1785,7 +1836,8 @@ Russia; and 13 Lavrentiev Avenue, Novosibirsk, 630090, Russia.
 348 株式会社クラフトウェイコーポレーション PSC （別称、クラフトウェイコーポレーション
 PLS、株式会社クラフトウェイコーポレーション PLS）
 AO Kraftway Corporation PSC, a.k.a., the following three aliases:
--Craftway Corporation PLS;-JSC Kraftway Corporation PLS; and
+-Craftway Corporation PLS;
+-JSC Kraftway Corporation PLS; and
 -KRAFTVEI KORPOREISHN PLS, AO.
 所在地：16, 3rd Mytishchinskaya Street, Moscow, 129626, Russia; and 64 Kievskoe Hwy,
 Obninsk, Kaluga Region, 249032, Russia.
@@ -1819,7 +1871,8 @@ Milur IS, OOO
 所在地：Georgievskiy Prospekt, 5, Floor 3, Room 1, Room 13, Zelenograd, Moscow,
 124498, Russia.
 355 株式会社ロスエレクトロニクス
-Ruselectronics JSC所在地：Bldg. 1, 38, Berezhkovskaya Naberezhnaya, Moscow, Russia; and 12 Volkova
+Ruselectronics JSC
+所在地：Bldg. 1, 38, Berezhkovskaya Naberezhnaya, Moscow, Russia; and 12 Volkova
 Kosmonavta Moscow Russia; and Tverskaya, 9, Building 7, Moscow, Russia.
 356 科学製造会社オプトリンク（別称、有限会社研究製造会社オプトリンク、有限会社 NPK オプ
 トリンク、有限会社 RPCオプトリンク、SPC オプトリンク）
@@ -1855,7 +1908,8 @@ Federal Service for Military-Technical Cooperation, a.k.a., the following four
 aliases:
 -Federalnaya Sluzhba po Voenno-Tekhnicheskomu Sotrudnishestvu;
 -FSMTC;
--FSVTS; and-FSVTS Rossii.
+-FSVTS; and
+-FSVTS Rossii.
 所在地：18/1 Ovchinnikovskaya Embankment, Moscow, 115035, Russia.
 361 連邦国家予算科学研究所学術生産複合体技術センター（別称、NPK 技術センター、NPKTs、科
 学製造複合技術センター及び SMC技術センター）
@@ -1891,7 +1945,8 @@ the following three aliases:
 -JSC Vserossiyskiy Institute for Scientific Research Radiotekhniki; and
 -VNIIRT.
 所在地：22 Bolshaya Pochtovaya Street, Building 8, Moscow, 105082, Russia.
-365 株式会社全ロシア研究所シグナル（別称、株式会社 VNIIシグナル及び公共株式会社全ロシア研究所シグナル）
+365 株式会社全ロシア研究所シグナル（別称、株式会社 VNIIシグナル及び公共株式会社全ロシア
+研究所シグナル）
 Joint Stock Company All-Russian Research Institute Signal, a.k.a., the following
 four aliases:
 -AO Vserossiyskiy Nauchno-Issledovatelskiy Institut Signal;
@@ -1927,7 +1982,8 @@ five aliases:
 -JSC Electronics EDC;
 -JSC Electronics Engineering and Design Center; and
 -JSC Elektronika Engineering and Design Center.
-所在地：119A Leninskiy Prospekt, Building 17a, 2nd Floor, Voronezh, 394033, Russia.370 株式会社マイクロエレクトロニクス機器研究所プログレス（別称、株式会社 NIIMA プログレ
+所在地：119A Leninskiy Prospekt, Building 17a, 2nd Floor, Voronezh, 394033, Russia.
+370 株式会社マイクロエレクトロニクス機器研究所プログレス（別称、株式会社 NIIMA プログレ
 ス、株式会社マイクロエレクトロニクス科学研究所プログレス及び株式会社プログレス MRI）
 Joint Stock Company Institute for Scientific Research Microelectronic Equipment
 Progress, a.k.a., the following four aliases:
@@ -1965,7 +2021,8 @@ Plant, a.k.a., the following five aliases:
 -JSC Obukhovskiy Zavod; and
 -JSC SOP Obukhovskiy Plant.
 所在地：120 Obukhovskoy Oborony Avenue, Building 19, Premises 1–N #708, Saint
-Petersburg, 190012, Russia.374 株式会社ペンザ電気技術科学研究所（別称、株式会社ペンザ及び株式会社 PNIEI）
+Petersburg, 190012, Russia.
+374 株式会社ペンザ電気技術科学研究所（別称、株式会社ペンザ及び株式会社 PNIEI）
 Joint Stock Company Penza Electrotechnical Research Institute, a.k.a., the following
 three aliases:
 -AO Penzenskiy Nauchno-Issledovatelskiy Elektrotekhnicheskiy Institut;
@@ -2001,7 +2058,8 @@ a.k.a., the following five aliases:
 -S.A. Lavochkin Scientific Production Association.
 所在地：24 Leningradskaya Street, Khimki, Moscow Oblast, 141402, Russia.
 378 株式会社測量技術学術生産団体（別称、株式会社学術生産団体 IT）
-Joint Stock Company Research and Production Association of Measuring Equipment,a.k.a., the following three aliases:
+Joint Stock Company Research and Production Association of Measuring Equipment,
+a.k.a., the following three aliases:
 -AO NPO IT;
 -AO Nauchno Proizvodstvennoe Obedinenie Izmeritelnoi Tekhniki; and
 -JSC NPO IT.
@@ -2038,7 +2096,8 @@ Joint Stock Company Research Center Elins, a.k.a., the following six aliases:
 382 株式会社RT-テフプリヨムカ（別称、株式会社アヴィアテフプリヨムカ）
 Joint Stock Company RT-Tekhpriemka, a.k.a., the following three aliases:
 -AO RT-Techpriemka;
--JSC Aviatekhpriemka; and-JSC RT-Tekhpriemka.
+-JSC Aviatekhpriemka; and
+-JSC RT-Tekhpriemka.
 所在地：1 Elektricheskii Lane, Building 12, Moscow, 123557, Russia.
 383 株式会社ロシア科学研究所エレクトロンスタンダート（別称、株式会社 RNII エレクトロン
 スタンダルト及びRNII エレクトロンスタンダード）
@@ -2075,7 +2134,8 @@ Drive, Moscow, 111250, Russia.
 386 株式会社学術生産企業コンタクト（別称、株式会社 NPPコンタクト及び株式会社 SPE コンタ
 クト）
 Joint Stock Company Scientific Production Enterprise Kontakt, a.k.a., the following
-four aliases:-AO NPP Kontakt;
+four aliases:
+-AO NPP Kontakt;
 -AO Nauchno-Proizvodstvennoe Predpriyatie Kontakt;
 -JSC NPP Kontakt; and
 -JSC SPE Contact.
@@ -2112,7 +2172,8 @@ a.k.a., the following four aliases:
 -AO NIIEI;
 -AO Nauchno Issledovatelskii I Proektno-Tekhnologicheskii Institut Elektrougolnykh
 Izdelii;
--JSC NIIEI; and-JSC Scientific Research and Project-Technical Institute of Electrical Carbon
+-JSC NIIEI; and
+-JSC Scientific Research and Project-Technical Institute of Electrical Carbon
 Products.
 所在地：1 Gorki Lane, Elektrougli, Moscow Oblast, 142455, Russia.
 391 株式会社電気機械器具科学研究所（別称、株式会社 NIIEMP、株式会社 SRIEMI 及びペンザ電
@@ -2148,7 +2209,8 @@ a.k.a., the following two aliases:
 所在地：39 Bolshaya Sankt-Peterburgskaya Street, Veliky Novgorod, Novgorod Oblast,
 173001, Russia.
 395 株式会社高精度機械工学科学研究所（別称、株式会社 NIITM、公共株式会社高精度機械工学研
-究所及び高精度機械工学科学研究所）Joint Stock Company Scientific Research Institute of Precision Mechanical
+究所及び高精度機械工学科学研究所）
+Joint Stock Company Scientific Research Institute of Precision Mechanical
 Engineering, a.k.a., the following six aliases:
 -AO Nauchno-Issledovatelskiy Institut Tochnogo Mashinostroeniya;
 -AO NIITM;
@@ -2184,7 +2246,8 @@ aliases:
 -AO Spetsialnoe Konstrucktorskoe Byuro Turbina; and
 -JSC Turbina SDB.
 所在地：2B Lenin Avenue, Chelyabinsk, Chelyabinsk Oblast, 454007, Russia.
-400 株式会社V.P.マケエフ名称国立ミサイル・センター（別称、株式会社 GRTs マケエヴァ、マケエフ設計局、株式会社 V.P.マケエフ名称国立ロケット・センター、マケエフ国立ミサイル
+400 株式会社V.P.マケエフ名称国立ミサイル・センター（別称、株式会社 GRTs マケエヴァ、マ
+ケエフ設計局、株式会社 V.P.マケエフ名称国立ロケット・センター、マケエフ国立ミサイル
 ・センター、マケエフ国立ロケット・センター及びマケエフ・ロケット設計局）
 Joint Stock Company State Missile Center Named After Akademika V.P. Makeyeva, a.k.a,
 the following seven aliases:
@@ -2221,7 +2284,8 @@ Joint Stock Company Tekhnodinamika, a.k.a., the following three aliases:
 404 株式会社I.S.ブルク名称電子制御機器研究所（別称、株式会社 I.S.ブルク名称INEUM及び株
 式会社INEUM）
 Joint Stock Company the Institute of Electronic Control Computers Named After I.S.
-Bruk, a.k.a., the following three aliases:-AO INEUM IM. I.S. Bruk;
+Bruk, a.k.a., the following three aliases:
+-AO INEUM IM. I.S. Bruk;
 -Institut Elektronniykh Upravlyayushchikh Mashin IM. I.S. Bruka; and
 -JSC INEUM.
 所在地：24 Vavilova Street, Moscow, 119334, Russia.
@@ -2258,7 +2322,8 @@ aliases:
 -AO Zelenogradski Nanotekhnologicheski Tsentr; and
 -ZNTC.
 所在地：6 Solnechnaya Alley, Premises IX, Office 17, Zelenograd, Moscow, 124527,
-Russia.409 公開株式会社カマズ （別称、公共株式会社カマズ）
+Russia.
+409 公開株式会社カマズ （別称、公共株式会社カマズ）
 KAMAZ Publicly Traded Company, a.k.a., the following four aliases:
 -KAMAZ PJSC;
 -KAMAZ PAO;
@@ -2294,7 +2359,8 @@ Limited Liability Company RSB-Group, a.k.a., the following four aliases:
 -Razvedyvatelnye Tekhnologii OOO; and
 -Russian Security Systems.
 所在地：3 Dnepropetrovskaya Street, Building 5, Floor 1, Premises III, Room 8,
-Office 6–6, Moscow, 117525, Russia.413 ムィチシンスク無線観測計器科学研究所（別称、連邦国家単一企業全ロシア・ラジオエレク
+Office 6–6, Moscow, 117525, Russia.
+413 ムィチシンスク無線観測計器科学研究所（別称、連邦国家単一企業全ロシア・ラジオエレク
 トロニクス科学研究所、連邦単一国家企業 MNIIRIP、連邦単一国家企業 VNIIR、FGUP MNIIRIP、
 FSBI VNIIR及びムィチシンスク高周波観測計器研究所）
 Mitishinskiy Scientific Research Institute of Radio Measuring Instruments, a.k.a.,
@@ -2332,7 +2398,8 @@ five aliases:
 -JSC Khabarovsk Radio Engineering Plant;
 -KHRTZ PAO; and
 -OAO KHRTZ.
-所在地：8 Kedrovy Lane, Building V, Khabarovsk, Khabarovsk Territory, 680041, Russia.417 公開株式会社マリイスキー機械製造工場（別称、株式会社マリイスキー機械製造工場、株式
+所在地：8 Kedrovy Lane, Building V, Khabarovsk, Khabarovsk Territory, 680041, Russia.
+417 公開株式会社マリイスキー機械製造工場（別称、株式会社マリイスキー機械製造工場、株式
 会社MMZ、株式会社マリ機械製造工場及び MARI MMZ）
 Open Joint Stock Company Mariyskiy Machine-Building Plant, a.k.a., the following
 six aliases:
@@ -2368,7 +2435,8 @@ Public Joint Stock Company Megafon, a.k.a., the following three aliases:
 421 公共株式会社ツタエフモーター工場（別称、公共株式会社 TMZ）
 Public Joint Stock Company Tutaev Motor Plant, a.k.a., the following three aliases:
 -OAO Tutaevski Motorny Zavod;
--PAO TMZ; and-PAO Tutaevski Motorny Zavod.
+-PAO TMZ; and
+-PAO Tutaevski Motorny Zavod.
 所在地：1 Stroitelei Street, Tutayev, Yaroslavl Oblast, 152303, Russia.
 422 公共株式会社ヴィムペル国際企業（別称、株式会社 MAC ヴィムペル、株式会社国際株式企業
 ヴィムペル、ヴィムペル、ヴィムペル国際営利会社及び株式会社ヴィムペル MAK防衛企業）
@@ -2405,7 +2473,8 @@ Science and Technology;
 -Skolkovskiy Institut Nauki I Tekhnologii; and
 -Skoltech.
 所在地：30 Bolshoi Boulevard, Skolkovo Innovation Center, Building 1, Moscow, 121205,
-Russia.426 V.P.チカロフ名称国立飛行実験センター（別称、929 GLITs、929国立飛行実験センター、929
+Russia.
+426 V.P.チカロフ名称国立飛行実験センター（別称、929 GLITs、929国立飛行実験センター、929
 GLITs VVS、929 V.P.チカロフ名称ロシア連邦国防省国立飛行試験センター及び V.P.チカロ
 フ名称ロシア連邦国防省 GLITs）
 State Flight Testing Center Named After V.P. Chkalov, a.k.a., the following five
@@ -2440,7 +2509,8 @@ ETC Electronics
 GFK Logistics LLC, a.k.a., the following one alias:
 -OOO Dzhiefkei Logistiks.
 所在地：Building 32, Kirovogradskaya Street, Moscow, 117519, Russia.
-431 有限会社ノヴァストリームNovastream Limited, a.k.a., the following two aliases:
+431 有限会社ノヴァストリーム
+Novastream Limited, a.k.a., the following two aliases:
 -Novastream LTD; and
 -Novastrim LLC.
 所在地：Building 2A, Suites 50 and 51, Severnaya Street, Vladimir, 600007, Russia.
@@ -2475,7 +2545,8 @@ Trust Logistics, a.k.a., the following one alias:
 -OOO Logistika Doveriya.
 所在地：Office 321, 3n1 Floor, Property 5, Territory of Sheremetyevo Airport, Khimki,
 Moscow Oblast, 141402, Russia; and 27 Engelsa street, floor 2, Khimki, Moscow Oblast,
-141402, Russia.437 有限会社トラスト・ロジスティクス・グループ
+141402, Russia.
+437 有限会社トラスト・ロジスティクス・グループ
 Trust Logistics Group LLC, a.k.a., the following one alias:
 -OOO Trast Lodzhistiks Grupp.
 所在地：Room 40, Suite I, Building 92, Yurovskaya Street, Moscow, 125466, Russia;
@@ -2512,7 +2583,8 @@ five aliases:
 —JSC CRI Burevestnik.
 所在地：1a Sormovskoe Highway, Nizhny Novgorod, Nizhny Novgorod Oblast, 603950,
 Russia.
-441 株式会社エニクス（別称、エニクス、エニクス研究センター、生産共同研究センターエニクス、生産共同学術研究センターエニクス及び学術研究センターエニクス）
+441 株式会社エニクス（別称、エニクス、エニクス研究センター、生産共同研究センターエニク
+ス、生産共同学術研究センターエニクス及び学術研究センターエニクス）
 Joint Stock Company ENICS, a.k.a., the following seven aliases:
 —AO ENIKS;
 —ENICS;
@@ -2550,7 +2622,8 @@ and Mechanics, a.k.a., the following ten aliases:
 — Federalnoe Gosudarstvennoe Unitarnoe Predpriyatie Tsentralny Nauchno-
 Issledovatelski Institut Khimii i Mekhaniki;
 —FGUP CNIIXM;
-—FGUP TsNIIKHM;—FSUE CNIIHM;
+—FGUP TsNIIKHM;
+—FSUE CNIIHM;
 —FSUE TsNIIKHM;
 —GNTS RF FGUP TsNIIKHM;
 —State Research Center of the Russian Federation FGUP Central Scientific Research
@@ -2588,7 +2661,8 @@ Joint Stock Company 150 Aircraft Repair Plant, a.k.a., the following four aliase
 —150 ARZ;
 —150 ARP;
 —AO 150 Aviatsionny Remontny Zavod; and
-—AO 150 ARZ.所在地：4 Garnizonnaya Street, Lyublino, Svetly, Kaliningrad Oblast, 238347, Russia.
+—AO 150 ARZ.
+所在地：4 Garnizonnaya Street, Lyublino, Svetly, Kaliningrad Oblast, 238347, Russia.
 448 株式会社第810航空機修理工場（別称、810 ARZ、810 ARP及び株式会社 810 ARZ）
 Joint Stock Company 810 Aircraft Repair Plant, a.k.a., the following four aliases:
 —810 ARZ;
@@ -2624,7 +2698,8 @@ a.k.a., the following seven aliases:
 所在地：30 Malaya Posadskaya Street, Saint Petersburg, 197046, Russia.
 451 株式会社ドゥクス
 Joint Stock Company Dux, a.k.a., the following two aliases:
-—AO DUKS; and—Dux, JSC.
+—AO DUKS; and
+—Dux, JSC.
 所在地：8 Pravdy Street, Moscow, 125040, Russia.
 452 株式会社東方造船所（別称、株式会社ヴォストーチナヤ・ヴェルフ、株式会社 V-VERF、株式
 会社イースタン・ワーフ、株式会社ウラジオストク造船所及びウラジオストク造船所）
@@ -2661,7 +2736,8 @@ four aliases:
 455 株式会社カザン光学機械工場（別称、株式会社 KOMZ、KOMZ及びKOMZ RT）
 Joint Stock Company Kazan Optical-Mechanical Plant, a.k.a., the following five
 aliases:
-—AO Kazanski Optiko-Mekhanicheski Zavod;—AO KOMZ;
+—AO Kazanski Optiko-Mekhanicheski Zavod;
+—AO KOMZ;
 —JSC Kazan Optical-Mechanical Factory;
 —KOMZ; and
 —KOMZ RT.
@@ -2699,7 +2775,8 @@ aliases:
 —AO Upravlyayushchaya Kompaniya Radiostandart;
 —AO UK Radiostandart;
 —JSC MC Radiostandart; and
-—Radio Standard.所在地：Kirovsky Plant, 29–N Marshal Govorov Street, Saint Petersburg, 198097,
+—Radio Standard.
+所在地：Kirovsky Plant, 29–N Marshal Govorov Street, Saint Petersburg, 198097,
 Russia.
 459 株式会社海洋機器エンジニアリング社（別称、株式会社 KMP及び株式会社海洋機器社）
 Joint Stock Company Marine Instrument Engineering Corporation, a.k.a., the following
@@ -2735,7 +2812,8 @@ six aliases:
 —JSC SPO Arktika;
 —Production Association Arktika; and
 —SPO Arktika.
-所在地：34 Arkhangelskoye Highway, Severodvinsk, Arkhangelsk Oblast, 164500, Russia.463 株式会社ペルミ機械製造工場（別称、株式会社 PZ マシュ及び株式会社 PP マシュ）
+所在地：34 Arkhangelskoye Highway, Severodvinsk, Arkhangelsk Oblast, 164500, Russia.
+463 株式会社ペルミ機械製造工場（別称、株式会社 PZ マシュ及び株式会社 PP マシュ）
 Joint Stock Company Perm Machine Building Plant, a.k.a., the following six aliases:
 —AO Permskiy Zavod Mashinostroitel;
 —AO PZ Mash;
@@ -2772,7 +2850,8 @@ five aliases:
 Joint Stock Company Scientific Production Association Volna Plant, a.k.a., the
 following seven aliases:
 —AO Nauchno—Proizvodstvennoe Obedinenie Zavod Volna;
-—AO NPO Zavod Volna;—JSC SPA Volna Plant;
+—AO NPO Zavod Volna;
+—JSC SPA Volna Plant;
 —NPO Zavod Volna;
 —NPO Volna Plant;
 —Research and Production Association Volna Plant; and
@@ -2810,7 +2889,8 @@ ten aliases:
 470 株式会社学術研究工学研究所（別称、株式会社 NIII及び株式会社 SREI）
 Joint Stock Company Scientific Research Engineering Institute, a.k.a., the following
 three aliases:
-—AO Nauchno—Issledovatelskiy Inzhenerniy Institut;—AO NIII; and
+—AO Nauchno—Issledovatelskiy Inzhenerniy Institut;
+—AO NIII; and
 —JSC SREI.
 所在地：6 Entuziastov Highway, Zapadnaya Promzona, Balashikha, Moscow Oblast,
 143912, Russia.
@@ -2847,7 +2927,8 @@ Joint Stock Company Taganrog Plant Priboy
 トリッジ工場）
 Joint Stock Company Tula Cartridge Works, a.k.a., the following four aliases:
 —AO TPZ;
-—AO Tulski Patronny Zavod;—Tulammo; and
+—AO Tulski Patronny Zavod;
+—Tulammo; and
 —Tula Cartridge Plant.
 所在地：47B Marata Street, Tula, Tula Oblast, 300004, Russia.
 475 株式会社トゥーラ機械製造工場（別称、株式会社トゥラマシュザヴォド、公開株式会社 AK ト
@@ -2884,7 +2965,8 @@ Joint Stock Company Ulyanovsk Cartridge Works, a.k.a., the following six aliases
 —ULN Ammo; and
 —Ulyanovsk Cartridge Plant.
 所在地：1 Shofyorov Street, Ulyanovsk, Ulyanovsk Oblast, 432007, Russia.
-478 株式会社ウラル自動車工場（別称、株式会社 AZウラル、株式会社 UAP及びウラルAZ）Joint Stock Company Ural Automotive Plant, a.k.a., the following five aliases:
+478 株式会社ウラル自動車工場（別称、株式会社 AZウラル、株式会社 UAP及びウラルAZ）
+Joint Stock Company Ural Automotive Plant, a.k.a., the following five aliases:
 —AO Avtomobilniy Zavod Ural;
 —AO AZ Ural;
 —Automobile Plant Ural JSC;
@@ -2921,7 +3003,8 @@ six aliases:
 482 有限会社機械建築グループ（別称、機械建築グループ及び有限会社 MG）
 Machine Building Group Limited Liability Company, a.k.a., the following four
 aliases:
-—Machine Building Group;—OOO Mashinostroitelnaya Gruppa;
+—Machine Building Group;
+—OOO Mashinostroitelnaya Gruppa;
 —OOO MG; and
 —MG LLC.
 所在地：15 Rochdelskaya Street, Building 8, Floor 2, Premises II, Room 45, Moscow,
@@ -2958,7 +3041,8 @@ Ul. Krzhizhanovskogo, D. 29, K.2, Antresol 1, Moscow, 117218, Russia.
 Public Joint Stock Company Kurganmashzavod, a.k.a., the following five aliases:
 —Kurganmashzavod;
 —OAO Kurganmashzavod;
-—PJSC Kurgan Machine Building Factory;—PJSC Kurgansky Mashinostroitelny Zavod; and
+—PJSC Kurgan Machine Building Factory;
+—PJSC Kurgansky Mashinostroitelny Zavod; and
 —PJSC Kurgansky Mashinostroitelny Factory.
 所在地：17 Mashinostroitely Avenue, Letter 1J, Kurgan, Kurgan Oblast, 640021, Russia.
 487 公共株式会社モトヴィリハ工場（別称、モトヴィリハ工場、MZペルミ、公共株式会社特殊機
@@ -2995,7 +3079,8 @@ Company, a.k.a., the following seven aliases:
 —Izmash-Bespilotnye Sistemy, OOO;
 —Izhmash-Unmanned Systems Company;
 —LLC Research and Production Association IZHBS;
-—OOO Nauchno-Proizvodstvennoe Obedinenie Izhevskie Bespilotnye Systemy;—OOO NPO IZHBS;
+—OOO Nauchno-Proizvodstvennoe Obedinenie Izhevskie Bespilotnye Systemy;
+—OOO NPO IZHBS;
 —NPO IZHBS; and
 —Research and Production Association Izhevsk Unmanned Systems LLC.
 所在地：2 Ordzhonikidze Street, Izhevsk, Udmurt Republic, 426063, Russia; and
@@ -3033,7 +3118,8 @@ four aliases:
 —VGTZ;
 —Volgogradskaya Mashinostroitelnaya Kompaniya; and
 —LLC Volgograd Machine Building Company VGTZ.
-所在地：1 Dzerzhinskogo Square, Volgograd, Volgograd Oblast, 400006, Russia.494 有限会社VXI システムズ（別称、インフォームテスト・ホールディングス及び VXIシステム）
+所在地：1 Dzerzhinskogo Square, Volgograd, Volgograd Oblast, 400006, Russia.
+494 有限会社VXI システムズ（別称、インフォームテスト・ホールディングス及び VXIシステム）
 VXI-Systems Limited Liability Company, a.k.a., the following five aliases:
 —InformTest Holdings;
 —VXI-Systems;
@@ -3070,7 +3156,8 @@ Joint-Stock Company Concern Almaz-Antey, a.k.a., the following five aliases:
 497 公開株式会社NPOバザルト（別称、連邦国家単一企業国立学術生産企業バザルト、FSUE SRPE
 バザルト及び国立学術生産企業バザルト）
 OAO NPO Bazalt, a.k.a., the following four aliases:
-—Federal State Unitary Enterprise State Research and Production Enterprise Bazalt;—Federal State Unitary Enterprise, State Research and Production Enterprise Bazalt;
+—Federal State Unitary Enterprise State Research and Production Enterprise Bazalt;
+—Federal State Unitary Enterprise, State Research and Production Enterprise Bazalt;
 —FSUE SRPE Bazalt; and
 —State Research and Production Enterprise Bazalt.
 所在地：32 Velyaminovskaya, Moscow, 105318, Russia.
@@ -3107,7 +3194,8 @@ Bolshaya Yakimanka Street, Moscow, 119049, Russia.
 501 株式会社自動操作油圧技術中央科学研究所（別称、株式会社TsNIIAG、自動操作油圧技術中央
 科学研究所、連邦学術生産センター自動操作油圧中央科学研究所、CNIIAG及びTsNIIAG）
 Joint Stock Company Central Research Institute of Automation and Hydraulics, a.k.a.,
-the following seven aliases:—AO TsNIIAG;
+the following seven aliases:
+—AO TsNIIAG;
 —AO Tsentralny Nauchno-Issledovatelski Institut Avtomatiki I Gidravliki;
 —Central Scientific Research Institute of Automation and Hydraulics;
 —Federal Research and Production Center Central Research Institute of Automation
@@ -3145,7 +3233,8 @@ Joint Stock Company Zavod Elecon, a.k.a., the following five aliases:
 Tikhomirov Scientific Research Institute of Instrument Design, JSC, a.k.a., the
 following four aliases:
 -Otkrytoe Aktsionernoe Obshchestvo Nauchno Issledovatelski Institute
-Priborostroeniya Imeni V.V. Tikhomirova；-JSC NIIP;
+Priborostroeniya Imeni V.V. Tikhomirova；
+-JSC NIIP;
 -Scientific Research Institute of Instrument Design; and
 -JSC V. Tikhomirov Scientific Research Institute of Instrument Design.
 所在地：3 Ul. Gagarina, Zhukovski, Moskovskaya Obl., 140180, Russia.
@@ -3182,7 +3271,8 @@ Joint Stock Company Ratep, a.k.a., the following four aliases:
 造設計局及びトチマシュ）
 Joint Stock Company Precision Engineering Design Bureau named after A.E. Nudelman,
 a.k.a., the following six aliases:
-—AO Konstruktorskoe Byuro Tochnogo Mashinostroeniya imeni A.E. Nudelmana;—AO KB Tochmash im. A.E. Nudelmana;
+—AO Konstruktorskoe Byuro Tochnogo Mashinostroeniya imeni A.E. Nudelmana;
+—AO KB Tochmash im. A.E. Nudelmana;
 —JSC Precision Machine Building Design Bureau Nudelman;
 —KB Tochmash;
 —Nudelman Precision Engineering Design Bureau; and
@@ -3218,7 +3308,8 @@ Neva Electronica, a.k.a., the following one alias:
 —Neva Elektronika.
 所在地：Pr. Yuria Gagarina 2, Office 801, St. Petersburg, 196105, Russia; and 5
 Professora Popova St., Saint Petersburg, 197022, Russia.
-513 FSUE FNPCニジェゴロド放射線技術科学研究所（NNIIRT）FSUE FNPC Nizhegorodsky Scientific Research Institute of Radiotechnics (NNIIRT).
+513 FSUE FNPCニジェゴロド放射線技術科学研究所（NNIIRT）
+FSUE FNPC Nizhegorodsky Scientific Research Institute of Radiotechnics (NNIIRT).
 所在地：Shaposhnikov Street 5, Nizhny Novgorod, 603950, Russia.
 514 ザラ・アエロ・グループ（別称、エーレベル航空システムズ、CST、CST有限会社、TsST有限
 会社、ザラ、ザラ・アエロ、ザラ・アエロ・グループ無人システム及びザラ・アエロ・グル
@@ -3254,7 +3345,8 @@ Aeroscan Limited Liability Company, a.k.a., the following two aliases:
 Street, Izhevsk, Udmurt Republic, 426000, Russia; 2 Moskovskaya Street, Buzuluk,
 Orenburgskaya Oblast, 461042, Russia; and 3 Per. Perunovski, Street 2, Floor 2,
 Pomeshch. 11, Munitsipalny Okrug Marina Roshcha, Moscow, 127055, Russia.
-518 アルファコンポネント（別称、有限会社アルファコンポネント）Alfakomponent, a.k.a., the following one alias:
+518 アルファコンポネント（別称、有限会社アルファコンポネント）
+Alfakomponent, a.k.a., the following one alias:
 —OOO Alfakomponent.
 所在地：140 Leninski Prospect, Litera E, Office 407A, Saint Petersburg, 198216,
 Russia.
@@ -3289,7 +3381,8 @@ Technical Center Windeq LLC, a.k.a., the following two aliases:
 所在地：1B/3 Pokrovskaya Street, Office 69, G.O. Podolsk, Moscow Oblast, 142116,
 Russia; and 1 Domodedovskoye Avenue, Building 3, Podolskiy District, Moscow Oblast,
 142116, Russia.
-524 デバイス・コンサルティング（別称、デバイス・コンサルティング有限会社）Device Consulting, a.k.a., the following one alias:
+524 デバイス・コンサルティング（別称、デバイス・コンサルティング有限会社）
+Device Consulting, a.k.a., the following one alias:
 —Device Consulting Co. Ltd.
 所在地：Aerodromnaya St. 6-A-45, St. Petersburg, 197348, Russia.
 525 SMTアイロジック（別称、SMTアイロジック有限会社、SMTアイロギク）
@@ -3325,7 +3418,8 @@ Orelmetallpolimer LLC, a.k.a., the following three aliases:
 —OrelMetallPolimer LLC; and
 —OOO Orelmetallpolimer.
 所在地：1 Yu Avtomagistral Street, Mtsensk, Orovskaya Oblast, 303032, Russia;
-45 Olkhovskaya Street, Building 3, Floor 1, Room 1/10, Munitsipalny OkrugKrasnoselski, Moscow, 105066, Russia;
+45 Olkhovskaya Street, Building 3, Floor 1, Room 1/10, Munitsipalny Okrug
+Krasnoselski, Moscow, 105066, Russia;
 19B Novosushchevskaya Street, Moscow, 127055, Russia; and
 24/8 Vatutina Street, Office 204, Dzerzhinsk, Nizhny Novgorod Oblast, 606019, Russia.
 530 株式会社ゲオミール（別称、インジェネルニー・センター・ゲオミール株式会社、インジェ
@@ -3361,7 +3455,8 @@ OOO Albatross, a.k.a., the following two aliases:
 所在地：Sh-1 St., Building 8/1, SEZ Alabuga, Yelabuga, Tatarstan, 423601, Russia;
 Sh-1 St., Building 4/1 First Floor, SEZ Alabuga, Yelabuga, Tatarstan, Russia; and
 Bldg. 34 St. Mykluho-Maklay, Moscow, 117229, Russia.
-534 株式会社ヴェガ無線工学コーポレーション（別称、株式会社コンツェルン・ヴェガ、コンツェルン・ヴェガ、株式会社無線工学コーポレーション・ヴェガ及びコンツェルン・無線工学
+534 株式会社ヴェガ無線工学コーポレーション（別称、株式会社コンツェルン・ヴェガ、コンツ
+ェルン・ヴェガ、株式会社無線工学コーポレーション・ヴェガ及びコンツェルン・無線工学
 ヴェガ）
 Joint Stock Company Vega Radio Engineering Corporation, a.k.a., the following seven
 aliases:
@@ -3398,7 +3493,8 @@ Volga federal region, Republic of Tatarstan, 423601, Russia.
 538 VMK有限会社（別称、有限会社 VMK、VMK有限会社サマラ）
 VMK Limited Liability Company, a.k.a., the following four aliases:
 -Limited Liability Company VMK;
--VMK OOO Samara;-VMK LLC; and
+-VMK OOO Samara;
+-VMK LLC; and
 -OOO VMK.
 所在地：Office 258, 1A Smyshlyayevskoye Highway, Zubchaninovka village, Samara, Samara
 region, 443050, Russia.
@@ -3434,7 +3530,8 @@ Joint Stock Company Concern Sozvezdie, a.k.a., the following four aliases:
 -JSC Concern Sozvezdie;
 -JSC Sozvezdie Concern;
 -Joint-Stock Company Concern Sozvezdie; and
--AO Kontsern Sozvezdie.所在地：14 Plekhanovskaya Street, Voronezh, 394018, Russia; 14 ul. Plekhanovskaya,
+-AO Kontsern Sozvezdie.
+所在地：14 Plekhanovskaya Street, Voronezh, 394018, Russia; 14 ul. Plekhanovskaya,
 Voronezh, Voronezhskaya obl., 394018, Russia.
 544 イネルソ有限会社（別称、有限会社イネルソ）
 Inelso LLC, a.k.a., the following two aliases:
@@ -3470,7 +3567,8 @@ Boris Bogatkova Str., 210, Novosibirsk, 630090, Russia; Filippovsky Pereulok, 13
 Building 1, Moscow, 119019, Russia; Zhigura Str., 2, Vladivostok, 690088, Russia.
 548 有限会社スタウト（別称、スタウト・デザイン・センター、スタウト・カンパニー有限会社）
 OOO Staut, a.k.a., the following three aliases:
--Staut Design Center;-Staut Company Limited; and
+-Staut Design Center;
+-Staut Company Limited; and
 -Staut CO LTD.
 所在地： BOX 1410, St. Petersburg, 200961, Russia; Moiseenko Str., 41, Letter B, Room
 4, Floor 2, Office 1, St. Petersburg, 191144, Russia; Prospekt Obukhovsky Aborony,
@@ -3506,7 +3604,8 @@ LLC Chipdevice, a.k.a., the following two aliases:
 Petersburg, 195196, Russia.
 553 有限会社ノヴェルコ（別称、ノヴェルコ有限会社）
 OOO Novelco, a.k.a., the following four aliases:
--Novelco LLC;-OOO Novelko;
+-Novelco LLC;
+-OOO Novelko;
 -Limited Liability Company Novelco; and
 -Limited Liability Company Novelko
 所在地： Krasnaya Str., 58, Solnechnogorsk, Moscow Oblast, 141506, Russia;
@@ -3544,7 +3643,8 @@ seven aliases:
 -27th Central Scientific Research Institute (TsNII);
 -27th TsNII;
 -Federal State Budgetary Institution 27 Central Scientific Research Institute of the
-Ministry of Defence of the Russian Federation;-FGBU 27 Central Scientific Research Institute;
+Ministry of Defence of the Russian Federation;
+-FGBU 27 Central Scientific Research Institute;
 -27th Military Scientific Centre; and
 -27th Research and Development Centre of the Ministry of Defence.
 所在地： 1st Khoroshevsky Proezd, 5, Moscow, 123007, Russia; Brigadirskiy Pereulok
@@ -3581,7 +3681,8 @@ Limited Liability Company Technology Flybridge, a.k.a., the following four alias
 -OOO TK Fly Bridge; and
 -Obschestvo s Ogranichennoi Otvetstvennostyu Tekhnologicheskaya Kompaniya Flaibridzh.
 所在地：Patsaeva Prospekt, 7, Building 1, Office 28/1, Dolgoprudny, Moscow Oblast,
-141707, Russia; Dirizhabelnaya Str., 15a, Dolgoprudny, Moscow Oblast, 141700, Russia.560 アルファ・マシナリー・グループ
+141707, Russia; Dirizhabelnaya Str., 15a, Dolgoprudny, Moscow Oblast, 141700, Russia.
+560 アルファ・マシナリー・グループ
 Alfa Machinery Group
 別称：AMG社; 有限会社 AMG
 LLC Company AMG; Kompaniya AMG

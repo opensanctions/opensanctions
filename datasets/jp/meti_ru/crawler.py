@@ -14,18 +14,6 @@ from zavod import Context, helpers as h
 from zavod.extract import zyte_api
 
 SOURCE_URL = "https://www.meti.go.jp/policy/external_economy/trade_control/02_export/17_russia/russia.html"
-NAMES_PATTERN = re.compile(
-    r"""
-    ^\d+\s*                     # Match and ignore leading number and optional whitespace
-    (?P<main>[^（）]+?)         # Capture the main name, select lazily
-    \s*                         # Allow optional space before parentheses
-    （別称、                    # Opening parenthesis with '別称、' indicating the start of aliases
-    (?P<aliases>[^）]+)        # Capture aliases content inside the parentheses
-    ）                         # Must-have closing parenthesis for valid matches
-    $                           # End of line
-""",
-    re.VERBOSE | re.MULTILINE,
-)
 TRAILING_WHITESPACE_PATTERN = re.compile(r"\s+$", re.MULTILINE)
 LOCAL_PATH = Path(__file__).parent
 EXPECTED_HASHES = {
@@ -54,19 +42,6 @@ def detect_script(context: Context, text: str) -> str | None:
     return None
 
 
-def split_aliases(context: Context, raw_aliases: str) -> list[tuple[str, str | None]]:
-    """Split and detect script for a semicolon-separated string of aliases.
-
-    Returns a list of (alias, lang) tuples.
-    """
-    result = []
-    for alias in re.split(r"、|及び|;", raw_aliases):
-        alias = alias.strip()
-        if alias:
-            result.append((alias, detect_script(context, alias)))
-    return result
-
-
 def clean_address(raw_address: str) -> list[str]:
     # Remove the 'location' "所在地：" from the start of the string
     cleaned = re.sub(r"^所在地[:：]", "", raw_address).strip()
@@ -79,85 +54,51 @@ def clean_address(raw_address: str) -> list[str]:
     return [p.strip(" ,;") for p in parts if p.strip()]
 
 
-def clean_name_en(data_string: str) -> tuple[str, list[str]]:
-    # Split the string to separate the primary name from aliases
-    if "a.k.a." in data_string:
-        parts = data_string.split("a.k.a.")
-    elif "the following" in data_string:
-        parts = data_string.split("the following")
-    else:
-        # Default: Return the data string as the name with no aliases
-        return data_string.strip(), []
-
-    clean_name = parts[0].strip().rstrip(",").rstrip(".").removesuffix("a.k.a")
-    aliases = []
-    if len(parts) > 1:
-        aliases_part = parts[1]
-        aliases = re.findall(r"[-—]([^;\n]+)(?:;|\.|\n| and |$)", aliases_part)
-        aliases = [alias.strip().rstrip(".").rstrip(",") for alias in aliases]
-
-    return clean_name, aliases
+def split_values(value: str) -> list[str]:
+    return [v.strip() for v in value.split(";") if v.strip()]
 
 
-def clean_name_raw(
-    context: Context, name_jpn: str, row: dict[str, Any]
-) -> tuple[str, list[tuple[str, str | None]]]:
-    """Clean the raw name field, extracting the main name and any aliases.
-
-    Returns a tuple of (main_name, aliases)."""
-    main_name = ""
-    aliases = []
-
-    # Attempt to match the entire name
-    match = NAMES_PATTERN.fullmatch(name_jpn)
-    if match:
-        main_name = match.group("main").strip()
-        aliases_raw = match.group("aliases") or ""
-        aliases.extend(split_aliases(context, aliases_raw))
-    # Check for cases that require manual processing
-    if main_name == "" and not aliases:
-        # Identify complex cases with certain characters
-        if any(char in name_jpn for char in ["（", "、", ")", "）"]):
-            main_name = row.pop("name_jpn_cleaned")
-            aliases_raw = row.pop("aliases_jpn_cleaned")
-            aliases.extend(split_aliases(context, aliases_raw))
-        else:
-            # Remove leading numbers for cases with names only
-            # (e.g. '4 株式会社コンペル')
-            name_jpn = re.sub(r"^\d+\s*", "", name_jpn)
-            # Use cleaned fields if available
-            cleaned_name = row.pop("name_jpn_cleaned", "").strip()
-            aliases_raw = row.pop("aliases_jpn_cleaned", "").strip()
-            main_name = cleaned_name if cleaned_name else name_jpn.strip()
-            aliases.extend(split_aliases(context, aliases_raw))
-
-    if not main_name:
+def crawl_row(context: Context, row: dict[str, Any], seen_ids: set[str]) -> None:
+    name_jpn_original = row.pop("name_jpn_original")
+    name_en_original = row.pop("name_en_original")
+    # Rows taken from the former Google Sheet keep the ID derived from its
+    # differently formatted name text.
+    entity_id = row.pop("legacy_id") or context.make_id(
+        name_jpn_original, name_en_original
+    )
+    assert entity_id is not None, name_jpn_original
+    if entity_id in seen_ids:
         context.log.warning(
-            f"Entry needs manual processing: {name_jpn}. Fill name_jpn_cleaned in sanctions.csv."
+            "Duplicate entity ID: give the rows distinct name text",
+            name=name_jpn_original,
         )
-
-    return main_name, aliases
-
-
-def crawl_row(context: Context, row: dict[str, Any]) -> None:
-    name_jpn = row.pop("name_raw")
-    name_en = row.pop("name_en")
-    address = clean_address(row.pop("address"))
+    seen_ids.add(entity_id)
 
     entity = context.make("LegalEntity")
-    entity.id = context.make_id(name_jpn, name_en)
-    # Japanese name and alias cleanup
-    name_jpn_clean, aliases_jpn = clean_name_raw(context, name_jpn, row)
-    entity.add("name", name_jpn_clean, lang="jpn")
-    for alias, lang in aliases_jpn:
-        entity.add("alias", alias, lang=lang)
-    # English name and alias cleanup
-    name_en_clean, aliases = clean_name_en(name_en)
-    entity.add("name", name_en_clean, lang="eng")
-    for alias in aliases:
-        entity.add("alias", alias, lang="eng")
-    for a in h.multi_split(address, [" and "]):
-        entity.add("address", a)
+    entity.id = entity_id
+    entity.add(
+        "name",
+        row.pop("name_jpn_clean"),
+        lang="jpn",
+        original_value=name_jpn_original,
+    )
+    aliases_jpn_original = row.pop("aliases_jpn_original") or name_jpn_original
+    for alias in split_values(row.pop("aliases_jpn_clean")):
+        entity.add(
+            "alias",
+            alias,
+            lang=detect_script(context, alias),
+            original_value=aliases_jpn_original,
+        )
+    entity.add(
+        "name", row.pop("name_en_clean"), lang="eng", original_value=name_en_original
+    )
+    aliases_en_original = row.pop("aliases_en_original") or name_en_original
+    for alias in split_values(row.pop("aliases_en_clean")):
+        entity.add("alias", alias, lang="eng", original_value=aliases_en_original)
+    address_original = row.pop("address_original")
+    for address in clean_address(row.pop("address_clean")):
+        entity.add("address", address, original_value=address_original)
 
     entity.add("sourceUrl", row.pop("source_url"))
 
@@ -172,13 +113,7 @@ def crawl_row(context: Context, row: dict[str, Any]) -> None:
     context.emit(entity)
     context.emit(sanction)
 
-    context.audit_data(
-        row,
-        [
-            "target_country",
-            "auto-translated",
-        ],
-    )
+    context.audit_data(row, ["target_country", "notes"])
 
 
 def save_versioned_data(
@@ -207,10 +142,8 @@ def save_versioned_data(
 
         # Save the text of the PDFs linked to from the page for easy diffing.
         # Commit changes once they're handled.
-        pdf_text = ""
         with pdfplumber.open(pdf_path) as pdf:
-            for page in pdf.pages:
-                pdf_text += page.extract_text()
+            pdf_text = "\n".join(page.extract_text() for page in pdf.pages)
         # Only write to predefined safe paths
         assert pdf_name in EXPECTED_HASHES, (
             f"Unknown list PDF {pdf_name}: see the runbook in jp_meti_ru.yml"
@@ -249,5 +182,6 @@ def crawl(context: Context) -> None:
     shutil.copy(source_file, resource_path)
     context.export_resource(resource_path, CSV, title=context.SOURCE_TITLE)
     with open(source_file, encoding="utf-8", newline="") as fh:
+        seen_ids: set[str] = set()
         for row in csv.DictReader(fh):
-            crawl_row(context, row)
+            crawl_row(context, row, seen_ids)

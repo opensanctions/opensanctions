@@ -12,21 +12,27 @@
 #    to <new name>.txt and re-run, so the diff is against the reviewed text.
 #    If the page links a fourth list, propose the addition consistent with
 #    these update rules.
-# 3. For each newly listed entity, append one sanctions.csv row, copying
-#    the shape of the most recent rows from the same list. Take the values
-#    verbatim from the PDF, keeping its line breaks:
+# 3. For each newly listed entity, append one sanctions.csv row. The
+#    *_original columns hold the PDF text verbatim, line breaks included.
+#    The *_clean columns hold the values the crawler emits, with multiple
+#    values separated by "; ", and repeat the original when it needs no
+#    correction:
 #    - target_country and program as on the list's existing rows.
-#    - name_raw: the numbered Japanese name line(s), e.g. "57 ソリド・...".
-#    - name_jpn_cleaned: the Japanese name without the number;
-#      aliases_jpn_cleaned: the Japanese 別称 aliases, separated by "; ".
-#      The crawler ignores both when name_raw has the form
-#      "N name（別称、aliases）" and parses name_raw instead.
-#    - name_en: the English name with any a.k.a. aliases as printed.
-#    - address: including the leading 所在地：.
+#    - name_jpn_original: the numbered Japanese name line(s), including
+#      any inline （別称、...）; name_jpn_clean: the name alone.
+#    - aliases_jpn_original: the separate 別称： block, if the entry has
+#      one; aliases_jpn_clean: all Japanese and Chinese aliases, from
+#      either place.
+#    - name_en_original: the English name line(s), including any a.k.a.
+#      list; name_en_clean: the name alone.
+#    - aliases_en_original: the English aliases printed after the 別称：
+#      block, if any; aliases_en_clean: all English aliases.
+#    - address_original: including the leading 所在地：; address_clean: the
+#      same text unless it needs correcting.
 #    - designated_date: the PDF's 指定日; last_updated: its 最終更新日.
 #    - source_url: the current PDF URL.
-#    - auto-translated: leave empty, the crawler ignores it.
-#    - removal_date: leave empty.
+#    - removal_date and legacy_id: leave empty.
+#    - notes: explain any clean value that differs from its original text.
 #    Leave existing rows' last_updated and source_url unchanged, even when
 #    the PDF was renamed: they record the version the row was taken from.
 # 4. If an entry was edited, update its row. If an entry was removed, set

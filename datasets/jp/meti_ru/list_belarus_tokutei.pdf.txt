@@ -34,7 +34,8 @@ Minsk, 220108, Belarus; and 137 Brestskaya Str., Pinsk, Brest region, 225710, Be
 AGAT – Control Systems – Managing Company of Geoinformation Control Systems Holding
 JSC, a.k.a., the following one alias:
 - AGAT – Control Systems.
-所在地：117/1 Nezavisimosti ave., Minsk, 220114, Belarus７ 株式会社アガト電子機器工場
+所在地：117/1 Nezavisimosti ave., Minsk, 220114, Belarus
+７ 株式会社アガト電子機器工場
 AGAT-Electromechanical Plant OJSC, a.k.a., the following two aliases:
 - JSC Agat Electromechanical Plant; and
 - Agat-Elektromekhanicheski Zavod.
@@ -65,7 +66,8 @@ BSVT-New Technologies
 Department of Internal Affairs of the Gomel Region Executive Committee, a.k.a., the
 following one alias:
 - UVD of the Gomel Region Executive Committee.
-所在地：3 Kommunarov str., Gomel, Gomel Region, 246050, Belarus15 ベラルーシ共和国内務省国内軍
+所在地：3 Kommunarov str., Gomel, Gomel Region, 246050, Belarus
+15 ベラルーシ共和国内務省国内軍
 Internal Troops of the Ministry of Internal Affairs of the Republic of Belarus, a.k.a.,
 the following one alias:
 - MVD Internal Troops.
@@ -100,7 +102,8 @@ Oboronnye Initsiativy LLC, a.k.a., the following one alias:
 JSC“KB Radar” – Managing Company of “Radar Systems” Holding, a.k.a., the following
 two aliases:
 - JSC KB Radar; and
-- KB Radar.所在地：64a Partizansky ave., Minsk, 220026, Belarus
+- KB Radar.
+所在地：64a Partizansky ave., Minsk, 220026, Belarus
 22 株式会社ペレング
 Peleng JSC
 所在地：25 Makaenka str., Minsk, 220114, Belarus
