@@ -52,9 +52,9 @@ def issues_checksum(issues: list[Any]) -> str:
     return hashlib.sha1(canonical.encode("utf-8")).hexdigest()
 
 
-# Exact, case-sensitive markers of issues that cannot be addressed by editing
-# this repository: transient infrastructure noise that resolves (or recurs) on
-# its own, and backlogs handled in out-of-band systems.
+# Exact, case-sensitive markers of transient infrastructure noise that resolves
+# (or recurs) on its own. Issues that need a human outside this repository,
+# such as the review-system backlog, carry `agent="skip"` instead.
 #
 # zavod's crawl.py logs RequestException failures as "Runner failed with
 # {type}[ on {url}]" — only connection-level exception types are listed here.
@@ -69,10 +69,6 @@ IGNORED_MESSAGES = [
     "Runner failed with Timeout",
     "psycopg2.errors.DeadlockDetected",
     "psycopg.errors.DeadlockDetected",
-    # zavod.stateful.review.assert_all_accepted — cleared by a human in the
-    # review UI, which the agent has no access to. Occurs both as a warning
-    # and, raised, as "Runner failed: There are N unaccepted items...".
-    "unaccepted items for dataset",
 ]
 
 
@@ -81,10 +77,11 @@ def is_issue_ignored(issue: dict[str, Any]) -> bool:
 
     Use this to avoid spawning an agent for a run whose issues it could never
     fix: transient infrastructure noise (a database deadlock, a dropped
-    connection, a timeout) and review-system backlog, which a human clears in
-    the review UI. The match is deliberately narrow: issues a crawler logged
-    with `agent="skip"`, plus exact message markers for known cases, so
-    anything unrecognized stays visible.
+    connection, a timeout) and issues that need a human outside this
+    repository, such as the review-system backlog. The match is deliberately
+    narrow: issues a crawler logged with `agent="skip"`, plus exact message
+    markers for known transient errors, so anything unrecognized stays
+    visible.
     """
     if is_issue_skipped(issue):
         return True
