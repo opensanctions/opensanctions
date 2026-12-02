@@ -10,7 +10,6 @@ coverage:
   # https://www.maine.gov/dhhs/oms/providers/provider-bulletins/health-pas-online-portal-down-time-update-november-2025-2025-11-20
   schedule: "17 15 * * 3"
 load_statements: true
-ci_test: false  # Zyte is not available in CI
 summary: >
   List of providers excluded from Maine's Medicaid program.
 description: |
