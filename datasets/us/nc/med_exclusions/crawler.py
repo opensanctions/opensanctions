@@ -3,6 +3,7 @@ from rigour.mime.types import XLSX
 from python_calamine import CalamineWorkbook
 
 from zavod import Context, helpers as h
+from zavod.stateful.review import assert_all_accepted
 
 
 def crawl_item(
@@ -11,7 +12,6 @@ def crawl_item(
     entity = context.make("LegalEntity")
     name = row.pop("excluded_entity")
     entity.id = context.make_id(name, row.get("npi_atypical_id_excluded"))
-    entity.add("name", name)
     entity.add("npiCode", row.pop("npi_atypical_id_excluded"))
     entity.add("topics", "debarment")
     address = h.format_address(
@@ -38,7 +38,9 @@ def crawl_item(
         # proprietorships, and Ownership would force calling them a Company.
         owner = context.make("Person")
         owner.id = context.make_id(owner_name)
-        owner.add("name", owner_name)
+        h.apply_reviewed_name_string(
+            context, owner, string=owner_name, llm_cleaning=True
+        )
 
         control = context.make("Control")
         control.id = context.make_id(owner.id, entity.id)
@@ -48,6 +50,8 @@ def crawl_item(
         context.emit(owner)
         context.emit(control)
 
+    # After the schema is settled: the name review is keyed on it.
+    h.apply_reviewed_name_string(context, entity, string=name, llm_cleaning=True)
     context.emit(entity)
     context.emit(sanction)
 
@@ -77,3 +81,5 @@ def crawl(context: Context) -> None:
     }
     for row in rows:
         crawl_item(row, context, owner_names)
+
+    assert_all_accepted(context, raise_on_unaccepted=False)

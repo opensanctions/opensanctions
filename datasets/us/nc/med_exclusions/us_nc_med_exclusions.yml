@@ -44,12 +44,13 @@ assertions:
     schema_entities:
       Person: 250
       LegalEntity: 150
+names:
+  schema_rules:
+    Person:
+      # Owner cells run a person into what they trade as: "X d\b\a Y", "X/Y HOMES"
+      reject_chars: "/\\"
+
 lookups:
-  type.name:
-    options:
-      # The ownership column names the person, and repeats what they trade as
-      - match: 'ROSALIND CURRENCE BLAND d\b\a ABUNDANT LOVE HOME CARE SERVICES'
-        value: ROSALIND CURRENCE BLAND
   type.identifier:
     options:
       - match: # NPI/ATYPICAL ID in the source
