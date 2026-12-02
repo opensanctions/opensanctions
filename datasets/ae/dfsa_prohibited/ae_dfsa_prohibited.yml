@@ -5,7 +5,6 @@ coverage:
   frequency: daily
   start: 2026-04-21
 load_statements: true
-ci_test: false  # using Zyte
 summary: >-
   Individuals and entities that are prohibited or restricted from participating in
   financial services within the Dubai International Financial Centre (DIFC).
