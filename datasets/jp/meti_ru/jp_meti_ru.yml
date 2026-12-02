@@ -18,6 +18,10 @@
 #    values separated by "; ", and repeat the original when it needs no
 #    correction:
 #    - target_country and program as on the list's existing rows.
+#    - country: the ISO code of the country the entity belongs to, only
+#      when the entry names it, e.g. "ru" for "...of the Russian
+#      Federation". It is part of the entity ID, so organisations named
+#      alike on different lists stay distinct.
 #    - name_jpn_original: the numbered Japanese name line(s), including
 #      any inline （別称、...）; name_jpn_clean: the name alone.
 #    - aliases_jpn_original: the separate 別称： block, if the entry has
@@ -33,6 +37,13 @@
 #    - source_url: the current PDF URL.
 #    - removal_date and legacy_id: leave empty.
 #    - notes: explain any clean value that differs from its original text.
+#    When an entry names several distinct organisations, add one row per
+#    organisation, and fill its *_original columns with just its part of
+#    the entry text. For example, Russia entry 23 gives the rows
+#    "23 国防省（連邦軍及び場所を問わず全ての運用部隊を含む）",
+#    "露連邦の国軍（地上軍、\n海軍、海軍歩兵部隊、航空宇宙軍及び沿岸部隊）",
+#    "国家親衛軍と警察" and "諜報及び偵察機関", each with its part of the
+#    English text, country "ru" and a note.
 #    Leave existing rows' last_updated and source_url unchanged, even when
 #    the PDF was renamed: they record the version the row was taken from.
 # 4. If an entry was edited, update its row. If an entry was removed, set

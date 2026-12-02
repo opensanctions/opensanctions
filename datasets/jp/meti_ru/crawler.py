@@ -59,14 +59,14 @@ def split_values(value: str) -> list[str]:
 
 
 def crawl_row(context: Context, row: dict[str, Any], seen_ids: set[str]) -> None:
+    country = row.pop("country")
     name_jpn_original = row.pop("name_jpn_original")
+    aliases_jpn_original = row.pop("aliases_jpn_original")
     name_en_original = row.pop("name_en_original")
-    # Rows taken from the former Google Sheet keep the ID derived from its
-    # differently formatted name text.
-    entity_id = row.pop("legacy_id") or context.make_id(
-        name_jpn_original, name_en_original
-    )
+    entity_id = context.make_id(country, name_jpn_original, aliases_jpn_original)
     assert entity_id is not None, name_jpn_original
+    # TODO: remove after prod run, together with the legacy_id column.
+    context.rekey(row.pop("legacy_id"), entity_id)
     if entity_id in seen_ids:
         context.log.warning(
             "Duplicate entity ID: give the rows distinct name text",
@@ -76,19 +76,19 @@ def crawl_row(context: Context, row: dict[str, Any], seen_ids: set[str]) -> None
 
     entity = context.make("LegalEntity")
     entity.id = entity_id
+    entity.add("country", country)
     entity.add(
         "name",
         row.pop("name_jpn_clean"),
         lang="jpn",
         original_value=name_jpn_original,
     )
-    aliases_jpn_original = row.pop("aliases_jpn_original") or name_jpn_original
     for alias in split_values(row.pop("aliases_jpn_clean")):
         entity.add(
             "alias",
             alias,
             lang=detect_script(context, alias),
-            original_value=aliases_jpn_original,
+            original_value=aliases_jpn_original or name_jpn_original,
         )
     entity.add(
         "name", row.pop("name_en_clean"), lang="eng", original_value=name_en_original
