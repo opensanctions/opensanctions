@@ -67,7 +67,7 @@ Use `zyte_api.fetch_html`, whose `html_source` defaults to `"browserHtml"`: it r
 
 ### The Zyte API
 
-The helpers in `zavod.extract.zyte_api` route requests through the [Zyte API](https://www.zyte.com/zyte-api/), which handles proxying, geolocation, and browser rendering. They require the `OPENSANCTIONS_ZYTE_API_KEY` environment variable, so crawlers that use them set `ci_test: false`. Most take an optional `geolocation` (e.g. `"US"`) and `cache_days`. For requests that need a POST body, custom headers, cookies, or browser actions, build a `ZyteAPIRequest` and call the lower-level `fetch`.
+The helpers in `zavod.extract.zyte_api` route requests through the [Zyte API](https://www.zyte.com/zyte-api/), which handles proxying, geolocation, and browser rendering. They require the `OPENSANCTIONS_ZYTE_API_KEY` environment variable, which is set in production and in the CI crawl of modified datasets. Most take an optional `geolocation` (e.g. `"US"`) and `cache_days`. For requests that need a POST body, custom headers, cookies, or browser actions, build a `ZyteAPIRequest` and call the lower-level `fetch`.
 
 ::: zavod.extract.zyte_api.fetch_text
     options:

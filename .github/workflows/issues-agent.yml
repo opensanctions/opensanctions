@@ -70,6 +70,7 @@ jobs:
     env:
       OPENSSL_CONF: "contrib/openssl.cnf"
       FTM_USER_AGENT: "Mozilla/5.0 (compatible; github-actions-zavod/0.8; tech@opensanctions.org)"
+      OPENSANCTIONS_ZYTE_API_KEY: ${{ secrets.OPENSANCTIONS_ZYTE_API_KEY }}
     # Cap the worst case: a hung crawl otherwise burns up to the 6h default.
     timeout-minutes: 30
     strategy:

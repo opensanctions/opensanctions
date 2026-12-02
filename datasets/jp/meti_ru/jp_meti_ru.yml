@@ -1,3 +1,68 @@
+# Handling "METI page content has changed" and "Designation list PDF has
+# changed" warnings, and "Unknown list PDF" crashes:
+#
+# 1. Run the crawler locally. It rewrites page_content.txt and one
+#    <pdf name>.txt per list PDF next to the crawler, so `git diff` shows
+#    what changed. The three lists map to target_country values: Russia
+#    (list_russia_tokutei), Belarus (list_belarus_tokutei) and Third
+#    countries (list_daisangoku_tokutei).
+# 2. "Unknown list PDF <name>" means METI renamed a list PDF (they add or
+#    drop a date prefix such as 250912_). Replace the old key in
+#    EXPECTED_HASHES in crawler.py with the new name, `git mv` the old .txt
+#    to <new name>.txt and re-run, so the diff is against the reviewed text.
+#    If the page links a fourth list, propose the addition consistent with
+#    these update rules.
+# 3. For each newly listed entity, append one sanctions.csv row. The
+#    *_original columns hold the PDF text verbatim, line breaks included.
+#    The *_clean columns hold the values the crawler emits, with multiple
+#    values separated by "; ", and repeat the original when it needs no
+#    correction:
+#    - target_country and program as on the list's existing rows.
+#    - country: the ISO code of the country the entity belongs to, only
+#      when the entry names it, e.g. "ru" for "...of the Russian
+#      Federation". It is part of the entity ID, so organisations named
+#      alike on different lists stay distinct.
+#    - name_jpn_original: the numbered Japanese name line(s), including
+#      any inline （別称、...）; name_jpn_clean: the name alone.
+#    - aliases_jpn_original: the separate 別称： block, if the entry has
+#      one; aliases_jpn_clean: all Japanese and Chinese aliases, from
+#      either place.
+#    - name_en_original: the English name line(s), including any a.k.a.
+#      list; name_en_clean: the name alone.
+#    - aliases_en_original: the English aliases printed after the 別称：
+#      block, if any; aliases_en_clean: all English aliases.
+#    - address_original: including the leading 所在地：; address_clean: the
+#      same text unless it needs correcting.
+#    - designated_date: the PDF's 指定日; last_updated: its 最終更新日.
+#    - source_url: the current PDF URL.
+#    - removal_date and legacy_id: leave empty.
+#    - notes: explain any clean value that differs from its original text.
+#    When an entry names several distinct organisations, add one row per
+#    organisation, and fill its *_original columns with just its part of
+#    the entry text. For example, Russia entry 23 gives the rows
+#    "23 国防省（連邦軍及び場所を問わず全ての運用部隊を含む）",
+#    "露連邦の国軍（地上軍、\n海軍、海軍歩兵部隊、航空宇宙軍及び沿岸部隊）",
+#    "国家親衛軍と警察" and "諜報及び偵察機関", each with its part of the
+#    English text, country "ru" and a note.
+#    Leave existing rows' last_updated and source_url unchanged, even when
+#    the PDF was renamed: they record the version the row was taken from.
+# 4. If an entry was edited, update its row. If an entry was removed, set
+#    its row's removal_date to the 最終更新日 of the first PDF version
+#    without it, in the same format as the other dates. Never delete the
+#    row: it records which version designated the entity and when.
+# 5. Page text changes that don't touch the designation lists (export
+#    control wording, contact details, dates) need no CSV change; describe
+#    them in the PR.
+# 6. Update the expected hashes in crawler.py if and only if the changes in
+#    the affected file have been completely dealt with.
+#    Use the DOM hash from the "DOM
+#    hash changed" warning's actual value, and EXPECTED_HASHES from the
+#    "File hash changed" warnings. Commit them together with the CSV and the
+#    regenerated .txt files. This mutes the warnings.
+# 7. Re-run the crawler: it should finish without warnings, with the
+#    LegalEntity count up by the number of added rows. Raise the assertion
+#    bounds above if they no longer fit.
+
 title: Japan METI Russian List
 entry_point: crawler.py
 prefix: jp-meti-ru
@@ -8,7 +73,6 @@ coverage:
 deploy:
   schedule: "@weekly"
 load_statements: true
-ci_test: false # no CI for Zyte
 summary: >-
   Export and service restrictions to Russia, Belarus, and designated third-country entities
   under Japan's Foreign Exchange and Foreign Trade Law.
@@ -36,7 +100,7 @@ tags:
   - publisher.west
 url: https://www.meti.go.jp/policy/external_economy/trade_control/02_export/17_russia/russia.html
 data:
-  url: https://docs.google.com/spreadsheets/d/e/2PACX-1vSk-oy6G0e2huA2kjskWcDhgcrEKj6ePUISsqnCEfOFptVbZO2XN12V5up3FQhH7oqWwtryTTRMTnyG/pub?output=csv
+  url: https://raw.githubusercontent.com/opensanctions/opensanctions/refs/heads/main/datasets/jp/meti_ru/sanctions.csv
   format: CSV
 dates:
   formats: ["%Y年%m月%d日", "%Y 年%m 月%d 日"]

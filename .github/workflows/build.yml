@@ -203,6 +203,8 @@ jobs:
           fi
       - name: Crawl modified datasets
         if: ${{ steps.changed.outputs.any == 'true' && github.ref != 'refs/heads/main'}}
+        env:
+          OPENSANCTIONS_ZYTE_API_KEY: ${{ secrets.OPENSANCTIONS_ZYTE_API_KEY }}
         run: |
           set -euo pipefail
           # Preserve each filename as a quoted argument.
