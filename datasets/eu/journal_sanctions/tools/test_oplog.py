@@ -1014,6 +1014,26 @@ def test_a_judgment_is_published_on_the_day_it_was_delivered(
     assert [i for i in against_act(JUDGMENT) if i.level == "error"] == []
 
 
+def test_a_numbered_judgment_of_a_case_is_a_judgment(
+    stack: Path, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    numbered = "62099TJ0001(01)"
+    assert common.is_judgment(numbered)
+    fetched(tmp_path, monkeypatch, numbered, None)
+    deletion = make_row("DEL", BOB, "2099-02-01", recordId="2", name="Bob Jones")
+    deletion["effectiveDate"] = "2099-04-11"
+    write_oplog(stack / f"{numbered}.csv", [deletion])
+    issues = check.validate_framework(FRAMEWORK) + against_act(numbered)
+    assert [i for i in issues if i.level == "error"] == []
+
+
+def test_a_corrigendum_or_judgment_notice_is_not_a_judgment() -> None:
+    assert not common.is_judgment("32099R0001R(01)")
+    # The Official Journal's notice of a judgment (TA) is not the judgment.
+    assert not common.is_judgment("62099TA0001")
+    assert not common.is_judgment("62099TJ0001(1)")
+
+
 def test_an_act_is_published_in_the_official_journal(
     stack: Path, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:

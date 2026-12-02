@@ -141,8 +141,9 @@ def parse_date(text: str) -> tuple[int, int, int] | None:
 
 
 # A judgment of the Court of Justice or the General Court: case law (sector 6),
-# document type CJ or TJ ("62011TJ0024").
-JUDGMENT_RE = re.compile(r"^6\d{4}[CT]J\d{4}$")
+# document type CJ or TJ ("62011TJ0024"). A case with more than one judgment
+# numbers them ("62010TJ0494(01)").
+JUDGMENT_RE = re.compile(r"^6\d{4}[CT]J\d{4}(\(\d{2}\))?$")
 
 
 def is_judgment(celex: str) -> bool:
