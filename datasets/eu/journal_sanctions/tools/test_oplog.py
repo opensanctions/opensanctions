@@ -145,6 +145,44 @@ def test_replay_errors(stack: Path) -> None:
     assert any("does not match the live" in e for e in found)
 
 
+def test_a_relisting_may_change_the_schema(stack: Path) -> None:
+    write_oplog(
+        stack / "32099R0002.csv",
+        [make_row("DEL", BOB, "2099-02-01", recordId="2", name="Bob Jones")],
+    )
+    write_oplog(
+        stack / "32099R0003.csv",
+        [
+            make_row(
+                "ADD", BOB, "2099-03-01", recordId="2", name="Bob Ltd", schema="Company"
+            )
+        ],
+    )
+    assert not any("now Company" in e for e in errors())
+    bob = next(e for e in replay(FRAMEWORK).live.values() if e.row["id"] == BOB)
+    assert bob.row["schema"] == "Company"
+
+
+def test_a_new_listing_of_a_known_id_keeps_its_schema(stack: Path) -> None:
+    # Only a relisting of a deleted key may change it: a second measure of
+    # the same id is the same designee.
+    write_oplog(
+        stack / "32099R0002.csv",
+        [
+            make_row(
+                "ADD",
+                BOB,
+                "2099-02-01",
+                recordId="2",
+                name="Bob Ltd",
+                schema="Company",
+                measure="Travel ban",
+            )
+        ],
+    )
+    assert any("was Person, now Company" in e for e in errors())
+
+
 def test_row_contract_errors(stack: Path) -> None:
     write_oplog(
         stack / "32099R0002.csv",
