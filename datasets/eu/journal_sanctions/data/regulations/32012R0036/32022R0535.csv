@@ -1,3 +1,2 @@
 op,id,publishedDate,effectiveDate,recordId,programKey,annex,measure,listingDate,endDate,schema,name,alias,weakAlias,previousName,country,nationality,jurisdiction,birthDate,birthPlace,position,passportNumber,gender,appearance,fatherName,motherName,incorporationDate,legalForm,sector,registrationNumber,taxNumber,idNumber,innCode,ogrnCode,kppCode,okpoCode,leiCode,swiftBic,ticker,imoNumber,mmsi,flag,address,phone,email,website,notes,related,extra,reason
-DEL,926ed819ef8b3dab919b760043702e49a07181dc,2022-04-05,2022-04-06,270,EU-SYR,II.A,Asset freeze,,,Person,Bashar Mohammad ASSI,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,
 DEL,5a5c064a64548ae0a15249e42be4ea7b7ff65918,2022-04-05,2022-04-06,286,EU-SYR,II.A,Asset freeze,,,Person,Khaldoun AL‐ZOUBI,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,
