@@ -345,6 +345,11 @@ lookups:
       # invalid 1961-06-31 (day precision); keep only the stated month.
       - match: "1961-06-31"
         value: 1961-06
+      # Ana María de La Quadra-Salcedo y Gayarre (Q99674772): P570 holds both
+      # 2012-12-31 and the invalid 2012-04-31 (day precision); keep only the
+      # stated month.
+      - match: "2012-04-31"
+        value: 2012-04
   type.url:
     options:
       - match: "http://www.alston.com%20www.alston.com%5D"
