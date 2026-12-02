@@ -5,7 +5,6 @@ coverage:
   frequency: monthly
   start: 2026-06-11
 load_statements: true
-ci_test: false  # fetched via the Zyte API (catalogue.data.govt.nz is anti-bot protected)
 summary: >-
   Current and historical members of the New Zealand House of Representatives
 description: |
