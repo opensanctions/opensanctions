@@ -1,11 +1,12 @@
 from typing import Any
-from normality import slugify
+from normality import slugify, squash_spaces
 from rigour.mime.types import PDF
 from rigour.names import extract_org_types
 from pdfplumber.page import Page
 
-from zavod import Context, helpers as h
+from zavod import Context, Entity, helpers as h
 from zavod.extract import zyte_api
+from zavod.stateful.review import assert_all_accepted
 
 # rigour reads each of these as a legal form, but on a medical provider they are a
 # generational suffix or a credential: "Claude Arthur Verbal II", "Gary Ridenour OD".
@@ -31,6 +32,19 @@ def controlling_interest_holders(context: Context, value: str | None) -> list[st
     return [name.lstrip("&").strip() for name in names if name.strip("& ")]
 
 
+def add_names(
+    context: Context, entity: Entity, string: str, splits: list[str]
+) -> list[str]:
+    """Add the crawler-split names, and file the string for name review."""
+    # PDF cells wrap mid-name, which would hide a separator and split one name into
+    # several reviews.
+    string = squash_spaces(string)
+    names = h.multi_split(string, splits)
+    entity.add("name", names)
+    h.review_names(context, entity, original=h.Names(name=string), llm_cleaning=True)
+    return names
+
+
 def crawl_item(row: dict[str, str | None], context: Context) -> None:
     # We already crawl the federal dataset on another crawler
     sanction_tier = row.pop("nevada_medicaid_sanction_tier")
@@ -39,20 +53,20 @@ def crawl_item(row: dict[str, str | None], context: Context) -> None:
 
     entity = context.make("LegalEntity")
     name = row.pop("excluded_providers_entities_and_or_individuals")
-    if (name or "").startswith("Effective "):
+    assert name is not None, row
+    if name.startswith("Effective "):
         return
 
     npi = row.pop("sanctioned_excluded_npi")
     entity.id = context.make_id(name, npi)
-    names = h.multi_split(name, [" aka ", " dba ", " DBA "])
-    entity.add("name", names)
+    names = add_names(context, entity, name, [" aka ", " dba ", " DBA "])
     entity.add("npiCode", (npi or "").split("\n"))
     entity.add("country", "us")
 
     if associated_entity_name := row.pop("associated_legal_entity"):
         associated_entity = context.make("LegalEntity")
         associated_entity.id = context.make_id(associated_entity_name, entity.id)
-        associated_entity.add("name", associated_entity_name.split(" aka "))
+        add_names(context, associated_entity, associated_entity_name, [" aka "])
         associated_entity.add("country", "us")
 
         link = context.make("UnknownLink")
@@ -75,7 +89,7 @@ def crawl_item(row: dict[str, str | None], context: Context) -> None:
         # The column says persons, but a couple of cells name a business.
         controller = context.make("Company" if is_business(holder) else "Person")
         controller.id = context.make_id(holder, entity.id)
-        controller.add("name", holder)
+        add_names(context, controller, holder, [" aka "])
         controller.add("country", "us")
 
         control = context.make("Control")
@@ -144,3 +158,5 @@ def crawl(context: Context) -> None:
         page_settings=page_settings,
     ):
         crawl_item(item, context)
+
+    assert_all_accepted(context, raise_on_unaccepted=False)
