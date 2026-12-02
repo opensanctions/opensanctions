@@ -29,6 +29,26 @@ For PDFs, start with `pdftotext -layout <file> -`; use `pdftoppm -png <file> <pr
 
 `jq` is available for inspecting JSON issue logs, and `qsv` for inspecting CSV files such as `statements.pack`, for example `qsv frequency -s prop <file>`.
 
+## Fetching the source
+
+Fetch source URLs the way the crawler does, so you see what production sees. Production runs from IP ranges that some sources block while this runner's IPs might not be blocked, so a direct `curl` or `WebFetch` that succeeds here is limited evidence that production can reach the source.
+
+When the crawler fetches a URL through `zavod.extract.zyte_api`, fetch it through the Zyte API as well, with the same parameters the crawler passes: the scrape type (`browserHtml` for `fetch_html` unless `html_source` says otherwise, `httpResponseBody` for the other helpers), `geolocation`, and any `actions` or `javascript`. `OPENSANCTIONS_ZYTE_API_KEY` is set:
+
+    curl -s -u "$OPENSANCTIONS_ZYTE_API_KEY:" https://api.zyte.com/v1/extract \
+      -H 'Content-Type: application/json' \
+      -d '{"url": "<url>", "browserHtml": true, "geolocation": "<geolocation>"}' \
+      | jq -r .browserHtml > page.html
+
+For `httpResponseBody`, decode the result with `jq -r .httpResponseBody | base64 -d`.
+
+`Unblocking failed for URL: '<url>' with validator: '<xpath>'` means the page `fetch_html` received did not match the crawler's `unblock_validator`. Fetch that URL through Zyte as above and evaluate the XPath against it, for example with `xmllint --html --xpath '<xpath>' page.html`.
+
+- If the page holds the expected content in a changed structure, update the validator together with the parsing that depends on it.
+- If the page is a valid source response without the expected content, such as a removed record, handle that case in the crawler only when the evidence shows it is source state and not a block response.
+- If changing the request resolves a block, e.g. by adding geolocation or a header or an action to more closely simulate a real browser request, propose it.
+- If it is a block, challenge or error page, or the fetch now succeeds, make no repository change for this issue and describe what you saw in the PR or your final message.
+
 ## Execution boundary
 
 {% if code_path %}

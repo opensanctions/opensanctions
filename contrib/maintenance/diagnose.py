@@ -13,7 +13,7 @@ import argparse
 import json
 import subprocess
 import sys
-from datetime import datetime, timedelta, timezone
+from datetime import datetime, timedelta, UTC
 from pathlib import Path
 from typing import Any
 
@@ -114,7 +114,7 @@ def _verdict_section(
     stale_after = STALE_AFTER.get(frequency or "")
     latest_ts = version_timestamp(versions.latest)
     if stale_after is not None and latest_ts is not None:
-        age = datetime.now(timezone.utc) - latest_ts
+        age = datetime.now(UTC) - latest_ts
         if age > stale_after:
             lines.append("")
             lines.append(
@@ -136,8 +136,9 @@ def _files_section(
         try:
             if "zyte" in Path(code_path).read_text():
                 lines.append(
-                    "- Uses **Zyte** — production fetches route through the Zyte API; "
-                    "local/CI fetch behaviour differs and CI has no API key."
+                    "- Uses **Zyte** — some, if not all, production fetches route through the Zyte API. "
+                    "Make those same requests through Zyte too, as described under "
+                    "Fetching the source."
                 )
         except OSError:
             pass
