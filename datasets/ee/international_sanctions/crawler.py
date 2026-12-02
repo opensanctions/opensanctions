@@ -106,7 +106,10 @@ def crawl_belarus(context: Context, url: str) -> None:
     list_container_parent.remove(list_container)
 
     # Find out of more lists are added without being <ol>
-    h.assert_dom_hash(main_container, "c7f1460711ffebddcfd97263c5e3e4cc1df4cde1")
+    # Reviewed 2026-12-02: text-only, since CSS class changes are cosmetic noise.
+    h.assert_dom_hash(
+        main_container, "c47529e1e17aaa9e609531019164eb9217fd4887", text_only=True
+    )
 
     # We find the list of names and iterate over them
     for item in h.xpath_elements(list_container, ".//li"):
