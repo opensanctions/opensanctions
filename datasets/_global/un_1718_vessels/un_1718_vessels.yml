@@ -8,7 +8,6 @@ coverage:
 deploy:
   schedule: "@monthly"
 load_statements: true
-ci_test: false  # No Zyte in CI
 summary: >
   Vessels designated under UN Security Council sanctions, including asset freezes,
   port entry bans, and other restrictions.
