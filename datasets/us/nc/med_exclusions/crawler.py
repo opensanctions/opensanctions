@@ -31,24 +31,22 @@ def crawl_item(
     if slugify(name) in owner_names:
         # Every provider is given an owner, and a practitioner is given as their own,
         # so a provider the list names as an owner is a person. Owning yourself is no
-        # relationship, and only a business can be the asset of an Ownership: that
-        # expects an Asset, where a plain LegalEntity isn't one.
+        # relationship.
         entity.add_schema("Person")
     else:
-        entity.add_schema("Company")
-
+        # Control rather than Ownership: many providers are bare trade names or sole
+        # proprietorships, and Ownership would force calling them a Company.
         owner = context.make("Person")
         owner.id = context.make_id(owner_name)
         owner.add("name", owner_name)
 
-        ownership = context.make("Ownership")
-        ownership.id = context.make_id(owner.id, entity.id)
-
-        ownership.add("asset", entity)
-        ownership.add("owner", owner)
+        control = context.make("Control")
+        control.id = context.make_id(owner.id, entity.id)
+        control.add("controller", owner)
+        control.add("controlled", entity)
 
         context.emit(owner)
-        context.emit(ownership)
+        context.emit(control)
 
     context.emit(entity)
     context.emit(sanction)

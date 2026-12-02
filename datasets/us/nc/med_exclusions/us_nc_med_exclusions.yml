@@ -32,19 +32,18 @@ data:
 
 dates:
   formats: ["%m/%d/%Y"]
-# A provider given as their own owner is a Person and the rest are Companies, so every
-# provider carries one of the two schemata and nothing is left in the LegalEntity bucket.
+# A provider given as their own owner is a Person; the rest stay LegalEntity.
 assertions:
   min:
     entity_count: 180
     schema_entities:
       Person: 120
-      Company: 40
+      LegalEntity: 40
   max:
     entity_count: 350
     schema_entities:
       Person: 250
-      Company: 150
+      LegalEntity: 150
 lookups:
   type.name:
     options:
