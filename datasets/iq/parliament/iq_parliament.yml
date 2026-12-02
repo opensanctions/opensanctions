@@ -5,7 +5,6 @@ coverage:
   frequency: monthly
   start: 2026-11-23
 load_statements: true
-ci_test: false # Needs Zyte browser rendering.
 summary: >-
   Unicameral national legislature elected by proportional representation in the
   governorates
