@@ -70,6 +70,10 @@ def split_aliases(context: Context, raw_aliases: str) -> list[tuple[str, str | N
 def clean_address(raw_address: str) -> list[str]:
     # Remove the 'location' "所在地：" from the start of the string
     cleaned = re.sub(r"^所在地[:：]", "", raw_address).strip()
+    # Line breaks are the PDF's text wrapping, not separators. A break after
+    # a hyphen splits a hyphenated token such as "Zone-\nFZ".
+    cleaned = re.sub(r"-\n\s*", "-", cleaned)
+    cleaned = re.sub(r"\s*\n\s*", " ", cleaned)
     # Split into parts by common delimiters
     parts = h.multi_split(cleaned, [" and ", ";"])
     return [p.strip(" ,;") for p in parts if p.strip()]
@@ -129,7 +133,7 @@ def clean_name_raw(
 
     if not main_name:
         context.log.warning(
-            f"Entry needs manual processing: {name_jpn}. Please fix in the Google Sheet."
+            f"Entry needs manual processing: {name_jpn}. Fill name_jpn_cleaned in sanctions.csv."
         )
 
     return main_name, aliases

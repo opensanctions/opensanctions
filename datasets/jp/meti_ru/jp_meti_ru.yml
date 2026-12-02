@@ -1,8 +1,7 @@
 # Handling "METI page content has changed" and "Designation list PDF has
 # changed" warnings, and "Unknown list PDF" crashes:
 #
-# 1. Run the crawler locally (it needs a Zyte API key; the site is fetched
-#    with a Japanese geolocation). It rewrites page_content.txt and one
+# 1. Run the crawler locally. It rewrites page_content.txt and one
 #    <pdf name>.txt per list PDF next to the crawler, so `git diff` shows
 #    what changed. The three lists map to target_country values: Russia
 #    (list_russia_tokutei), Belarus (list_belarus_tokutei) and Third
@@ -20,6 +19,8 @@
 #    - name_raw: the numbered Japanese name line(s), e.g. "57 ソリド・...".
 #    - name_jpn_cleaned: the Japanese name without the number;
 #      aliases_jpn_cleaned: the Japanese 別称 aliases, separated by "; ".
+#      The crawler ignores both when name_raw has the form
+#      "N name（別称、aliases）" and parses name_raw instead.
 #    - name_en: the English name with any a.k.a. aliases as printed.
 #    - address: including the leading 所在地：.
 #    - designated_date: the PDF's 指定日; last_updated: its 最終更新日.
