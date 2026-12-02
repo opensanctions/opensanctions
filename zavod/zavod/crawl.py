@@ -6,7 +6,7 @@ from zavod import settings
 from zavod.logs import get_logger
 from zavod.meta import Dataset
 from zavod.context import Context, ContextStats
-from zavod.exc import RunFailedException
+from zavod.exc import RunFailedException, UnacceptedReviewsError
 from zavod.archive import STATEMENTS_RAW, dataset_artifact_path, dataset_data_path
 from zavod.runtime.lake import build_statements_parquet, dump_statements_pack
 from zavod.runtime.loader import load_entry_point
@@ -79,6 +79,11 @@ def crawl_dataset(dataset: Dataset, version: Version) -> ContextStats:
                 url=url,
             )
         raise RunFailedException() from rexc
+    except UnacceptedReviewsError as uexc:
+        # A human clears the backlog in the review UI, so the issues agent
+        # can't fix this failure with a code change.
+        context.log.exception(f"Runner failed: {str(uexc)}", agent="skip")
+        raise RunFailedException() from uexc
     except Exception as exc:
         context.log.exception(f"Runner failed: {str(exc)}")
         raise RunFailedException() from exc

@@ -22,6 +22,7 @@ from sqlalchemy.dialects.postgresql.dml import Insert as PostgresqlInsert
 
 from zavod.context import Context
 from zavod.entity import Entity
+from zavod.exc import UnacceptedReviewsError
 from zavod.stateful.model import review_table, review_entity_table
 from zavod.util import Element
 
@@ -500,7 +501,7 @@ def assert_all_accepted(context: Context, *, raise_on_unaccepted: bool = True) -
             f"{context.dataset.name} and version {context.version.id}"
         )
         if raise_on_unaccepted:
-            raise Exception(message)
+            raise UnacceptedReviewsError(message)
         else:
             # A human clears the backlog in the review UI, so a code change
             # can't fix it.
