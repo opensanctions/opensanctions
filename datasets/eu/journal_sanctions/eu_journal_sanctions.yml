@@ -12,15 +12,14 @@ deploy:
 load_statements: true
 ci_test: false
 http:
-  # The CELLAR consolidation query scans every consolidated CELEX to match each
-  # framework's version family, and takes ~2 minutes for the 45 frameworks.
-  # `zavod --debug crawl` skips the CELLAR discovery checks, which is the fast
-  # way to iterate on the reviewed CSVs.
+  # The CELLAR related-acts query covers every framework in one request and
+  # can be slow. `zavod --debug crawl` skips it, which is the fast way to
+  # iterate on the op-log.
   timeout: 300
   # Every CELLAR metadata query is a POST carrying a read-only SPARQL SELECT,
   # and POST is not in urllib3's default retry set, so a single slow response
-  # drops the whole consolidation check for that run ("Could not list
-  # consolidated versions"). The queries are idempotent, so retry them.
+  # drops the discovery check for that run ("Could not list related acts").
+  # The queries are idempotent, so retry them.
   retry_methods: [GET, POST]
 publisher:
   name: Council of the European Union
@@ -51,14 +50,14 @@ description: |
   EUR-Lex. Each designation is reviewed against the act before publication and
   carries the sanctions program, the measure imposed (asset freeze, export
   control, transportation restrictions, financial restrictions and others), the
-  listing reason and date, and a link to the act it was transcribed from.
+  listing reason and date, and links to the acts that listed and amended it.
 
   Unlike the [EU Financial Sanctions Files](/datasets/eu_fsf/), which cover only
   asset freezes, this dataset includes the listings the Journal annexes carry
   under other measures: vessels under port-access and maritime-services bans,
   entities under export controls, and companies under sectoral financial
-  restrictions. A designation leaves the dataset when the consolidated text of
-  its framework act no longer lists it. The
+  restrictions. A designation leaves the dataset when an act or a judgment of
+  the EU courts deletes it, or when its time-limited listing ends. The
   [EU Sanctions collection](/datasets/eu_sanctions/) combines this dataset with
   the consolidated list and the national sanctions lists of EU member states.
 data:
@@ -104,209 +103,31 @@ names:
 ## could affect its behaviour so it should be modified with caution.
 ###############################################################################
 
-config:
-  # This section is the registry of the EU legal acts the dataset covers. The
-  # crawler compares the registry with CELLAR and gives a warning when the
-  # registry is behind the Official Journal. Two warnings ask for work here.
-  # Obey the full procedure for the warning you get.
-  #
-  # Before you write a CSV in data/, read data/FORMAT.md. It is the contract
-  # for both file kinds. Before you change a parser in scripts/, read
-  # scripts/CLAUDE.md.
-  #
-  # To read the text of an act, get the body HTML with its annex tables:
-  #
-  #     python -m zavod.shed.ojeu.cellar <CELEX> --body-only --output act.html
-  #
-  # This dataset has ci_test: false. Do not crawl. Verify a change with
-  # `python -m scripts.validate` and `contrib/lint_dataset.sh`. Run the lint
-  # script from the repository root. Give it the path from the root of the
-  # dataset YAML and of each file in scripts/ that you changed:
-  #
-  #     contrib/lint_dataset.sh datasets/eu/journal_sanctions/eu_journal_sanctions.yml \
-  #       datasets/eu/journal_sanctions/scripts/<changed>.py
-  #
-  # The procedure for each warning is above the key that the procedure
-  # changes. A comment block here holds a maximum of 32 lines: the YAML
-  # check in CI rejects more before a key.
-
-  # The consolidated version that each data/consolidated/{framework}.csv
-  # snapshot comes from. The Makefile gives the same version to the parser.
-  #
-  # These two warnings show an error in this mapping. Correct the mapping.
-  # - "Snapshot has no consolidation pin": a file in data/consolidated/ has no
-  #   entry here. Add the pin, or delete the file.
-  # - "Pinned consolidation is not published by CELLAR": the pin has an error,
-  #   or CELLAR withdrew the version. Correct the pin.
-  consolidation:
-    32001R2580: 02001R2580-20260227
-    32002R0881: 02002R0881-20261105
-    32003R1210: 02003R1210-20261024
-    32004R0314: 02004R0314-20260219
-    32005R1183: 02005R1183-20251210
-    32006R0305: 02006R0305-20240913
-    32006R0765: 02006R0765-20261015
-    32009R1284: 02009R1284-20261015
-    32010D0573: 02010D0573-20261028
-    32010R0356: 02010R0356-20240913
-    32011D0173: 02011D0173-20260331
-    32011R0101: 02011R0101-20260131
-    32011R0359: 02011R0359-20260724
-    32011R0753: 02011R0753-20240913
-    32012R0036: 02012R0036-20260520
-    32012R0267: 02012R0267-20260801
-    32012R0377: 02012R0377-20250924
-    32013R0401: 02013R0401-20260429
-    32014R0208: 02014R0208-20260303
-    32014R0224: 02014R0224-20250326
-    32014R0269: 02014R0269-20261015
-    32014R0747: 02014R0747-20260622
-    32014R0833: 02014R0833-20260724
-    32014R1352: 02014R1352-20240913
-    32015R0735: 02015R0735-20260624
-    32015R1755: 02015R1755-20250924
-    32016R0044: 02016R0044-20261013
-    32016R1686: 02016R1686-20251124
-    32017R1509: 02017R1509-20261012
-    32017R1770: 02017R1770-20251203
-    32017R2063: 02017R2063-20251217
-    32018R1542: 02018R1542-20260703
-    32019R0796: 02019R0796-20260713
-    32019R1716: 02019R1716-20261013
-    32019R1890: 02019R1890-20251126
-    32020R1998: 02020R1998-20260730
-    32022R2309: 02022R2309-20251215
-    32023R0888: 02023R0888-20260615
-    32023R1529: 02023R1529-20260801
-    32023R2147: 02023R2147-20261010
-    32023R2406: 02023R2406-20240913
-    32024R0287: 02024R0287-20260113
-    32024R0386: 02024R0386-20260528
-    32024R1485: 02024R1485-20260928
-    32024R2642: 02024R2642-20261009
-
-  # ## Warning "Newer consolidated version published"
-  #
-  # CELLAR has a consolidated version of a framework act that is newer than the
-  # pin in `consolidation`. The snapshot in data/consolidated/ is stale.
-  #
-  # 1. Open the `url` in the warning. Read the change.
-  # 2. Run `python -m scripts.parse_<framework> <latest>` from this directory.
-  #    The parser stops with an error when the document has a structure that
-  #    the parser does not know. Change that one parser, and teach it only the
-  #    structure that the document shows. Do not add a general fallback.
-  # 3. Read the diff of data/consolidated/<framework>.csv designation by
-  #    designation. Rows that are gone are delistings. They are the purpose of
-  #    the update.
-  # 4. Change the pin in `consolidation` and the related line in the Makefile.
-  #    The two must give the same version.
-  # 5. Retire the amendments that the new snapshot absorbed. Find each file in
-  #    data/amendments/ whose `amendedCelex` is this framework. Compare its
-  #    rows with the new snapshot. If the snapshot has the designations, add
-  #    the amendment below with the new version. If the snapshot does not have
-  #    them, do not change the entry. Do not delete the amendment file.
-  # 6. Run `python -m scripts.validate`. Put all of these changes in one
-  #    commit.
-  #
-  # There is deliberately no mute list for this warning: a stale pin means the
-  # dataset is publishing designations a newer consolidation may have removed,
-  # which is the liability this dataset exists to bound.
-  #
-  # The crawler stops to emit an amendment when the version here agrees with
-  # the `consolidation` pin of its framework. The transcription stays in git
-  # as provenance.
-  consolidated_amendments:
-    32026R1720: 02020R1998-20260730
-    32026R1817: 02006R0765-20261015
-    32026R1843: 02014R0269-20261015
-    32026R1846: 02006R0765-20261015
-    32026R1848: 02014R0833-20260724
-    32026R1883: 02012R0267-20260801
-    32026R1895: 02020R1998-20260730
-    32026R1940: 02014R0269-20261015
-    32026R1941: 02016R0044-20261013
-    32026R1960: 02002R0881-20261105
-    32026R1965: 02002R0881-20261105
-    32026R2143: 02002R0881-20261105
-    32026R2160: 02014R0269-20261015
-    32026R2165: 02024R2642-20261009
-    32026R2184: 02014R0269-20261015
-    32026R2193: 02024R1485-20260928
-    32026R2257: 02024R2642-20261009
-    32026R2262: 02023R2147-20261010
-    32026R2263: 02014R0269-20261015
-    32026R2271: 02019R1716-20261013
-    32026R2278: 02017R1509-20261012
-    32026R2281: 02014R0269-20261015
-    32026R2287: 02002R0881-20261105
-    32026R2292: 02014R0269-20261015
-    32026R2333: 02014R0269-20261015
-    32026R2384: 02002R0881-20261105
-    32026R2490: 02002R0881-20261105
-
-  # ## Warning "Amending act has no reviewed transcription"
-  #
-  # An act changes an annex of a framework act, and no reviewed file holds the
-  # designations of that act. The designations are in no input of the dataset.
-  #
-  # 1. Get the act. The warning gives the CELEX, the title and the EUR-Lex url.
-  # 2. Find the annexes that add or change a designated party.
-  # 3. If the act designates no party, add the CELEX below and stop. Acts that
-  #    change operative articles only, and corrigenda, go there.
-  # 4. A sanctions package is usually a CFSP decision and a regulation with the
-  #    same designations. Transcribe the regulation. Add the CELEX of the
-  #    decision below. data/FORMAT.md gives the full rule.
-  # 5. Write all designations of the act to data/amendments/<CELEX>.csv. One
-  #    file holds the complete act. A part of the act is not sufficient.
-  #    data/FORMAT.md gives the columns, the fidelity rules and the row rules.
-  # 6. Run `python -m scripts.format data/amendments/<CELEX>.csv`, then
-  #    `python -m scripts.validate`.
-  # 7. In the PR, name each annex you transcribed and the number of rows it
-  #    gave. Name each annex that has no designated party.
-  #
-  # Acts that the discovery check found and that a reviewer closed with no
-  # transcription.
-  reviewed_acts:
-    # Article 1 replaces the date in Article 4(2) of Decision 2010/573/CFSP,
-    # extending the Transnistria measures from 31 October 2026 to 31 October
-    # 2027. The act has no annex and designates nobody.
-    - 32026D2397
-    - 32026R1844
-    # Deletes the entries of four natural persons from Annex III and renews the
-    # regime; it designates nobody, and amendment files hold positive state only.
-    - 32026R1853
-    # The Article 7 review re-adopts Annex II unchanged: its 13 persons and 23
-    # entities are the same entries, in the same numbering, as the pinned
-    # snapshot 02001R2580-20260227 in data/consolidated/32001R2580.csv.
-    - 32026R1878
-    - 32026R1891
-    # Article 1 deletes Article 22a of Regulation (EU) 2016/44, dropping the
-    # references to EUNAVFOR MED IRINI after the UNSCR 2292 (2016) high-seas
-    # inspection authorisation lapsed on 25.5.2026. The act has no annex.
-    - 32026R2259
-    # The Annex deletes entries 125 (Mikail Safarbekovich GUTSERIEV) and 258
-    # (Viktar Arkadzievich SHAUTSOU) from Section A of Annex I to Regulation
-    # (EC) No 765/2006; it designates nobody, and amendment files hold
-    # positive state only. Both entries leave the dataset with the next
-    # 02006R0765 consolidation.
-    - 32026R2313
-    # The Annex deletes entries 4 (Captain Aboubacar Chérif (alias Toumba)
-    # DIAKITÉ) and 5 (Colonel Jean-Claude PIVI) from Annex II to Regulation
-    # (EU) No 1284/2009; it designates nobody. Both entries leave the dataset
-    # with the next 02009R1284 consolidation.
-    - 32026R2318
-    # Article 1 amends operative articles of Regulation (EC) No 1183/2005 only:
-    # it widens the arms-embargo prohibitions (Articles 1, 1a, 1b), adds a
-    # designation criterion on obstructing MONUSCO (Article 2a(1)(l)) and
-    # rewrites the information-sharing, penalty and scope articles. The act has
-    # no annex and designates nobody.
-    - 32026R2374
-    # The Annex deletes entry 97 (LOGARCHEO S.A., alias LOGARCHEO AG) from
-    # Annex IV to Regulation (EC) No 1210/2003, following the UN Sanctions
-    # Committee decision of 5.10.2026; it designates nobody, and amendment
-    # files hold positive state only. The entry leaves the dataset with the
-    # next 02003R1210 consolidation.
-    - 32026R2388
+# The crawler replays the op-log in data/regulations/: one CSV per legal act
+# that lists, amends or deletes designations, under the directory of the
+# framework act it relates to. data/FORMAT.md is the contract for the files.
+# Read it before you write or change a CSV. The crawler fails on a file or a
+# row that does not follow it.
+#
+# The crawler compares each framework's files with CELLAR and gives a warning
+# when the op-log is behind the Official Journal. Obey the procedure for the
+# warning you get.
+#
+# - "Related act has no op-log file": CELLAR relates the act to the framework
+#   and data/regulations/{framework}/{celex}.csv does not exist. Transcribe the
+#   act into that file as data/FORMAT.md defines. An act that changes no
+#   designation gets a file with the header only.
+# - "DEL does not carry the live entry's values": a DEL row names a recordId,
+#   annex, schema or name other than the live entry with its id. Check the id
+#   against the act and correct the row that is wrong.
+#
+# To read the text of an act, get the body HTML with its annex tables:
+#
+#     python -m zavod.shed.ojeu.cellar <CELEX> --body-only --output act.html
+#
+# This dataset has ci_test: false. Verify a change with `zavod --debug crawl`,
+# which validates and replays the op-log in seconds and skips CELLAR, and with
+# `contrib/lint_dataset.sh` run from the repository root.
 
 assertions:
   min:
@@ -321,6 +142,26 @@ lookups:
   type.date:
     lowercase: true
     options:
+      # Printed dates with a note on their source or a former name.
+      - match: "3.3.1979 (from false passport)"
+        value: "1979-03-03"
+      - match: "8.8.1980 (information derived from forged Indonesia passport No.S335026)"
+        value: "1980-08-08"
+      - match: "24.4.1991 as “БЕЛОРУССКИЙ МЕТАЛЛУРГИЧЕСКИЙ ЗАВОД”"
+        value: "1991-04-24"
+      - match: "11.9.1996 as “Государственное предприятие – Белорусский металлургический завод”"
+        value: "1996-09-11"
+      - match: "1.12.1997 as “Белорусский металлургический завод”"
+        value: "1997-12-01"
+      - match: "3.11.1999 as “Республиканское унитарное предприятие ‘Белорусский металлургический завод’”"
+        value: "1999-11-03"
+      - match: "1.1.2012 as “Открытое акционерное общество ‘Белорусский металлургический завод’”"
+        value: "2012-01-01"
+      - match:
+          - "28 September (year unknown)"
+          - "unknown"
+          - "–"
+        value: null
       - match:
           - "(year unknown)"
           - "10 october (year unknown)"
@@ -1245,6 +1086,144 @@ lookups:
 
   type.identifier:
     options:
+      # The op-log prints identity documents as published, with their issue,
+      # expiry and holder notes (data/FORMAT.md principle 4); the identifier
+      # is the number. Two lines print no number at all.
+      - match: "05AT521433 (French passport number, issued on 30.11.2005 in Lorient, France by the sous-prefecture of police)"
+        value: "05AT521433"
+      - match: "101856740 (Kuwaiti passport issued on 12.5.2005, expired on 11.5.2007)"
+        value: "101856740"
+      - match: "27082171 (United States of America (Issued on 21 June 1992 in Amman, Jordan))"
+        value: "27082171"
+      - match: "347834 (Libyan passport issued under name Ibrahim Ali Tantoush, expired on 21.2.2014)"
+        value: "347834"
+      - match: "4117921 (Pakistani passport issued under the name of Dilawar Khan Zain Khan issued on 9.9.2008, expired on 9.9.2013)"
+        value: "4117921"
+      - match: "420985453 (United States of America passport expired on 6.2.2017)"
+        value: "420985453"
+      - match: "917739 (Pakistani passport issued in Pakistan on 8.9.1991, expired on 7.8.1996)"
+        value: "917739"
+      - match: "Afghan passport number OA462456 (issued under the name Abdul Haq)"
+        value: "OA462456"
+      - match: "Central African Republic number O00065772 (letter O followed by 3 zeros)"
+        value: "O00065772"
+      - match: "Egyptian passport issued in 1993, under name Muhammad Jamal Abd-Al Rahim Ahmad Al-Kashif"
+        value: null
+      - match: "Egyptian passport number 6487, issued 30 Jan. 1986, under name Muhammad Jamal Abdu"
+        value: "6487"
+      - match: "Expired Moroccan passport No 954242 issued on 28.6.1995 in Meknas, Morocco"
+        value: "954242"
+      - match: "F823692 (JEDDAH) (Indian passport issued by CGI in Jeddah, on 2.9.1989)"
+        value: "F823692"
+      - match: "G866537 (MISUSE) (Pakistani passport issued on 12.8.1991 in Rawalpindi)"
+        value: "G866537"
+      - match: "German travel document (“Reiseausweis”) A 0139243 (revoked as at Sep. 2012)"
+        value: "A 0139243"
+      - match: "Iraq number A4059346, issued on 29.5.2013, issued in Baghdad, Iraq (expires on 27.5.2021)"
+        value: "A4059346"
+      - match: "Iraq number A6489694, issued on 2 Sep. 2013 (expires on 31 Aug. 2021)"
+        value: "A6489694"
+      - match: "K142736 (Saudi Arabian passport number issued 14.7.2011 in Al-Khafji, Saudi Arabia)"
+        value: "K142736"
+      - match: "K929139 (Tunisian passport number issued on 14.2.1995, expired on 13.2.2000)"
+        value: "K929139"
+      - match: "L 191609 (Tunisian passport number issued on 28.2.1996, expired on 27.2.2001)"
+        value: "L 191609"
+      - match: "M 271351 (Moroccan passport issued on 24.10.2000 by the Embassy of Morocco in Berlin)"
+        value: "M 271351"
+      - match: "M408665 (Tunisian passport number issued on 4.10.2000, expired 3.10.2005)"
+        value: "M408665"
+      - match: "OR801168 (Afghan passport under the name of Said Jan ‘Abd al-Salam issued on 28.2.2006, expired on 27.2.2011)"
+        value: "OR801168"
+      - match: "Philippines number XX3966391 (issued on 25.2.2015 by the Department of Foreign Affairs of Philippines, expiration date 24.2.2020)"
+        value: "XX3966391"
+      - match: "Provisional German passport No 28642163 issued by the City of Hamburg"
+        value: "28642163"
+      - match: "TB162181 (Trinidad and Tobago passport issued on 27.1.2015 and expired on 26.1.2020)"
+        value: "TB162181"
+      - match: "Trinidad and Tobago number T1071839, issued on 8.11.2004 (issued by Immigration Division of Trinidad and Tobago, expiration date 7.11.2014)"
+        value: "T1071839"
+      - match: "Trinidad and Tobago number TA959547, issued on 19.11.2013 (issued by Immigration Division of Trinidad and Tobago, expiration date 18.11.2018)"
+        value: "TA959547"
+      - match: "Yemeni passport number 388181, under name Muhammad Jamal Abd-Al Rahim Al-Kashif"
+        value: "388181"
+      - match: "0205561020089 (French, issued on 30.5.2002 under name Emilie Edwige Konig)"
+        value: "0205561020089"
+      - match: "050456101445 (French, issued on 19.5.2005 in Lorient, France (issued by the sous-prefecture of police))"
+        value: "050456101445"
+      - match: "101127200129 (French national identity card issued by the Sous-Préfecture of Bernay, France and expires 4.11.2020)"
+        value: "101127200129"
+      - match: "1127083101740003 (Indonesian Identity Card under name Abdul Rosyid Ridho Ba’asyir)"
+        value: "1127083101740003"
+      - match: "55252 (Libyan national identification number, issued in Derna, Libya)"
+        value: "55252"
+      - match: "Algerian birth certificate, issued for Djamel Mostefa, date of birth 25.9.1973 in Mehdia, Tiaret province, Algeria"
+        value: null
+      - match: "Central African Republic armed forces (FACA) military identification number 911-10-77"
+        value: "911-10-77"
+      - match: "Iraq Certificate of Iraqi Nationality 300397, issued on 25 Jun. 2013"
+        value: "300397"
+      - match: "Iraq Certificate of Iraqi Nationality 540763, issued on 13.2.1984"
+        value: "540763"
+      - match: "Iraq national identification card 00405771, issued on 20 May 2013, issued in Iraq"
+        value: "00405771"
+      - match: "Iraq national identification card 00813602, issued on 18 Sep. 2011"
+        value: "00813602"
+      - match: "National Identification card no. 9080002892, issued by the Syrian Arab Republic"
+        value: "9080002892"
+      - match: "Trinidad and Tobago Birth Certificate B394445, issued on 23.1.2007"
+        value: "B394445"
+      - match: "Trinidad and Tobago National Identification Card 19860222007, issued on 16.6.2011 (expiration date 16.6.2016)"
+        value: "19860222007"
+      - match: "Z15105123 (Zambian, issued on 5.8.2020, fraudulently acquired under the name Isaac Mupeta, born 9.5.1993 in Lusaka, Zambia, registration number 102523/29/1)"
+        value: "Z15105123"
+      # Printed as an INN or OGRN, but failing that scheme's check digits, so
+      # kept as the tax or registration number the act states.
+      - match:
+          - "0000114330"
+          - "0110203228"
+          - "012190931739"
+          - "016154160136"
+          - "01703202210047"
+          - "01805202210181"
+          - "1938008353"
+          - "21819719"
+          - "2332120475"
+          - "2652410875"
+          - "2661419830"
+          - "2731019589"
+          - "27861"
+          - "2807902401"
+          - "2897911059"
+          - "2907592941"
+          - "2929001847"
+          - "305439019"
+          - "3082021993"
+          - "309628784"
+          - "309644860"
+          - "309746282"
+          - "315939-5"
+          - "3232824038"
+          - "3253604269"
+          - "3361229712"
+          - "3444053335"
+          - "3502257357"
+          - "3502495376"
+          - "370025"
+          - "414068-5"
+          - "44559"
+          - "54738"
+          - "672700855501"
+          - "7453001560"
+          - "770202045051"
+          - "7703023696"
+          - "7703211482"
+          - "800149"
+        prop: taxNumber
+      - match:
+          - "1025202199941"
+          - "1159800030409"
+        prop: registrationNumber
       - match:
           - YBLWST14JJ39
           - K7VGTQKBDX68
@@ -1788,6 +1767,216 @@ lookups:
   type.country:
     lowercase: true
     options:
+      # The op-log keeps the printed place (data/FORMAT.md principle 4): a
+      # country, jurisdiction or nationality is coded by the country it names.
+      - match: "United Arab Emirates, Russian Federation, European Union"
+        values:
+          - "ae"
+          - "ru"
+          - "eu"
+      - match:
+          - "Minsk, Belarus"
+          - "Minsk, Republic of Belarus"
+          - "Vitebsk, Belarus"
+          - "Zhlobin, Gomel region, Belarus"
+        value: "by"
+      - match:
+          - "Bangui (Central African Republic)"
+          - "Bangui, Central African Republic"
+        value: "cf"
+      - match: "People’s Republic of China/Hong Kong"
+        values:
+          - "cn"
+          - "hk"
+      - match:
+          - "Henan Province, People’s Republic of China"
+          - "Xinxiang, Henan Province, China"
+          - "Yangzhou, People’s Republic of China"
+        value: "cn"
+      - match: "Prague, Czech Republic"
+        value: "cz"
+      - match:
+          - "Hong Kong Special Administrative Region of the People’s Republic of China"
+          - "Hong Kong, People’s Republic of China"
+          - "Wanchai, Hong Kong"
+        value: "hk"
+      - match:
+          - "Bandar Abbas, Iran"
+          - "Bojnord – North Khorasan Province, Iran"
+          - "Fars, Iran"
+          - "Gilan, Iran"
+          - "Isfahan, Iran"
+          - "Karaj, Alborz Province, Iran"
+          - "Kermanshah, Iran"
+          - "Khorasan province, Iran"
+          - "Khuzestan, Iran"
+          - "Kordestan, north-western Iran"
+          - "Kurdistan, Iran"
+          - "Lorestan, Iran"
+          - "Mazandaran, Iran"
+          - "Shiraz, Fars province, Iran"
+          - "Sistan and Baluchestan, Iran"
+          - "Sure-Esrafil St, Tehran, Iran"
+          - "Tehran Province, Iran"
+          - "Tehran, Iran"
+          - "Varamin County, Tehran province, Iran"
+          - "West Azerbaijan, Iran"
+          - "Zahedan, Iran"
+        value: "ir"
+      - match: "Bishkek, Kyrgyzstan"
+        value: "kg"
+      - match: "Onsong County, North Hamgyong Province, Democratic People’s Republic of Korea (DPRK)"
+        value: "kp"
+      - match: "Southern Lebanon"
+        value: "lb"
+      - match:
+          - "Naypyitaw, Myanmar/Burma"
+          - "Yangon, Myanmar"
+          - "Yangon, Myanmar/Burma"
+        value: "mm"
+      - match:
+          - "Oman, UAE"
+          - "Oman, United Arab Emirates"
+        values:
+          - "om"
+          - "ae"
+      - match: "Sha’ar Binyamin"
+        value: "ps"
+      - match: "Russian Federation, United Arab Emirates"
+        values:
+          - "ru"
+          - "ae"
+      - match: "Russia, Georgia, Ukraine"
+        values:
+          - "ru"
+          - "ge"
+          - "ua"
+      - match: "Russian Federation, Netherlands"
+        values:
+          - "ru"
+          - "nl"
+      - match: "Russia, Ukraine"
+        values:
+          - "ru"
+          - "ua"
+      - match:
+          - "Russian Federation and Crimea"
+          - "Russian Federation, Temporarily occupied territory of Ukraine (Simferopol)"
+        values:
+          - "ru"
+          - "ua-cri"
+      - match:
+          - "Alabuga, Russian Federation"
+          - "Arsenyev, Russian Federation"
+          - "Bryansk region, Bryansk, Russian Federation"
+          - "Central Federal District of the Russian Federation"
+          - "Chelyabinsk Oblast, Russian Federation"
+          - "Ekatrinburg, Russian Federation"
+          - "Interdistrict Inspectorate of the Federal Tax Service No. 26 for the Rostov Region, 344019, Rostov-on-Don, ul. Myasnikova, d. 52/32, Russian Federation"
+          - "Izhevsk, Russian Federation"
+          - "Kalininingrad region, Russian Federation"
+          - "Kaspiysk, Republic of Dagestan, Russian Federation"
+          - "Khimki, Russian Federation"
+          - "Kirov, Russian Federation"
+          - "Krasnodar region, Krasnodar, Russian Federation"
+          - "Kuibyshev, Novosibirsk region, Russian Federation"
+          - "Kuibyshev, Russian Federation"
+          - "Kumertau, Russian Federation"
+          - "Magadan, Russia"
+          - "Moscow, Russian Federation"
+          - "Murmansk"
+          - "Nakhodka, Russian Federation"
+          - "Nizhniy Novgorod, Russian Federation"
+          - "Nizhny Novgorod region, Russian Federation"
+          - "Omsk, Russian Federation"
+          - "Perm, Perm region, Russian Federation"
+          - "Perm, Russian Federation"
+          - "Petrovsk, Russian Federation"
+          - "Plast, Russia"
+          - "Reutov, Russian Federation"
+          - "Rostov, Moscow, Russian Federation"
+          - "Russia, Moscow"
+          - "Russian (the Union does not recognise passports issued by the Russian Federation in Crimea)"
+          - "Russian Federatio"
+          - "Russian Federation, Krasnodar"
+          - "Russian Federation, Moscow"
+          - "Russian Federation, Mytishchi"
+          - "Russian Federation, Nizhny Novgorod region, Nizhny Novgorod"
+          - "Russian Federation, Saratov"
+          - "Russian Federation, St. Petersburg"
+          - "Russian Federation, Sverdlovsk region, Yekaterinburg"
+          - "Russian Federation, Taganrog"
+          - "Russian Federation, Tarusa"
+          - "Russian Federation, Tula"
+          - "Russian Federation, Tula region, Tula"
+          - "Russian Federation, Vologda Oblast"
+          - "Russian Federation, Yekaterinburg"
+          - "Ryazan, Russian Federation"
+          - "Saint Petersburg, Russian Federation"
+          - "Samara, Russian Federation"
+          - "Sarapul, Russian Federation"
+          - "Skolkovo/Moscow, Russia"
+          - "St Petersburg and Moscow, Russian Federation"
+          - "St Petersburg, Russian Federation"
+          - "St. Petersburg, Russian Federation"
+          - "Tatarstan Republic, Russian Federation"
+          - "Tula, Russia"
+          - "Tula, Russian Federation"
+          - "Verkhnyaya Pyshma, Sverdlovsk region, Russia"
+          - "Vladivostok, Russian Federation"
+          - "Volgograd region, Volgograd, Russian Federation"
+          - "Volgograd, Russian Federation"
+          - "Votkinsk, Republic of Udmurt, Russia"
+          - "Yekaterinburg, Russian Federation"
+        value: "ru"
+      - match: "USSR (until 1991)"
+        value: "suhh"
+      - match: "Syria, Dubai"
+        values:
+          - "sy"
+          - "ae"
+      - match:
+          - "Damascus Countryside"
+          - "Damascus, Syria"
+          - "Lattakia, Syria"
+        value: "sy"
+      - match: "Lomé, Togo"
+        value: "tg"
+      - match: "Izmir, Türkiye"
+        value: "tr"
+      - match:
+          - "Firstly Ukraine then, after the illegal annexation of Crimea, Russian Federation"
+          - "Ukraine, Russian Federation"
+        values:
+          - "ua"
+          - "ru"
+      - match: "Russian-occupied regions of Zaporizhzhia and Kherson"
+        value: "ua"
+      - match: "Crimea, Ukraine"
+        value: "ua-cri"
+      - match: "Russia’s occupied part of the Donbass region"
+        values:
+          - "ua-dpr"
+          - "ua-lpr"
+      - match: "Non-government controlled areas of Ukraine, namely the oblasts of Donetsk and Luhansk (the so-called “Donetsk People’s Republic” and “Luhansk People’s Republic”), Kherson and Zaporizhzhia"
+        values:
+          - "ua-dpr"
+          - "ua-lpr"
+          - "ua"
+      - match:
+          - "Donetsk, Ukraine"
+          - "so-called “Donetsk People’s Republic”"
+        value: "ua-dpr"
+      - match: "so-called “Luhansk People’s Republic”"
+        value: "ua-lpr"
+      - match: "Caracas, Venezuela"
+        value: "ve"
+      - match: "Yemeni (Othman Ahmed Othman Al Omairah)"
+        value: "ye"
+      - match:
+          - "Europe"
+          - "–"
+        value: null
       - match: "Ukrainian, Russian"
         values:
           - ua
@@ -2316,6 +2505,10 @@ lookups:
           - "info@rddm.team"
   type.url:
     options:
+      - match: "ZPentest"
+        value: null
+      - match: "http:/ansharuttauhid.com/"
+        value: "http://ansharuttauhid.com/"
       - match:
           - "(Inaccessible in the EU)"
           - "+ 38-063-688-60-01"
@@ -2380,6 +2573,11 @@ lookups:
         values:
           - "www.voiceofeurope.com"
           - "www.voiceofeurope.eu"
+  type.name:
+    options:
+      # 32026R0695 prints a dash among Yasar Hussein IBRAHIM's aliases.
+      - match: "-"
+        value: null
   type.gender:
     lowercase: true
     options:
