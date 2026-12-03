@@ -1,3 +1,1 @@
 op,id,publishedDate,effectiveDate,recordId,programKey,annex,measure,listingDate,endDate,schema,name,alias,weakAlias,previousName,country,nationality,jurisdiction,birthDate,birthPlace,position,passportNumber,gender,appearance,fatherName,motherName,incorporationDate,legalForm,sector,registrationNumber,taxNumber,idNumber,innCode,ogrnCode,kppCode,okpoCode,leiCode,swiftBic,ticker,imoNumber,mmsi,flag,address,phone,email,website,notes,related,extra,reason
-DEL,14e5f56eb41dedd6450bfe9967844c90ef9ef5a8,2024-10-09,2024-10-10,5,EU-COD,Ia.A,Asset freeze,,,Person,Evariste BOSHAB,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,
-DEL,e14e1b795b13b009c7f2c3d7f5155d63d024be5b,2024-10-09,2024-10-10,6,EU-COD,Ia.A,Asset freeze,,,Person,Alex Kande MUPOMPA,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,
