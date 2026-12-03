@@ -6,7 +6,7 @@ coverage:
   start: 2024-09-23
   end: 2024-06-30
 manual_check:
-  last_checked: "2026-09-01"
+  last_checked: "2026-12-01"
   interval: 90
   message: |
     Download the latest file from the website, see if it's newer than the version being referenced in the crawler (unfortunately, the website does not reveal a last-updated date).
@@ -264,6 +264,10 @@ lookups:
     options:
       - match:
           - Borås Energy and Environment
+          - ElecgÁs
+          - High Rock Energy Group
+          - KPPC
+          - Pengerang Energy Complex
           - nan
           - nan,nan
           # In the May 2026 spreadsheet, some "Registration Country" records slipped one column forward
@@ -304,6 +308,8 @@ lookups:
         value: https://www.bem-ka.com.tr
       - match: "http:www.cjsdig.com"
         value: http://www.cjsdig.com
+      - match: "http://www.leancf.org.cn。leancf.org.cn。山东省乐安慈孝公益基金会"
+        value: http://www.leancf.org.cn
       # www. prefixed to a bare IP address
       - match: "http://www.183.221.170.134"
         value: http://183.221.170.134
@@ -333,14 +339,43 @@ lookups:
           - U40107DL2008PLC179263
           - 02.315.580/0001-31
           - 5036181392
+          - 5076941703
         prop: registrationNumber
       - match:
           - 253400U464BV6CWFSP06
           - 549300ED64PCB8PIL726
+          # LEI and PermID columns swapped in the November 2026 sheet
+          - 894500JHNHLS3G908M39
+          - 254900ENJM00D5XPSJ30
+        prop: leiCode
+      # Leading character dropped in the November 2026 sheet; full LEI checked
+      # against GLEIF for the same legal name.
+      - match: 299001ZMR76CCHGY076
+        value: 5299001ZMR76CCHGY076
+        prop: leiCode
+      - match: 89000PPES224JQPOK27
+        value: 789000PPES224JQPOK27
         prop: leiCode
       - match: 5086807410 Company
         value: 5086807410
         prop: permId
+      - match: PermID 5060512841
+        value: 5060512841
+        prop: permId
+      # PermIDs in the LEI column of the November 2026 sheet
+      - match:
+          - 5000297797
+          - 4298295285
+          - 5071082581
+        prop: permId
+      # OGRN in the LEI column of the November 2026 sheet
+      - match: 1038900502728
+        prop: ogrnCode
+      # Last digit dropped in the November 2026 sheet; INN of
+      # NOVATEK-Yurkharovneftegaz per the MChS licence register.
+      - match: 890302159
+        value: 8903021599
+        prop: innCode
       - match:
           - 4205070630
           - 7722515837
@@ -776,9 +811,93 @@ lookups:
           - 7708339516
           - 0318015873
           - 7736030085
+          # OGRN column holds INNs in the November 2026 sheet
+          - "0500000136"
+          - "0816028219"
+          - 1102024468
+          - 1400026781
+          - 1435277666
+          - 1627005779
+          - 1651044095
+          - 1655061006
+          - 2308021656
+          - 2457058356
+          - 2801113313
+          - 2903012603
+          - 3016059510
+          - 3128011788
+          - 3627000397
+          - 3730006498
+          - 3801046700
+          - 3808069915
+          - 3900004998
+          - 4205356291
+          - 4707040929
+          - 5001093906
+          - 5103070023
+          - 5190097702
+          - 5260080007
+          - 5262390050
+          - 5902063907
+          - 5905099475
+          - 5920014645
+          - 6320004728
+          - 6320005915
+          - 6323049893
+          - 6323059179
+          - 6323085860
+          - 6330017980
+          - 6382018657
+          - 6671023215
+          - 7017005289
+          - 7017203428
+          - 7206048859
+          - 7422029201
+          - 7601001107
+          - 7704863782
+          - 7705961278
+          - 7706238400
+          - 7707017509
+          - 7708683607
+          - 7709383067
+          - 7714483229
+          - 7721230290
+          - 7722451125
+          - 7725594298
+          - 7727004530
+          - 7728173890
+          - 7728520086
+          - 7728678933
+          - 7736216869
+          - 7736219281
+          - 7740000037
+          - 7751001106
+          - 7802270413
+          - 7804303914
+          - 7810925046
+          - 7810946293
+          - 7813264637
+          - 7813655951
+          - 7814756078
+          - 7814828029
+          - 8602060555
+          - 8610010727
+          - 8617002073
+          - 8901014564
+          - 8904075340
+          - 8904075364
+          - 8911020768
+          - 9102048801
+          - 9701047170
+          - 9703006436
+          - 9703039022
+          - 9704236288
+          - 9705052332
+          - 9705082619
         prop: innCode
       - match:
           - not found
+          - NOT FOUND
           - not  found
           - not applicable
           - not ofund
