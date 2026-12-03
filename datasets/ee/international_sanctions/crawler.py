@@ -1,4 +1,7 @@
 import re
+from pathlib import Path
+
+from lxml import etree
 
 from zavod import Context
 from zavod import helpers as h
@@ -8,6 +11,9 @@ RUS_DESC = "Sanction of the Government of the Republic to protect Estonia’s se
 HUMAN_RIGHTS_DESC = (
     "Sanction of the Government of the Republic to ensure following of human rights"
 )
+# Snapshots of the hashed page content are tracked in git, so that when a hash
+# changes, `git diff` shows what changed on the page.
+LOCAL_PATH = Path(__file__).parent
 
 
 def crawl_item_belarus(context: Context, source_url: str, raw_name: str) -> None:
@@ -106,6 +112,8 @@ def crawl_belarus(context: Context, url: str) -> None:
     list_container_parent.remove(list_container)
 
     # Find out of more lists are added without being <ol>
+    with open(LOCAL_PATH / "belarus.html", "wb") as fh:
+        fh.write(etree.tostring(main_container, pretty_print=True))
     # Reviewed 2026-12-02: text-only, since CSS class changes are cosmetic noise.
     h.assert_dom_hash(
         main_container, "c47529e1e17aaa9e609531019164eb9217fd4887", text_only=True
@@ -141,6 +149,8 @@ def crawl_human_rights(context: Context, url: str) -> None:
 def crawl_rus(context: Context, url: str) -> None:
     doc = context.fetch_html(url)
     main_container = h.xpath_element(doc, ".//article")
+    with open(LOCAL_PATH / "russia.html", "wb") as fh:
+        fh.write(etree.tostring(main_container, pretty_print=True))
     # Reviewed 2026-09-29: KANTOR, ISMAILOVA, USMANOV, FRIDMAN
     h.assert_dom_hash(main_container, "d3dd9334db72807b61cf4f45662e08524edc9dfe")
     raw_names = h.xpath_elements(main_container, ".//p")
