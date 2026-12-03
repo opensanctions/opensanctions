@@ -101,6 +101,8 @@ lookups:
           - "20117-09-0"
           - "20224-12-1"
           - "20260-10-0"
+          # Q3791488 also has the valid birth date 1961-07-31; June is a typo.
+          - "1961-06-31"
         value: null
       - match: "1973-09-31"
         value: 1973-09
