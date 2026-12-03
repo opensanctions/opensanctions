@@ -84,6 +84,15 @@ lookups:
           - "481175174"
           - "520795747"
         value: null
+  ex21_skip_names:
+    # Rejected EX-21 name cells that hold no subsidiary of their own and are
+    # skipped without a warning.
+    options:
+      # Flex Ltd.: a dba table listing the MCi group companies in one cell, next to
+      # trade names shared by the whole group. The companies themselves are listed,
+      # with their jurisdictions, in the main subsidiary table of the exhibit.
+      - contains: "MCi (Mirror Controls International) Asia B.V. MCi (Mirror Controls International) B.V."
+        value: skip
   edgar_location:
     # EDGAR state and country codes. Codes not listed here are resolved from
     # their description (e.g. E9 -> "Cayman Islands").

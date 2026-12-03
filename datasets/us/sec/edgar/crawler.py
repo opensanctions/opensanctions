@@ -998,6 +998,10 @@ def crawl_report(
             if len(row.name) > 250 or not is_name(row.name):
                 if PROSE.search(row.name) is not None:
                     context.log.info("Skipped prose row", text=row.name, url=url)
+                elif context.lookup("ex21_skip_names", row.name) is not None:
+                    context.log.info(
+                        "Skipped known non-name row", text=row.name, url=url
+                    )
                 else:
                     context.log.warning(
                         "Rejected subsidiary name", name=row.name, url=url
