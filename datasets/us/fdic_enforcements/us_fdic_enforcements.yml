@@ -1,0 +1,221 @@
+title: US FDIC Enforcement Decisions and Orders (ED&O)
+entry_point: crawler.py
+prefix: us-fdicedo
+coverage:
+  frequency: daily
+  start: 2026-10-08
+deploy:
+  # Crawling peaks around 350Mi, but exporting the ~59k entities needs ~1600Mi.
+  memory: "2000Mi"
+  memory_limit: "3000Mi"
+load_statements: true
+ci_test: false # Zyte API key not available in CI
+summary: >
+  Formal enforcement actions against insured banks and the people who ran them
+description: |
+  The Federal Deposit Insurance Corporation (FDIC) insures deposits at US banks
+  and savings associations and supervises the state-chartered banks that are not
+  members of the Federal Reserve System. Where it finds unsafe or unsound
+  practices, breaches of fiduciary duty or violations of law, it issues formal
+  enforcement actions against the institution or against the individual bankers
+  responsible.
+
+  This dataset covers the orders the FDIC publishes in its Enforcement Decisions
+  and Orders database: cease-and-desist and consent orders, assessments of civil
+  money penalties, orders for restitution, prompt corrective action directives,
+  terminations of deposit insurance and — most consequential for individuals —
+  removal and prohibition orders under section 8(e) of the Federal Deposit
+  Insurance Act, which bar a person from working in the banking industry without
+  the written consent of the regulators. It also covers the notices, temporary
+  orders, modifications and terminations that accompany those actions, and
+  reaches back to the mid-1970s.
+
+  An order stays in this dataset after it has been terminated; the termination
+  date is recorded on the action rather than removing the entity. Where a
+  respondent's identity is withheld at the source the record is published with
+  the name redacted, and those respondents are not represented here.
+
+  Alongside each respondent, the dataset carries the insured institution the
+  action concerned, identified by its FDIC certificate number.
+tags:
+  - list.enforcement
+  - sector.banking
+  - publisher.west
+  - risk.misconduct
+publisher:
+  name: Federal Deposit Insurance Corporation
+  acronym: FDIC
+  description: |
+    The FDIC is an independent agency of the United States government created in
+    1933. It insures deposits, examines and supervises financial institutions
+    for safety and soundness and consumer protection, and resolves failed banks.
+  url: https://www.fdic.gov/
+  country: us
+  official: true
+url: https://orders.fdic.gov/s/searchform
+data:
+  url: https://orders.fdic.gov/s/sfsites/aura
+  format: JSON
+  lang: eng
+
+assertions:
+  min:
+    schema_entities:
+      LegalEntity: 2200
+      Company: 3600
+      Article: 9000
+    country_entities:
+      us: 5700
+  max:
+    schema_entities:
+      LegalEntity: 5500
+      Company: 8900
+      Article: 21600
+
+lookups:
+  # Every category the FDIC files an order under, classified by whether the
+  # document puts a measure in place (`action`) or records the end of one
+  # (`closing`). An order whose categories are all closing is emitted with the
+  # issue date as the end of the measure, and leaves no risk topic behind. A
+  # category the FDIC adds later halts the crawl rather than being read as an
+  # action in force.
+  category:
+    required: true
+    options:
+      - match: Termination of Action
+        value: closing
+      - match: Withdrawal of Action
+        value: closing
+      - match: Dismissal of Notice
+        value: closing
+      # Nothing ends here: the FDIC refused a request to waive or lift a
+      # measure, so whatever was in force stays in force.
+      - match: Denial of Application
+        value: action
+      - match:
+          - Adjudicated Decisions including Interlocutory or Summary Decisions
+          - Modification of Action
+          - Notice of Charges & of Hearing
+          - Order Upon Application
+          - Orders Effective by Operation of Law
+          - OTHER ACTIONS
+          - Stipulated Orders and Written Agreements
+          - Temporary or Emergency Order
+        value: action
+  # Order titles the FDIC stored with HTML markup in them. The title reaches the
+  # article as a string and the action as text, so both types need the fix.
+  type.string:
+    options:
+      - match: ORDER OF PROHIBITION FROM<BR>FURTHER PARTICIPATION
+        value: ORDER OF PROHIBITION FROM FURTHER PARTICIPATION
+  type.text:
+    options:
+      - match: ORDER OF PROHIBITION FROM<BR>FURTHER PARTICIPATION
+        value: ORDER OF PROHIBITION FROM FURTHER PARTICIPATION
+  type.identifier:
+    options:
+      - match: No Docket Number
+        value: null
+  # Strings the FDIC publishes where a respondent name, bank name or bank
+  # location was withheld or never recorded. The crawler drops the value, and
+  # skips the respondent entirely when it has no name left. The run of asterisks
+  # it uses for a withheld name varies in length, and has to be matched without
+  # normalization because normalizing leaves nothing behind.
+  placeholder:
+    options:
+      - match:
+          - "n/a"
+          - redacted
+          - none
+        lowercase: true
+        normalize: true
+        value: null
+      - regex: "^\\*+$"
+        value: null
+  # Cells where a value carries a semicolon of its own, so that splitting the
+  # column on semicolons would misalign it against the columns beside it. The
+  # replacement spells out the elements the cell is meant to hold.
+  multi_value:
+    options:
+      - match: "FARMERS &; MERCHANTS BANK;"
+        values:
+          - FARMERS & MERCHANTS BANK
+      - match: "FORTRESS BANK; MERGED INTO LINCOLN STATE BANK, MILWAUKEE, WI;"
+        values:
+          - FORTRESS BANK, MERGED INTO LINCOLN STATE BANK, MILWAUKEE, WI
+      - match: "NORTH FORK BANK; N/K/A CAPITAL ONE, NATIONAL ASSOCIATION, MCLEAN, VA;"
+        values:
+          - NORTH FORK BANK, N/K/A CAPITAL ONE, NATIONAL ASSOCIATION, MCLEAN, VA
+      # One respondent, named as an affiliated party of three institutions.
+      - match: "COMPUCREDIT CORPORATION As an Institution-Affiliated Party of COLUMBUS BANK AND TRUST COMPANY; FIRST BANK OF DELAWARE; FIRST BANK & TRUST;"
+        values:
+          - COMPUCREDIT CORPORATION As an Institution-Affiliated Party of COLUMBUS BANK AND TRUST COMPANY, FIRST BANK OF DELAWARE, FIRST BANK & TRUST
+      - match: "See order for restitution details; payment not to exceed $2,500,000;"
+        values:
+          - See order for restitution details, payment not to exceed $2,500,000
+      - match: "See order for restitution details; payment not to exceed $375,000;"
+        values:
+          - See order for restitution details, payment not to exceed $375,000
+  # Respondents the FDIC files in the same column as the individuals, although
+  # they are organisations, and which don't match one of the banks named on the
+  # same order. Anything else in that column is taken to be a person; the
+  # crawler warns when an unlisted name looks like an organisation.
+  respondent.schema:
+    options:
+      - value: Company
+        match:
+          - "Achieve Financial Services, LLC, as an IAP of First California Bank, Westlake Village, California"
+          - "Achieve Financial Services, LLC, as an institution-affiliated party of First California Bank"
+          - "Ally Financial, Inc."
+          - "BBH Capital Corporation"
+          - "BRUCE A. RASMUSSEN & ASSOCIATES, LTD."
+          - "Bserv, Inc., Las Vegas, Nevada"
+          - "Christensen, White, Miller, Fink & Jacobs"
+          - "CHRISTENSEN, WHITE, MILLER, FINK & JACOBS"
+          - "Comenity Servicing LLC, Columbus, Ohio"
+          - "COMPUCREDIT CORPORATION As an Institution-Affiliated Party of COLUMBUS BANK AND TRUST COMPANY, FIRST BANK OF DELAWARE, FIRST BANK & TRUST"
+          - "COMPUCREDIT CORPORATION As an Institution-Affiliated Party of COLUMBUS BANK AND TRUST COMPANY"
+          - "CompuCredit Corporation as an Institution-Affiliated Party of First Bank & Trust"
+          - "CompuCredit Corporation as an Institution-Affiliated Party of First Bank of Delaware"
+          - "CompuCredit Corporation, as an Institution-Affiliated Part of Columbus Bank and Trust Company, Columbus, Georgia"
+          - "Cornerstone Marketing LLC"
+          - "Cornerstone Marketing, LLC, as an institution-affiliated party of First California Bank, which was merged into and n/k/a Pacific Western Bank"
+          - "CROWLEY & CUNEO"
+          - "DocX, LLC"
+          - "Ericson State Bank (in receivership)"
+          - "FIRST BANK & TRUST"
+          - "FIRST BANK OF DELAWARE"
+          - "First Data Corporation"
+          - "FIRST DATA CORPORATION"
+          - "First Southern Bank"
+          - "Freedom Financial Asset Management LLC"
+          - "Freedom Financial Asset Management, LLC"
+          - "Freedom Stores, Inc."
+          - "Freedom Stores, Inc., as an institution-affiliated party of Bank of Lake Mills, Lake Mills, Wisconsin"
+          - "FUNDtech Corporation, Jersey City, New Jersey"
+          - "GLOBAL PAYMENT SYSTEMS LLC"
+          - "GMAC Mortgage, LLC"
+          - "Higher One, Inc."
+          - "Higher One, Inc., as an institution-affilated party of WEX Bank"
+          - "Higher One, Inc., As an Institution-Affiliated Party of The Bancorp Bank, Wilmington, Delaware"
+          - "KOREA EXCHANGE BANK LOS ANGELES AGENCY"
+          - "Lender Processing Services, Inc."
+          - "LEON F. ZUCKERMAN, KECK, MAHIN & CATE"
+          - "LINDQUIST & VENNUM"
+          - "LPS Default Solutions, Inc."
+          - "MERSCORP Holdings, Inc. f/k/a MERSCORP, Inc."
+          - "MERSCORP, INC."
+          - "Military Credit Services, LLC as an institution-affiliated party of Bank of Lake Mills"
+          - "Military Credit Services, LLC as an institution-affiliated party of Bank of Lake Mills, Lake Mills, Wisconsin"
+          - "MORTGAGE ELECTRONIC REGISTRATION SYSTEMS, INC."
+          - "Navient Solutions, Inc., as an insitution-affiliated party of Sallie Mae Bank and was formerly known as Sallie Mae, Inc."
+          - "Persons Banking Company"
+          - "Residential Capital, LLC"
+          - "SERVICELINK HOLDINGS, LLC as successor to LENDER PROCESSING SERVICES, INC."
+          - "ServiceLink Holdings, LLC, as a successor to Lender Processing Services, Inc.,"
+          - "STATE BANK OF INDIA LOS ANGELES AGENCY"
+          - "SUNBURST MORTGAGE CORPORATION"
+          - "The First State Bank n/k/a MVB Bank, Inc. Fairmont, West Virginia"
+          - "The NorCrown Trust"
+          - "Title Depot of Eastbank, Inc."
+          - "TRANSALLIANCE, L.P."
