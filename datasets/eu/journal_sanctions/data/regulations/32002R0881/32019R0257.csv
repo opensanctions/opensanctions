@@ -1,0 +1,5 @@
+op,id,publishedDate,effectiveDate,recordId,programKey,annex,measure,listingDate,endDate,schema,name,alias,weakAlias,previousName,country,nationality,jurisdiction,birthDate,birthPlace,position,passportNumber,gender,appearance,fatherName,motherName,incorporationDate,legalForm,sector,registrationNumber,taxNumber,idNumber,innCode,ogrnCode,kppCode,okpoCode,leiCode,swiftBic,ticker,imoNumber,mmsi,flag,address,phone,email,website,notes,related,extra,reason
+DEL,2362f54e0e93040d050be74a25de4e52068d6af6,2019-02-14,2019-02-15,,EU-TAQA-EUAQ,I.NATURAL PERSONS,Asset freeze,,,Person,Hassan Abdullah Hersi Al-Turki,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,
+DEL,a7e56e50d7fcca5433f51bade80bb02c92bb3da2,2019-02-14,2019-02-15,,EU-TAQA-EUAQ,I.NATURAL PERSONS,Asset freeze,,,Person,Jamal Housni,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,
+DEL,c9e12413cc0d57c27599226481a012f1e15317d6,2019-02-14,2019-02-15,,EU-TAQA-EUAQ,I.NATURAL PERSONS,Asset freeze,,,Person,Malik Muhammad Ishaq,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,
+DEL,a55ecb10c8bcb6d84644fbf934884c933feca010,2019-02-14,2019-02-15,,EU-TAQA-EUAQ,I.NATURAL PERSONS,Asset freeze,,,Person,Lavdrim Muhaxheri,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,

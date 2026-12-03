@@ -1,0 +1,4 @@
+op,id,publishedDate,effectiveDate,recordId,programKey,annex,measure,listingDate,endDate,schema,name,alias,weakAlias,previousName,country,nationality,jurisdiction,birthDate,birthPlace,position,passportNumber,gender,appearance,fatherName,motherName,incorporationDate,legalForm,sector,registrationNumber,taxNumber,idNumber,innCode,ogrnCode,kppCode,okpoCode,leiCode,swiftBic,ticker,imoNumber,mmsi,flag,address,phone,email,website,notes,related,extra,reason
+DEL,acd6824b57edfb1380149862542a9484c7acaadb,2015-12-17,2015-12-18,205,EU-SYR,II.A,Asset freeze,,,Person,Samir Hamsho,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,
+DEL,dcef78a6ca66901e74b277d50b60837660043793,2015-12-17,2015-12-18,68,EU-SYR,II.B,Asset freeze,,,Company,Syria Steel SA,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,
+DEL,548bd2456b3d19edbccf7aaf25731e77adf2653c,2015-12-17,2015-12-18,69,EU-SYR,II.B,Asset freeze,,,LegalEntity,Al Buroj Trading,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,

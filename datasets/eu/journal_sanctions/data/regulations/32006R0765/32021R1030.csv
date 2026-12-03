@@ -1,0 +1,4 @@
+op,id,publishedDate,effectiveDate,recordId,programKey,annex,measure,listingDate,endDate,schema,name,alias,weakAlias,previousName,country,nationality,jurisdiction,birthDate,birthPlace,position,passportNumber,gender,appearance,fatherName,motherName,incorporationDate,legalForm,sector,registrationNumber,taxNumber,idNumber,innCode,ogrnCode,kppCode,okpoCode,leiCode,swiftBic,ticker,imoNumber,mmsi,flag,address,phone,email,website,notes,related,extra,reason
+ADD,8b9c4cacf74a1b6e6557e8dc2987229ab362a153,2021-06-24,2021-06-25,,EU-BLR,IX,Financial restrictions,,,LegalEntity,Belarusbank,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,
+ADD,56677d0e4d2e40bcc06fc7a6dc69693482acafd3,2021-06-24,2021-06-25,,EU-BLR,IX,Financial restrictions,,,LegalEntity,Belinvestbank,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,
+ADD,5f2a73baddda46cb4684b9961eab4aef5d76d451,2021-06-24,2021-06-25,,EU-BLR,IX,Financial restrictions,,,LegalEntity,Belagroprombank,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,

@@ -1,0 +1,4 @@
+op,id,publishedDate,effectiveDate,recordId,programKey,annex,measure,listingDate,endDate,schema,name,alias,weakAlias,previousName,country,nationality,jurisdiction,birthDate,birthPlace,position,passportNumber,gender,appearance,fatherName,motherName,incorporationDate,legalForm,sector,registrationNumber,taxNumber,idNumber,innCode,ogrnCode,kppCode,okpoCode,leiCode,swiftBic,ticker,imoNumber,mmsi,flag,address,phone,email,website,notes,related,extra,reason
+DEL,9d5f41784fd16fc665a94375242c8d47573fca4d,2022-05-25,2022-05-26,80,EU-IRQ,IV,Asset freeze,,,Person,Khalaf M. M. Al-Dulaymi,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,
+DEL,28a7f13374bf83ab1dfa0faa240647388ceaa8c6,2022-05-25,2022-05-26,98,EU-IRQ,IV,Asset freeze,,,Company,"MIDCO FINANCIAL, S.A.",,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,
+DEL,a338a862091d23bf9e887ac71f2c84b572f4c6ff,2022-05-25,2022-05-26,99,EU-IRQ,IV,Asset freeze,,,Company,"MONTANA MANAGEMENT, INC",,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,

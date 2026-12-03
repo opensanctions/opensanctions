@@ -1,0 +1,6 @@
+op,id,publishedDate,effectiveDate,recordId,programKey,annex,measure,listingDate,endDate,schema,name,alias,weakAlias,previousName,country,nationality,jurisdiction,birthDate,birthPlace,position,passportNumber,gender,appearance,fatherName,motherName,incorporationDate,legalForm,sector,registrationNumber,taxNumber,idNumber,innCode,ogrnCode,kppCode,okpoCode,leiCode,swiftBic,ticker,imoNumber,mmsi,flag,address,phone,email,website,notes,related,extra,reason
+MOD,8b9c4cacf74a1b6e6557e8dc2987229ab362a153,2022-02-18,2022-02-19,,EU-BLR,IX,Financial restrictions,,,LegalEntity,Belarusbank,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,
+MOD,56677d0e4d2e40bcc06fc7a6dc69693482acafd3,2022-02-18,2022-02-19,,EU-BLR,IX,Financial restrictions,,,LegalEntity,Belinvestbank (Belarusian Bank for Development and Reconstruction),,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,
+MOD,5f2a73baddda46cb4684b9961eab4aef5d76d451,2022-02-18,2022-02-19,,EU-BLR,IX,Financial restrictions,,,LegalEntity,Belagroprombank,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,
+ADD,c8f572137592bcd9aced5f76f7c87984334e5e16,2022-02-18,2022-02-19,,EU-BLR,IX,Financial restrictions,,,LegalEntity,Bank Dabrabyt,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,
+ADD,b71d4a0d41574e7c44dbf4edf2ea0366ed483842,2022-02-18,2022-02-19,,EU-BLR,IX,Financial restrictions,,,LegalEntity,Development Bank of the Republic of Belarus,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,
