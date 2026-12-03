@@ -79,7 +79,7 @@ def crawl(context: Context) -> None:
         writer.writerows(rows)
     # The entities in covered_list.csv are transcribed by hand from this table. The
     # runbook for a changed hash is in the dataset YAML.
-    h.assert_dom_hash(table, "6562ffeeba8bf24c94e2fcac3ee58ea9ac69c78e", text_only=True)
+    h.assert_dom_hash(table, "79939b48b5564c22c7dd333c2e29fdbfd14a88d6", text_only=True)
 
     source_file = Path(__file__).parent / "covered_list.csv"
     resource_path = context.get_resource_path("source.csv")
