@@ -10,10 +10,6 @@ from zavod.shed.trans import apply_translit_full_name
 from zavod.stateful.positions import categorise
 from zavod.util import LangText
 
-# The members list is a dated PDF linked from the homepage as
-# docs/docs/conseillers<DDMMYYYY>.pdf; the filename date changes on each update.
-PDF_LINK_RE = re.compile(r"/docs/docs/conseillers(\d{8})\.pdf$", re.IGNORECASE)
-
 TATWEEL = "ـ"
 # A person name is Arabic letters and spaces only, 2-5 words.
 ARABIC_NAME_RE = re.compile(r"^[ء-ي ]+$")
@@ -155,19 +151,18 @@ def detect_section(table: list[list[str | None]]) -> Section:
 
 
 def find_pdf_url(context: Context) -> str:
-    doc = context.fetch_html(context.data_url, cache_days=14)
-    candidates: list[tuple[str, str]] = []
-    for href in h.xpath_strings(doc, "//a/@href"):
-        match = PDF_LINK_RE.search(href)
-        if match is not None:
-            candidates.append((match.group(1), href))
-    if not candidates:
-        raise ValueError("Could not find the councillors list PDF on the homepage")
-    # Pick the most recent by the DDMMYYYY date embedded in the filename.
-    _, url = max(candidates, key=lambda c: (c[0][4:], c[0][2:4], c[0][:2]))
-    if url.startswith("/"):
-        url = "https://www.chambredesconseillers.ma" + url
-    return url
+    doc = context.fetch_html(context.data_url, cache_days=14, absolute_links=True)
+    # The PDF filename has no stable pattern (conseillers122025.pdf,
+    # conseillers17072026.pdf, 112026.pdf), but the link text ("distribution of
+    # the council's members by electoral college") is stable.
+    hrefs = h.xpath_strings(
+        doc,
+        "//a[contains(normalize-space(.), 'توزيع اعضاء المجلس حسب الهيئات الناخبة')]/@href",
+    )
+    urls = {href for href in hrefs if href.lower().endswith(".pdf")}
+    if len(urls) != 1:
+        raise ValueError(f"Expected one councillors list PDF on the homepage: {urls}")
+    return urls.pop()
 
 
 def crawl(context: Context) -> None:
