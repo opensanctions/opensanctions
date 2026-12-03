@@ -37,7 +37,6 @@ http:
   additional_retry_statuses: [403]
 dates:
   formats: ["%Y-%m-%d", "%m/%d/%Y"]
-ci_test: false  # Zyte is not available in CI
 
 # One row per NPI, so a company with several NPIs arrives several times and dedupe
 # collapses them: 13 Company records are 9 distinct companies.
