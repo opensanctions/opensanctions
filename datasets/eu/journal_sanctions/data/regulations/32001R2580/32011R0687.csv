@@ -44,7 +44,7 @@ MOD,03524c5ddbcb1860b98b5b9153d7c90f88cc574d,2011-07-19,2011-07-19,20,EU-TERR,II
 MOD,b4a5a684790f4c209e16ace7470ef4300c7f398e,2011-07-19,2011-07-19,21,EU-TERR,II.B,Asset freeze,,,Organization,Fuerzas armadas revolucionarias de Colombia,FARC; Revolutionary Armed Forces of Colombia,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,
 MOD,6a8ef73349366127856a3b40111c78799eec16db,2011-07-19,2011-07-19,22,EU-TERR,II.B,Asset freeze,,,Organization,Devrimci Halk Kurtuluș Partisi-Cephesi,DHKP/C; Devrimci Sol; Revolutionary Left; Dev Sol; Revolutionary People’s Liberation Army/Front/Party,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,
 MOD,b2f79f5dd495d1edc38ff8d599fab7f7739c377d,2011-07-19,2011-07-19,23,EU-TERR,II.B,Asset freeze,,,Organization,Sendero Luminoso,SL; Shining Path,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,
-ADD,cc88efe6142cdda327fe1d6422b6fa9993e23559,2011-07-19,2011-07-19,24,EU-TERR,II.B,Asset freeze,,,Organization,Stichting Al Aqsa,Stichting Al Aqsa Nederland; Al Aqsa Nederland,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,
+MOD,cc88efe6142cdda327fe1d6422b6fa9993e23559,2011-07-19,2011-07-19,24,EU-TERR,II.B,Asset freeze,,,Organization,Stichting Al Aqsa,Stichting Al Aqsa Nederland; Al Aqsa Nederland,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,
 MOD,733e4c62d1bc367280c7e146a1578b1ba1863832,2011-07-19,2011-07-19,25,EU-TERR,II.B,Asset freeze,,,Organization,Teyrbazen Azadiya Kurdistan,TAK; Kurdistan Freedom Falcons; Kurdistan Freedom Hawks,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,
 DEL,d180a5786f44a131904c356a82bb021a6759f2f8,2011-07-19,2011-07-19,3,EU-TERR,II.A,Asset freeze,,,Person,"AL-MUGHASSIL, Ahmad Ibrahim",,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,
 DEL,d6162eb876feb08485614fd033e58b247776230b,2011-07-19,2011-07-19,9,EU-TERR,II.A,Asset freeze,,,Person,"ATWA, Ali",,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,
