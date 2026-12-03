@@ -130,3 +130,11 @@ lookups:
         names:
           - JABAM, LLC
           - Roma Pharmacy
+      - match: AleRx Corp. d/b/a Santa Fe Pharmacy
+        names:
+          - AleRx Corp
+          - Santa Fe Pharmacy
+      - match: One Train Corp. d/b/a Central Pharmacy
+        names:
+          - One Train Corp
+          - Central Pharmacy
