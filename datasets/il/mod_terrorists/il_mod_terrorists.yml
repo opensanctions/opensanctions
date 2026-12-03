@@ -1,6 +1,5 @@
 title: Israel Terrorists Organizations and Unauthorized Associations lists
 entry_point: crawler.py
-ci_test: false  # no zyte in CI
 prefix: il-nbctf
 coverage:
   schedule: "0 */6 * * *"
