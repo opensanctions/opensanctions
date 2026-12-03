@@ -339,6 +339,7 @@ lookups:
           - U40107DL2008PLC179263
           - 02.315.580/0001-31
           - 5036181392
+          - 5076941703
         prop: registrationNumber
       - match:
           - 253400U464BV6CWFSP06
@@ -902,8 +903,4 @@ lookups:
           - not ofund
           - not sure
           - PT Adaro Strategic Capital
-          # Given as the OGRN of Uralchem (E100002028368) in the November 2026
-          # sheet; fails the INN checksum and matches neither its INN
-          # (7703647595) nor its OGRN (1077761874024).
-          - 5076941703
         value: null
