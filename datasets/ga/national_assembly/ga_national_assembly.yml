@@ -5,7 +5,6 @@ coverage:
   frequency: monthly
   start: 2026-11-18
 load_statements: true
-ci_test: false  # Zyte
 summary: >-
   Members of the lower house of Gabon's bicameral parliament
 description: |
