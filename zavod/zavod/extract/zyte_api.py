@@ -52,7 +52,7 @@ def configure_session(session: Session) -> None:
     zyte_retries = Retry(
         total=10,
         backoff_factor=3,
-        status_forcelist=list(Retry.RETRY_AFTER_STATUS_CODES) + [520],
+        status_forcelist=list(Retry.RETRY_AFTER_STATUS_CODES) + [500, 520],
         allowed_methods=["POST"],
     )
     session.mount(ZYTE_API_URL, HTTPAdapter(max_retries=zyte_retries))
