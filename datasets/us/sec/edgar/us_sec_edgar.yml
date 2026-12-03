@@ -85,8 +85,8 @@ lookups:
           - "520795747"
         value: null
   ex21_skip_names:
-    # Rejected EX-21 name cells that hold no subsidiary of their own and are
-    # skipped without a warning.
+    # EX-21 name cells that can be skipped because they're not names, or not cleanly names
+    # and they're already extracted as subsidiaries otherwise
     options:
       # Flex Ltd.: a dba table listing the MCi group companies in one cell, next to
       # trade names shared by the whole group. The companies themselves are listed,
