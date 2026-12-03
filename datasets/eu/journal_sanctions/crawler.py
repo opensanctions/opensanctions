@@ -437,6 +437,58 @@ def check_new_acts(context: Context, filed: dict[str, list[Op]]) -> None:
         )
 
 
+def check_judgments(context: Context, filed: dict[str, list[Op]]) -> None:
+    """Warn about court judgments annulling framework acts that nobody has read.
+
+    A judgment is read when it has an op-log file in some framework's directory
+    (a `DEL` per designation it ended) or an entry in the dataset's
+    `config.reviewed_judgments`, with the reason it ends none. The query finds
+    a judgment only through CELLAR's link from it to an annulled act. CELLAR
+    adds that link some time after the judgment is delivered, and for some
+    judgments never. An appeal to the Court of Justice that delays or undoes
+    an annulment leaves the link as it is, so appeals still need a person to
+    follow them.
+    """
+    reviewed = context.dataset.config.get("reviewed_judgments", {})
+    if not isinstance(reviewed, dict):
+        raise ValueError("config.reviewed_judgments must be a mapping")
+    for celex, reason in reviewed.items():
+        if normalize(celex) != celex or not celex.startswith("6"):
+            raise ValueError(f"Not a judgment CELEX in reviewed_judgments: {celex}")
+        if not isinstance(reason, str) or not reason.strip():
+            raise ValueError(f"No reason for reviewed judgment: {celex}")
+    files = {
+        path.stem
+        for framework in filed
+        for path in (REGULATIONS_DIR / framework).glob("6*.csv")
+    }
+    if files & reviewed.keys():
+        raise ValueError(f"Filed and also reviewed: {sorted(files & reviewed.keys())}")
+
+    client = cellar.CellarClient(context.http, context.cache)
+    try:
+        judgments = client.query_judgments(sorted(filed), cache_days=None)
+    except requests.RequestException as exc:
+        # Emission is already complete; a flaky endpoint must not fail the run.
+        context.log.warning("Could not list judgments", error=str(exc))
+        return
+    # A judgment can annul acts of several frameworks; warn once, naming them all.
+    unread: dict[str, list[cellar.Judgment]] = {}
+    for judgment in judgments:
+        if judgment.celex not in files and judgment.celex not in reviewed:
+            unread.setdefault(judgment.celex, []).append(judgment)
+    for celex, found in unread.items():
+        context.log.warning(
+            "Judgment has no op-log file",
+            celex=celex,
+            document_date=found[0].document_date,
+            frameworks=sorted(j.framework_celex for j in found),
+            annulled=sorted({act for j in found for act in j.annulled}),
+            procedures=sorted({p for j in found for p in j.procedures}),
+            url=eur_lex_url(celex),
+        )
+
+
 def crawl(context: Context) -> None:
     filed: dict[str, list[Op]] = {}
     for framework_dir in sorted(REGULATIONS_DIR.iterdir()):
@@ -465,6 +517,7 @@ def crawl(context: Context) -> None:
     # `zavod --debug crawl` skips it and iterating on the CSVs stays fast.
     if settings.DEBUG is False:
         check_new_acts(context, filed)
+        check_judgments(context, filed)
 
     # Warn rather than raise: the dataset keeps publishing the source wording
     # while the name review backlog is worked through.
