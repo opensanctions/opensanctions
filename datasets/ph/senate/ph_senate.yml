@@ -5,7 +5,6 @@ coverage:
   frequency: monthly
   start: 2026-06-16
 load_statements: true
-ci_test: false  # uses Zyte to bypass Cloudflare; API key unavailable in CI
 summary: >-
   Current and historical members of the Senate of the Philippines, the upper chamber of the
   Congress of the Philippines.
