@@ -271,7 +271,10 @@ def crawl(context: Context) -> None:
         cache_days=1,
         absolute_links=True,
     )
-    for letter_url in h.xpath_strings(doc, letter_url_xpath):
+    for letter_href in h.xpath_strings(doc, letter_url_xpath):
+        # The index links carry a ";jsessionid=..." path parameter. Requests with it
+        # get a "PÁGINA EN MANTENIMIENTO" page instead of the list, so drop it.
+        letter_url = urlparse(letter_href)._replace(params="").geturl()
         letter_doc = zyte_api.fetch_html(
             context,
             letter_url,
