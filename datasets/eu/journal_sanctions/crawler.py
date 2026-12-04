@@ -128,6 +128,10 @@ def crawl_csv_data(context: Context, path: Path) -> None:
             entity = context.make(row.pop("schema"))
             entity.id = context.make_id(celex, record_id, name)
             entity.add("topics", "sanction")
+            # Annex IV of 833/2014 and Annex V of 765/2006 list end-users under
+            # export restrictions rather than an asset freeze.
+            if measure == "Export control":
+                entity.add("topics", "export.control")
             entity.add("sourceUrl", source_url)
 
             # Transcription only categorises a name where the act prints a label
