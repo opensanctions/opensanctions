@@ -404,6 +404,7 @@ lookups:
           - 1964
       - match:
           - Entre le 01/01/1961 et le 31/12/1963
+          - entre le 01/01/1961 et le 31/12/1963
           - entre 1975 et 1979
           - Entre 1965 et 1969
           - Entre 1960 et 1975
