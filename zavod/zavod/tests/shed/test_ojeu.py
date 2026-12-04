@@ -355,3 +355,119 @@ def test_http_errors_are_not_hidden(requests_mock) -> None:
     requests_mock.post(cellar.SPARQL_ENDPOINT, status_code=503)
     with pytest.raises(requests.HTTPError):
         cellar.CellarClient(requests.Session()).query_act("32026R1708")
+
+
+def _judgment_binding(
+    celex: str,
+    annulled: str,
+    framework: str = "32014R0269",
+    doc_date: str | None = "2024-04-10",
+    procedure: str | None = "ACTION_ANNU",
+) -> dict[str, dict[str, str]]:
+    binding = {
+        "celex": {"value": celex},
+        "framework_celex": {"value": framework},
+        "annulled_celex": {"value": annulled},
+    }
+    if doc_date is not None:
+        binding["doc_date"] = {"value": doc_date}
+    if procedure is not None:
+        binding["procedure"] = {
+            "value": f"http://publications.europa.eu/resource/authority/procjur/{procedure}"
+        }
+    return binding
+
+
+def test_build_judgments_query() -> None:
+    query = cellar.build_judgments_query(
+        ["32014R0269", "32014R0208", "32014R0269"]
+    ).decode("utf-8")
+    assert query.count('"32014R0269"^^xsd:string') == 1
+    assert '"32014R0208"^^xsd:string' in query
+    assert "case-law_amends_resource_legal" in query
+    # The framework itself is matched by CELEX, not by a BIND that runs before
+    # ?framework is bound.
+    assert "?annulled cdm:resource_legal_id_celex ?framework_celex" in query
+    assert "BIND" not in query
+    # Decisions are reached only through CELEX type D, not every legal basis.
+    assert query.count('"^3[0-9]{4}D"') == 2
+    assert 'STRSTARTS(?celex, "6")' in query
+    with pytest.raises(ValueError, match="At least one"):
+        cellar.build_judgments_query([])
+
+
+def test_parse_judgments_results_groups_by_judgment_and_framework() -> None:
+    result = {
+        "results": {
+            "bindings": [
+                _judgment_binding("62022TJ0301", "32022R1529"),
+                _judgment_binding("62022TJ0301", "32022R0336"),
+                _judgment_binding("62022TJ0301", "32022R0336", procedure="ACTION_DAM"),
+                _judgment_binding(
+                    "62014TJ0316(01)",
+                    "32014R0790",
+                    framework="32001R2580",
+                    doc_date="2022-11-30",
+                    procedure="JUDG_REF_BACK",
+                ),
+                _judgment_binding(
+                    "62014TO0494(01)",
+                    "32014R0381",
+                    framework="32014R0208",
+                    doc_date=None,
+                    procedure=None,
+                ),
+            ]
+        }
+    }
+    judgments = cellar.parse_judgments_results(result)
+
+    assert [j.celex for j in judgments] == [
+        "62014TO0494(01)",
+        "62014TJ0316(01)",
+        "62022TJ0301",
+    ]
+    undated, referral, aven = judgments
+    assert undated.document_date is None
+    assert undated.procedures == ()
+    assert referral.framework_celex == "32001R2580"
+    assert aven.annulled == ("32022R0336", "32022R1529")
+    assert aven.procedures == ("ACTION_ANNU", "ACTION_DAM")
+    assert aven.to_dict()["eur_lex_url"].endswith("CELEX:62022TJ0301")
+
+
+def test_parse_judgments_results_rejects_bad_bindings() -> None:
+    with pytest.raises(ValueError, match="Invalid CELLAR"):
+        cellar.parse_judgments_results({})
+    with pytest.raises(ValueError, match="Invalid judgment binding"):
+        cellar.parse_judgments_results(
+            {"results": {"bindings": [{"celex": {"value": "62022TJ0301"}}]}}
+        )
+    with pytest.raises(ValueError, match="Not a case-law"):
+        cellar.parse_judgments_results(
+            {"results": {"bindings": [_judgment_binding("32022R0336", "32022R0336")]}}
+        )
+    with pytest.raises(ValueError, match="Several document dates"):
+        cellar.parse_judgments_results(
+            {
+                "results": {
+                    "bindings": [
+                        _judgment_binding("62022TJ0301", "32022R0336"),
+                        _judgment_binding(
+                            "62022TJ0301", "32022R1529", doc_date="2024-04-11"
+                        ),
+                    ]
+                }
+            }
+        )
+
+
+def test_cellar_client_queries_judgments(requests_mock) -> None:
+    result = {"results": {"bindings": [_judgment_binding("62022TJ0301", "32022R0336")]}}
+    requests_mock.post(cellar.SPARQL_ENDPOINT, json=result)
+    client = cellar.CellarClient(requests.Session())
+
+    (judgment,) = client.query_judgments("32014R0269")
+
+    assert judgment.celex == "62022TJ0301"
+    assert b'"32014R0269"^^xsd:string' in requests_mock.last_request.body
