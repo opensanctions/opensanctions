@@ -1,3 +1,5 @@
+# Review changed links, PDF bytes or RIS preservation text before accepting a new edition.
+# DL 1/2009 replaces Ziffer 2 in full. Count assertions describe that specific edition.
 title: Austrian National Bank Regulations on Terrorism Financing Restrictions
 entry_point: crawler.py
 prefix: at-nbter
@@ -7,56 +9,73 @@ coverage:
 deploy:
   schedule: "@weekly"
 load_statements: true
-summary: >
-  Regulations aimed at combating terrorism through financial restrictions under the 2010 Sanctions Act.
+summary: Asset freezes under the Austrian National Bank terrorism financing regulation preserved by the Sanctions Act 2024.
 description: |
-  The dataset includes details about restricted assets for organizations and individuals as
-  per the Austrian National Bank regulations DL 2/2002 and its 8th amendment, DL 1/2009, related
-  to capital and payment traffic restrictions for combating terrorism. Please note that the source
-  is manually curated and does not automatically update with changes to the official regulations.
+  Section 19(1) of Austria’s Sanctions Act 2024 preserves OeNB notice DL 2/2002
+  as amended by DL 1/2009 and applies it to all assets of the named persons and
+  entities. DL 1/2009 replaces the entire list in point 2 of the original notice.
+
+  Coverage includes the individuals and organizations in the replacement list,
+  including the organizations expressly named as components of ETA. The list is
+  maintained as a reviewed CSV because the source publishes it as a PDF.
+
+  [OeNB notices](https://www.oenb.at/die-oenb/organisation/rechtliche-grundlagen.html) ·
+  [Sanctions Act 2024, § 19](https://www.ris.bka.gv.at/NormDokument.wxe?Abfrage=Bundesnormen&Gesetzesnummer=20012831&Paragraf=19)
 publisher:
-  name: Austrian National Bank
+  name: Oesterreichische Nationalbank
+  name_en: Austrian National Bank
   acronym: OeNB
-  description: |
-    The Oesterreichische Nationalbank (OeNB) is the central bank of the Republic of Austria
-    and as such an integral part of the European System of Central Banks (ESCB). The OeNB
-    contributes,  in the public interest, to monetary and economic policy decision-making in
-    Austria and the euro area. Its core business areas are cash management, monetary policy,
-    financial stability, statistics, and payments.
-    [Source: Official Website](hhttps://www.oenb.at/en/)
+  url: https://www.oenb.at/
   country: at
-  url: https://www.oenb.at
   official: true
 tags:
   - list.sanction
   - risk.terror
 url: https://www.oenb.at/die-oenb/organisation/rechtliche-grundlagen.html
 data:
-  url: https://docs.google.com/spreadsheets/d/e/2PACX-1vSuNicMIsLe0OOhS8Xcru4a3QpEZMRvlHmN3E0r4hTLXjvyD7ha0MX8RZuUxsguhel141SkCf1Tm5G-/pub?gid=0&single=true&output=csv
-  file_name: source.csv
-  format: csv
+  url: https://raw.githubusercontent.com/opensanctions/opensanctions/refs/heads/main/datasets/at/nbter_sanctions/sanctions.csv
+  format: CSV
+  lang: deu
 dates:
-  formats: ["%d.%m.%Y", "%d. %m %Y", "%d. %m. %Y"]
+  formats: ['%d.%m.%Y', '%d. %m %Y']
   months:
-    "01": januar
-    "02": Februar
-    "03": März
-    "04": April
-    "05": Mai
-    "06": Juni
-    "07": Juli
-    "08": August
-    "09": September
-    "10": Oktober
-    "11": November
-    "12": Dezember
-
+    '01': Januar
+    '03': März
+    '05': Mai
+    '06': Juni
+    '07': Juli
+    '09': September
+    '11': November
+    '12': Dezember
+names:
+  schema_rules:
+    Person:
+      # Names are printed in surname-first order.
+      allow_chars: ','
+    Organization:
+      # The Ulster entry names both organizations in a single slash-separated designation.
+      allow_chars: '/.'
 assertions:
   min:
-    schema_entities:
-      Person: 40
-      Organization: 10
+    schema_entities: &counts
+      Person: 31
+      Organization: 27
+    property_fill_rate:
+      Person:
+        name: 1.0
+        birthDate: 1.0
+        birthPlace: 1.0
+        birthCountry: 1.0
+        idNumber: 1.0
+        sourceUrl: 1.0
+      Organization:
+        name: 1.0
+        sourceUrl: 1.0
   max:
-    schema_entities:
-      Person: 60
-      Organization: 33
+    schema_entities: *counts
+config:
+  discovery:
+    # Review the notice and update sanctions.csv before accepting a new PDF or link.
+    reviewed_urls:
+      https://www.oenb.at/dam/jcr:1c47dfef-f0a6-453e-88d6-52e276c57dfe/Kundmachung-DL-2-2002-der-OeNB.pdf: 789ade7d1cbb8e3e710b75dd8e9376a45f08a4f3
+      https://www.oenb.at/dam/jcr:eb8c5bb8-559e-414b-8ff2-3815ff1c4f2c/Kundmachung-DL-1-2009.pdf: 90eb57b3b927a57916b15cf6637737d761c2d139
