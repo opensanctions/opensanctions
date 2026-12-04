@@ -135,6 +135,6 @@ def crawl_entity(context: Context, data: dict[str, Any]) -> None:
 
 
 def crawl(context: Context) -> None:
-    data = context.fetch_json(context.data_url, cache_days=1)
+    data = context.fetch_json(context.data_url)
     for record in data:
         crawl_entity(context, record)
