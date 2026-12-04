@@ -8,27 +8,28 @@ deploy:
   schedule: "@weekly"
 load_statements: true
 summary: >
-  Regulations aimed at combating terrorism through financial restrictions under the 2010 Sanctions Act.
+  Regulations aimed at combating terrorism through financial restrictions under Austria's Sanctions Act 2024.
 description: |
   The dataset includes details about restricted assets for organizations and individuals as
   per the Austrian National Bank regulations DL 2/2002 and its 8th amendment, DL 1/2009, related
   to capital and payment traffic restrictions for combating terrorism. Please note that the source
   is manually curated and does not automatically update with changes to the official regulations.
 publisher:
-  name: Austrian National Bank
+  name: Oesterreichische Nationalbank
+  name_en: Austrian National Bank
   acronym: OeNB
   description: |
-    The Oesterreichische Nationalbank (OeNB) is the central bank of the Republic of Austria
-    and as such an integral part of the European System of Central Banks (ESCB). The OeNB
-    contributes,  in the public interest, to monetary and economic policy decision-making in
+    The central bank of Austria
+    and part of the European System of Central Banks. The National Bank
+    contributes to monetary and economic policy decision-making in
     Austria and the euro area. Its core business areas are cash management, monetary policy,
     financial stability, statistics, and payments.
-    [Source: Official Website](hhttps://www.oenb.at/en/)
   country: at
   url: https://www.oenb.at
   official: true
 tags:
   - list.sanction
+  - publisher.west
   - risk.terror
 url: https://www.oenb.at/die-oenb/organisation/rechtliche-grundlagen.html
 data:

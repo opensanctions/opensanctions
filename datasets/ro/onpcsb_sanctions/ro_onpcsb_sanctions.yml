@@ -50,6 +50,7 @@ data:
   format: csv
 tags:
   - list.sanction
+  - publisher.west
   - risk.terror
 
 dates:
