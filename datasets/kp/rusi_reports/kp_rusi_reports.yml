@@ -100,11 +100,14 @@ lookups:
       - match:
           - BIC
           - SWIFT/BIC
-          - BMCE Bank SWIFT code
           - SWIFT
           - SWIFT/BIC (North Korea)
-          - AFRILAND FIRST BANK CD SWIFT code
         value: swiftBic
+      # Code of a linked bank, not of the entity itself.
+      - match:
+          - BMCE Bank SWIFT code
+          - AFRILAND FIRST BANK CD SWIFT code
+        value: null
       - match:
           - China Uniform Social Credit Code
           - China Uniform Social Credit Code number
