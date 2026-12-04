@@ -8,7 +8,7 @@ deploy:
   schedule: "@weekly"
 load_statements: true
 summary: >
-  Regulations aimed at combating terrorism through financial restrictions under Austria's Sanctions Act 2024.
+  Terrorism-related capital and payment restrictions under Austria's Sanctions Act 2024
 description: |
   The dataset includes details about restricted assets for organizations and individuals as
   per the Austrian National Bank regulations DL 2/2002 and its 8th amendment, DL 1/2009, related
