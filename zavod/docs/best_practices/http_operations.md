@@ -38,6 +38,8 @@ http:
   user_agent: Mozilla/5.0 (Macintosh; Intel Mac OS X 10_10_3) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/42.0.2311.90 Safari/537.36 (zavod; opensanctions.org)
 ```
 
+Set it only when the default is blocked, and drop it once a crawl succeeds without it.
+
 If that doesn't work, try more of the common headers sent by browsers:
 
 ```python

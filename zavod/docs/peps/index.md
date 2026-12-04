@@ -58,8 +58,8 @@ role. See [Creating positions](#creating-positions) and [Categorizing positions]
 [Creating occupancies](#creating-occupancies) and
 [Historical and multi-term sources](#historical-and-multi-term-sources).
 Valuable where available: `constituency`; `electionDate`; and `politicalGroup`,
-the parliamentary faction held within the body, distinct from general party
-membership in `Person:political`.
+the parliamentary faction held within the body, distinct from `Person:political`, which
+holds any political affiliation, such as a party, a bloc or "Independent".
 
 **Do not extract**, even when cleanly available: private individual addresses (a
 privacy concern) and phone numbers (more sensitive than emails). These are
@@ -72,10 +72,11 @@ The [Position](https://www.opensanctions.org/reference/#schema.Position) `name` 
 Pass `topics` for positions the crawler names itself, where it knows which position it is building. Omit them for positions read out of the source data, where the review and classification system decides. The vocabulary is described in the [PEP methodology](https://www.opensanctions.org/docs/pep/methodology/).
 
 !!! info "Supplying Wikidata QIDs"
-    Most political positions in the world already exist in Wikidata. If your crawler emits only
-    a small number of positions, it is best practice to look up the Wikidata QIDs for these
-    and supply them to the `h.make_position` helper so that reconciliation is automatic.
-    Check on Wikidata that the item is an `instance of (P31)` position and that its
+    Most political positions in the world already exist in Wikidata. When the crawler emits
+    at most three positions, such as a membership, a Speaker and a Deputy Speaker, pass
+    their QIDs to `h.make_position` in the crawler code, so that reconciliation is automatic.
+    For more positions, leave the alignment to deduplication. Never put QIDs in the dataset
+    YAML. Check on Wikidata that the item is an `instance of (P31)` position and that its
     `applies to jurisdiction (P1001)` matches; a plausible label is not enough.
 
 ### Selecting a position name
@@ -251,36 +252,29 @@ national legislature.
 ## Several positions in one crawler
 
 A crawler can cover more than one position: the chambers of a bicameral parliament, or
-a roster plus its presiding offices. Each position can be defined in the crawler or in
-the dataset YAML, depending on whether the source names it:
+a roster plus its presiding offices. Model the broadest position that makes each person a
+PEP, such as membership of the parliament. A Speaker usually keeps their seat, so the
+membership already covers them; add a presiding office only when it brings a person or
+data the roster lacks.
 
+Each position is named in the crawler or through a lookup, depending on whether the
+source labels it:
+
+- **The crawler knows them outright.** When there is no label to match on, such as two
+  chambers fetched from separate URLs, call `h.make_position` for each and pass the
+  name, topics and QID as arguments. A module-level table adds nothing here.
 - **The source labels it.** Key a `position` [lookup](../best_practices/datapatch_lookups.md)
-  on the label the source itself uses, and let the result carry the position's `name`,
-  `topics` and `wikidata_id`. See
-  [mapping to richer concepts](../best_practices/datapatch_lookups.md#mapping-to-richer-concepts)
-  for the mechanism. This keeps the definitions reviewable as data instead of burying
-  them in code, and because the match is on the source's own wording, a renamed or newly
-  added chamber shows up as an unmatched value rather than quietly losing its position.
-- **The crawler knows them outright.** When there is no label to match on — two chambers
-  fetched from separate URLs, say — call `h.make_position` for each and pass the name,
-  topics and QID as arguments. A module-level table adds nothing here.
+  on the label the source uses, and let the option carry only the English `name`. The
+  position's topics come from [categorisation](#categorizing-positions), not from the
+  YAML. Because the match is on the source's own wording, a renamed or newly added
+  chamber shows up as an unmatched value instead of quietly losing its position.
 
 Position labels are categorical input, so the lookup owes
 [complete coverage](../best_practices/strict_interpretation.md#key-categorical-fields-need-complete-coverage):
 pass `warn_unmatched=True`, and give labels that are *not* positions an option with
 `value: null` and no `name`. An unmatched label is then a signal to maintain the lookup,
 while a matched one with no `name` is a label already known not to denote a position.
-
-A presiding office, such as the Speaker of a parliament, is a position of its own,
-separate from membership of the body. A Speaker is typically elected from among the
-members and keeps their seat, so they hold both offices at once. Create an occupancy for
-each held position, not just the most senior one — each is politically exposing in its
-own right.
-
-The membership is the position built up front. Where the source labels the role, a
-`position` lookup option for each presiding-office label carries that office's `name`,
-`topics` and `wikidata_id`, and the crawler builds the office for its holder in addition
-to their membership. See [Presiding offices](examples.md#presiding-offices).
+See [Several positions](examples.md#several-positions).
 
 ## Historical and multi-term sources
 
@@ -313,10 +307,8 @@ and the previous term's members would still appear as current office holders.
   page URL or file name) and raise an error when the source shows a different one, so
   that a maintainer updates the crawler. This costs a manual fix after every election,
   but never produces false data.
-- Hard-code only facts about the past, such as the dates of a finished term. Never
-  hard-code forward-looking values such as the sitting term's scheduled end or the next
-  election date: early elections and dissolutions change them. Leave the sitting term's
-  end open.
+- Take term dates from the source, never from literals in the crawler. Where it gives
+  none, see [Undated terms](#undated-terms). Leave the sitting term's end open.
 
 ### Bounding the crawl
 
