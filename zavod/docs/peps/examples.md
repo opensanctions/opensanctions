@@ -187,7 +187,8 @@ if not categorisation.is_pep:
 ## Several positions
 
 See [Several positions in one crawler](index.md#several-positions-in-one-crawler). This is
-the code shape for the lookup case.
+the code shape for the lookup case. The option carries only the English name; topics come
+from categorisation.
 
 ```yaml
 lookups:
@@ -196,12 +197,8 @@ lookups:
     options:
       - match: House of Representatives
         name: United States representative
-        wikidata_id: Q13218630
-        topics: [gov.national, gov.legislative]
       - match: Senate
         name: United States senator
-        wikidata_id: Q4416090
-        topics: [gov.national, gov.legislative]
       - match: Territorial delegation
         value: null
 ```
@@ -210,14 +207,7 @@ lookups:
 res = context.lookup("position", row.pop("chamber"), warn_unmatched=True)
 if res is None or res.name is None:
     return
-position = h.make_position(
-    context,
-    name=res.name,
-    country="us",
-    topics=res.topics,
-    wikidata_id=res.wikidata_id,
-    lang="eng",
-)
+position = h.make_position(context, name=res.name, country="us", lang="eng")
 categorisation = categorise(context, position)
 if not categorisation.is_pep:
     return
@@ -225,61 +215,6 @@ occupancy = h.make_occupancy(context, person, position, categorisation=categoris
 if occupancy is not None:
     context.emit(occupancy)
     context.emit(position)
-    context.emit(person)
-```
-
-### Presiding offices
-
-The membership is built once in `crawl()`, as in the reference crawler. Here the
-source's `role` field is empty for plain members and names the presiding office
-otherwise, so the lookup maps each role to its office, built per person:
-
-```yaml
-lookups:
-  position:
-    required: true
-    options:
-      - match: Speaker
-        name: Speaker of the Parliament of Examplia
-        wikidata_id: Q...
-        topics: [gov.national, gov.legislative]
-```
-
-```python
-def crawl_member(
-    context: Context,
-    member: Entity,
-    categorisation: PositionCategorisation,
-    row: dict[str, Any],
-) -> None:
-    person = context.make("Person")
-    # ... set person props ...
-
-    occupancy = h.make_occupancy(context, person, member, categorisation=categorisation)
-    if occupancy is None:
-        return
-    context.emit(occupancy)
-
-    role = row.pop("role")
-    if role is not None:
-        res = context.lookup("position", role)
-        assert res is not None, role
-        office = h.make_position(
-            context,
-            name=res.name,
-            country="xx",
-            topics=res.topics,
-            wikidata_id=res.wikidata_id,
-            lang="eng",
-        )
-        office_categorisation = categorise(context, office)
-        if office_categorisation.is_pep:
-            office_occupancy = h.make_occupancy(
-                context, person, office, categorisation=office_categorisation
-            )
-            if office_occupancy is not None:
-                context.emit(office_occupancy)
-                context.emit(office)
     context.emit(person)
 ```
 

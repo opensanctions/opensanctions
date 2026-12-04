@@ -62,6 +62,35 @@ context.emit(entity)
 context.emit(sanction)
 ```
 
+Emitting the same entity again is harmless, so a crawler that loops over terms can emit the
+person after each occupancy, as the [PEP examples](../peps/examples.md) do.
+
+## Keep the crawler short
+
+The [PEP reference crawler](../peps/examples.md#reference-crawler) and the
+[sanctions examples](../sanctions/examples.md) set the size and shape to aim for. A
+crawler for a similar source that is much longer needs a reason the source imposes. A fix
+or a refactor should leave the crawler shorter or no longer. Common sources of excess:
+
+- **Intermediate structures.** A dict or list built only to be unpacked in the next step.
+  Pop each value where it is used.
+- **Bookkeeping the data already answers.** Flag variables such as `has_occupancy`,
+  counters, or "seen" sets that only gate an emit.
+- **Redoing a helper's job.** Status logic that `h.make_occupancy` derives, date parsing
+  that `dates.formats` and `h.apply_date` cover, title stripping that
+  `h.strip_name_titles` covers, or a regex for values that a lookup can map.
+- **Entity factories.** A `make_person(...) -> Entity` helper that builds and returns an
+  entity. Each `crawl_*` function makes, fills and emits its own entities. A helper that
+  acts on an entity passed into it is fine. One that only wraps a single call is not.
+- **Guards on every line.** Guard the selections and invariants that
+  [strict interpretation](strict_interpretation.md#assert-the-invariants-of-a-valid-parse)
+  names, and leave totals to the YAML `assertions`.
+
+Keep code comments short and plain: usually one line that says why, not what. Only a
+workaround whose reason takes more, like the encoding note in the reference crawler, gets
+a few lines. Longer context about the source goes in a
+[maintainer note](../metadata.md#maintainer-notes-yaml-comments) in the YAML.
+
 ## Code structuring nitpicks
 
 - `Ruff` can help with sorting imports in ascending order, ensuring consistency across your codebase. The convention is to group standard library imports first, followed by third-party imports, and then project-specific imports.

@@ -5,7 +5,7 @@ Lookups patch broken or inconsistent source values into clean ones, declared in 
 The mechanism comes from the [datapatch](https://pypi.org/project/datapatch/) library. Use it whenever the same dirty value or class of values reappears across crawls — listing the fixes in YAML keeps the crawler code free of one-off conditionals and gives reviewers a single place to inspect what has been overridden.
 
 !!! info "Please note"
-    Avoid using lookups to express something not evident in the data. For example, do not make a date more precise than it is in the data, even if you know your version to be true.
+    Avoid using lookups to express something not evident in the data. For example, do not make a date more precise than it is in the data, even if you know your version to be true. An option's values come from its `match` text only, not from a linked page or document; when the match doesn't give what the option needs, ignore the value.
 
 
 ## Prefer data mappings over special-case code
