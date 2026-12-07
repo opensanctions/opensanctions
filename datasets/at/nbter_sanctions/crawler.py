@@ -9,6 +9,12 @@ from zavod import helpers as h
 from zavod.stateful.review import assert_all_accepted
 
 
+def organization_id(context: Context, name_original: str, source_original: str) -> str:
+    org_id = context.make_id(name_original, source_original)
+    assert org_id is not None
+    return org_id
+
+
 def crawl_row(
     context: Context, row: dict[str, str], abbreviations: dict[tuple[str, str], str]
 ) -> None:
@@ -23,9 +29,6 @@ def crawl_row(
     if entity_type == "Person":
         entity = context.make("Person")
         entity.id = context.make_id(name_original, birth_place, birth_date)
-        last_name, first_name = name.split(", ")
-        entity.add("firstName", first_name, lang="spa")
-        entity.add("lastName", last_name, lang="spa")
         h.apply_date(entity, "birthDate", birth_date)
         entity.add("birthPlace", birth_place, lang="spa")
         entity.add("birthCountry", row.pop("country"), lang="deu")
@@ -36,7 +39,7 @@ def crawl_row(
         entity.add("idNumber", row.pop("id_card_number"))
     elif entity_type == "Organization":
         entity = context.make("Organization")
-        entity.id = context.make_id(name_original, source_original)
+        entity.id = organization_id(context, name_original, source_original)
     else:
         context.log.warning("Unhandled entity type", type=entity_type)
         return
@@ -59,17 +62,26 @@ def crawl_row(
         suggested=suggested if suggested != original else None,
         lang="spa" if entity_type == "Person" else None,
     )
+    if entity_type == "Person":
+        # Split the name that was applied, reviewed or not, so the parts match it.
+        for full_name in entity.get("name"):
+            last_name, sep, first_name = full_name.partition(", ")
+            if sep == "":
+                context.log.warning("Person name is not surname-first", name=full_name)
+                continue
+            entity.add("firstName", first_name, lang="spa")
+            entity.add("lastName", last_name, lang="spa")
     entity.add("notes", row.pop("notes"), lang="deu")
     entity.add("sourceUrl", source, original_value=source_original)
 
     reason = row.pop("reason")
     component_of = context.lookup_value("component_of", reason)
     if component_of is not None:
-        organization_id = abbreviations[(component_of, source)]
+        parent_id = abbreviations[(component_of, source)]
         membership = context.make("Membership")
-        membership.id = context.make_id("membership", entity.id, organization_id)
+        membership.id = context.make_id("membership", entity.id, parent_id)
         membership.add("member", entity)
-        membership.add("organization", organization_id)
+        membership.add("organization", parent_id)
         membership.add("sourceUrl", source)
         context.emit(membership)
 
@@ -115,10 +127,14 @@ def crawl(context: Context) -> None:
     for row in rows:
         if row["type"] != "Organization":
             continue
-        org_id = context.make_id(row["name_original"], row["source_original"])
-        assert org_id is not None
+        org_id = organization_id(context, row["name_original"], row["source_original"])
         for abbreviation in h.multi_split(row["alias"], ";"):
-            abbreviations[(abbreviation, row["source_clean"])] = org_id
+            key = (abbreviation, row["source_clean"])
+            if key in abbreviations:
+                context.log.warning(
+                    "Abbreviation used twice in one notice", abbreviation=abbreviation
+                )
+            abbreviations[key] = org_id
     for row in rows:
         crawl_row(context, row, abbreviations)
 
