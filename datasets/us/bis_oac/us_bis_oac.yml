@@ -34,6 +34,7 @@ publisher:
 url: https://www.bis.gov/OAC
 tags:
   - list.export
+  - publisher.west
 data:
   url: https://www.bis.gov/OAC
   format: html

@@ -1,4 +1,4 @@
-title: Japan Economic Sanctions and List of Eligible People
+title: Japan MOF Economic Sanctions and List of Designated Persons
 entry_point: crawler.py
 prefix: ja-mof
 coverage:
@@ -7,34 +7,31 @@ coverage:
   start: 2021-10-21
 load_statements: true
 summary: >-
-  Sanctions imposed by Japan under its Foreign Exchange and Foreign Trade Law.
+  UN-mandated and autonomous asset freezes under Japan's Foreign Exchange Act
 description: |
-  > The Foreign Exchange Law is based on the free conduct of foreign transactions,
-  > but "when we recognize that it is necessary to fulfill our international commitments
-  > in good faith" and "we contribute to international efforts for international
-  > peace." "When we find it particularly necessary to do so" or "when a Cabinet decision
-  > is made to take countermeasures as it is particularly necessary to maintain Japan's
-  > peace and security", the competent minister (Minister of Finance and the Minister of
-  > Economy, Trade and Industry) The Minister) is supposed to be able to implement the
-  > required economic sanctions.
-  >
-  > Currently, as such economic sanctions, weapons bans on the Democratic Republic of
-  > Congo, such as the institutions of the former Iraqi administration, senior officials
-  > of the former Iraqi administration or their related persons, Tulliburn officials,
-  > terrorists, etc. Libya's Kadafi Revolutionary Leaders and their relationships, including
-  > those who violated, those involved in the inhibition of peace in Sudan, those involved
-  > in North Korea's missile or mass destruction weapons program, those who violated weapons
-  > bans against Somalia, etc. , Syrian President Al Assad and his associates, those who
-  > are judged to be directly involved in the "merger" of Crimea or the destabilization
-  > of eastern Ukraine, and those who were involved in acts that impair peace in the
-  > Central African Republic. Persons involved in activities that threaten peace in the
-  > Republic of Yemen, persons involved in acts that threaten peace in South Sudan, persons
-  > involved in nuclear activities in Iraq, and acts that threaten peace in the Republic
-  > of Syria. Asset freeze measures, etc. are being implemented for those involved
-  > in the above.
+  Individuals and organisations subject to asset freezes under Japan's Foreign
+  Exchange and Foreign Trade Act.
+  The Minister of Finance and the Minister of Economy, Trade and Industry may impose
+  such measures to fulfil Japan's international commitments, to contribute to
+  international efforts for peace, or following a Cabinet decision that measures are
+  needed to maintain Japan's peace and security.
+
+  Payments to designated persons, and capital transactions with them such as deposit,
+  trust and loan contracts, require a licence. Licences are refused, which freezes
+  their assets in Japan.
+
+  The list combines measures implementing UN Security Council sanctions regimes with
+  designations Japan makes on its own in coordination with the United States, the EU
+  and others. It is organised by sanctions programme, each tied to a country, regime
+  or threat.
+
+  Under some programmes, the freeze also extends to organisations that a listed
+  organisation directly owns by 50% or more, unless the subsidiary's principal office
+  is in Japan. Such subsidiaries are not named on the list.
 publisher:
-  name: "Ministry of Finance"
-  acronym: MoF
+  name: 財務省
+  name_en: Ministry of Finance
+  acronym: MOF
   description: |
     The Ministry of Finance (財務省) is the Japanese ministry that has
     jurisdiction over ensuring sound finances, realizing fair taxation,
