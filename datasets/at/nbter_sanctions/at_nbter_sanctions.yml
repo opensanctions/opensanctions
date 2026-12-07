@@ -2,7 +2,7 @@
 # the entity IDs; the *_clean columns hold corrections against the notice a row cites.
 # Rows citing DL 2/2002 end on 2009-03-19, when DL 1/2009 replaced its list. The amendments
 # up to DL 2/2008 are not transcribed and may have ended some of them earlier.
-title: Austrian National Bank Regulations on Terrorism Financing Restrictions
+title: Austria OeNB Terrorism Financing Restrictions
 entry_point: crawler.py
 prefix: at-nbter
 coverage:
@@ -14,10 +14,18 @@ load_statements: true
 summary: >
   Terrorism-related capital and payment restrictions under Austria's Sanctions Act 2024
 description: |
-  The dataset includes details about restricted assets for organizations and individuals as
-  per the Austrian National Bank regulations DL 2/2002 and its 8th amendment, DL 1/2009, related
-  to capital and payment traffic restrictions for combating terrorism. Please note that the source
-  is manually curated and does not automatically update with changes to the official regulations.
+  Section 19(1) of Austria’s Sanctions Act 2024 preserves OeNB notice DL 2/2002
+  as amended by DL 1/2009 and applies it to all assets of the named persons and
+  entities. DL 1/2009 replaces the entire list in point 2 of the original notice.
+
+  Coverage includes the individuals and organizations in the replacement list,
+  including the organizations it names as part of ETA. Designations under the
+  original 2002 list are included as ended on the day the replacement list took
+  effect; the amendments between the two notices are not covered. The list is
+  maintained by hand because the source publishes it only as PDF notices.
+
+  [OeNB notices](https://www.oenb.at/die-oenb/organisation/rechtliche-grundlagen.html) ·
+  [Sanctions Act 2024, § 19](https://www.ris.bka.gv.at/NormDokument.wxe?Abfrage=Bundesnormen&Gesetzesnummer=20012831&Paragraf=19)
 publisher:
   name: Oesterreichische Nationalbank
   name_en: Austrian National Bank
@@ -54,6 +62,12 @@ dates:
     "10": Oktober
     "11": November
     "12": Dezember
+lookups:
+  # Birth places name a Spanish province in brackets; only some rows add "(Spanien)".
+  birth_country:
+    options:
+      - contains: [Guipúzcoa, Vizcaya, Viscaya, Álava, Navarra]
+        value: es
 
 assertions:
   min:

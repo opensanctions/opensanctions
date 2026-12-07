@@ -22,7 +22,11 @@ def crawl_row(context: Context, row: dict[str, str]) -> None:
         entity.id = context.make_id(name_original, birth_place, birth_date)
         h.apply_date(entity, "birthDate", birth_date)
         entity.add("birthPlace", birth_place, lang="spa")
-        entity.add("country", row.pop("country"), lang="deu")
+        entity.add("birthCountry", row.pop("country"), lang="deu")
+        entity.add(
+            "birthCountry",
+            context.lookup_value("birth_country", birth_place, warn_unmatched=True),
+        )
         entity.add("idNumber", row.pop("id_card_number"))
     elif entity_type == "Organization":
         entity = context.make("Organization")
