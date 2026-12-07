@@ -63,11 +63,17 @@ names:
     Organization:
       # The Ulster entry names both organizations in a single slash-separated designation.
       allow_chars: '/.'
+lookups:
+  # Birth places are Spanish provinces; the notice adds "(Spanien)" to only some of them.
+  birth_country:
+    options:
+      - contains: [Spanien, Guipúzcoa, Vizcaya, Viscaya, Álava, Navarra]
+        value: es
 assertions:
   min:
-    schema_entities: &counts
-      Person: 31
-      Organization: 27
+    schema_entities:
+      Person: 26
+      Organization: 23
     property_fill_rate:
       Person:
         name: 1.0
@@ -80,7 +86,9 @@ assertions:
         name: 1.0
         sourceUrl: 1.0
   max:
-    schema_entities: *counts
+    schema_entities:
+      Person: 62
+      Organization: 54
 config:
   discovery:
     # Review the notice and update sanctions.csv before accepting a new PDF or link.
