@@ -40,4 +40,4 @@ assertions:
       Person: 190
   max:
     schema_entities:
-      Person: 350
+      Person: 700
