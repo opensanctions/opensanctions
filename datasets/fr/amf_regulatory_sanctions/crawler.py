@@ -7,7 +7,7 @@ from zoneinfo import ZoneInfo
 
 from datapatch import Result
 from normality import squash_spaces
-from pydantic import BaseModel
+from pydantic import BaseModel, Field
 from zavod import Context, helpers as h
 from zavod.stateful.review import TextSourceValue, review_extraction
 
@@ -46,19 +46,51 @@ comma_anon = r"(,|et) +" + placeholder
 
 
 class Respondent(BaseModel):
-    entity_schema: Literal["Person", "LegalEntity"]
-    name: str
-    previous_names: list[str] = []
+    entity_schema: Literal["Person", "LegalEntity"] = Field(
+        description="Person for a natural person; LegalEntity otherwise, or if unsure."
+    )
+    name: str = Field(
+        description=(
+            "Current name, without titles (M., Mme) or legal-form prefixes "
+            "(la société)."
+        )
+    )
+    previous_names: list[str] = Field(
+        default=[],
+        description=(
+            "Former names, e.g. after 'anciennement' or in "
+            "'(aujourd'hui dénommée ...)'."
+        ),
+    )
 
 
 class Succession(BaseModel):
-    predecessor: str
-    successor: str
+    predecessor: str = Field(
+        description=(
+            "Name of the respondent whose rights and obligations were taken over, "
+            "after 'venant aux droits (et obligations) de'. Must match a "
+            "respondent's name."
+        )
+    )
+    successor: str = Field(
+        description=(
+            "Name of the respondent that took them over. Must match a "
+            "respondent's name."
+        )
+    )
 
 
 class Respondents(BaseModel):
-    respondents: list[Respondent]
-    successions: list[Succession] = []
+    respondents: list[Respondent] = Field(
+        description=(
+            "Each person or entity sanctioned by the decision. Leave out anonymised "
+            "placeholders such as 'M. X' or 'la société Y'."
+        )
+    )
+    successions: list[Succession] = Field(
+        default=[],
+        description="Respondents that took over another respondent's rights.",
+    )
 
 
 def clean_names_str(names_str: str) -> str | None:
@@ -69,8 +101,8 @@ def clean_names_str(names_str: str) -> str | None:
     return names_str
 
 
-def respondent_id(context: Context, respondent: Respondent) -> str:
-    id_ = context.make_id(respondent.name)
+def respondent_id(context: Context, name: str) -> str:
+    id_ = context.make_id(name)
     assert id_ is not None
     return id_
 
@@ -96,7 +128,6 @@ def respondents_from_lookup(res: Result) -> Respondents:
         assert rel["schema"] == "Succession", rel
         assert rel["from_prop"] == "predecessor", rel
         assert rel["to_prop"] == "successor", rel
-        assert rel["role"] == "venant aux droits", rel
         # A list names one entity by its current and previous names.
         predecessor = rel["from"][0] if isinstance(rel["from"], list) else rel["from"]
         successor = rel["to"][0] if isinstance(rel["to"], list) else rel["to"]
@@ -120,13 +151,9 @@ def emit_respondents(
     title: str,
     source_urls: list[str],
 ) -> None:
-    ids: dict[str, str] = {}
     for respondent in respondents.respondents:
-        # Names and schemata stay as published until the switch to reviewed
-        # extraction, so the backfill doesn't change them.
-        entity = context.make("LegalEntity")
-        entity.id = respondent_id(context, respondent)
-        ids[respondent.name] = entity.id
+        entity = context.make(respondent.entity_schema)
+        entity.id = respondent_id(context, respondent.name)
         entity.add("name", [respondent.name, *respondent.previous_names], origin=origin)
         entity.add("topics", "reg.action")
         entity.add("sourceUrl", source_urls)
@@ -139,14 +166,16 @@ def emit_respondents(
         context.emit(sanction)
         context.emit(entity)
 
+    names = {respondent.name for respondent in respondents.respondents}
     for succession in respondents.successions:
-        predecessor_id = ids[succession.predecessor]
-        successor_id = ids[succession.successor]
+        assert succession.predecessor in names, succession
+        assert succession.successor in names, succession
+        predecessor_id = respondent_id(context, succession.predecessor)
+        successor_id = respondent_id(context, succession.successor)
         relation = context.make("Succession")
         relation.id = context.make_id(predecessor_id, successor_id)
         relation.add("predecessor", predecessor_id)
         relation.add("successor", successor_id)
-        relation.add("role", "venant aux droits")
         context.emit(relation)
 
 
