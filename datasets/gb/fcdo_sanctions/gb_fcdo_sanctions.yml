@@ -361,6 +361,9 @@ lookups:
       - match: "516060720 (Israel) "
         props:
           registrationNumber: "516060720"
+      - match: "516340924 (Israel)"
+        props:
+          registrationNumber: "516340924"
       - match: " Unknown commercial register ID: 1489833Unknown chamber of commerce ID: 337486Cedar Rose internal identifier: AEC222397594Alternative Cedar rose number: 0119786794"
         props:
           registrationNumber: ["1489833", "337486", "AEC222397594", "0119786794"]
