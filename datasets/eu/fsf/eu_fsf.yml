@@ -255,6 +255,63 @@ lookups:
           # A research arm of the AEOI, published by the EU with
           # subjectType code="person".
           - eu-fsf-eu-13894-78 # Nuclear Research Center for Agriculture and Medicine
+          # Gangs, firms and a media outlet published by the EU with
+          # subjectType code="person" in the file of 2026-12-07.
+          - eu-fsf-eu-17649 # 5 Segond
+          - eu-fsf-eu-17650 # 400 Mawozo
+          - eu-fsf-eu-17651 # Gran Ravine
+          - eu-fsf-eu-17652 # Krazé Baryè
+          - eu-fsf-eu-17657 # JSC ABS ZEIM Automation
+          - eu-fsf-eu-17658 # JSC VNIIR
+          - eu-fsf-eu-17660 # LLC NPP ABS Electro
+          - eu-fsf-eu-17661 # Joint Stock Company Sokol Asset
+          - eu-fsf-eu-17662 # LLC NPP ABS Electro
+          - eu-fsf-eu-19630 # LLC Izovac
+          - eu-fsf-eu-19631 # Inzhiniring Grupp OOO
+          - eu-fsf-eu-19632 # JSC Research Institute of Technical Systems Sinvent
+          - eu-fsf-eu-19633 # ERA Military Innovation Technopolis
+          - eu-fsf-eu-19634 # Lavochkin Association
+          - eu-fsf-eu-19635 # JSC Research and Production Enterprise Zvukotekhnika
+          - eu-fsf-eu-19636 # FSUE 18 Central Research Institute
+          - eu-fsf-eu-19637 # CJSC Gefest and T
+          - eu-fsf-eu-19638 # JSC Research Institute of Precision Instruments NII TP
+          - eu-fsf-eu-19639 # Xinxiang Ruifeng New Materials Co., Ltd
+          - eu-fsf-eu-19640 # LLC Izhevsk Aircraft Plant
+          - eu-fsf-eu-19641 # Limited Liability Company TKH-Invest
+          - eu-fsf-eu-19642 # Shenzhen Minghuaxin
+          - eu-fsf-eu-19643 # Nord Axis Ltd
+          - eu-fsf-eu-19644 # Limited Liability Company Lukoil-Western Siberia
+          - eu-fsf-eu-19649 # Orchid Shipmanagement LLC-FZ
+          - eu-fsf-eu-19652 # Transbunker-Novo Company Limited
+          - eu-fsf-eu-19653 # Valkur LLC
+          - eu-fsf-eu-19654 # Volga Oil Shipping Company
+          - eu-fsf-eu-19655 # LLC ASFPV
+          - eu-fsf-eu-19656 # Limited Liability Company Dilmas
+          - eu-fsf-eu-19657 # Limited Liability Company MORSKOY STANDARD
+          - eu-fsf-eu-19658 # Moonstone Maritime Corporation
+          - eu-fsf-eu-19659 # Trans KA Tankers Management Company Limited
+          - eu-fsf-eu-19660 # Albatross Shipmanagement LLC-FZ
+          - eu-fsf-eu-19661 # Dreamer Shipmanagement LLC-FZ
+          - eu-fsf-eu-19662 # EMT Gemi İşletmeciliği AS
+          - eu-fsf-eu-19663 # ESEA Venture Shipping Management LLC
+          - eu-fsf-eu-19664 # Global Ship Solutions LLC
+          - eu-fsf-eu-19665 # Glory Shipping HK Limited
+          - eu-fsf-eu-19666 # Limited Liability Company KONTUR SPB
+          - eu-fsf-eu-19667 # Limited Liability Company Kord-Bunker
+          - eu-fsf-eu-19668 # LLC Morskoy Standart-Bunker
+          - eu-fsf-eu-19669 # OOO Sea Engineering Limited
+          - eu-fsf-eu-19670 # East Gemi İşletmeciliği AS
+          - eu-fsf-eu-19671 # Limited Liability Company KORD COMPANY
+          - eu-fsf-eu-19672 # Joint Stock Company Elekond
+          - eu-fsf-eu-19673 # JSC Serpukhov Plant Metallist
+          - eu-fsf-eu-19674 # Foundation for Advanced Research
+          - eu-fsf-eu-19675 # Rustakt LLC
+          - eu-fsf-eu-19676 # Association League for Assistance to Defence Enterprises
+          - eu-fsf-eu-19677 # JSC EOKB Signal named after A.I. Glukharev
+          - eu-fsf-eu-19678 # LLC IONOS
+          - eu-fsf-eu-19679 # Alacritas Shipping FZE
+          - eu-fsf-eu-19680 # Limited Liability Company GAZPROMNEFT SHIPPING
+          - eu-fsf-eu-19700 # Gaza Now
         value: Organization
   contact_info:
     options:
@@ -278,6 +335,8 @@ lookups:
           - birthcert
           - nationcert
           - travelcardid
+          # Refugee Travel Document
+          - refugeecardid
           - electionid
           - residentperm
           - drivinglicence
