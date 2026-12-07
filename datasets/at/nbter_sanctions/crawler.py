@@ -6,7 +6,6 @@ from rigour.mime.types import CSV
 
 from zavod import Context
 from zavod import helpers as h
-from zavod.stateful.review import assert_all_accepted
 
 
 def organization_id(context: Context, name_original: str, source_original: str) -> str:
@@ -44,33 +43,24 @@ def crawl_row(
         context.log.warning("Unhandled entity type", type=entity_type)
         return
 
-    abbreviation = h.multi_split(row.pop("alias"), ";")
-    original = h.Names(
-        name=name_original,
-        alias=h.multi_split(row.pop("other_name_original"), ";"),
-        abbreviation=abbreviation,
+    entity.add("name", name, original_value=name_original)
+    other_names = row.pop("other_name_clean")
+    other_names_original = row.pop("other_name_original")
+    entity.add(
+        "alias",
+        h.multi_split(other_names, ";"),
+        original_value=None
+        if other_names == other_names_original
+        else other_names_original,
     )
-    suggested = h.Names(
-        name=name,
-        alias=h.multi_split(row.pop("other_name_clean"), ";"),
-        abbreviation=abbreviation,
-    )
-    h.apply_reviewed_names(
-        context,
-        entity,
-        original=original,
-        suggested=suggested if suggested != original else None,
-        lang="spa" if entity_type == "Person" else None,
-    )
+    entity.add("abbreviation", h.multi_split(row.pop("alias"), ";"))
     if entity_type == "Person":
-        # Split the name that was applied, reviewed or not, so the parts match it.
-        for full_name in entity.get("name"):
-            last_name, sep, first_name = full_name.partition(", ")
-            if sep == "":
-                context.log.warning("Person name is not surname-first", name=full_name)
-                continue
-            entity.add("firstName", first_name, lang="spa")
-            entity.add("lastName", last_name, lang="spa")
+        last_name, sep, first_name = name.partition(", ")
+        if sep == "":
+            context.log.warning("Person name is not surname-first", name=name)
+        else:
+            entity.add("firstName", first_name)
+            entity.add("lastName", last_name)
     entity.add("notes", row.pop("notes"), lang="deu")
     entity.add("sourceUrl", source, original_value=source_original)
 
@@ -139,4 +129,3 @@ def crawl(context: Context) -> None:
         crawl_row(context, row, abbreviations)
 
     check_notices(context)
-    assert_all_accepted(context, raise_on_unaccepted=False)

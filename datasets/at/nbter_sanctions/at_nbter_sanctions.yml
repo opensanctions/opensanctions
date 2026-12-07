@@ -62,14 +62,6 @@ dates:
     "10": Oktober
     "11": November
     "12": Dezember
-names:
-  schema_rules:
-    Person:
-      # Names are printed in surname-first order.
-      allow_chars: ','
-    Organization:
-      # The Ulster entry names both organizations in a single slash-separated designation.
-      allow_chars: '/.'
 config:
   discovery:
     # Review the notice and update sanctions.csv before accepting a new PDF or link.
