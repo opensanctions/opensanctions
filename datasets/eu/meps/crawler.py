@@ -342,13 +342,14 @@ def crawl_mep(
             if group_name is not None:
                 political_groups.append((group_name, group_start, group_end))
         elif group == "NATIONAL_POLITICAL_GROUP":
-            # The national party is a political affiliation on the person.
-            party_name = fetch_org_name(
-                context, membership.pop("organization"), org_names
-            )
+            # The national party is a political affiliation on the person. A member
+            # without a national party has a membership with no body (the EP website
+            # shows the party as "-").
+            party_ref = membership.pop("organization", None)
             membership_period(context, membership)
             context.audit_data(membership, ignore=MEMBERSHIP_IGNORE)
-            person.add("political", party_name)
+            if party_ref is not None:
+                person.add("political", fetch_org_name(context, party_ref, org_names))
         elif group not in UNMODELLED_CLASSIFICATIONS:
             context.log.warning(
                 "Unknown membership classification", group=group, mep_id=mep_id
