@@ -101,9 +101,9 @@ lookups:
 assertions:
   min:
     schema_entities:
-      Person: 40
-      Organization: 10
+      Person: 44
+      Organization: 34
   max:
     schema_entities:
-      Person: 60
+      Person: 112
       Organization: 86
