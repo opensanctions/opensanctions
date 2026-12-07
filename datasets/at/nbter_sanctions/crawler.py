@@ -1,4 +1,8 @@
 import csv
+import shutil
+from pathlib import Path
+
+from rigour.mime.types import CSV
 
 from zavod import Context
 from zavod import helpers as h
@@ -68,7 +72,9 @@ def crawl(context: Context) -> None:
     h.assert_url_hash(context, urls[1], "90eb57b3b927a57916b15cf6637737d761c2d139")
     # Kundmachung DL 1/2009 der OeNB – März 2009 (PDF, 72,8 KB)
 
-    path = context.fetch_resource("source.csv", context.data_url)
+    path = context.get_resource_path("source.csv")
+    shutil.copyfile(Path(__file__).with_name("sanctions.csv"), path)
+    context.export_resource(path, CSV, context.SOURCE_TITLE)
     with open(path, encoding="utf-8") as fh:
         reader = csv.DictReader(fh)
         for row in reader:

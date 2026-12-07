@@ -33,9 +33,8 @@ tags:
   - risk.terror
 url: https://www.oenb.at/die-oenb/organisation/rechtliche-grundlagen.html
 data:
-  url: https://docs.google.com/spreadsheets/d/e/2PACX-1vSuNicMIsLe0OOhS8Xcru4a3QpEZMRvlHmN3E0r4hTLXjvyD7ha0MX8RZuUxsguhel141SkCf1Tm5G-/pub?gid=0&single=true&output=csv
-  file_name: source.csv
-  format: csv
+  url: https://raw.githubusercontent.com/opensanctions/opensanctions/refs/heads/main/datasets/at/nbter_sanctions/sanctions.csv
+  format: CSV
 dates:
   formats: ["%d.%m.%Y", "%d. %m %Y", "%d. %m. %Y"]
   months:
