@@ -82,13 +82,6 @@ lookups:
           - Folgende Organisationen gehören zur terroristischen Vereinigung E.T.A.
           - folgende Organisationen gehören zur terroristischen Vereinigung „E.T.A.“
         value: E.T.A.
-  # Notice numbers, as printed in the PDF file names a row cites.
-  notice_id:
-    options:
-      - match: https://www.oenb.at/dam/jcr:1c47dfef-f0a6-453e-88d6-52e276c57dfe/Kundmachung-DL-2-2002-der-OeNB.pdf
-        value: DL 2/2002
-      - match: https://www.oenb.at/dam/jcr:eb8c5bb8-559e-414b-8ff2-3815ff1c4f2c/Kundmachung-DL-1-2009.pdf
-        value: DL 1/2009
 
 assertions:
   min:

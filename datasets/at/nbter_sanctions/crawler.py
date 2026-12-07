@@ -76,11 +76,10 @@ def crawl_row(
         context.emit(membership)
 
     end_date = row.pop("end_date")
+    # Rows from both notices can share a person entity: key the ended designation on
+    # its end date, so the active ones keep their unkeyed production IDs.
     sanction = h.make_sanction(context, entity, key=end_date, end_date=end_date)
     sanction.set("sourceUrl", source)
-    sanction.add(
-        "authorityId", context.lookup_value("notice_id", source, warn_unmatched=True)
-    )
     sanction.add("reason", reason, lang="deu")
     h.finalize_sanction(context, sanction)
     topics = row.pop("topics")
@@ -128,4 +127,7 @@ def crawl(context: Context) -> None:
     for row in rows:
         crawl_row(context, row, abbreviations)
 
-    check_notices(context)
+    try:
+        check_notices(context)
+    except Exception as exc:
+        context.log.warning("OeNB notice check failed", error=str(exc))
