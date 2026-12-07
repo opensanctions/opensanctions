@@ -37,7 +37,7 @@ data:
 assertions:
   min:
     schema_entities:
-      Person: 190
+      Person: 300
   max:
     schema_entities:
       Person: 700
