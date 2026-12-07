@@ -10,9 +10,12 @@ deploy:
   premium: true
   cpu: "1000m"
   cpu_limit: "2000m"
-  memory: 8Gi
-  memory_limit: 10Gi
-  disk: 280Gi
+  compute_class: large
+  memory: "26Gi"
+  memory_limit: "26Gi"
+  disk: "500Gi"
+  env:
+    ZAVOD_STORE_DUCKDB_MEMORY: 15000
 exports:
   - statistics.json
   - entities.ftm.json
