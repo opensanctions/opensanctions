@@ -1204,3 +1204,11 @@ lookups:
           - Brian Robert Sodi
           - Capital Financial Media LLC
           - List Data Solutions LLC
+      - match: Charlie Abujudeh, Matthew Nicosia, William (“Rocky”) Reininger, Fabrizio Di Carlo, Ronald Touchard, and Mark Borden
+        names:
+          - Charlie Abujudeh
+          - Matthew Nicosia
+          - William “Rocky” Reininger
+          - Fabrizio Di Carlo
+          - Ronald Touchard
+          - Mark Borden
