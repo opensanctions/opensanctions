@@ -1,6 +1,7 @@
 import csv
 import json
 import re
+from uuid import uuid4
 
 import datapatch
 from lxml import etree, html
@@ -22,6 +23,8 @@ GEOLOCATION = "TW"
 # so the table stays empty. We fetch the endpoint directly instead, and check that
 # the page would still make this request: the URL is built by the script hashed
 # in TABLE_SCRIPT_HASH from the values of the hidden inputs in TABLE_PAGE_STATE.
+# The endpoint returns an empty table to requests without the ASP.NET session
+# cookie that the dataset page sets, so both requests share a Zyte session.
 TABLE_URL = (
     "https://www.trade.gov.tw/App_Ashx/getDataByNodeidEn.ashx"
     "?nodeID=298&keyword=&calendarTo=&calendarFrom=&datatime=all&pageindex=0"
@@ -172,28 +175,33 @@ def crawl(context: Context) -> None:
     # updated.
     source_url = context.dataset.model.url
     assert source_url is not None, "Dataset model URL is not set"
-    doc = zyte_api.fetch_html(
+    session_id = str(uuid4())
+    page = zyte_api.fetch(
         context,
-        source_url,
-        ".//input[@id='ContentPlaceHolder1_start']",
-        html_source="httpResponseBody",
-        geolocation=GEOLOCATION,
-        cache_days=1,
+        zyte_api.ZyteAPIRequest(
+            url=source_url, geolocation=GEOLOCATION, session_id=session_id
+        ),
     )
+    assert page.status_code == 200, page.status_code
+    doc = html.fromstring(page.response_text)
     check_table_request(context, doc)
 
-    _, _, _, table_json = zyte_api.fetch_text(
+    table_result = zyte_api.fetch(
         context,
-        TABLE_URL,
-        geolocation=GEOLOCATION,
-        headers={"X-Requested-With": "XMLHttpRequest", "Referer": source_url},
+        zyte_api.ZyteAPIRequest(
+            url=TABLE_URL,
+            geolocation=GEOLOCATION,
+            headers={"X-Requested-With": "XMLHttpRequest", "Referer": source_url},
+            session_id=session_id,
+        ),
     )
-    table_data = json.loads(table_json)
+    assert table_result.status_code == 200, table_result.status_code
+    table_data = json.loads(table_result.response_text)
     if table_data["Html"] is None:
         raise ValueError(
-            "The document table endpoint returned no documents. trade.gov.tw "
-            "sometimes returns an empty table to requests via Zyte; check whether "
-            "the table shows on the dataset page in a browser from Taiwan."
+            "The document table endpoint returned no documents. It does so for "
+            "requests without the session cookie set by the dataset page; check "
+            "whether the table shows on the dataset page in a browser from Taiwan."
         )
     # The page shows 10 documents per page; more would push some to later pages.
     if table_data["Count"] > 10:
