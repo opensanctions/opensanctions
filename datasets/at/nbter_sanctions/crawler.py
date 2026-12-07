@@ -56,7 +56,7 @@ def crawl_row(
         entity.add("lastName", last, lang="spa")
         h.apply_date(entity, "birthDate", row.pop("birth_date"))
         birth_place = row.pop("birth_place")
-        entity.add("birthPlace", birth_place, lang="deu")
+        entity.add("birthPlace", birth_place, lang="spa")
         entity.add(
             "birthCountry",
             context.lookup_value("birth_country", birth_place, warn_unmatched=True),
