@@ -47,7 +47,7 @@ assertions:
 names:
   schema_rules:
     Person:
-      # Owner cells run a person into what they trade as: "X d\b\a Y", "X/Y HOMES"
+      # Owner cells can include a trading name: "X d\b\a Y", "X/Y HOMES"
       reject_chars: "/\\"
 
 lookups:
