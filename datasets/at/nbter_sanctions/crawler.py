@@ -4,126 +4,68 @@ from pathlib import Path
 
 from rigour.mime.types import CSV
 
-from zavod import Context, helpers as h
-from zavod.stateful.review import assert_all_accepted
-
-LOCAL_PATH = Path(__file__).parent
+from zavod import Context
+from zavod import helpers as h
 
 
-def make_names(
-    context: Context, name: str, aliases: str, abbreviations: str, lang: str | None
-) -> h.Names:
-    names = h.Names()
-    names.add("name", name, lang=context.lookup_value("name_lang", name, lang))
-    # Unlisted aliases are the notice's German translations.
-    for alias in h.multi_split(aliases, ";"):
-        names.add("alias", alias, lang=context.lookup_value("name_lang", alias, "deu"))
-    for abbreviation in h.multi_split(abbreviations, ";"):
-        names.add("abbreviation", abbreviation)
-    return names
-
-
-def crawl_row(
-    context: Context, row: dict[str, str], organizations: dict[str, str]
-) -> None:
-    schema = row.pop("type")
-    entity = context.make(schema)
-    entity.id = row.pop("entity_id")
-    name = row.pop("name")
-    lang = "spa" if schema == "Person" else None
-    original = make_names(
-        context,
-        name,
-        row.pop("aliases_original"),
-        row.pop("abbreviations_original"),
-        lang,
-    )
-    suggested = make_names(
-        context, name, row.pop("aliases_clean"), row.pop("abbreviations_clean"), lang
-    )
-    h.apply_reviewed_names(
-        context,
-        entity,
-        original=original,
-        suggested=suggested if suggested != original else None,
-    )
-    source = row.pop("source_url")
-    entity.add("sourceUrl", source)
-    entity.add("sourceUrl", h.multi_split(row.pop("additional_source_urls"), ";"))
-    if schema == "Person":
-        last, first = name.split(", ")
-        entity.add("firstName", first, lang="spa")
-        entity.add("lastName", last, lang="spa")
-        h.apply_date(entity, "birthDate", row.pop("birth_date"))
-        birth_place = row.pop("birth_place")
+def crawl_row(context: Context, row: dict[str, str]) -> None:
+    entity_type = row.pop("type")
+    # IDs stay keyed on the Google Sheet's values, kept in the _original columns.
+    name_original = row.pop("name_original")
+    other_names_original = row.pop("other_name_original")
+    source_original = row.pop("source_original")
+    source = row.pop("source_clean")
+    birth_date = row.pop("date_of_birth")
+    birth_place = row.pop("place_of_birth")
+    if entity_type == "Person":
+        entity = context.make("Person")
+        entity.id = context.make_id(name_original, birth_place, birth_date)
+        h.apply_date(entity, "birthDate", birth_date)
         entity.add("birthPlace", birth_place, lang="spa")
-        entity.add(
-            "birthCountry",
-            context.lookup_value("birth_country", birth_place, warn_unmatched=True),
-        )
-        entity.add("idNumber", row.pop("identity_card_number"))
-
-    reason = row.pop("reason")
-    member_of = h.multi_split(row.pop("component_of"), ";")
-    if schema == "Person":
-        result = context.lookup("member_of", reason, warn_unmatched=True)
-        member_of = [] if result is None else result.values
-    for group in member_of:
-        organization_id = organizations[group]
-        membership = context.make("Membership")
-        membership.id = context.make_id("membership", entity.id, organization_id)
-        membership.add("member", entity)
-        membership.add("organization", organization_id)
-        membership.add("sourceUrl", source)
-        context.emit(membership)
-
-    sanction = h.make_sanction(context, entity, end_date=row.pop("end_date"))
-    sanction.set("sourceUrl", source)
-    sanction.add("authorityId", row.pop("notice_id"))
-    sanction.add(
-        "provisions",
-        "Einfrieren sämtlicher Vermögenswerte (§ 19 Abs. 1 SanktG 2024)",
-        lang="deu",
+        entity.add("country", row.pop("country"), lang="deu")
+        entity.add("idNumber", row.pop("id_card_number"))
+    elif entity_type == "Organization":
+        entity = context.make("Organization")
+        entity.id = context.make_id(name_original, source_original)
+    else:
+        context.log.warning("Unhandled entity type", type=entity_type)
+        return
+    entity.add("name", row.pop("name_clean"), original_value=name_original)
+    entity.add(
+        "alias",
+        h.multi_split(row.pop("other_name_clean"), ";"),
+        original_value=other_names_original,
     )
-    # Publication of DL 1/2009, which replaced the whole list. First-listing dates vary.
-    sanction.add("modifiedAt", "2009-03-18")
-    sanction.add("reason", reason, lang="deu")
-    h.finalize_sanction(context, sanction)
+    entity.add("alias", h.multi_split(row.pop("alias"), ";"))
+    entity.add("notes", row.pop("notes"), lang="deu")
+    entity.add("sourceUrl", source, original_value=source_original)
+
+    end_date = row.pop("end_date")
+    sanction = h.make_sanction(context, entity, key=end_date, end_date=end_date)
+    sanction.add("reason", row.pop("reason"), lang="deu")
     topics = row.pop("topics")
     if h.is_active(sanction):
         entity.add("topics", topics)
-        sanction.add("status", "active")
-    context.emit(sanction)
     context.emit(entity)
+    context.emit(sanction)
     context.audit_data(row)
 
 
-def check_notices(context: Context) -> None:
-    assert context.dataset.url is not None
-    reviewed_urls: dict[str, str] = context.dataset.config["discovery"]["reviewed_urls"]
-    doc = context.fetch_html(context.dataset.url, absolute_links=True)
-    urls = h.xpath_strings(doc, "//a[contains(., 'Kundmachung DL ')]/@href")
-    if set(urls) != reviewed_urls.keys():
-        context.log.warning(
-            "OeNB notice links changed: review the notices and sanctions.csv",
-            urls=urls,
-        )
-    for url, digest in reviewed_urls.items():
-        h.assert_url_hash(context, url, digest)
-
-
 def crawl(context: Context) -> None:
-    resource_path = context.get_resource_path("source.csv")
-    shutil.copyfile(LOCAL_PATH / "sanctions.csv", resource_path)
-    context.export_resource(resource_path, CSV, context.SOURCE_TITLE)
+    url = context.dataset.model.url
+    assert url is not None
+    doc = context.fetch_html(url, cache_days=1, absolute_links=True)
+    urls = h.xpath_strings(doc, ".//a[contains(., 'Kundmachung DL')]/@href")
+    assert len(urls) == 2, "Expected exactly 2 links in the document"
+    h.assert_url_hash(context, urls[0], "789ade7d1cbb8e3e710b75dd8e9376a45f08a4f3")
+    # Kundmachung DL 2/2002 der OeNB – September 2002 (PDF, 35,9 KB)
+    h.assert_url_hash(context, urls[1], "90eb57b3b927a57916b15cf6637737d761c2d139")
+    # Kundmachung DL 1/2009 der OeNB – März 2009 (PDF, 72,8 KB)
 
-    with open(resource_path, encoding="utf-8", newline="") as fh:
-        rows = list(csv.DictReader(fh))
-    organizations = {
-        row["name"]: row["entity_id"] for row in rows if row["type"] == "Organization"
-    }
-    for row in rows:
-        crawl_row(context, row, organizations)
-
-    check_notices(context)
-    assert_all_accepted(context, raise_on_unaccepted=False)
+    path = context.get_resource_path("source.csv")
+    shutil.copyfile(Path(__file__).with_name("sanctions.csv"), path)
+    context.export_resource(path, CSV, context.SOURCE_TITLE)
+    with open(path, encoding="utf-8") as fh:
+        reader = csv.DictReader(fh)
+        for row in reader:
+            crawl_row(context, row)

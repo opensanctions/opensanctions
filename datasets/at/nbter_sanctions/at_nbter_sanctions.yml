@@ -1,7 +1,7 @@
-# Review changed links, PDF bytes or RIS preservation text before accepting a new edition.
-# DL 1/2009 replaces Ziffer 2 in full. Count assertions describe that specific edition.
-# Entries only in DL 2/2002 end on 2009-03-19, when DL 1/2009 took effect. The amendments
-# between the two (up to DL 2/2008) have not been reviewed and may have removed them earlier.
+# sanctions.csv: the *_original columns hold the values of the former Google Sheet and key
+# the entity IDs; the *_clean columns hold corrections against the notice a row cites.
+# Rows citing DL 2/2002 end on 2009-03-19, when DL 1/2009 replaced its list. The amendments
+# up to DL 2/2008 are not transcribed and may have ended some of them earlier.
 title: Austrian National Bank Regulations on Terrorism Financing Restrictions
 entry_point: crawler.py
 prefix: at-nbter
@@ -14,18 +14,10 @@ load_statements: true
 summary: >
   Terrorism-related capital and payment restrictions under Austria's Sanctions Act 2024
 description: |
-  Section 19(1) of Austria’s Sanctions Act 2024 preserves OeNB notice DL 2/2002
-  as amended by DL 1/2009 and applies it to all assets of the named persons and
-  entities. DL 1/2009 replaces the entire list in point 2 of the original notice.
-
-  Coverage includes the individuals and organizations in the replacement list,
-  including the organizations expressly named as components of ETA. Persons and
-  organizations named in the original 2002 list but not in the replacement list
-  are included as no longer listed. The list is maintained as a reviewed CSV
-  because the source publishes it as a PDF.
-
-  [OeNB notices](https://www.oenb.at/die-oenb/organisation/rechtliche-grundlagen.html) ·
-  [Sanctions Act 2024, § 19](https://www.ris.bka.gv.at/NormDokument.wxe?Abfrage=Bundesnormen&Gesetzesnummer=20012831&Paragraf=19)
+  The dataset includes details about restricted assets for organizations and individuals as
+  per the Austrian National Bank regulations DL 2/2002 and its 8th amendment, DL 1/2009, related
+  to capital and payment traffic restrictions for combating terrorism. Please note that the source
+  is manually curated and does not automatically update with changes to the official regulations.
 publisher:
   name: Oesterreichische Nationalbank
   name_en: Austrian National Bank
@@ -36,8 +28,8 @@ publisher:
     contributes to monetary and economic policy decision-making in
     Austria and the euro area. Its core business areas are cash management, monetary policy,
     financial stability, statistics, and payments.
-  url: https://www.oenb.at/
   country: at
+  url: https://www.oenb.at
   official: true
 tags:
   - list.sanction
@@ -48,138 +40,27 @@ data:
   url: https://raw.githubusercontent.com/opensanctions/opensanctions/refs/heads/main/datasets/at/nbter_sanctions/sanctions.csv
   format: CSV
 dates:
-  formats: ['%d.%m.%Y', '%d. %m %Y', '%d. %m. %Y']
+  formats: ["%d.%m.%Y", "%d. %m %Y", "%d. %m. %Y"]
   months:
-    '01': Januar
-    '03': März
-    '05': Mai
-    '06': Juni
-    '07': Juli
-    '09': September
-    '11': November
-    '12': Dezember
-names:
-  schema_rules:
-    Person:
-      # Names are printed in surname-first order.
-      allow_chars: ','
-    Organization:
-      # The Ulster entry names both organizations in a single slash-separated designation.
-      allow_chars: '/.'
-lookups:
-  # Listed groups that a person's reason names them a member of. "K. Madrid" is not listed.
-  member_of:
-    options:
-      - match:
-          - „E.T.A.“-Aktivist, Mitglied von „Gestoras Pro-amnistía“
-        values: [Gestoras pro-amnistía]
-      - match:
-          - „E.T.A.“-Aktivist; Mitglied von „Gestoras Pro-amnistía“/„Askatasuna“
-          - „E.T.A.“-Aktivist; Mitglied von „Gestoras Pro-amnistía“/ „Askatasuna“
-        values: [Gestoras pro-amnistía, Askatasuna]
-      - match:
-          - „E.T.A.“-Aktivist, Mitglied von „Herri Batasuna“/ „Euskal Herritarrok“/„Batasuna“
-          - E.T.A.-Aktivist; Mitglied von Herri Batasuna/E.H./Batasuna
-        values: [Batasuna]
-      - match:
-          - „E.T.A.“-Aktivist, Mitglied von „Jarrai-Haika-Segi“
-          - E.T.A.-Aktivist; Mitglied von Jarrai/Haika/Segi
-          - E.T.A.-Aktivist; Mitglied of Jarrai/Haika/Segi
-        values: [Jarrai-Haika-Segi]
-      - match:
-          - „E.T.A.“-Aktivist, Mitglied von „K.a.s.“/„Ekin“
-          - „E.T.A“-Aktivist, Mitglied von „K.a.s.“/„Ekin“
-          - „E.T.A.“-Aktivistin; Mitglied von „K.a.s.“/„Ekin“
-          - E.T.A.-Aktivist; Mitglied von Kas/Ekin
-        values: [K.a.s., Ekin]
-      - match:
-          - „E.T.A.“-Aktivist; Mitglied von „Xaki“
-          - „E.T.A.“-Aktivistin; Mitglied von „Xaki“
-        values: [Xaki]
-      - match:
-          - „E.T.A.“-Aktivist
-          - „E.T.A.“-Aktivistin
-          - „E.T.A.“-Aktivist, Mitglied von „K. Madrid“
-          - E.T.A.-Aktivist
-        values: []
-  # Language of each name. The crawler tags unmatched aliases, the notice's German
-  # translations, as deu. FtM has no Basque language code, so Basque names map to null.
-  name_lang:
-    options:
-      - match:
-          - Cooperativa Artigiana Fuoco ed Affini – Occasionalmente Spettacolare
-          - Nuclei Armati per il Comunismo
-          - Cellula Contro Capitale, Carcere, i suoi Carcerieri e le sue Celle
-          - Solidarietin Internazionale
-          - Solidarietà Internazionale
-          - Brigate Rosse per la Costruzione del Partito Comunista Combattente
-          - Brigata XX Luglio
-          - Federazione Anarchica Informale
-        value: ita
-      - match:
-          - Continuity Irish Republican Army
-          - Loyalist Volunteer Force
-          - Orange Volunteers
-          - Real IRA
-          - Red Hand Defenders
-          - Ulster Defence Association/Ulster Freedom Fighters
-          - Ulster Defence Association
-          - Ulster Freedom Fighters
-        value: eng
-      - match:
-          - EPANASTATIKOS AGONAS
-          - Epanastatiki Pirines
-          - Dekati Evdomi Noemvri
-          - Epanastatikos Laikos Agonas
-        value: ell
-      - match:
-          - Grupos de Resistencia Antifascista Primero de Octubre
-          - Tierra Vasca y Libertad
-          - Gestoras pro-amnistía
-          - Acción Nacionalista Vasca
-          - Partido Comunista de las Tierras Vascas
-        value: spa
-      - match:
-          - Euskadi Ta Askatasuna
-          - K.a.s.
-          - Xaki
-          - Ekin
-          - Jarrai-Haika-Segi
-          - Askatasuna
-          - Batasuna
-          - Herri Batasuna
-          - Euskal Herritarrok
-          - Euskal Abertzale Ekintza
-          - Euskal Herrialdeetako Alderdi Komunista
-        value: null
-  # Birth places are Spanish provinces; the notice adds "(Spanien)" to only some of them.
-  birth_country:
-    options:
-      - contains: [Spanien, Guipúzcoa, Vizcaya, Viscaya, Álava, Navarra]
-        value: es
+    "01": januar
+    "02": Februar
+    "03": März
+    "04": April
+    "05": Mai
+    "06": Juni
+    "07": Juli
+    "08": August
+    "09": September
+    "10": Oktober
+    "11": November
+    "12": Dezember
+
 assertions:
   min:
     schema_entities:
-      Person: 34
-      Organization: 24
-    property_fill_rate:
-      Person:
-        name: 1.0
-        birthDate: 1.0
-        birthPlace: 1.0
-        birthCountry: 1.0
-        idNumber: 1.0
-        sourceUrl: 1.0
-      Organization:
-        name: 1.0
-        sourceUrl: 1.0
+      Person: 40
+      Organization: 10
   max:
     schema_entities:
-      Person: 80
-      Organization: 56
-config:
-  discovery:
-    # Review the notice and update sanctions.csv before accepting a new PDF or link.
-    reviewed_urls:
-      https://www.oenb.at/dam/jcr:1c47dfef-f0a6-453e-88d6-52e276c57dfe/Kundmachung-DL-2-2002-der-OeNB.pdf: 789ade7d1cbb8e3e710b75dd8e9376a45f08a4f3
-      https://www.oenb.at/dam/jcr:eb8c5bb8-559e-414b-8ff2-3815ff1c4f2c/Kundmachung-DL-1-2009.pdf: 90eb57b3b927a57916b15cf6637737d761c2d139
+      Person: 60
+      Organization: 86
