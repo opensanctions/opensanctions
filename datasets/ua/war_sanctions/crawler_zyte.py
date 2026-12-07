@@ -51,8 +51,6 @@ COMPANY_SKIP_LABELS = {
     "Products",
     # Weapon systems linked to the entity (e.g. "Kh-59M2/M2A Missile"), which we don't model.
     "Weapons",
-    # A relationship to other entities, not a property of this one.
-    "Banks that serve the enterprise",
     # A repeating block listing the machine tools at the plant, which we don't model.
     # "Name" here is a tool's name, not a company name — the company name is read from
     # COMPANY_NAME_LABEL. If the source ever moved the company name into this row,
@@ -70,6 +68,9 @@ COMPANY_SKIP_LABELS = {
 # the name label by prefix and lift any trailing "Liquidated <date>" into a dissolution date.
 COMPANY_NAME_LABEL = "Full name of legal entity"
 LIQUIDATED_RE = re.compile(r"\bLiquidated\b\s*(?P<date>[\d.]*)")
+
+# Company-page row listing the banks that serve the enterprise (linked to finances/companies).
+SERVING_BANKS_LABEL = "Banks that serve the enterprise"
 
 # Trailing connection status on a SWIFT row: "ROSYRU2PXXX (Disconnected)".
 SWIFT_STATUS_RE = re.compile(r"\s*\([^)]*\)\s*$")
@@ -256,6 +257,44 @@ def emit_succession(
     context.emit(rel)
 
 
+def emit_serving_banks(
+    context: Context, entity_id: str, value_el: Element, page_url: str
+) -> None:
+    """Link an enterprise to each bank listed in its 'Banks that serve the enterprise' row.
+
+    Each link points to a bank's page in `finances/companies/<id>`, whose trailing id keys
+    the bank the same way every company page does (`ua-ws-entity-<id>`). We emit a minimal
+    stub per bank that merges by id with the bank's own crawl, connected via an UnknownLink.
+    Silently no-ops on empty rows or links without a numeric id or name.
+    """
+    seen: set[str] = set()
+    for link_el in h.xpath_elements(value_el, ".//a[@href]"):
+        href = link_el.get("href")
+        name = h.element_text(link_el)
+        if href is None or not name:
+            continue
+        url_id = url_id_of(href)
+        if not url_id.isdigit():
+            continue
+        bank_id = context.make_slug("entity", url_id)
+        if bank_id is None or bank_id in seen:
+            continue
+        seen.add(bank_id)
+
+        bank = context.make("LegalEntity")
+        bank.id = bank_id
+        bank.add("name", name)
+        bank.add("sourceUrl", urljoin(page_url, href))
+        context.emit(bank)
+
+        rel = context.make("UnknownLink")
+        rel.id = context.make_id(entity_id, SERVING_BANKS_LABEL, bank_id)
+        rel.add("subject", bank_id)
+        rel.add("object", entity_id)
+        rel.add("role", SERVING_BANKS_LABEL)
+        context.emit(rel)
+
+
 def rostec_parent_id(context: Context, structure_el: Element | None) -> str | None:
     """The immediate holding parent from a 'Within the structure of Rostec' chain.
 
@@ -369,6 +408,11 @@ def crawl_entity_page(
     successor_el = pairs.pop("Assignee", None)
     if successor_el is not None:
         emit_succession(context, entity_id, successor_el, url)
+
+    # Link to the banks servicing this enterprise (in the finances/companies section).
+    banks_el = pairs.pop(SERVING_BANKS_LABEL, None)
+    if banks_el is not None:
+        emit_serving_banks(context, entity_id, banks_el, url)
 
     for label in pairs:
         if label not in COMPANY_SKIP_LABELS:
