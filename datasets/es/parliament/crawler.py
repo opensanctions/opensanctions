@@ -1,4 +1,5 @@
 import os
+import re
 from urllib.parse import parse_qs, urlencode, urljoin, urlparse
 
 from zavod.stateful.positions import categorise
@@ -272,6 +273,9 @@ def crawl(context: Context) -> None:
         absolute_links=True,
     )
     for letter_url in h.xpath_strings(doc, letter_url_xpath):
+        # Cookieless requests get letter links with a ";jsessionid=..." path
+        # parameter, and fetching those returns a page without the senator list.
+        letter_url = re.sub(r";jsessionid=[^?#]*", "", letter_url)
         letter_doc = zyte_api.fetch_html(
             context,
             letter_url,
