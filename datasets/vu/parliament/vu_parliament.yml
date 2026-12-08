@@ -1,5 +1,7 @@
+# The site was relaunched in November 2026. /legislatures lists every term with its start
+# and end year; the undocumented /api/v1/members covers sitting members only. The 13th
+# legislature repeats two departure notes ("Lost seat", "Deceased") from the 12th.
 title: Vanuatu Members of Parliament
-name: vu_parliament
 prefix: vu-parl
 entry_point: crawler.py
 coverage:
@@ -7,26 +9,23 @@ coverage:
   start: 2026-08-12
 load_statements: true
 summary: >-
-  Unicameral national legislature, 52 members elected for four-year terms
+  Unicameral national legislature, elected by constituency for four-year terms
 description: |
   Current and historical members of the Parliament of Vanuatu, the country's unicameral
-  national legislature. Its 52 members are directly elected from multi- and single-member
-  constituencies for four-year terms — though the composition changes frequently through
-  motions of no confidence and by-elections — and hold the country's legislative power,
-  including passing laws and approving the budget.
+  national legislature. Its members are directly elected from multi- and single-member
+  constituencies for four-year terms, and hold the country's legislative power,
+  including passing laws, approving the budget and electing the Prime Minister.
 
   Coverage reaches back over the terms in which service still implies political exposure.
-  Members who left partway through a term — by death or loss of their seat — are included,
-  with a note on the circumstance where the source gives one. Party and constituency are
-  recorded for sitting members only. The ministerial and committee roles the source lists
-  beside each member are not captured.
-url: https://parliament.gov.vu/
+  Members who left partway through a term are largely missing from the source. The
+  ministerial and committee roles the source lists beside each member are not captured.
+url: https://parliament.gov.vu/members
 publisher:
   name: Parliament of the Republic of Vanuatu
   description: >
-    The Parliament of Vanuatu is the country's supreme legislative body, elected from
-    constituencies across the archipelago. It publishes the roster of each legislature
-    on its own website, alongside the bills and committee work of the sitting term.
+    The Parliament of Vanuatu is the country's legislature, elected from constituencies
+    across the archipelago. Its website publishes the membership of each legislature
+    since independence in 1980, alongside bills, Hansard and the work of its committees.
   url: https://parliament.gov.vu/
   country: vu
   official: true
@@ -52,5 +51,5 @@ assertions:
       vu: 160
   max:
     schema_entities:
-      Person: 260
+      Person: 370
       Position: 1

@@ -47,8 +47,11 @@ def crawl_member(
     # The API describes the sitting legislature only.
     if sitting is not None:
         assert sitting.pop("status") == "sitting", member_id
-        person.add("firstName", sitting.pop("firstName").strip())
-        person.add("lastName", sitting.pop("lastName").strip())
+        h.apply_name(
+            person,
+            first_name=sitting.pop("firstName").strip(),
+            last_name=sitting.pop("lastName").strip(),
+        )
         person.add("political", sitting.pop("party"))
         occupancy.add("constituency", sitting.pop("constituency"))
         context.audit_data(
@@ -101,6 +104,7 @@ def crawl(context: Context) -> None:
             member_id = link.get("href", "").removeprefix("/members/")
             assert member_id.isdigit(), member_id
             links[member_id] = link
+        assert links, label
         if label == "Current" and links.keys() != sitting.keys():
             context.log.warning(
                 "Sitting legislature and API members differ",
