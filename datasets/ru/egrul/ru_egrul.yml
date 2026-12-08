@@ -13,7 +13,8 @@ deploy:
   memory_limit: "26Gi"
   disk: "500Gi"
   env:
-    ZAVOD_STORE_DUCKDB_MEMORY: 15000
+    ZAVOD_STORE_DUCKDB_MEMORY: 20Gi
+    NOMENKLATURA_DUCKDB_THREADS: "4"
 exports:
   - statistics.json
   - entities.ftm.json
