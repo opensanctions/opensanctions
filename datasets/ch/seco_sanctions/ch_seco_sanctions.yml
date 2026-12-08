@@ -80,7 +80,9 @@ lookups:
     options:
       - match: "Ordinance of 16 March 2022 on measures against Belarus (SR 946.231.116.9), annex 5, 13, 14 and 15"
         value: SECO-BRUS
-      - match: "Ordinance of 30 March 2011 on measures against Libya (SR 946.231.149.82), annexes 2, 3, 4 and 5"
+      - match:
+          - "Ordinance of 30 March 2011 on measures against Libya (SR 946.231.149.82), annexes 2, 3, 4 and 5"
+          - "Ordinance of 30 March 2011 on measures against Libya (SR 946.231.149.82), annexes 2, 3, 4, 5 and 6"
         value: SECO-LIBYA
       - match: "Ordinance of 12 December 2025 on measures against the Islamic Republic of Iran (SR 946.231.143.6), annexes 11-14"
         value: SECO-IRAN
