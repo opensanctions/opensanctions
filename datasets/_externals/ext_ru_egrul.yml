@@ -18,6 +18,11 @@ deploy:
   memory: "26Gi"
   memory_limit: "26Gi"
   disk: "500Gi"
+  env:
+    # Above the share deploy.py gives the store of the memory limit: converting
+    # ru_egrul's archived pack to parquet runs out of memory at that share.
+    # Once ru_egrul's published a parquet, this might not be needed.
+    ZAVOD_STORE_DUCKDB_MEMORY: 15000
 load_statements: true
 summary: >-
   Companies database of the Russian Federation as maintained and published by
