@@ -62,7 +62,7 @@ The path is authoritative: rows carry no CELEX columns. Files are UTF-8,
 comma-delimited, and start with this exact header:
 
 ```csv
-op,id,publishedDate,effectiveDate,recordId,programKey,annex,measure,listingDate,endDate,schema,name,alias,weakAlias,previousName,country,nationality,jurisdiction,birthDate,birthPlace,position,passportNumber,gender,appearance,fatherName,motherName,incorporationDate,legalForm,sector,registrationNumber,taxNumber,idNumber,innCode,ogrnCode,kppCode,okpoCode,leiCode,swiftBic,ticker,imoNumber,mmsi,flag,address,phone,email,website,notes,related,extra,reason
+op,id,publishedDate,effectiveDate,recordId,programKey,annex,measure,listingDate,endDate,schema,name,alias,weakAlias,previousName,country,nationality,jurisdiction,birthDate,birthPlace,position,passportNumber,gender,appearance,fatherName,motherName,incorporationDate,legalForm,sector,registrationNumber,taxNumber,idNumber,innCode,ogrnCode,kppCode,okpoCode,leiCode,swiftBic,ticker,cryptoWallet,imoNumber,mmsi,flag,vesselType,address,phone,email,website,notes,related,extra,reason
 ```
 
 ## Operations
@@ -142,11 +142,14 @@ spaces.
 states. An identifier goes to the column of the scheme that issued it
 (`innCode`, `ogrnCode`, `imoNumber`, …), else `passportNumber`, `idNumber`,
 `taxNumber` or `registrationNumber`. Documents printed with an alias belong
-to the designee too.
+to the designee too. `cryptoWallet` holds each blockchain address printed for
+the designee, one per printed address, with the chain label printed before it
+(`BSC: 0x…`).
 
 **Description:** `position` holds offices, titles and functions held;
 `legalForm`, `sector`, `gender`, `appearance`, `fatherName`, `motherName`,
-`address`, `phone`, `email` and `website` hold what their names say.
+`vesselType`, `address`, `phone`, `email` and `website` hold what their names
+say.
 `notes` holds the rest of what the source says about the designee — the
 "other information" — one value per printed line or paragraph, without its
 label.

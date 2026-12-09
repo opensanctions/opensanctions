@@ -25,7 +25,8 @@ HEADER = (
     "nationality,jurisdiction,birthDate,birthPlace,position,passportNumber,"
     "gender,appearance,fatherName,motherName,incorporationDate,legalForm,sector,"
     "registrationNumber,taxNumber,idNumber,innCode,ogrnCode,kppCode,okpoCode,"
-    "leiCode,swiftBic,ticker,imoNumber,mmsi,flag,address,phone,email,website,"
+    "leiCode,swiftBic,ticker,cryptoWallet,imoNumber,mmsi,flag,vesselType,address,"
+    "phone,email,website,"
     "notes,related,extra,reason"
 ).split(",")
 # Columns about the designee; the rest are about the designation.

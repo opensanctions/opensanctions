@@ -1,8 +1,8 @@
-op,id,publishedDate,effectiveDate,recordId,programKey,annex,measure,listingDate,endDate,schema,name,alias,weakAlias,previousName,country,nationality,jurisdiction,birthDate,birthPlace,position,passportNumber,gender,appearance,fatherName,motherName,incorporationDate,legalForm,sector,registrationNumber,taxNumber,idNumber,innCode,ogrnCode,kppCode,okpoCode,leiCode,swiftBic,ticker,imoNumber,mmsi,flag,address,phone,email,website,notes,related,extra,reason
-ADD,e84a438e985b9625106b89ae9a8e2a4ecff535ad,2022-03-02,2022-03-02,,EU-RUS,XIV,Financial restrictions,,,LegalEntity,Bank Otkritie,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,
-ADD,e34424d4feeb6f38d3712a9a93bbd9452138c77f,2022-03-02,2022-03-02,,EU-RUS,XIV,Financial restrictions,,,LegalEntity,Novikombank,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,
-ADD,06f78e554bc44d0732411657c8c02261afcbb862,2022-03-02,2022-03-02,,EU-RUS,XIV,Financial restrictions,,,LegalEntity,Promsvyazbank,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,
-ADD,bfb2b61802ce17d4c2a957184070ae86151eb83d,2022-03-02,2022-03-02,,EU-RUS,XIV,Financial restrictions,,,LegalEntity,Bank Rossiya,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,
-ADD,fb6da163801cada621ccceb261e3c7867abdf164,2022-03-02,2022-03-02,,EU-RUS,XIV,Financial restrictions,,,LegalEntity,Sovcombank,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,
-ADD,925723c7956ad744b3d2c47a3eca508a885315a0,2022-03-02,2022-03-02,,EU-RUS,XIV,Financial restrictions,,,LegalEntity,VNESHECONOMBANK (VEB),,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,
-ADD,8de3bb3d2b7481ded5da336915a1ad9ddb75d5c9,2022-03-02,2022-03-02,,EU-RUS,XIV,Financial restrictions,,,LegalEntity,VTB BANK,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,
+op,id,publishedDate,effectiveDate,recordId,programKey,annex,measure,listingDate,endDate,schema,name,alias,weakAlias,previousName,country,nationality,jurisdiction,birthDate,birthPlace,position,passportNumber,gender,appearance,fatherName,motherName,incorporationDate,legalForm,sector,registrationNumber,taxNumber,idNumber,innCode,ogrnCode,kppCode,okpoCode,leiCode,swiftBic,ticker,cryptoWallet,imoNumber,mmsi,flag,vesselType,address,phone,email,website,notes,related,extra,reason
+ADD,e84a438e985b9625106b89ae9a8e2a4ecff535ad,2022-03-02,2022-03-02,,EU-RUS,XIV,Financial restrictions,,,LegalEntity,Bank Otkritie,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,
+ADD,e34424d4feeb6f38d3712a9a93bbd9452138c77f,2022-03-02,2022-03-02,,EU-RUS,XIV,Financial restrictions,,,LegalEntity,Novikombank,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,
+ADD,06f78e554bc44d0732411657c8c02261afcbb862,2022-03-02,2022-03-02,,EU-RUS,XIV,Financial restrictions,,,LegalEntity,Promsvyazbank,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,
+ADD,bfb2b61802ce17d4c2a957184070ae86151eb83d,2022-03-02,2022-03-02,,EU-RUS,XIV,Financial restrictions,,,LegalEntity,Bank Rossiya,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,
+ADD,fb6da163801cada621ccceb261e3c7867abdf164,2022-03-02,2022-03-02,,EU-RUS,XIV,Financial restrictions,,,LegalEntity,Sovcombank,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,
+ADD,925723c7956ad744b3d2c47a3eca508a885315a0,2022-03-02,2022-03-02,,EU-RUS,XIV,Financial restrictions,,,LegalEntity,VNESHECONOMBANK (VEB),,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,
+ADD,8de3bb3d2b7481ded5da336915a1ad9ddb75d5c9,2022-03-02,2022-03-02,,EU-RUS,XIV,Financial restrictions,,,LegalEntity,VTB BANK,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,

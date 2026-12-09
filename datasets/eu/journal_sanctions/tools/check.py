@@ -64,6 +64,7 @@ SHORT_COLUMNS = (
     "registrationNumber",
     "imoNumber",
     "flag",
+    "vesselType",
 )
 DATE_LIKE_RE = re.compile(r"\d{1,2}\.\d{1,2}\.\d{4}")
 NUMBER_COLUMNS = ("innCode", "ogrnCode", "kppCode", "okpoCode")
