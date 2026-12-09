@@ -14,7 +14,7 @@ deploy:
   premium: true
   cpu: "2000m"
   cpu_limit: "2500m"
-  compute_class: large
+  compute_class: xlarge
   memory: "26Gi"
   memory_limit: "26Gi"
   disk: "500Gi"

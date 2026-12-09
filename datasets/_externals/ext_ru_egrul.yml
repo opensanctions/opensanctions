@@ -12,17 +12,20 @@ exports:
   - entities.delta.json
 deploy:
   premium: true
-  cpu: "2000m"
-  cpu_limit: "2000m"
-  compute_class: large
-  memory: "26Gi"
-  memory_limit: "26Gi"
+  # Most of a c4-standard-16-lssd node's allocatable CPU and memory.
+  cpu: "15000m"
+  cpu_limit: "16000m"
+  compute_class: xlarge
+  memory: "51Gi"
+  memory_limit: "51Gi"
   disk: "500Gi"
   env:
-    # Above the share deploy.py gives the store of the memory limit: converting
-    # ru_egrul's archived pack to parquet runs out of memory at that share.
-    # Once ru_egrul's published a parquet, this might not be needed.
-    ZAVOD_STORE_DUCKDB_MEMORY: 15000
+    # The target store's ID lookups while matching need the room. The subject
+    # store shares this limit but holds far less data, and the blocking index
+    # (index_options.memory) is open alongside both.
+    ZAVOD_STORE_DUCKDB_MEMORY: 36000
+    # A thread per core, but one for the Python side.
+    NOMENKLATURA_DUCKDB_THREADS: "15"
 load_statements: true
 summary: >-
   Companies database of the Russian Federation as maintained and published by
@@ -81,7 +84,8 @@ inputs:
 config:
   index_options:
     max_candidates: 200
-    memory: 7000
+    # Term weights need more memory the more DuckDB threads there are.
+    memory: 12000
   limit: 100
   algorithm: regression-v1
   topics:
