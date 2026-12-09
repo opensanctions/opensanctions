@@ -35,7 +35,6 @@ PREFIXES = [
     r"MM\.?",
     "Madame",
     "Monsieur",
-    "Monsieur",
     "Melle",
 ]
 
@@ -96,7 +95,7 @@ class Succession(BaseModel):
 class Respondents(BaseModel):
     respondents: list[Respondent] = Field(
         description=(
-            "Each person or entity sanctioned by the decision. Leave out anonymised "
+            "Each person or entity concerned by the decision. Leave out anonymised "
             "placeholders such as 'M. X' or 'la société Y'."
         )
     )
