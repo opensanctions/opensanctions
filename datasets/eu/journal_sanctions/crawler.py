@@ -22,6 +22,8 @@ TRAILING_ABBREVIATION_RE = re.compile(r"^(?P<name>[^()]+?)\s*\((?P<abbr>[^()]+)\
 # The scripts an abbreviation is recognised in. Cyrillic short forms are a
 # different shape ("АО «Казанский Вертолетный Завод»") and go to review instead.
 LATIN_ABBREVIATION_RE = re.compile(r"[A-Za-z0-9 .,&/’'\-]+")
+# Designations tagged export.control in this run, checked once emission ends.
+export_controls = 0
 
 
 def split_cell(value: str) -> list[str]:
@@ -104,6 +106,7 @@ def crawl_csv_data(context: Context, path: Path) -> None:
     property they populate, so a column the row's schema does not carry fails
     loudly here.
     """
+    global export_controls
     with open(path, encoding="utf-8") as infh:
         for row in csv.DictReader(infh):
             celex = row.pop("celex", None)
@@ -128,6 +131,11 @@ def crawl_csv_data(context: Context, path: Path) -> None:
             entity = context.make(row.pop("schema"))
             entity.id = context.make_id(celex, record_id, name)
             entity.add("topics", "sanction")
+            # Annex IV of 833/2014 and Annex V of 765/2006 list end-users under
+            # export restrictions rather than an asset freeze.
+            if measure == "Export control":
+                entity.add("topics", "export.control")
+                export_controls += 1
             entity.add("sourceUrl", source_url)
 
             # Transcription only categorises a name where the act prints a label
@@ -322,6 +330,12 @@ def check_consolidation_pins(context: Context) -> None:
 def crawl(context: Context) -> None:
     crawl_csv_consolidated(context)
     crawl_csv_amendments(context)
+    # The topic hangs on an exact `measure` string, so a renamed Measure or a
+    # re-transcription would silently drop it from ~1,000 listings.
+    if export_controls < 900:
+        context.log.warning(
+            "Fewer export-control designations than expected", count=export_controls
+        )
 
     # Discovery emits no entity and depends on CELLAR being reachable, so
     # `zavod --debug crawl` skips it and iterating on the CSVs stays fast.
