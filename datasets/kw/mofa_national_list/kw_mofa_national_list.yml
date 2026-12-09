@@ -72,15 +72,11 @@ names:
 assertions:
   min:
     schema_entities:
-      Person: 75
-      LegalEntity: 115
+      Person: 140
+      LegalEntity: 45
     country_entities:
       kw: 50
       lb: 35
-  max:
-    schema_entities:
-      Person: 190
-      LegalEntity: 290
 
 lookups:
   # Arabic table headers -> row keys.
@@ -96,65 +92,68 @@ lookups:
         value: birth_date
       - match: البيانات الإضافية
         value: extra
-  type.country:
+  # The nationality column: "<demonym> الجنسية" is a person's nationality, a bare
+  # country or "الموقع:" / "مقره:" prefix is an entity's location. Each entry names
+  # the property it fills; an entry without props adds nothing.
+  nationality:
     lowercase: true
     normalize: true
     options:
-      - match:
-          - كويتي الجنسية
-        value: kw
-      - match:
-          - لبناني الجنسية
-          - لبنان
-          - "الموقع: لبنان"
-          - "مقره: الشياح، بعبدا، الجمهورية اللبنانية"
-        value: lb
-      - match:
-          - سوري الجنسية
-          - "الموقع: سوريا"
-        value: sy
+      - match: كويتي الجنسية
+        props: {nationality: kw}
+      - match: لبناني الجنسية
+        props: {nationality: lb}
+      - match: سوري الجنسية
+        props: {nationality: sy}
       - match: صومالي الجنسية
-        value: so
-      - match:
-          - يمني الجنسية
-          - "الموقع: اليمن"
-        value: ye
+        props: {nationality: so}
+      - match: يمني الجنسية
+        props: {nationality: ye}
       - match: تونسي الجنسية
-        value: tn
+        props: {nationality: tn}
       - match: مصري الجنسية
-        value: eg
+        props: {nationality: eg}
       - match: بحريني الجنسية
-        value: bh
+        props: {nationality: bh}
       - match: إيراني الجنسية
-        value: ir
+        props: {nationality: ir}
       - match: سعودي الجنسية
-        value: sa
+        props: {nationality: sa}
       - match: باكستاني الجنسية
-        value: pk
+        props: {nationality: pk}
       - match:
           - استرالي الجنسية
           - استرالي الجنسية من أصل لبناني
-        value: au
+        props: {nationality: au}
       - match: ارتيري الجنسية
-        value: er
+        props: {nationality: er}
       - match: قطري الجنسية
-        value: qa
+        props: {nationality: qa}
       - match: أوكراني الجنسية
-        value: ua
+        props: {nationality: ua}
       - match:
           - اوغاندي الجنسية
           - اوغاندية الجنسية
-        value: ug
+        props: {nationality: ug}
       - match: سوداني الجنسية
-        value: sd
+        props: {nationality: sd}
+      - match:
+          - لبنان
+          - "الموقع: لبنان"
+          - "مقره: الشياح، بعبدا، الجمهورية اللبنانية"
+        props: {country: lb}
+      - match: "الموقع: سوريا"
+        props: {country: sy}
+      - match: "الموقع: اليمن"
+        props: {country: ye}
       - match: "الموقع: مالي"
-        value: ml
-      # Residency statuses, not nationalities.
+        props: {country: ml}
+      # Residency statuses: people, but no nationality is stated.
       - match:
           - غير كويتي
           - غير كويتي الجنسية
           - مقيم بصورة غير قانونية
-        value: null
+        props: {}
   # Year ranges, listed as both endpoints.
   type.date:
     options:

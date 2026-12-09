@@ -49,15 +49,31 @@ def apply_extra(context: Context, entity: Entity, text: str) -> None:
     """
     match = EXTRA_RE.fullmatch(text)
     if match is not None:
-        entity.add("idNumber", match.group("id"))
+        entity.add("idNumber", match.group("id"), original_value=text)
         if match.group("passport") is not None:
-            entity.add_cast("Person", "passportNumber", match.group("passport"))
+            entity.add_cast(
+                "Person", "passportNumber", match.group("passport"), original_value=text
+            )
         return
     res = context.lookup("extra_data", text)
     if res is None:
         raise ValueError(f"Unparsed additional data: {text!r}")
     for prop, value in res.props.items():
-        entity.add_cast("Person", prop, value)
+        entity.add_cast("Person", prop, value, original_value=text)
+
+
+def apply_nationality(context: Context, entity: Entity, text: str) -> None:
+    """Apply the nationality cell as a nationality, casting to Person, or as a country.
+
+    The source writes "<demonym> الجنسية" for people and a bare country or location
+    for entities; the `nationality` lookup states which property each cell fills.
+    An unlisted cell raises.
+    """
+    res = context.lookup("nationality", text)
+    if res is None:
+        raise ValueError(f"Unlisted nationality: {text!r}")
+    for prop, value in res.props.items():
+        entity.add_cast("Person", prop, value, original_value=text)
 
 
 def crawl_row(context: Context, row: dict[str, str | None]) -> None:
@@ -72,14 +88,15 @@ def crawl_row(context: Context, row: dict[str, str | None]) -> None:
 
     entity = context.make("LegalEntity")
     entity.id = context.make_id(seq, name)
-    # Birth dates and passports may cast the entity to a Person; the name review
-    # rules depend on the schema, so names come after them.
+    # Birth dates, passports and nationalities may cast the entity to a Person; the
+    # name review rules depend on the schema, so names come after them.
     if birth_date is not None:
         apply_birth_date(context, entity, birth_date)
     if extra is not None:
         apply_extra(context, entity, extra)
+    if nationality is not None:
+        apply_nationality(context, entity, nationality)
     h.apply_reviewed_names(context, entity, original=h.Names(name=name))
-    entity.add("country", nationality)
     entity.add("topics", "sanction")
 
     sanction = h.make_sanction(context, entity, program_key=PROGRAM_KEY)
