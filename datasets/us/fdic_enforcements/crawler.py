@@ -69,7 +69,7 @@ def fetch_csv(context: Context) -> Path:
     return path
 
 
-def clean(context: Context, value: str | None) -> str | None:
+def clean(value: str | None) -> str | None:
     """Drop the placeholders the FDIC publishes in place of a withheld value.
 
     Runs of whitespace are collapsed first: the same name reaches the respondent
@@ -78,13 +78,12 @@ def clean(context: Context, value: str | None) -> str | None:
     """
     if value is None:
         return None
-    collapsed = collapse_spaces(value)
-    if collapsed is None or len(collapsed) == 0:
+    value = collapse_spaces(value)
+    if value is None or len(value) == 0:
         return None
-    value = collapsed
-    result = context.lookup("placeholder", value)
-    if result is not None:
-        return result.value
+    # A withheld name is a run of asterisks whose length varies.
+    if value.casefold() in ("n/a", "redacted", "none") or value.strip("*") == "":
+        return None
     return value
 
 
@@ -138,7 +137,7 @@ def split_columns(
         )
         return None
     return [
-        {column: clean(context, values[index]) for column, values in cells.items()}
+        {column: clean(values[index]) for column, values in cells.items()}
         for index in range(lengths.pop())
     ]
 
@@ -273,13 +272,13 @@ def crawl_order(context: Context, row: dict[str, str]) -> None:
             "Restitution Comment",
         ),
     )
-    title = clean(context, unescape(row.pop("Order Title")))
-    issued_date = clean(context, row.pop("Issued Date"))
-    termination_date = clean(context, row.pop("Termination Date"))
-    docket_number = clean(context, row.pop("Docket Number"))
+    title = clean(unescape(row.pop("Order Title")))
+    issued_date = clean(row.pop("Issued Date"))
+    termination_date = clean(row.pop("Termination Date"))
+    docket_number = clean(row.pop("Docket Number"))
     categories = h.multi_split(row.pop("Category"), [";"])
     types = h.multi_split(row.pop("Action Type"), [";"])
-    file_url = document_url(clean(context, row.pop("File URL")))
+    file_url = document_url(clean(row.pop("File URL")))
     # The file name is the name of the PDF on the FDIC's side, which adds
     # nothing beyond the URL it is served at.
     context.audit_data(row, ignore=["File Name"])

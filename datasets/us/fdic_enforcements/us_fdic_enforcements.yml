@@ -116,22 +116,6 @@ lookups:
     options:
       - match: No Docket Number
         value: null
-  # Strings the FDIC publishes where a respondent name, bank name or bank
-  # location was withheld or never recorded. The crawler drops the value, and
-  # skips the respondent entirely when it has no name left. The run of asterisks
-  # it uses for a withheld name varies in length, and has to be matched without
-  # normalization because normalizing leaves nothing behind.
-  placeholder:
-    options:
-      - match:
-          - "n/a"
-          - redacted
-          - none
-        lowercase: true
-        normalize: true
-        value: null
-      - regex: "^\\*+$"
-        value: null
   # Cells where a value carries a semicolon of its own, so that splitting the
   # column on semicolons would misalign it against the columns beside it. The
   # replacement spells out the elements the cell is meant to hold.
