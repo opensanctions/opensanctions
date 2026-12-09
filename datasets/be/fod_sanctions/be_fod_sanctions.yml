@@ -77,6 +77,65 @@ lookups:
       - match:
           - be-fod-dc9e8a8d9bc74548046ae55dc2f155bb7614c371 # Nuclear Research Center for Agriculture and Medicine
         value: Organization
+      # Gangs, firms and a media outlet mirrored from the EU list with
+      # type P (person), as in eu_fsf, until the EU corrects its file.
+      - match:
+          - be-fod-6c01b269af962cfe17df37fbce3364cd8b3f9fbd # 5 Segond
+          - be-fod-9c1b236d17336d4487ee1edfd649dc575de19921 # 400 Mawozo
+          - be-fod-074c1bebcdf2acc0c455bef2a1eed14462805b3c # Gran Ravine
+          - be-fod-714cb0980a89fb437ad3d2e44c9b8bb3e72b1add # Krazé Baryè
+          - be-fod-49ef5fe966920323787b1526bb679b390ce53de2 # Joint Stock Company ABS ZEIM Automation
+          - be-fod-c92b859556f76fd172ed8de330d9419407554969 # Open Joint Stock Company All-Russian Scientific Research, Design and Technological Institute of Relay Construction with pilot production
+          - be-fod-97eab6a286278b6f808750d0e3abeb5cfcb97496 # Limited Liability Company Asset Automation
+          - be-fod-4aca1a814ecd248d9f4f9702b1bd4e3e57c7cc8c # Joint Stock Company Sokol Asset
+          - be-fod-531599f4a2d292fad3f850e39802041dff26bff2 # Limited Liability Company Asset Electro
+          - be-fod-86f26080af720cccecef91e3b0135760c2c094a3 # LLC Izovac
+          - be-fod-fd71d59d41664ee88a3f17a36cf04f85c245ab9a # LLC Engineering Group
+          - be-fod-2dba9133c96b65915b7e7b8e3351b4541d2062e3 # JSC Research Institute of Technical Systems Sinvent
+          - be-fod-b8f12288c24335084b6adfc2de0edbac32f06b6c # ERA Military Innovation Technopolis
+          - be-fod-0818da50c399759080fecc1a15c71ab1370ab040 # JSC Lavochkin Research and Production Association
+          - be-fod-6990cf418359c2537543293cba65b2c98edaf9b7 # JSC Research and Production Enterprise Zvukotekhnika
+          - be-fod-2e5b18f0ee30e48b92000c57316bb35694677982 # Federal State Unitary Enterprise 18th Central Research Institute of the Ministry of Defence of the Russian Federation
+          - be-fod-75b6e397eb28aebfb0d91474a4b7742b106a83db # CJSC Gefest and T
+          - be-fod-d9c2437f3aee1e3ea4446f1c06b2d6e012f320c4 # JSC Research Institute of Precision Instruments NII TP
+          - be-fod-08ad03055656e2d4b372c169aeb6ffb579ae9bc6 # Xinxiang Richful Lubricant Additive Company
+          - be-fod-4bc88e4e7cc3a4bc32af17e6fb5e029473b13fb6 # Limited Liability Company Izhevsk Aviation Plant
+          - be-fod-11439d8a1db362508b053c3d13eb0d8f853dfc62 # Limited Liability Company TKH-Invest
+          - be-fod-996f5e411c3e4475280f865000471e697e0e3b79 # Shenzhen Minghuaxin
+          - be-fod-c4bcd245748285703b00daee925c9c16a94c75b7 # Nord Axis Ltd
+          - be-fod-cbaea748a99b71801f0e10f8f78f107ba0aa6b5d # Limited Liability Company Lukoil-Western Siberia
+          - be-fod-d99a2de673eac2b264ec47bcdc1f1a901c57184f # Orchid Shipmanagement LLC-FZ
+          - be-fod-282608fbfc34b37ee0b5023fecd18a5dd49697af # Transbunker-Novo Company Limited
+          - be-fod-e0b929f691a4dfd6c8aa691ceabb13df8b9fc341 # Valkur LLC
+          - be-fod-ba9d66978b5deb5b0eb63bf1dad73c51551476a0 # Volga Oil Shipping Company
+          - be-fod-b24ba32918981a48168860a2c783c876446972df # Limited Liability Company ASFPV
+          - be-fod-27a5fbad2c0ba26260e668e5f57dad24a6eabdf2 # Limited Liability Company Dilmas
+          - be-fod-6a5c07715952182febc83dde53605deae78610d3 # Limited Liability Company MORSKOY STANDARD
+          - be-fod-eab39d98b0f17111b93f0f4c471fb4aa6e90b57d # Moonstone Maritime Corporation
+          - be-fod-b07c7308476027965ea818708c410f3d1babd104 # Trans KA Tankers Management Company Limited
+          - be-fod-352af2f827743ce8dc32e2371f025943baf42758 # Albatross Shipmanagement LLC-FZ
+          - be-fod-696f5d92d8a4952c4366c50cc20165c68e8d4ff3 # Dreamer Shipmanagement LLC-FZ
+          - be-fod-45d96122b3d983d25a8ce0b789d24283ee7a59d5 # EMT Gemi İşletmeciliği AS
+          - be-fod-4384e66dbd173d122cba189b87f4a0132afd1502 # ESEA Venture Shipping Management LLC
+          - be-fod-78e87fcd1849378dddce9c986d5bd70482b22153 # Global Ship Solutions LLC
+          - be-fod-9e07627026b8e3566a612c0e78c53b8e5d16a4dc # Glory Shipping HK Limited
+          - be-fod-612583b00bab5add4f5fe72ff48a45f50d3e5b67 # Limited Liability Company KONTUR SPB
+          - be-fod-a5e9c63e0d872d7af13db05ed266f3326b0ba559 # Limited Liability Company Kord-Bunker
+          - be-fod-5b12162a0bc306385759503201389ca4355b170f # LLC Morskoy Standart-Bunker
+          - be-fod-6a2214c1e84c66a581e376f142995b760b53437d # OOO Sea Engineering Limited
+          - be-fod-bcc3b038682dbd004fae310fefe2350bb063c91f # East Gemi İşletmeciliği AS
+          - be-fod-a6f82e44be73f3c3c006b925f5a1e4be1a3b184c # Limited Liability Company KORD COMPANY
+          - be-fod-46373706bfbb3b2bda6c252a5bb18a7af6558941 # Joint Stock Company Elekond
+          - be-fod-be89a0e254d0011aa2ea33e41c552ba9df75cbe9 # JSC Serpukhov Plant Metallist
+          - be-fod-600252d142e3d144b4c8b1fb7cbda15038d1b3de # Foundation for Advanced Studies
+          - be-fod-8c5f35ceb4576461394fffe0217c9d839b6265ca # Rustakt LLC
+          - be-fod-b7af405cb2ee6af3b88a151535bd36a127a21a18 # Association League for Assistance to Defence Enterprises
+          - be-fod-c75076e13622959faff53613a2338b5ff0d35c0b # Joint-Stock Company Engels Experimental Design Bureau Signal named after A.I. Glukharev
+          - be-fod-c7ea5eb85d325b5f142e33115efa36e7f9b9dbaa # LLC IONOS
+          - be-fod-cbe28963fac0c54c62cd54d2f4bbbf1876db1317 # Alacritas Shipping FZE
+          - be-fod-50c55c9671a59d28d386543a4e8f80158336f82f # Limited Liability Company GAZPROMNEFT SHIPPING
+          - be-fod-8758bdf609fa2422c9275a8e0df9dc6e24c0dad9 # Gaza Now
+        value: Organization
   identifier_prop:
     options:
       - match:
