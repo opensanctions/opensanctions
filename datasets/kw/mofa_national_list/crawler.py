@@ -100,7 +100,11 @@ def crawl_row(context: Context, row: dict[str, str | None]) -> None:
     entity.add("topics", "sanction")
 
     sanction = h.make_sanction(context, entity, program_key=PROGRAM_KEY)
-    h.finalize_sanction(context, sanction, key=name, checksum=checksum)
+    # The source issues no record ID, so the observation key follows the entity
+    # identity: row number and name.
+    h.finalize_sanction(
+        context, sanction, key=h.record_hash([seq, name]), checksum=checksum
+    )
 
     context.emit(entity)
     context.emit(sanction)
