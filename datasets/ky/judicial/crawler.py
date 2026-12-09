@@ -73,7 +73,7 @@ def crawl_page(context: Context, person_url: str) -> None:
         if not categorisation.is_pep:
             continue
         occupancy = h.make_occupancy(
-            context, person_proxy, position_entity, True, categorisation=categorisation
+            context, person_proxy, position_entity, categorisation=categorisation
         )
         if not occupancy:
             continue

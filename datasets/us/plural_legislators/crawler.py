@@ -113,7 +113,6 @@ def crawl_person(
             context,
             person,
             position,
-            True,
             start_date=str(start_date) if start_date else None,
             end_date=str(end_date) if end_date else None,
             categorisation=categorisation,

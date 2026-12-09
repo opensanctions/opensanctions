@@ -50,7 +50,6 @@ def crawl_item(context: Context, input_dict: dict[str, Any]) -> None:
         context,
         entity,
         position,
-        True,
         categorisation=categorisation,
     )
 

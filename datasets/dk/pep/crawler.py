@@ -106,7 +106,6 @@ def crawl_current_pep_item(
         context,
         entity,
         position,
-        True,
         start_date=listing_date.strip(),
         categorisation=categorisation,
     )

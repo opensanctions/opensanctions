@@ -172,7 +172,6 @@ def crawl_acteur(context: Context, data: dict[str, Any]) -> None:
                 context,
                 person,
                 position,
-                True,
                 period_start=period_start,
                 period_end=period_end,
                 start_date=start_date,

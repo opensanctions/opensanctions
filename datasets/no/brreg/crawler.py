@@ -209,7 +209,6 @@ def crawl_soe_peps(
                 context,
                 pep,
                 position,
-                False,
                 categorisation=categorisation,
                 status=OccupancyStatus.UNKNOWN,
             )

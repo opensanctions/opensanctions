@@ -24,10 +24,10 @@ def crawl_row(context: Context, row: dict[str, str]):
         context,
         person,
         position,
-        row.pop("no_end_means_current") == "true",
-        datetime(2023, 8, 8),
-        start_date,
-        end_date,
+        no_end_implies_current=row.pop("no_end_means_current") == "true",
+        current_time=datetime(2023, 8, 8),
+        start_date=start_date,
+        end_date=end_date,
     )
     context.emit(position)
     context.emit(occupancy)

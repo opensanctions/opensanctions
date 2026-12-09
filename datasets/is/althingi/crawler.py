@@ -60,7 +60,6 @@ def crawl_item(
         context,
         person,
         position,
-        True,
         categorisation=categorisation,
     )
 

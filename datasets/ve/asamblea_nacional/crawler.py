@@ -146,7 +146,7 @@ def crawl_member(
     person.add("sourceUrl", member_href)
 
     occupancy = h.make_occupancy(
-        context, person, position, True, categorisation=categorisation
+        context, person, position, categorisation=categorisation
     )
     if occupancy is not None:
         occupancy.add("constituency", state)

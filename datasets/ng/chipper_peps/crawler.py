@@ -66,7 +66,6 @@ def crawl_position(context: Context, entity: Entity, name: str) -> None:
             context,
             entity,
             position,
-            False,
             status=status,
             categorisation=categorisation,
         )
