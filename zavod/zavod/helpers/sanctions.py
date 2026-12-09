@@ -134,6 +134,7 @@ def make_sanction(
 def finalize_sanction(
     context: Context,
     sanction: Entity,
+    *,
     effective_on_listing: bool = False,
     amendments_dated: bool = False,
     key: str | None = None,
