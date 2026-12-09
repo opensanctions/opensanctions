@@ -26,6 +26,12 @@ publisher:
   url: http://www.amlc.gov.ph
   official: true
 url: https://www.amlc.gov.ph/terrorism-financing-resolutions
+# When the crawler warns that the published AMLC resolutions changed, add the new
+# resolution's designations to sanctions.csv and fill its `date` in resolutions.csv
+# with the AMLC resolution date. Where the resolution itself is not published, use
+# the date its notice is signed, or else the date the AMLC posted the notice. When a
+# new resolution amends or maintains an earlier designation, add its id to that
+# earlier row's `modified_by` (semicolon-separated).
 data:
   url: https://raw.githubusercontent.com/opensanctions/opensanctions/refs/heads/main/datasets/ph/amlc_sanctions/sanctions.csv
   format: CSV
