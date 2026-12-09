@@ -5,7 +5,6 @@ coverage:
   frequency: monthly
   start: 2026-11-23
 load_statements: true
-ci_test: false # Needs Zyte browser rendering.
 summary: >-
   Unicameral national legislature elected by proportional representation in the
   governorates
@@ -39,10 +38,11 @@ tags:
 # The roster has no dates or term; it is taken as the sitting parliament.
 
 lookups:
-  # Roster column headings; an unknown one stops the crawl. "1." heads the row numbers.
+  # Roster column headings; an unknown one stops the crawl. "ت" (تسلسل, sequence)
+  # heads the row numbers.
   columns:
     options:
-      - match: "1."
+      - match: ت
         value: row_number
       - match: اسم النائب
         value: name

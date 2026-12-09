@@ -45,6 +45,11 @@ def crawl_row(context: Context, row: dict[str, str]) -> None:
     h.apply_name(entity, name)
     entity.add("alias", row.pop("aliases").split(";"))
     entity.add("country", row.pop("country"))
+    birth_date = row.pop("birth-date")
+    if birth_date != "":
+        if schema != "Person":
+            raise ValueError(f"{name!r}: birth-date given for a {schema}")
+        h.apply_date(entity, "birthDate", birth_date)
     entity.add("sourceUrl", h.multi_split(source_url, ";"))
     entity.add("notes", row.pop("notes"))
     sanction = h.make_sanction(
@@ -78,9 +83,10 @@ def crawl_fr_notices(context: Context) -> None:
     # any new notice triggers a warning.
     # If the hash changes, review the new entries in fr_notices.csv: impositions
     # add rows to source_files/inksna.csv, while terminations and modifications
-    # change the end-date of existing rows. Then commit the updated
+    # change the end-date of existing rows, and corrections update the names or
+    # identifying details of existing rows. Then commit the updated
     # fr_notices.csv and update the hash in this function.
-    h.assert_url_hash(context, FR_API_URL, "c18e1b039eee4811d279545dae865f8d65c3893b")
+    h.assert_url_hash(context, FR_API_URL, "59b1efd08f6004a71853a88272d7ff9fb906f7db")
     rows: list[list[str]] = []
     url = FR_API_URL
     while url:

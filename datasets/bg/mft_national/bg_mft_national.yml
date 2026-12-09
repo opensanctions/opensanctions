@@ -7,7 +7,7 @@ coverage:
 deploy:
   schedule: "15 7 * * *"
 manual_check:
-  last_checked: "2026-08-10"
+  last_checked: "2026-12-01"
   interval: 90
   message: >-
     The PDF hash monitor in this crawler catches amendments to the
@@ -65,6 +65,7 @@ dates:
   formats: ["%d.%m.%Y"]
 tags:
   - list.sanction
+  - publisher.west
   - risk.terror
 
 assertions:

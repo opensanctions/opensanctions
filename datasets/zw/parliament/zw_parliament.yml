@@ -5,7 +5,6 @@ coverage:
   frequency: monthly
   start: 2026-10-09
 load_statements: true
-ci_test: false  # fetched via the Zyte API (the portal is behind a Cloudflare JS challenge)
 summary: >-
   Current and historical members of the National Assembly and Senate of Zimbabwe
 description: |

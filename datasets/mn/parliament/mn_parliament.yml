@@ -29,7 +29,7 @@ publisher:
   country: mn
   official: true
 data:
-  url: https://parliament.mn/api/parliament_members_list/
+  url: https://parliament.mn/api/parliament/members/
   format: JSON
   lang: mon
 tags:

@@ -30,11 +30,11 @@ publisher:
     financial infrastructure of terrorist organizations, perpetrators and parties involved
     in Terror Financing.
   country: il
-  url: https://matal.mod.gov.il/en/about-nbctf/
+  url: https://nbctf.mod.gov.il/en/about-nbctf/
   official: true
-url: https://matal.mod.gov.il/en/sanctions/
+url: https://nbctf.mod.gov.il/en/sanctions/
 data:
-  url: https://matal.mod.gov.il/umbraco/delivery/api/v2/content?filter=contentType:organization
+  url: https://nbctf.mod.gov.il/umbraco/delivery/api/v2/content?filter=contentType:organization
   format: JSON
 dates:
   formats:

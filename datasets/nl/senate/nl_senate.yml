@@ -176,7 +176,7 @@ lookups:
           - name: "Frans van Knapen"
             start_date: "2023-06-13"
             party: "BBB"
-      - match: 'Niko Koffeman (1958) is sinds 12 juni 2007 lid van de PvdD-fractie in de Eerste Kamer. Hij was van 12 juni 2007 tot 3 februari 2025 fractievoorzitter van de PvdD'
+      - match: 'Niko Koffeman (1958) is sinds 12 juni 2007 lid van de PvdD-fractie in de Eerste Kamer. Hij is sinds 1 december 2026 fractievoorzitter'
         details:
           - name: "Niko Koffeman"
             start_date: "2007-06-12"
@@ -231,7 +231,7 @@ lookups:
           - name: "Shirin Musa"
             start_date: "2025-09-23"
             party: "VVD"
-      - match: 'Peter Nicolaï (1947) is vanaf 11 juni 2019 lid van de PvdD-fractie in de Eerste Kamer. Hij is sinds 10 november 2025 fractievoorzitter'
+      - match: 'Peter Nicolaï (1947) is vanaf 11 juni 2019 lid van de PvdD-fractie in de Eerste Kamer. Hij was van 10 november 2025 tot 1 december 2026 fractievoorzitter'
         details:
           - name: "Peter Nicolaï"
             start_date: "2019-06-11"

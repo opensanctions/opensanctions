@@ -121,43 +121,36 @@ lookups:
             from: la Caisse d'Epargne d'Ile de France Nord
             to_prop: successor
             to: la Caisse d'Epargne d'Ile de France
-            role: venant aux droits
           - schema: Succession
             from_prop: predecessor
             from: la Caisse d'Epargne d'Ile de France Paris
             to_prop: successor
             to: la Caisse d'Epargne d'Ile de France
-            role: venant aux droits
           - schema: Succession
             from_prop: predecessor
             from: la Caisse d'Epargne d'Aquitaine Nord
             to_prop: successor
             to: la Caisse d'Epargne d'Aquitaine Poitou-Charentes
-            role: venant aux droits
           - schema: Succession
             from_prop: predecessor
             from: la Caisse d'Epargne de Poitou-Charentes
             to_prop: successor
             to: la Caisse d'Epargne d'Aquitaine Poitou-Charentes
-            role: venant aux droits
           - schema: Succession
             from_prop: predecessor
             from: la Caisse d'Epargne de Basse Normandie
             to_prop: successor
             to: la Caisse d'Epargne de Normandie
-            role: venant aux droits
           - schema: Succession
             from_prop: predecessor
             from: la Caisses d'Epargne de Rhone-Alpes Lyon
             to_prop: successor
             to: la Caisse d'Epargne de Rhone-Alpes
-            role: venant aux droits
           - schema: Succession
             from_prop: predecessor
             from: la Caisses d'Epargne des Alpes
             to_prop: successor
             to: la Caisse d'Epargne de Rhone-Alpes
-            role: venant aux droits
       - match: "les sociétés Elliott Advisors UK Limited et Elliott Capital Advisors L.P."
         entities:
           - Elliott Advisors UK Limited
@@ -616,7 +609,8 @@ lookups:
       - match: "Sociétés INFOGRAMES ENTERTAINMENT et NATEXIS BLEICHROEDER, aux droits de laquelle vient la société NATIXIS SECURITIES."
         entities:
           - INFOGRAMES ENTERTAINMENT
-          - ["NATEXIS BLEICHROEDER", "NATIXIS SECURITIES"]
+          # Current name first, then the previous name.
+          - ["NATIXIS SECURITIES", "NATEXIS BLEICHROEDER"]
       - match: "La société Biosynex<br /> La société ALA Financière<br /> La société Axodev<br /> La société AJT Financière <br /> M. Larry Abensur<br /> M. Thierry Paper<br /> M. Thomas Lamy<br /> M. Elie Fraenckel"
         entities:
           - Biosynex
@@ -937,7 +931,6 @@ lookups:
               ]
             to_prop: successor
             to: Caceis Bank
-            role: venant aux droits
       - match: "Sociétés Novaxia Investissement, Novaxia Développement, Novaxia Gestion, Novaxia"
         entities:
           - Novaxia Investissement

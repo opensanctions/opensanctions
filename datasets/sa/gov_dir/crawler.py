@@ -80,13 +80,14 @@ def pop_value(record: dict[str, Any], key: str, attr: str = "value") -> Any:
 
 
 def fetch_agency(context: Context, url: str) -> dict[str, Any]:
-    # The record sits in the Next.js payload of the page's scripts.
+    # The record sits in the Next.js payload of the page's scripts. A "Page
+    # Unavailable" page (HTTP 200) fails the validator, so it is evicted from the
+    # cache and retried rather than cached, in case it's transient.
     doc = zyte_api.fetch_html(
         context,
         url,
         "//script[contains(text(), 'field_na_officer_name')]",
         html_source="httpResponseBody",
-        cache_days=10,
     )
     chunks = h.xpath_strings(
         doc, "//script[starts-with(text(), 'self.__next_f.push([1,')]/text()"

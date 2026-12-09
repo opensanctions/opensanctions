@@ -37,8 +37,8 @@ publisher:
   official: true
 url: https://registers.esma.europa.eu/publication/searchRegister?core=esma_registers_saris_new
 data:
-  url: https://registers.esma.europa.eu/publication/searchRegister/doExportSarisCsv?core=esma_registers_saris_new
-  format: CSV
+  url: https://registers.esma.europa.eu/solr/esma_registers_saris_new/select
+  format: JSON
 tags:
   - list.sanction
   - sector.financial

@@ -16,7 +16,7 @@ Cleaning belongs downstream, in the crawler and in [datapatch lookups](datapatch
 
 ### Split a corrected column into `x_original` and `x_clean`
 
-When the raw value is not usable, add a second column rather than overwriting the first. `x_original` holds what the source prints, `x_clean` holds the value to use — both carry a value on every row, so when the raw value is already valid, `x_clean` simply repeats it unchanged. On the parsing side, the crawler uses the `_clean` value and passes `_original` as `original_value=` only when the two differ: `entity.add("name", clean, original_value=raw if raw != clean else None)`. Passing it unconditionally would record an original statement identical to the value on every uncorrected row.
+When the raw value is not usable, add a second column rather than overwriting the first. `x_original` holds what the source prints, `x_clean` holds the value to use — both carry a value on every row, so when the raw value is already valid, `x_clean` simply repeats it unchanged. On the parsing side, the crawler adds the `_clean` value and passes `_original` as `original_value=`: `entity.add("name", clean, original_value=raw)`. A statement only records an original value that differs from its cleaned value, so uncorrected rows carry none.
 
 Use the same two suffixes on every column that takes corrections, so a reviewer can tell which values came from the source without reading the crawler. To explain a correction, use the file's shared `notes` column rather than adding a notes column per corrected field.
 

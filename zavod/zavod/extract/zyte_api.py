@@ -52,7 +52,7 @@ def configure_session(session: Session) -> None:
     zyte_retries = Retry(
         total=10,
         backoff_factor=3,
-        status_forcelist=list(Retry.RETRY_AFTER_STATUS_CODES) + [520],
+        status_forcelist=list(Retry.RETRY_AFTER_STATUS_CODES) + [500, 520],
         allowed_methods=["POST"],
     )
     session.mount(ZYTE_API_URL, HTTPAdapter(max_retries=zyte_retries))
@@ -197,6 +197,9 @@ class ZyteResult:
     charset: str | None = None
     # Cookies returned by the server, populated when response_cookies=True
     cookies: list[dict[str, Any]] | None = None
+    # The final URL after redirects, e.g. to read a session ID a server puts in
+    # the path. None when the response is served from the cache.
+    url: str | None = None
 
     def invalidate_cache(self, context: Context) -> None:
         context.cache.delete(self.cache_fingerprint)
@@ -316,6 +319,7 @@ def fetch(
         from_cache=False,
         cache_fingerprint=fingerprint,
         cookies=cookies,
+        url=api_response.json().get("url"),
     )
 
 
@@ -396,8 +400,23 @@ def fetch_json(
     cache_days: int | None = None,
     expected_media_type: str | None = "application/json",
     geolocation: str | None = None,
+    headers: dict[str, str] | None = None,
 ) -> Any:
     """
+    Fetch a JSON document using the Zyte API.
+
+    Args:
+        context: The context object.
+        url: The URL of the JSON document.
+        cache_days: The allowed age of a cache hit. If set, the response is
+            also written to the cache.
+        expected_media_type: If set, assert that the media type in the
+            response content-type header matches this value.
+        geolocation: The country code to route the request through.
+        headers: HTTP headers to send to the target server, by name, in
+            addition to `Accept: application/json`, which they can override.
+            They are part of the cache key.
+
     Returns:
         A JSON document.
     """
@@ -407,7 +426,7 @@ def fetch_json(
         ZyteAPIRequest(
             scrape_type=ZyteScrapeType.HTTP_RESPONSE_BODY,
             url=url,
-            headers={"Accept": "application/json"},
+            headers={"Accept": "application/json", **(headers or {})},
             geolocation=geolocation,
         ),
         cache_days=cache_days,

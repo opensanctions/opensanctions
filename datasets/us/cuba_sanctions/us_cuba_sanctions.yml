@@ -7,7 +7,7 @@ coverage:
 deploy:
   schedule: "0 6 * * 1"
 manual_check:
-  last_checked: "2026-08-04"
+  last_checked: "2026-12-01"
   interval: 90
   message: >-
     The page hashes in this crawler catch revisions to the two known lists and to the

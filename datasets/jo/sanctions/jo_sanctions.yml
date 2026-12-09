@@ -31,7 +31,6 @@ data:
   format: XLSX
   lang: ara
 
-ci_test: false # requires Zyte; host only reachable from Jordanian IPs
 
 assertions:
   min:

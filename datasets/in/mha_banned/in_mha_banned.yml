@@ -21,7 +21,6 @@ publisher:
   url: https://www.mha.gov.in/en/page/about-ministry
   official: true
 url: https://www.mha.gov.in/counter-terrorism-counter-radicalization-division
-ci_test: false  # Zyte
 data:
   url: https://www.mha.gov.in/counter-terrorism-counter-radicalization-division
   format: HTML

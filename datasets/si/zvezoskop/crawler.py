@@ -186,7 +186,7 @@ def crawl_cv_entry(
         context,
         person,
         position,
-        assume_current,
+        no_end_implies_current=assume_current,
         start_date=start_date or None,
         end_date=end_date or None,
         categorisation=categorisation,

@@ -10,7 +10,7 @@ from zavod.stateful.positions import categorise
 # The entity ID is derived from the member's parliamentary email rather than the
 # source's numeric member ID: the email survived the 2026 site relaunch while the
 # numeric IDs did not, so it is the more stable key.
-DETAIL_URL = "https://parliament.mn/api/parliament_member/detail/{id}/"
+DETAIL_URL = "https://parliament.mn/api/parliament/members/{id}/"
 PARLIAMENT_MEMBER = "Гишүүн"
 
 

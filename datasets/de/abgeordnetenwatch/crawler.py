@@ -5,6 +5,7 @@ from zavod.stateful.positions import categorise
 
 from zavod import Context, Entity
 from zavod import helpers as h
+from zavod.extract import zyte_api
 
 CACHE_MEDIUM = 7
 CACHE_LONG = 30
@@ -13,7 +14,8 @@ CACHE_LONG = 30
 def make_position(
     context: Context, parliamentary_period: dict[str, Any]
 ) -> Entity | None:
-    parliament_detail = context.fetch_json(
+    parliament_detail = zyte_api.fetch_json(
+        context,
         parliamentary_period["parliament"]["api_url"],
         cache_days=CACHE_LONG,
     ).pop("data")
@@ -37,7 +39,8 @@ def make_position(
 def crawl_mandate(context: Context, mandate: dict[str, Any]) -> None:
     politician = mandate.pop("politician")
     period = mandate.pop("parliament_period")
-    period_detail = context.fetch_json(
+    period_detail = zyte_api.fetch_json(
+        context,
         period["api_url"],
         cache_days=CACHE_MEDIUM,
     ).pop("data")
@@ -47,7 +50,8 @@ def crawl_mandate(context: Context, mandate: dict[str, Any]) -> None:
 
     politician_url = politician.pop("api_url")
     context.log.info(f"Getting politician {politician_url}")
-    politician_detail = context.fetch_json(
+    politician_detail = zyte_api.fetch_json(
+        context,
         politician_url,
         cache_days=CACHE_LONG,
     ).pop("data")
@@ -82,7 +86,6 @@ def crawl_mandate(context: Context, mandate: dict[str, Any]) -> None:
         context,
         person,
         position,
-        True,
         period_start=period_detail["start_date_period"],
         start_date=mandate.pop("start_date"),
         period_end=period_detail["end_date_period"],
@@ -140,11 +143,9 @@ def crawl(context: Context) -> None:
 
     while total_mandates is None or range_start < total_mandates:
         context.log.info(f"Get {page_size} mandates from {range_start}")
-        req_data = {
-            "range_start": range_start,
-            "range_end": page_size,  # range_end really seems to mean "page size"
-        }
-        api_response = context.fetch_json(context.data_url, params=req_data)
+        # range_end really seems to mean "page size"
+        url = f"{context.data_url}&range_start={range_start}&range_end={page_size}"
+        api_response = zyte_api.fetch_json(context, url)
         total_mandates = api_response["meta"]["result"]["total"]
         for mandate in api_response.get("data"):
             crawl_mandate(context, mandate)

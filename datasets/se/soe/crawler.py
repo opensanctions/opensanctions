@@ -115,7 +115,6 @@ def crawl_row(context: Context, row: dict[str, str]) -> None:
         context,
         pep,
         position,
-        False,
         categorisation=categorisation,
         status=OccupancyStatus.UNKNOWN,
     )

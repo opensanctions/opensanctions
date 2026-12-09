@@ -64,7 +64,6 @@ data:
   url: https://raw.githubusercontent.com/opensanctions/opensanctions/refs/heads/main/datasets/us/dod_chinese_milcorps/sanctions.csv
   format: CSV
   lang: eng
-ci_test: false  # No zyte key in CI
 
 tags:
   - sector.defense

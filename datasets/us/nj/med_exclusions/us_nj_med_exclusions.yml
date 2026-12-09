@@ -1,7 +1,6 @@
 title: US New Jersey Ineligible Medicaid Providers
 entry_point: crawler.py
 prefix: us-mednj
-ci_test: false  # The source blocks direct requests and is fetched through Zyte.
 coverage:
   schedule: "27 4 1,15 * *"
   start: "2024-11-07"

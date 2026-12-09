@@ -311,6 +311,151 @@ lookups:
           # "Taipei 110 Taiwan (Province of China)", after the ISO 3166 name
           - Province of China
         value: tw
+      - match:
+          - Hong Kong incorporated
+          - Hong Kong with limited liability
+          - Incorporation: Hong Kong
+          - ncorporated in Hong Kong
+          - Place of Incorproation: Hong Kong
+          - 於香港註冊成立
+          - 香港註冊成立
+          - 香港註冊公司
+          - 注册成立地点：中国香港
+        value: hk
+      - match:
+          - Beijing, PRC
+          - Shanghai, the PRC
+          - Weifang, Shandong
+          - Incoproated in PRC
+          - PRC with limited liability
+          - Established in the P.R.C.
+          - established in the People's Republic of China
+          - People's Public of China
+          - People's Repulic of China
+          - People's Republicof China
+          - People's Rpublic of China
+          - 注册成立地点：中国
+          - 注册地址：中華人民共和國
+          - 於中國成立
+          - 于中国成立
+        value: cn
+      - match:
+          - Birtish Virgin Islands
+          - British Virgin lslands
+          - British Virgins Islands
+          - British Virign Islands
+          - British Vrigin Islands
+          - in British Virgin Islands
+          - Incorporation: British Virgin Islands
+          - incoporated in the British Virgin Islands
+          - Incorpated in the British Virgin Islands
+          - Place of Incorporation in British Virgin Islands
+          - Place of incorporation - British Virgin Islands
+          - Place of incorporation - BVI
+          - Cook Islands and continued in the British Virgin Islands
+        value: vg
+      - match:
+          - Cayman Island
+          - Cayman Isalands
+          - Cayman lsiands
+          - Cayman lslands
+        value: ky
+      - match: Cayman Islands and continued in Bermuda
+        value: bm
+      - match:
+          - Province of British Columbia
+          - Province of New Brunswick
+          - Province of Ontario, Canada
+        value: ca
+      - match:
+          - State of Nevada, U.S.A.
+          - Wyoming, the United States
+          - New York Statte
+          - Limited Partnership formed in Delaware, USA
+          - 美國內華達州
+        value: us
+      - match: Anguilla BWI
+        value: ai
+      - match: Commonwealth of Bahamas
+        value: bs
+      - match: Curacao, Netherlands Antitles
+        value: cw
+      - match:
+          - Frankfurt am Main
+          - Munich, Germany
+        value: de
+      - match: Tokyo, Japan
+        value: jp
+      - match: Libera
+        value: lr
+      - match: Luxeumbourg
+        value: lu
+      - match: Commonwealth of the Northern Marian Islands
+        value: mp
+      - match: Signapore
+        value: sg
+      # Full addresses given in parentheses after an address, or in place of one
+      - match:
+          - 1209 Orange Street, Wilmington DE 19801, United States
+          - Corporation Trust Center, 1209 Orange Street, Wilmington DE 19801, United States
+          - "10 Collyer Quay #10-01, Ocean Financial Centre, 049315, Singapore"
+          - 21/F Kerry Centre, 683 King's Road,, Quarry Bay, Hong Kong, Hong Kong
+          - 51 Avenue JF Kennedy, Luxembourg, L-1855 G.D. of Luxembourg
+          - 51 Avenue JF Kennedy, Luxembourg, L-1855, G.D. of Luxembourg
+          - Rivium Westlaan 142, 2909 LD Capelle aan den IJssel, Netherlands
+          - Rivium Westlaan 142, Capelle aan den lJssel, 2909 LD, Rotterdam, Netherlands
+          - 101, 14th Floor, Block A, Building 1, No. 10 Xueqing Road, Haidian District, Beijing City
+          - No.5, Niuhui North 5th Street, Shunyi District, Beijing, PRC
+          - 500 Meters West to Niushan Huandao, Niushan Area, Shunyi District, Beijing, PRC
+          - No. 1111, Hangzhan 4th Road, Bao'an International Airport, Bao'an District, Shenzhen, The People's Republic of China
+          - 北京市西城區南禮士路二條 2 號院 1 號樓 12 層 1501 內 01 號
+          - 北京市西城區南禮士路二條 2 號院 1 號樓 12 層 1501 內 07 室
+          - 長沙市雨花區勞動東路 222 號永升商業廣場 C1 棟 2702
+          - 延吉市河南街 318-1-1
+          - 上海市虹口區東大名路 391-393 號 4 層
+          - 河北省張家口市涿鹿縣經濟開發區（新合作農副產品公司內）
+          - 深圳市龙华区民治街道大岭社区安宏基天曜广场1栋A座25D01
+          - 海南省海口市美兰区国兴大道7号新海航大厦22层
+          - 上海市崇明区城桥镇乔松路492号（上海城桥经济开发区）
+        prop: address
+      - match: "Registered Office: P.O. Box 957, Offshore Incorporations Centre, Road Town, Tortola, British Virgin Islands"
+        prop: address
+        value: P.O. Box 957, Offshore Incorporations Centre, Road Town, Tortola, British Virgin Islands
+      # Not a place of incorporation: postal codes, parts of an address, the
+      # business secretary hosting a registration, and places that name no
+      # single jurisdiction ("British West Indies", "Virgin Islands").
+      - regex: "^\\d{3,6}$"
+        value: null
+      - regex: "^tg第\\d+[號号]$"
+        value: null
+      - regex: ".*[託托]管第\\d+[號号]$"
+        value: null
+      - regex: "^(managed|hosted) by "
+        value: null
+      - match:
+          - Private
+          - British West Indies
+          - Virgin Islands
+          - Airport Economic Zone
+          - Dongjiang Comprehensive Bonded Zone
+          - Shared Office Area
+          - 集群注册
+          - 集中办公区
+          - 东平镇经济开发区
+          - 自贸区武汉片区
+          - 北京自贸试验区高端产业片区亦庄组团
+          - 入驻深圳市前海商务秘书有限公司
+          - 入駐深圳市前海商務秘書有限公司
+          - 营口华海国际物流大厦1501室
+          - 原绵盐收费站内
+          - 龙晟酒店
+          - 区地勘局院内
+          - 自編1號樓
+          - 工业大道
+          - 國際投資大廈
+          - 汝矣島洞
+          - 三成洞,ASEM大廈
+        value: null
   type.address:
     # Placeholders for an address or registered office the filer did not give.
     lowercase: true
@@ -325,4 +470,22 @@ lookups:
           - 不適用
           - 无
           - 無
+          - "[ ]"
+          - "[*]"
+          - "-"
         value: null
+      # A country given where the address goes
+      - match: BVI
+        prop: country
+        value: vg
+      - match: 中国
+        prop: country
+        value: cn
+      - match: 香港
+        prop: country
+        value: hk
+      # A city given as the whole address
+      - match: 北京
+        value: 北京
+      - match: 洛阳
+        value: 洛阳

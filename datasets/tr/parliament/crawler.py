@@ -116,7 +116,6 @@ def crawl_item(context: Context, item: Element) -> None:
         context,
         entity,
         position,
-        True,
         categorisation=categorisation,
     )
 

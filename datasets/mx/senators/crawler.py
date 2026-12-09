@@ -117,7 +117,6 @@ def crawl_item(
         context,
         entity,
         position,
-        True,
         categorisation=categorisation,
     )
     if occupancy is not None:

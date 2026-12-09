@@ -77,7 +77,7 @@ def crawl(context: Context) -> None:
         decision_raw = row.pop("nr_si_data_deciziei_agentiei")
         assert decision_raw is not None
         sanction_num, decision_date = parse_sanction_decision(context, decision_raw)
-        sanction = h.make_sanction(context, entity, sanction_num)
+        sanction = h.make_sanction(context, entity, key=sanction_num)
         sanction.add("authorityId", sanction_num)
         reason = row.pop(
             "expunerea_succinta_a_temeiului_de_includere_in_lista_a_operatorului_economic"

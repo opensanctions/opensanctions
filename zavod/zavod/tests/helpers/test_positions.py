@@ -299,7 +299,13 @@ def test_occupancy_not_same_start_end_id(testdataset1: Dataset):
 
     def make(implies, start, end):
         return make_occupancy(
-            context, person, pos, implies, datetime(2021, 1, 1), start, end
+            context,
+            person,
+            pos,
+            no_end_implies_current=implies,
+            current_time=datetime(2021, 1, 1),
+            start_date=start,
+            end_date=end,
         )
 
     current_no_end = make(True, "2020-01-01", None)

@@ -40,6 +40,7 @@ dates:
 tags:
   - list.sanction
   - risk.terror
+  - publisher.west
 
 assertions:
   min:

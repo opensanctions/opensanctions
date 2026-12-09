@@ -127,6 +127,16 @@ class Dataset(FollowTheMoneyDataset):
         return get_lookups(config, debug=settings.DEBUG)
 
     @property
+    def is_external(self) -> bool:
+        """Whether this dataset is an enrichment source (`type: external`).
+
+        External datasets are only partially imported, where their records link
+        to entities from other datasets, so their published summaries describe
+        that outcome rather than the source itself.
+        """
+        return self._type == "external"
+
+    @property
     def url(self) -> str | None:
         return self.model.url
 

@@ -6,7 +6,6 @@ coverage:
   frequency: monthly
   start: 2026-11-23
 load_statements: true
-ci_test: false # Needs the Zyte API.
 summary: >-
   Heads of ministries, regional emirates and other public bodies in Saudi Arabia
 description: |

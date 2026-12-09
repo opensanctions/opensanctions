@@ -361,6 +361,9 @@ lookups:
       - match: "516060720 (Israel) "
         props:
           registrationNumber: "516060720"
+      - match: "516340924 (Israel)"
+        props:
+          registrationNumber: "516340924"
       - match: " Unknown commercial register ID: 1489833Unknown chamber of commerce ID: 337486Cedar Rose internal identifier: AEC222397594Alternative Cedar rose number: 0119786794"
         props:
           registrationNumber: ["1489833", "337486", "AEC222397594", "0119786794"]
@@ -1863,6 +1866,49 @@ lookups:
         props:
           taxNumber: "4205049090"
           ogrnCode: "1034205040935"
+      - match: "Russia INN - 6606002529Russia OGRN - 1026600726701"
+        props:
+          innCode: "6606002529"
+          ogrnCode: "1026600726701"
+      - match: "Russia INN - 7718649612"
+        props:
+          innCode: "7718649612"
+      - match: "Russia INN: 7717740996"
+        props:
+          innCode: "7717740996"
+      - match: "Russia INN - 9721137470"
+        props:
+          innCode: "9721137470"
+      - match: "Russia OGRN - 1217700353991"
+        props:
+          ogrnCode: "1217700353991"
+      - match: "INN - 9701124836 "
+        props:
+          innCode: "9701124836"
+      - match: " INN - 5010061227"
+        props:
+          innCode: "5010061227"
+      - match: "INN - 5410108110 "
+        props:
+          innCode: "5410108110"
+      - match: "CFE number - 00944PM2026"
+        props:
+          registrationNumber: "00944PM2026"
+      - match: "Registration number - TG-LFW-01-2026-B14-00001"
+        props:
+          registrationNumber: "TG-LFW-01-2026-B14-00001"
+      - match: "1157746057853"
+        props:
+          registrationNumber: "1157746057853"
+      - match: "1207700466588"
+        props:
+          registrationNumber: "1207700466588"
+      - match: "1025203723478"
+        props:
+          registrationNumber: "1025203723478"
+      - match: "1025002045177"
+        props:
+          registrationNumber: "1025002045177"
   companies:
     normalize: true
     options:
@@ -2126,6 +2172,7 @@ lookups:
           - CUBE VENTURES SHIPPING SA
           - Campana Shipping Inc
           - Can Day Shipmanagement Co Ltd
+          - Canary Navigation SA
           - Cang Long Shipping Inc
           - Cape Gemi Isletmeciligi AS
           - Cape Gemi Isletmeciligi AS (Turkey)
@@ -2288,6 +2335,7 @@ lookups:
           - Marine Trans Shipping LLC
           - MarineQuest Corp
           - Maritime Ship Trade Co
+          - Masha Shipping Co Ltd
           - Matias Ship Management LLC-FZ
           - Maxcon Marine Services
           - Maxcon Marine Services Inc

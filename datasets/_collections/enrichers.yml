@@ -5,8 +5,9 @@ coverage:
   start: "2023-08-20"
   frequency: monthly
 deploy:
-  memory: "3500Mi"
-  memory_limit: "4000Mi"
+  memory: "7000Mi"
+  memory_limit: "7000Mi"
+  disk: 30Gi
 ci_test: false
 exports:
   - statistics.json
@@ -34,10 +35,12 @@ children:
   - ext_ror
   - ext_ru_egrul
   - ext_tokyo_mou_psc
+  - ext_tr_kap
   - ext_ua_edr
   - ext_us_cms_npi
   - ext_us_irs_ffi
   - ext_us_ofac_press_releases
+  - ext_us_sec_edgar
   - opencorporates
   - openfigi
   - permid

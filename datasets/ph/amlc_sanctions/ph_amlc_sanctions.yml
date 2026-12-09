@@ -1,7 +1,6 @@
 title: Philippines Anti-Money Laundering Council Sanctions
 entry_point: crawler.py
 prefix: ph-amlc
-ci_test: false  # it is fetched through Zyte
 coverage:
   frequency: weekly
   start: "2025-06-02"

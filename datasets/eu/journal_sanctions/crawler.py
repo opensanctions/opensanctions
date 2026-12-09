@@ -9,6 +9,7 @@ import requests
 from zavod.shed.ojeu import cellar
 from zavod.shed.ojeu.celex import eur_lex_url, normalize
 from zavod.stateful import programs
+from zavod.stateful.review import assert_all_accepted
 
 from zavod import Context, Entity, settings
 from zavod import helpers as h
@@ -461,12 +462,11 @@ def crawl(context: Context) -> None:
         for designations in by_id.values():
             crawl_designee(context, designations)
 
-    # Discovery emits no entity and costs minutes of CELLAR queries, so
+    # Discovery emits no entity and depends on CELLAR being reachable, so
     # `zavod --debug crawl` skips it and iterating on the CSVs stays fast.
     if settings.DEBUG is False:
         check_new_acts(context, filed)
 
     # Warn rather than raise: the dataset keeps publishing the source wording
     # while the name review backlog is worked through.
-    # FIXME: avoid triggering loads of re-runs while the initial review is in progress.
-    # assert_all_accepted(context, raise_on_unaccepted=False)
+    assert_all_accepted(context, raise_on_unaccepted=False)

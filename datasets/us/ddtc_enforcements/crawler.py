@@ -54,7 +54,9 @@ def crawl_row(context: Context, row: dict[str, Any]) -> None:
     entity.add("topics", "crime.traffick")
 
     description = row.pop("description")["value"]
-    sanction = h.make_sanction(context, entity, description, program_key=PROGRAM_KEY)
+    sanction = h.make_sanction(
+        context, entity, key=description, program_key=PROGRAM_KEY
+    )
     sanction.add("reason", description)
     sanction.add("listingDate", row.pop("year")["value"])
 

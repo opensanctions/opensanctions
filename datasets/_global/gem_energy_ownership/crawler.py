@@ -262,7 +262,7 @@ def crawl_rel(context: Context, row: dict[str, str | None], skipped: set[str]) -
 def crawl(context: Context) -> None:
     path = context.get_resource_path("source.xlsx")
     fetch_internal_data(
-        "gem_energy_ownership/Global-Energy-Ownership-Tracker-August-2026-V2.xlsx",
+        "gem_energy_ownership/Global-Energy-Ownership-Tracker-November-2026-V2.xlsx",
         path,
     )
     workbook = CalamineWorkbook.from_path(path)

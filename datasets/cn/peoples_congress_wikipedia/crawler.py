@@ -121,7 +121,7 @@ def crawl_item(
         context,
         entity,
         position,
-        False,
+        no_end_implies_current=False,
         start_date=date_of_by_election or "2023",
         end_date=date_of_resignation or date_of_dismissal or date_of_death,
         categorisation=categorisation,

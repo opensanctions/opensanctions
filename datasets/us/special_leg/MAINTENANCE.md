@@ -31,6 +31,7 @@ All files share the same header:
   INKSNA measures run for two years from the determination date.
 - `country`: ISO 3166-1 alpha-2 code, or a value covered by the `type.country`
   lookup.
+- `birth-date`: date of birth of a `Person`, where the source states it.
 - `notes`: maintainer context, including judgment calls made while transcribing.
 - `source_url`: the official act, report or notice the row was taken from;
   several URLs separated by semicolons.

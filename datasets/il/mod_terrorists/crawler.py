@@ -257,6 +257,7 @@ def crawl_operative(
     apply_operative_details(context, entity, props, comments.pop("Date of birth", None))
 
     sanction = h.make_sanction(context, entity)
+    sanction.add("recordId", props.pop("designationNumber"))
     for block in pop_blocks(props, "justifications", "justificationBlock"):
         sanction.add("program", html_text(block.pop("justification")))
         context.audit_data(block)

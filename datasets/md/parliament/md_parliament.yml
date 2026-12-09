@@ -13,7 +13,6 @@ coverage:
   frequency: monthly
   start: "2026-09-30"
 load_statements: true
-ci_test: false  # needs Zyte browser rendering, see the note above
 summary: >-
   Current and recent Members of Moldova's unicameral national legislature.
 description: |

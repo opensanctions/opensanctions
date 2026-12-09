@@ -12,9 +12,9 @@
   },
   "dependencies": {
     "@codemirror/lang-json": "^6.0.2",
-    "@codemirror/lang-markdown": "^6.5.2",
+    "@codemirror/lang-markdown": "^6.5.3",
     "@opensanctions/followthemoney": "^4.11.3",
-    "@uiw/react-codemirror": "^4.25.12",
+    "@uiw/react-codemirror": "^4.25.13",
     "bootstrap": "^5.3.9",
     "codemirror-json-schema": "^0.8.1",
     "jose": "^6.2.18",

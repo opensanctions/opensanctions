@@ -34,6 +34,7 @@ SUB_TYPES: dict[str, set[str]] = {
     "Q109862464": {"gov.executive", "gov.muni"},  # lord mayor
     "Q2285706": {"role.pep", "gov.head"},  # head of government
     "Q48352": {"role.pep", "gov.head"},  # head of state
+    "Q166382": {"role.pep", "gov.head"},  # emir
     "Q3099723": {"role.pep", "gov.head"},  # minister-president
     "Q4175034": {"gov.legislative"},  # legislator
     "Q1758037": {"role.pep", "gov.legislative"},  # speaker
@@ -66,6 +67,7 @@ SUB_TYPES: dict[str, set[str]] = {
         "gov.national",
     },  # national sup court judge
     "Q1501926": {"role.pep", "gov.judicial"},  # attorney general
+    "Q7557772": {"role.pep", "gov.judicial"},  # solicitor general
     "Q3368517": {"role.pep", "gov.judicial"},  # public prosecutor general
     "Q109607046": {"role.pep", "gov.judicial"},  # deputy public prosecutor general
     "Q107363151": {"role.pep", "gov.financial"},  # central bank governor
