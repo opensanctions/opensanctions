@@ -145,7 +145,11 @@ def parse_amount(value: str | None) -> Decimal | None:
     if value is None:
         return None
     amount = Decimal(value.replace(",", ""))
-    return amount if amount > 0 else None
+    if amount < 0:
+        raise ValueError(
+            f"Monetary amount is negative, expected zero or more: {value!r}"
+        )
+    return amount if amount != 0 else None
 
 
 def crawl_bank(
