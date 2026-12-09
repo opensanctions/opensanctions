@@ -260,30 +260,26 @@ def emit_succession(
 def emit_serving_banks(
     context: Context, entity_id: str, value_el: Element, page_url: str
 ) -> None:
-    """Link an enterprise to each bank listed in its 'Banks that serve the enterprise' row.
+    """Link an enterprise to each bank in its 'Banks that serve the enterprise' row.
 
-    Each link points to a bank's page in `finances/companies/<id>`, whose trailing id keys
-    the bank the same way every company page does (`ua-ws-entity-<id>`). We emit a minimal
-    stub per bank that merges by id with the bank's own crawl, connected via an UnknownLink.
-    Silently no-ops on empty rows or links without a numeric id or name.
+    Each link's trailing id keys the bank like every company page (`ua-ws-entity-<id>`),
+    so the stub merges with the bank's own page in `finances/companies`.
     """
-    seen: set[str] = set()
-    for link_el in h.xpath_elements(value_el, ".//a[@href]"):
-        href = link_el.get("href")
-        name = h.element_text(link_el)
-        if href is None or not name:
-            continue
+    links = h.xpath_elements(value_el, ".//a[@href]")
+    if not links and h.element_text(value_el):
+        context.log.warning("Serving banks row has no links", url=page_url)
+    for link_el in links:
+        href = link_el.get("href", "")
         url_id = url_id_of(href)
-        if not url_id.isdigit():
-            continue
         bank_id = context.make_slug("entity", url_id)
-        if bank_id is None or bank_id in seen:
+        if not url_id.isdigit() or bank_id is None:
+            context.log.warning(
+                "Unparseable serving bank link", href=href, url=page_url
+            )
             continue
-        seen.add(bank_id)
-
         bank = context.make("LegalEntity")
         bank.id = bank_id
-        bank.add("name", name)
+        bank.add("name", h.element_text(link_el))
         bank.add("sourceUrl", urljoin(page_url, href))
         context.emit(bank)
 
