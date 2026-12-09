@@ -21,6 +21,18 @@ git fetch origin pull/<n>/head:review-<n>
 git worktree add <scratchpad>/review-<n> review-<n>
 ```
 
+Read the existing review comments and the author's replies before reviewing, and don't
+raise a point another reviewer has already made:
+
+```bash
+gh api repos/opensanctions/opensanctions/pulls/<n>/comments --paginate \
+  --jq '.[] | {user: .user.login, path, line, body}'
+gh pr view <n> --comments
+```
+
+Review what the PR adds or changes. On a PR that touches an existing crawler, leave the
+untouched parts alone.
+
 If given a dataset path, diff its directory against `origin/main`, including uncommitted
 changes.
 
@@ -34,18 +46,33 @@ ZAVOD_META_RESOURCE_PATH=<worktree>/meta OPENSANCTIONS_DATA_PATH=<scratchpad>/da
   zavod export <worktree>/datasets/.../<name>.yml
 ```
 
+If the crawl can't run locally, for example because the source needs Zyte geolocation or
+takes too long, say so. For a dataset already in production, read its latest artifacts
+instead (`python -m contrib.maintenance.diagnose <name>`). Otherwise, ask the user to run it.
+
 ## 2. Run the merge checklist
 
 See [the merge checklist](../../../zavod/docs/best_practices/merge_checklist.md). Go
-through it item by item and record whether the crawler meets each one, misses it, or it
-doesn't apply, with the evidence. Double-check each miss before reporting it, and drop
-what you can't support.
+through it item by item, including the guides it links, and record whether the crawler
+meets each item, misses it, or it doesn't apply, with the evidence.
+
+Before keeping a miss:
+
+- Cite the doc section, or an existing crawler, that the code breaks. A fix proposed
+  for it must also come from a doc or an existing crawler.
+- Confirm it happens in the crawl output. A risk the data doesn't show is a question, not
+  a miss.
+- Compare the crawler's length and structure with the reference crawler the checklist
+  names.
+
+Anything you can't cite or confirm goes in the questions, or is dropped.
 
 ## 3. Report
 
-In chat: the checklist with one row per item, then the misses, numbered, each with
-`file:line`, the evidence and the checklist item it fails. List anything that looks wrong
-but the checklist doesn't cover as a question for the reviewer, not as a change request.
+In chat: the checklist with one row per item. Then the misses, numbered, split into
+**blocking** (wrong or missing data, scope, structure) and **nits**. Give each miss its
+`file:line`, its evidence and the doc it breaks. Lead with the blocking misses. Then list,
+as questions for the reviewer, anything that looks wrong but no doc covers.
 
 If given a dataset path, stop here and offer to fix the misses.
 
@@ -62,8 +89,11 @@ Write the review to `<scratchpad>/review_<n>.json`:
 }
 ```
 
-`line` is the line number in the PR head's version of the file. Show the drafts in chat
-and **post only after the user explicitly approves**. Never reply to existing comments.
+`line` is the line number in the PR head's version of the file. Write each comment in a
+few plain sentences, without emojis, and link the doc it relies on. Start a nit with
+`(nit)`. Add a one-click `suggestion` block only when the fix is settled, never on a
+question the author still has to decide. Show the drafts in chat and **post only after
+the user explicitly approves**. Never reply to existing comments.
 
 ```bash
 SHA=$(gh pr view <n> --json headRefOid --jq .headRefOid)
