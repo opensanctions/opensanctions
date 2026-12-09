@@ -654,7 +654,26 @@ def test_check_reports_extra_values() -> None:
     assert [i.level for i in issues if "extra" in i.message] == ["warning"]
 
 
-def test_check_decodes_escaped_references() -> None:
+@pytest.mark.parametrize(
+    ("schema", "imo", "message"),
+    [
+        ("Vessel", "9051624", None),
+        ("Company", "5658026", None),
+        ("Company", "9051624", "ship number on a Company"),
+        ("Vessel", "5658026", "company number on a Vessel"),
+        ("Vessel", "1234560", "fails the IMO checksum"),
+    ],
+)
+def test_check_imo_scheme_matches_schema(
+    schema: str, imo: str, message: str | None
+) -> None:
+    issues: list[check.Issue] = []
+    row = encode_row(
+        {"op": "ADD", "id": "a" * 40, "name": "N", "schema": schema, "imoNumber": imo}
+    )
+    check.check_row(Op("32099R0001", 2, row), issues)
+    found = [i.message for i in issues if "imoNumber" in i.message]
+    assert found == [] if message is None else len(found) == 1 and message in found[0]
     text = haystack("Леонид &amp;amp;#x042D;дуардович Слуцкий; Bălţi")
     row = encode_row({"name": "Леонид Эдуардович Слуцкий"})
     assert missing_values(row, text) == []

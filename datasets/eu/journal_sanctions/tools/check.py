@@ -18,6 +18,7 @@ from typing import get_args
 
 import click
 import requests
+from rigour.ids.imo import IMO
 from zavod.shed.ojeu.cellar import cli_client
 from zavod.stateful.programs import Measure, get_program_by_key
 
@@ -184,6 +185,16 @@ def check_row(op: Op, issues: list[Issue]) -> None:
         for value in cell_values(row, column):
             if not value.replace(" ", "").isdigit():
                 warn(f"{column} holds more than a number: {value[:60]!r}")
+    # Ship and company IMO numbers differ in their check digit, so a number
+    # whose scheme disagrees with the row's schema identifies another thing.
+    for value in cell_values(row, "imoNumber"):
+        vessel, company = IMO.is_valid_vessel(value), IMO.is_valid_company(value)
+        if not vessel and not company:
+            warn(f"imoNumber fails the IMO checksum: {value!r}")
+        elif row["schema"] == "Vessel" and not vessel:
+            warn(f"imoNumber is a company number on a Vessel: {value!r}")
+        elif row["schema"] != "Vessel" and not company:
+            warn(f"imoNumber is a ship number on a {row['schema']}: {value!r}")
     for value in cell_values(row, "phone"):
         if DATE_LIKE_RE.search(value):
             warn(f"phone holds a date: {value[:60]!r}")
