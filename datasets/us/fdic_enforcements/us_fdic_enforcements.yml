@@ -72,6 +72,17 @@ assertions:
       Company: 8900
       Article: 21600
 
+config:
+  # Cells holding a single value that contains a semicolon of its own.
+  # Splitting them would misalign the column against the columns beside it.
+  unsplit_cells:
+    - "FARMERS &; MERCHANTS BANK;"
+    - "FORTRESS BANK; MERGED INTO LINCOLN STATE BANK, MILWAUKEE, WI;"
+    - "NORTH FORK BANK; N/K/A CAPITAL ONE, NATIONAL ASSOCIATION, MCLEAN, VA;"
+    - "COMPUCREDIT CORPORATION As an Institution-Affiliated Party of COLUMBUS BANK AND TRUST COMPANY; FIRST BANK OF DELAWARE; FIRST BANK & TRUST;"
+    - "See order for restitution details; payment not to exceed $2,500,000;"
+    - "See order for restitution details; payment not to exceed $375,000;"
+
 lookups:
   # Every category the FDIC files an order under, classified by whether the
   # document puts a measure in place (`action`) or records the end of one
@@ -116,30 +127,6 @@ lookups:
     options:
       - match: No Docket Number
         value: null
-  # Cells where a value carries a semicolon of its own, so that splitting the
-  # column on semicolons would misalign it against the columns beside it. The
-  # replacement spells out the elements the cell is meant to hold.
-  multi_value:
-    options:
-      - match: "FARMERS &; MERCHANTS BANK;"
-        values:
-          - FARMERS & MERCHANTS BANK
-      - match: "FORTRESS BANK; MERGED INTO LINCOLN STATE BANK, MILWAUKEE, WI;"
-        values:
-          - FORTRESS BANK, MERGED INTO LINCOLN STATE BANK, MILWAUKEE, WI
-      - match: "NORTH FORK BANK; N/K/A CAPITAL ONE, NATIONAL ASSOCIATION, MCLEAN, VA;"
-        values:
-          - NORTH FORK BANK, N/K/A CAPITAL ONE, NATIONAL ASSOCIATION, MCLEAN, VA
-      # One respondent, named as an affiliated party of three institutions.
-      - match: "COMPUCREDIT CORPORATION As an Institution-Affiliated Party of COLUMBUS BANK AND TRUST COMPANY; FIRST BANK OF DELAWARE; FIRST BANK & TRUST;"
-        values:
-          - COMPUCREDIT CORPORATION As an Institution-Affiliated Party of COLUMBUS BANK AND TRUST COMPANY, FIRST BANK OF DELAWARE, FIRST BANK & TRUST
-      - match: "See order for restitution details; payment not to exceed $2,500,000;"
-        values:
-          - See order for restitution details, payment not to exceed $2,500,000
-      - match: "See order for restitution details; payment not to exceed $375,000;"
-        values:
-          - See order for restitution details, payment not to exceed $375,000
   # Respondents the FDIC files in the same column as the individuals, although
   # they are organisations, and which don't match one of the banks named on the
   # same order. Anything else in that column is taken to be a person; the

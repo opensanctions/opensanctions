@@ -100,13 +100,11 @@ def split_cell(context: Context, value: str) -> list[str]:
     """Split one cell of a multi-value column into its per-respondent elements.
 
     HTML entities are resolved first because some of them (`&nbsp;`, `&sect;`)
-    carry a semicolon of their own. A handful of values contain a literal
-    semicolon that survives that, and are spelled out in the `multi_value`
-    lookup rather than guessed at.
+    carry a semicolon of their own. A handful of single values contain a literal
+    semicolon that survives that, and are listed in the `unsplit_cells` config.
     """
-    result = context.lookup("multi_value", value)
-    if result is not None:
-        return result.values
+    if value.strip() in context.dataset.config["unsplit_cells"]:
+        return [value.strip().removesuffix(";").strip()]
     value = unescape(value).strip()
     if len(value) == 0:
         return []
