@@ -1,3 +1,5 @@
+test
+
 import logging
 
 from zavod import settings
