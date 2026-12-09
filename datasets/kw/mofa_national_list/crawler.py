@@ -77,7 +77,7 @@ def apply_nationality(context: Context, entity: Entity, text: str) -> None:
 
 
 def crawl_row(context: Context, row: dict[str, str | None]) -> None:
-    checksum = h.record_hash([row[key] for key in sorted(row)])
+    checksum = h.record_hash(list(row.values()))
     seq = row.pop("seq")
     name = row.pop("name")
     assert seq is not None and name is not None, row
