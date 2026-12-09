@@ -112,10 +112,12 @@ designation whose `endDate` lies before that date as lapsed.
 
 ## Designee columns
 
-`schema` and `name` are required on `ADD` and `MOD`, and every filled entity
-column must be a property of the row's FollowTheMoney schema.
+`schema` and `name` are required on `ADD` and `MOD`. Entity columns borrow
+FollowTheMoney property names; their meaning is the one given here. A value
+goes to the column whose meaning fits it, whatever the row's `schema`:
+fitting the two together is the consuming crawler's task.
 
-**Schema** is what the designee is: `Person`, `Vessel`, `Company` (only when
+**Schema** is what the source makes the designee, one of: `Person`, `Vessel`, `Company` (only when
 a share-capital form is printed), `Organization` (a group that is not a
 company: an agency, a state enterprise, an armed group, a network), `Asset`
 (a restricted thing that is neither: a facility or zone, with its location

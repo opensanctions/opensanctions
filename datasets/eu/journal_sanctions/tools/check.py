@@ -18,18 +18,17 @@ from typing import get_args
 
 import click
 import requests
-from followthemoney import model
 from zavod.shed.ojeu.cellar import cli_client
 from zavod.stateful.programs import Measure, get_program_by_key
 
 from .act import OUT_DIR, fetch_act, obtain_act, published_on
 from .common import (
     DEL_COLUMNS,
-    ENTITY_COLUMNS,
     MULTI_COLUMNS,
     OPLOG_COLUMNS,
     OPS,
     REGULATIONS_DIR,
+    SCHEMATA,
     cell_values,
     is_judgment,
     parse_date,
@@ -149,9 +148,8 @@ def check_row(op: Op, issues: list[Issue]) -> None:
     for column in REQUIRED:
         if row[column] == "":
             error(f"{column} is required")
-    schema = model.get(row["schema"])
-    if schema is None:
-        error(f"unknown schema {row['schema']!r}")
+    if row["schema"] != "" and row["schema"] not in SCHEMATA:
+        error(f"unknown schema {row['schema']!r}; one of {', '.join(SCHEMATA)}")
     program = get_program_by_key(row["programKey"]) if row["programKey"] else None
     if row["programKey"] and program is None:
         error(f"unknown programKey {row['programKey']!r}")
@@ -159,9 +157,6 @@ def check_row(op: Op, issues: list[Issue]) -> None:
         error(f"unknown measure {row['measure']!r}")
     elif program is not None and row["measure"] not in program.measures:
         error(f"{row['programKey']} does not declare {row['measure']!r}")
-    for column in ENTITY_COLUMNS:
-        if row[column] != "" and schema is not None and column not in schema.properties:
-            error(f"{column} is not a property of {schema.name}")
     for column in MULTI_COLUMNS:
         if row[column] == "":
             continue

@@ -198,13 +198,17 @@ def test_row_contract_errors(stack: Path) -> None:
                 flag="Russia",
                 reason="Vessel property.",
             ),
+            make_row(
+                "ADD", "e" * 40, "2099-02-01", recordId="9", name="Eve", schema="Thing"
+            ),
         ],
     )
     found = errors()
     assert any("DEL rows fill only" in e for e in found)
     assert any("40 lowercase hex" in e for e in found)
     assert any("publishedDate differs" in e for e in found)
-    assert any("flag is not a property of Person" in e for e in found)
+    assert any("unknown schema 'Thing'" in e for e in found)
+    assert not any("flag" in e for e in found)
 
 
 def test_unknown_act_and_coverage(stack: Path) -> None:

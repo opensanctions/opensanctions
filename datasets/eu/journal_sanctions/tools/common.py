@@ -26,6 +26,8 @@ REGULATIONS_DIR = DATASET_DIR / "data" / "regulations"
 ID_KEY_PREFIX = "eu_journal_sanctions"
 
 OPS = ("ADD", "MOD", "DEL")
+# The designee categories FORMAT.md lists. crawler.py keeps the same set.
+SCHEMATA = ("Person", "Vessel", "Company", "Organization", "Asset", "LegalEntity")
 
 OP_COLUMNS = (
     "op",

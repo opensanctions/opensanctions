@@ -6,6 +6,9 @@ from datetime import date
 from pathlib import Path
 
 import requests
+from followthemoney import model
+from followthemoney.exc import InvalidData
+from followthemoney.schema import Schema
 from zavod.shed.ojeu import cellar
 from zavod.shed.ojeu.celex import eur_lex_url, normalize
 from zavod.stateful import programs
@@ -60,9 +63,13 @@ DEL_CARRIED = ("recordId", "annex", "schema", "name")
 SCHEMATA = frozenset(
     {"Person", "Vessel", "Company", "Organization", "Asset", "LegalEntity"}
 )
-# Designee columns that are not FtM properties: free text that names another
-# party, or a labelled value no column fits. Both are kept verbatim.
+# Designee columns with no column of their own on the entity: free text that
+# names another party, or a labelled value no column fits. Both are kept verbatim.
 NOTES_COLUMNS = frozenset({"related", "extra"})
+# Columns whose FtM property has another name.
+PROPERTIES = {"vesselType": "type"}
+# A wallet address printed with its chain: the label stays with the value.
+WALLET_RE = re.compile(r"^(?P<chain>[A-Z]{2,5}): (?P<address>\S+)$")
 # Designee columns holding a free-form source date rather than a plain value.
 DATE_COLUMNS = frozenset({"birthDate", "incorporationDate"})
 NAME_COLUMNS = ("name", "alias", "weakAlias", "previousName")
@@ -307,11 +314,73 @@ def suggest_abbreviations(entity: Entity, names: h.Names) -> h.Names:
     return suggested
 
 
+def fit_schema(
+    context: Context, entity: Entity, column: str, prop: str, values: list[str]
+) -> bool:
+    """Cast the designee to the one vocabulary schema carrying `prop`, or warn.
+
+    The op-log records what the source prints without regard to FtM, so a
+    LegalEntity row may carry a `kppCode`. Where FtM has one schema in the
+    vocabulary that both fits the designee and carries the property, the
+    designee becomes that; where none or several do, the values are dropped
+    and the warning is the data-consistency signal.
+    """
+    if entity.schema.get(prop) is not None:
+        return True
+    found: set[Schema] = set()
+    for name in SCHEMATA:
+        candidate = model.schemata[name]
+        if candidate.get(prop) is None:
+            continue
+        try:
+            found.add(model.common_schema(entity.schema, candidate))
+        except InvalidData:
+            continue
+    targets = [t for t in found if not any(t != o and t.is_a(o) for o in found)]
+    if len(targets) != 1:
+        context.log.warning(
+            "Designee schema cannot carry column; values dropped",
+            entity_id=entity.id,
+            schema=entity.schema.name,
+            column=column,
+            values=values,
+            candidates=sorted(t.name for t in targets),
+        )
+        return False
+    context.log.info(
+        "Cast designee to carry column",
+        entity_id=entity.id,
+        schema=entity.schema.name,
+        target=targets[0].name,
+        column=column,
+    )
+    entity.add_schema(targets[0])
+    return True
+
+
+def emit_wallets(context: Context, entity: Entity, values: list[str]) -> None:
+    """Emit a CryptoWallet held by the designee for each printed address."""
+    for value in values:
+        match = WALLET_RE.match(value)
+        address = value if match is None else match.group("address")
+        wallet = context.make("CryptoWallet")
+        wallet.id = context.make_id(entity.id, address)
+        wallet.add("publicKey", address)
+        if match is not None:
+            wallet.add("blockchain", match.group("chain"))
+        else:
+            wallet.add("currency", h.extract_cryptos(address).get(address))
+        wallet.add("holder", entity.id)
+        wallet.add("topics", "sanction")
+        context.emit(wallet)
+
+
 def crawl_designee(context: Context, designations: list[Designation]) -> None:
     """Emit one designee with a Sanction for each of its live designations.
 
-    Designee columns are named after the FtM property they populate, so a column
-    the row's schema does not carry fails loudly here.
+    Designee columns borrow FtM property names. A column the row's schema lacks
+    casts the designee to the vocabulary schema that carries it, else its values
+    are dropped with a warning.
     """
     rows = [designation.row for designation in designations]
     schemata = {row["schema"] for row in rows}
@@ -359,12 +428,17 @@ def crawl_designee(context: Context, designations: list[Designation]) -> None:
         if column in NOTES_COLUMNS:
             # FtM has no property for either, so both go to notes as printed.
             entity.add("notes", list(column_values))
-        elif entity.schema.get(column) is None:
-            raise ValueError(f"{entity.schema.name} has no property {column!r}")
-        elif column in DATE_COLUMNS:
-            h.apply_dates(entity, column, column_values)
+            continue
+        if column == "cryptoWallet":
+            emit_wallets(context, entity, list(column_values))
+            continue
+        prop = PROPERTIES.get(column, column)
+        if not fit_schema(context, entity, column, prop, list(column_values)):
+            continue
+        if column in DATE_COLUMNS:
+            h.apply_dates(entity, prop, column_values)
         else:
-            entity.add(column, list(column_values))
+            entity.add(prop, list(column_values))
 
     for designation in designations:
         row = designation.row
