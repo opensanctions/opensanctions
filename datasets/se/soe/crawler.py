@@ -35,6 +35,11 @@ REPORTS = {
         pdf="https://www.regeringen.se/contentassets/15cc81b6237b4aa49578a845b7e3dc94/arlig-information-om-bolag-med-statligt-agande-2025.pdf",
     ),
 }
+# Older editions the source page also links, superseded by REPORTS["2024"].
+SUPERSEDED_REPORT_PAGES = {
+    "https://www.regeringen.se/rapporter/2023/06/verksamhetsberattelse-for-bolag-med-statligt-agande-2022/",
+    "https://www.regeringen.se/rapporter/2024/09/verksamhetsberattelse-for-bolag-med-statligt-agande-2023/",
+}
 SOURCE_PAGE_URL = (
     "https://www.regeringen.se/regeringens-politik/bolag-med-statligt-agande/"
 )
@@ -54,7 +59,7 @@ def check_updates(context: Context) -> None:
     merge its rows into leadership.csv.
     """
     doc = context.fetch_html(SOURCE_PAGE_URL, absolute_links=True)
-    report_urls = set(h.xpath_strings(doc, REPORTS_XPATH))
+    report_urls = set(h.xpath_strings(doc, REPORTS_XPATH)) - SUPERSEDED_REPORT_PAGES
     expected = {report.page for report in REPORTS.values()}
     assert report_urls == expected, report_urls.symmetric_difference(expected)
 
