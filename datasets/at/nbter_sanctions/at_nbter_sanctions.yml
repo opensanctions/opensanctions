@@ -1,4 +1,8 @@
-title: Austrian National Bank Regulations on Terrorism Financing Restrictions
+# sanctions.csv: the *_original columns hold the values of the former Google Sheet and key
+# the entity IDs; the *_clean columns hold corrections against the notice a row cites.
+# Rows citing DL 2/2002 end on 2009-03-19, when DL 1/2009 replaced its list. The amendments
+# up to DL 2/2008 are not transcribed and may have ended some of them earlier.
+title: Austria OeNB Terrorism Financing Restrictions
 entry_point: crawler.py
 prefix: at-nbter
 coverage:
@@ -10,10 +14,18 @@ load_statements: true
 summary: >
   Terrorism-related capital and payment restrictions under Austria's Sanctions Act 2024
 description: |
-  The dataset includes details about restricted assets for organizations and individuals as
-  per the Austrian National Bank regulations DL 2/2002 and its 8th amendment, DL 1/2009, related
-  to capital and payment traffic restrictions for combating terrorism. Please note that the source
-  is manually curated and does not automatically update with changes to the official regulations.
+  Section 19(1) of Austria’s Sanctions Act 2024 preserves OeNB notice DL 2/2002
+  as amended by DL 1/2009 and applies it to all assets of the named persons and
+  entities. DL 1/2009 replaces the entire list in point 2 of the original notice.
+
+  Coverage includes the individuals and organizations in the replacement list,
+  including the organizations it names as part of ETA. Designations under the
+  original 2002 list are included as ended on the day the replacement list took
+  effect; the amendments between the two notices are not covered. The list is
+  maintained by hand because the source publishes it only as PDF notices.
+
+  [OeNB notices](https://www.oenb.at/die-oenb/organisation/rechtliche-grundlagen.html) ·
+  [Sanctions Act 2024, § 19](https://www.ris.bka.gv.at/NormDokument.wxe?Abfrage=Bundesnormen&Gesetzesnummer=20012831&Paragraf=19)
 publisher:
   name: Oesterreichische Nationalbank
   name_en: Austrian National Bank
@@ -33,9 +45,8 @@ tags:
   - risk.terror
 url: https://www.oenb.at/die-oenb/organisation/rechtliche-grundlagen.html
 data:
-  url: https://docs.google.com/spreadsheets/d/e/2PACX-1vSuNicMIsLe0OOhS8Xcru4a3QpEZMRvlHmN3E0r4hTLXjvyD7ha0MX8RZuUxsguhel141SkCf1Tm5G-/pub?gid=0&single=true&output=csv
-  file_name: source.csv
-  format: csv
+  url: https://raw.githubusercontent.com/opensanctions/opensanctions/refs/heads/main/datasets/at/nbter_sanctions/sanctions.csv
+  format: CSV
 dates:
   formats: ["%d.%m.%Y", "%d. %m %Y", "%d. %m. %Y"]
   months:
@@ -51,13 +62,33 @@ dates:
     "10": Oktober
     "11": November
     "12": Dezember
+config:
+  discovery:
+    # Review the notice and update sanctions.csv before accepting a new PDF or link.
+    reviewed_urls:
+      https://www.oenb.at/dam/jcr:1c47dfef-f0a6-453e-88d6-52e276c57dfe/Kundmachung-DL-2-2002-der-OeNB.pdf: 789ade7d1cbb8e3e710b75dd8e9376a45f08a4f3
+      https://www.oenb.at/dam/jcr:eb8c5bb8-559e-414b-8ff2-3815ff1c4f2c/Kundmachung-DL-1-2009.pdf: 90eb57b3b927a57916b15cf6637737d761c2d139
+lookups:
+  # Birth places name a Spanish province in brackets; only some rows add "(Spanien)".
+  birth_country:
+    options:
+      - contains: [Guipúzcoa, Vizcaya, Viscaya, Álava, Navarra]
+        value: es
+  # Reasons that list an organization as part of another; the value is the parent's
+  # abbreviation, emitted as a Membership with the parent of the same notice.
+  component_of:
+    options:
+      - match:
+          - Folgende Organisationen gehören zur terroristischen Vereinigung E.T.A.
+          - folgende Organisationen gehören zur terroristischen Vereinigung „E.T.A.“
+        value: E.T.A.
 
 assertions:
   min:
     schema_entities:
-      Person: 40
-      Organization: 10
+      Person: 44
+      Organization: 34
   max:
     schema_entities:
-      Person: 60
-      Organization: 33
+      Person: 112
+      Organization: 86
