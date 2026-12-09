@@ -59,6 +59,11 @@ PREVIOUS_NAMES_DESCRIPTION = (
     "Former names of the same entity, introduced by 'anciennement' or "
     "'anciennement dénommée'."
 )
+ABBREVIATIONS_DESCRIPTION = (
+    "Acronyms or short forms of the same entity given in brackets after its name, "
+    "e.g. 'SGAM' in 'SOCIETE GENERALE ASSET MANAGEMENT (SGAM)'. Never list them "
+    "as separate respondents."
+)
 SUCCESSIONS_DESCRIPTION = (
     "Pairs where one listed entity takes over the rights of another, introduced "
     "by 'venant aux droits de' or 'aux droits de laquelle vient'. Both names "
@@ -74,6 +79,7 @@ class Respondent(BaseModel):
     previous_names: list[str] = Field(
         default=[], description=PREVIOUS_NAMES_DESCRIPTION
     )
+    abbreviations: list[str] = Field(default=[], description=ABBREVIATIONS_DESCRIPTION)
 
 
 class Succession(BaseModel):
@@ -127,6 +133,8 @@ Specific fields:
 `name`: {NAME_DESCRIPTION}
 
 `previous_names`: {PREVIOUS_NAMES_DESCRIPTION}
+
+`abbreviations`: {ABBREVIATIONS_DESCRIPTION}
 
 `successions`: {SUCCESSIONS_DESCRIPTION}
 """
@@ -194,6 +202,7 @@ def emit_respondents(
         entity.id = respondent_id(context, respondent.name)
         entity.add("name", respondent.name, origin=origin)
         entity.add("previousName", respondent.previous_names, origin=origin)
+        entity.add("abbreviation", respondent.abbreviations, origin=origin)
         entity.add("topics", "reg.action")
         entity.add("sourceUrl", source_urls)
 
