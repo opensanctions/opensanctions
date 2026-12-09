@@ -12,35 +12,15 @@ from zavod import Context, Entity
 from zavod import helpers as h
 from zavod.extract import zyte_api
 
-# The search form is a Lightning component that reaches its Apex controller
-# through the Aura endpoint. Its "Download All" button calls the controller's
-# convertCSV method, which returns every published order as one CSV document,
-# so the whole dataset arrives in a single request. The server rejects an empty
-# aura.context but ignores the framework version, so a static context is enough.
-
-
-# One row describes one order. Where an order concerns several respondents or
-# several institutions, the columns below hold one semicolon-separated value per
-# respondent or per institution, in matching order.
-RESPONDENT_COLUMNS = (
-    "Respondent",
-    "CMP Amount",
-    "NMLS ID",
-    "Restitution Amount",
-    "Restitution Comment",
-)
-BANK_COLUMNS = ("Bank Name", "Bank City", "Bank State", "Cert Number")
-
-# Orders published before the FDIC moved the site to Salesforce carry a bare
-# document ID in the file column instead of a full link.
-DOCUMENT_URL = "https://orders.fdic.gov/sfc/servlet.shepherd/document/download/"
-
 
 def fetch_csv(context: Context) -> Path:
-    AURA_URL = (
-        "https://orders.fdic.gov/s/sfsites/aura?other.EDOSSearchForm.convertCSV=1"
-    )
-    AURA_MESSAGE = {
+    # The search form is a Lightning component that reaches its Apex controller
+    # through the Aura endpoint. Its "Download All" button calls the controller's
+    # convertCSV method, which returns every published order as one CSV document,
+    # so the whole dataset arrives in a single request. The server rejects an
+    # empty aura.context but ignores the framework version, so a static context
+    # is enough.
+    message = {
         "actions": [
             {
                 "id": "1;a",
@@ -50,11 +30,12 @@ def fetch_csv(context: Context) -> Path:
             }
         ]
     }
-    AURA_CONTEXT = {"mode": "PROD", "app": "siteforce:communityApp"}
     body = urlencode(
         {
-            "message": json.dumps(AURA_MESSAGE),
-            "aura.context": json.dumps(AURA_CONTEXT),
+            "message": json.dumps(message),
+            "aura.context": json.dumps(
+                {"mode": "PROD", "app": "siteforce:communityApp"}
+            ),
             "aura.pageURI": "/s/searchform",
             "aura.token": "null",
         }
@@ -64,7 +45,7 @@ def fetch_csv(context: Context) -> Path:
     result = zyte_api.fetch(
         context,
         zyte_api.ZyteAPIRequest(
-            url=AURA_URL,
+            url="https://orders.fdic.gov/s/sfsites/aura?other.EDOSSearchForm.convertCSV=1",
             method="POST",
             body=body,
             headers={
@@ -111,7 +92,9 @@ def document_url(file_url: str | None) -> str | None:
     """Resolve the link to the order's PDF."""
     if file_url is None or file_url.startswith("http"):
         return file_url
-    return DOCUMENT_URL + file_url
+    # Orders published before the FDIC moved the site to Salesforce carry a bare
+    # document ID in the file column instead of a full link.
+    return "https://orders.fdic.gov/sfc/servlet.shepherd/document/download/" + file_url
 
 
 def split_cell(context: Context, value: str) -> list[str]:
@@ -273,8 +256,23 @@ def crawl_order(context: Context, row: dict[str, str]) -> None:
     # record. The FDIC dates neither the publication of an order nor its later
     # amendment, so both are dated by observation instead.
     checksum = h.record_hash(row)
-    bank_records = split_columns(context, row, BANK_COLUMNS)
-    respondent_records = split_columns(context, row, RESPONDENT_COLUMNS)
+    # Where an order concerns several respondents or several institutions,
+    # these columns hold one semicolon-separated value per respondent or per
+    # institution, in matching order.
+    bank_records = split_columns(
+        context, row, ("Bank Name", "Bank City", "Bank State", "Cert Number")
+    )
+    respondent_records = split_columns(
+        context,
+        row,
+        (
+            "Respondent",
+            "CMP Amount",
+            "NMLS ID",
+            "Restitution Amount",
+            "Restitution Comment",
+        ),
+    )
     title = clean(context, unescape(row.pop("Order Title")))
     issued_date = clean(context, row.pop("Issued Date"))
     termination_date = clean(context, row.pop("Termination Date"))
