@@ -135,3 +135,6 @@ lookups:
       - match: "17.11.1972’de Tekirdağ/Süleymanpaşa’da doğmuştur."
         birth_place: Tekirdağ / Süleymanpaşa
         birth_date: "1972-11-17"
+      - match: "1970’te Şanlıurfa’da doğdu. Babası Seyit, annesi Edibe’dir. Öğretmen bir babanın evladı olan Dusak, ilkokulu Manisa’da, ortaokul ve liseyi Şanlıurfa’da tamamladı. Uludağ Üniversitesi Tıp Fakültesini dereceyle kazanarak 1994 yılında mezun oldu."
+        birth_place: Şanlıurfa
+        birth_date: "1970"
