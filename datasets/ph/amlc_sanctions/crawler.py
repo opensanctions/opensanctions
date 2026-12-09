@@ -5,7 +5,7 @@ from pathlib import Path
 
 from rigour.mime.types import CSV
 
-from zavod import Context, helpers as h
+from zavod import Context, Entity, helpers as h
 from zavod.extract import zyte_api
 
 SANCTIONS_CSV = Path(__file__).parent / "sanctions.csv"
@@ -42,7 +42,13 @@ def fetch_news_notices(context: Context) -> dict[str, str]:
         page += 1
 
 
-def crawl_resolutions(context: Context) -> None:
+def load_resolution_dates() -> dict[str, str]:
+    """Map each TF resolution id to its curated AMLC resolution date, if any."""
+    with open(RESOLUTIONS_CSV) as fh:
+        return {row["resolution_id"]: row["date"] for row in csv.DictReader(fh)}
+
+
+def crawl_resolutions(context: Context, dates: dict[str, str]) -> None:
     # sanctions.csv is a hand-maintained extraction of the designations in the
     # AMLC's terrorism financing resolutions, so a newly published resolution
     # has to reach a human rather than silently going missing from the dataset.
@@ -81,16 +87,36 @@ def crawl_resolutions(context: Context) -> None:
 
     with open(RESOLUTIONS_CSV, "w") as fh:
         writer = csv.writer(fh)
-        writer.writerow(["resolution_id", "title"])
+        writer.writerow(["resolution_id", "date", "title"])
         # The ids are zero-padded, so this is the newest-first order of the source.
-        writer.writerows(sorted(published.items(), reverse=True))
+        for resolution_id, title in sorted(published.items(), reverse=True):
+            # The dates are curated by hand, so a new resolution starts without one.
+            writer.writerow([resolution_id, dates.get(resolution_id, ""), title])
 
 
-def crawl_row(context: Context, row: dict[str, str]) -> None:
+def apply_resolution_date(
+    context: Context,
+    sanction: Entity,
+    prop: str,
+    resolution_id: str,
+    dates: dict[str, str],
+) -> None:
+    date = dates.get(resolution_id, "")
+    if date == "":
+        context.log.warning(
+            "AMLC resolution has no date in resolutions.csv",
+            resolution_id=resolution_id,
+        )
+        return
+    h.apply_date(sanction, prop, date)
+
+
+def crawl_row(context: Context, row: dict[str, str], dates: dict[str, str]) -> None:
     name = row.pop("name")
     name_raw = row.pop("original_string")
     alias = row.pop("alias")
     resolution_no = row.pop("resolution_no")
+    resolution_id = row.pop("resolution_id")
     program = row.pop("program")
 
     entity = context.make("LegalEntity")
@@ -109,7 +135,16 @@ def crawl_row(context: Context, row: dict[str, str]) -> None:
         program_key=h.lookup_sanction_program_key(context, program),
     )
     sanction.add("program", resolution_no)
-    sanction.add("authorityId", row.pop("resolution_id"))
+    sanction.add("authorityId", resolution_id)
+    apply_resolution_date(context, sanction, "listingDate", resolution_id, dates)
+    # The later resolutions that amended or maintained this designation.
+    modified_by = row.pop("modified_by")
+    for amending_id in modified_by.split(";") if modified_by else []:
+        apply_resolution_date(context, sanction, "modifiedAt", amending_id, dates)
+    # Freeze orders take effect immediately on issuance.
+    h.finalize_sanction(
+        context, sanction, effective_on_listing=True, amendments_dated=True
+    )
     context.emit(entity)
     context.emit(sanction)
 
@@ -120,8 +155,9 @@ def crawl(context: Context) -> None:
     path = context.get_resource_path("source.csv")
     shutil.copy(SANCTIONS_CSV, path)
     context.export_resource(path, CSV, context.SOURCE_TITLE)
+    dates = load_resolution_dates()
     with open(SANCTIONS_CSV, encoding="utf-8") as fh:
         reader = csv.DictReader(fh)
         for row in reader:
-            crawl_row(context, row)
-    crawl_resolutions(context)
+            crawl_row(context, row, dates)
+    crawl_resolutions(context, dates)
