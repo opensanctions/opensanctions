@@ -132,7 +132,7 @@ def crawl_enforcement_action(context: Context, url: str) -> None:
             )
 
         # We use the date as a key to make sure notices about separate actions are separate sanction entities
-        sanction = h.make_sanction(context, entity, raw_date)
+        sanction = h.make_sanction(context, entity, key=raw_date)
         h.apply_date(sanction, "date", raw_date)
         sanction.set("sourceUrl", url)
 

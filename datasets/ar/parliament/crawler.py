@@ -37,7 +37,7 @@ def crawl(context: Context) -> None:
                 context,
                 person,
                 position,
-                False,
+                no_end_implies_current=False,
                 start_date=row.pop("INICIO"),
                 # CESE — actual end date; in normal cases equals FIN,
                 # but would differ if the deputy resigned, died, or was removed mid-term

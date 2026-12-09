@@ -86,7 +86,6 @@ def crawl_mandate(context: Context, mandate: dict[str, Any]) -> None:
         context,
         person,
         position,
-        True,
         period_start=period_detail["start_date_period"],
         start_date=mandate.pop("start_date"),
         period_end=period_detail["end_date_period"],

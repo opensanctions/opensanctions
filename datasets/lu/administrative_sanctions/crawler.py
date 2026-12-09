@@ -77,7 +77,7 @@ def crawl_item(context: Context, card: Element) -> None:
     entity.add("topics", "reg.warn")
     entity.add("sourceUrl", h.xpath_strings(subtitle_el, ".//a/@href"))
 
-    sanction = h.make_sanction(context, entity, h.element_text(title))
+    sanction = h.make_sanction(context, entity, key=h.element_text(title))
     h.apply_date(sanction, "date", date)
 
     sanction.add("sourceUrl", detail_url)

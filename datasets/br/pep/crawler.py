@@ -56,7 +56,7 @@ def create_entity(raw_entity: dict[str, Any], context: Context) -> None:
         context,
         person,
         position,
-        False,
+        no_end_implies_current=False,
         start_date=raw_entity["Data_Início_Exercício"],
         end_date=raw_entity["Data_Fim_Exercício"],
         categorisation=categorisation,

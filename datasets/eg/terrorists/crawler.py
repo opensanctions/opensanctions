@@ -52,7 +52,7 @@ def crawl_terrorist(context: Context, input_dict: dict[str, Any]) -> None:
     person.add("idNumber", input_dict.pop("national_id"))
     person.add("topics", "sanction.counter")
 
-    sanction = h.make_sanction(context, person, case_number)
+    sanction = h.make_sanction(context, person, key=case_number)
     h.apply_dates(
         sanction, "listingDate", clean_date(input_dict.pop("date_of_publication"))
     )
@@ -92,7 +92,7 @@ def crawl_terrorist_entities(context: Context, input_dict: dict[str, Any]) -> No
 
     gazette_issue = input_dict.pop("issue_in_official_gazette")
     sanction = h.make_sanction(
-        context, entity, case_number + gazette_issue, program_key=PROGRAM_KEY
+        context, entity, key=case_number + gazette_issue, program_key=PROGRAM_KEY
     )
     sanction.add("description", f"Case number: {case_number}")
     sanction.add("description", f"Issue in official gazette: {gazette_issue}")
@@ -120,7 +120,7 @@ def crawl_legal_persons(context: Context, input_dict: dict[str, Any]) -> None:
     entity.add("topics", "sanction.counter")
 
     gazette_issue = input_dict.pop("issue_in_official_gazette")
-    sanction = h.make_sanction(context, entity, case_number + gazette_issue)
+    sanction = h.make_sanction(context, entity, key=case_number + gazette_issue)
     sanction.add("description", f"Case number: {case_number}")
     sanction.add("description", f"Issue in official gazette: {gazette_issue}")
     sanction.add("summary", input_dict.pop("updates"), lang="ara")
