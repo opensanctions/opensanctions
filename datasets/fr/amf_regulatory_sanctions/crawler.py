@@ -42,10 +42,10 @@ PREFIXES = [
 # The AMF anonymises some respondents as single-letter placeholders: "M. X",
 # "Société A", "MM. A, B et C". A placeholder letter must not run on into the
 # rest of a real name, such as "M Capital Partners", "X-Trade" or "B*CAPITAL".
-placeholder = r"[A-Z](?![\w*-]|\s+[A-Z][a-zà-ÿ])"
-comma_prefix_anon = "(,|et) +(" + "|".join(PREFIXES) + r")[\. \b]+" + placeholder
-prefix_anon = "(" + "|".join(PREFIXES) + r")[\. \b]+" + placeholder
-comma_anon = r"(,|et) +" + placeholder
+PLACEHOLDER = r"[A-Z](?![\w*-]|\s+[A-Z][a-zà-ÿ])"
+COMMA_PREFIX_ANON = "(,|et) +(" + "|".join(PREFIXES) + r")[\. \b]+" + PLACEHOLDER
+PREFIX_ANON = "(" + "|".join(PREFIXES) + r")[\. \b]+" + PLACEHOLDER
+COMMA_ANON = r"(,|et) +" + PLACEHOLDER
 
 ENTITY_SCHEMA_DESCRIPTION = (
     "Person for individuals, usually introduced by M., Mme, MM., Monsieur or "
@@ -138,9 +138,9 @@ def has_real_name(raw: str) -> bool:
 
     Skipping placeholder-only text saves an LLM call and a review that could
     only ever extract no respondents."""
-    residue = re.sub(comma_prefix_anon, "", raw)
-    residue = re.sub(prefix_anon, "", residue)
-    residue = re.sub(comma_anon, "", residue)
+    residue = re.sub(COMMA_PREFIX_ANON, "", raw)
+    residue = re.sub(PREFIX_ANON, "", residue)
+    residue = re.sub(COMMA_ANON, "", residue)
     residue = re.sub(r"<br\s*/?>", " ", residue)
     return re.search(r"\w{2,}", residue) is not None
 
