@@ -75,6 +75,7 @@ def _apply_program_and_dates(
 def make_sanction(
     context: Context,
     entity: Entity,
+    *,
     key: str | None = None,
     program_name: str | None = None,
     source_program_key: str | None = None,
@@ -216,6 +217,7 @@ def finalize_sanction(
 def make_risk(
     context: Context,
     entity: Entity,
+    *,
     key: str | None = None,
     program_name: str | None = None,
     source_program_key: str | None = None,
