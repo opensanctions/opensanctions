@@ -8,23 +8,13 @@ from zavod.stateful.review import assert_all_accepted
 
 PROGRAM_KEY = "KW-UNSC1373"
 
-# Labels in the "additional data" cell and the property each one fills.
-EXTRA_LABELS = {
-    "الرقم المدني": "idNumber",
-    "رقم الهوية": "idNumber",
-    "رقم الجواز": "passportNumber",
-    "جواز": "passportNumber",
-    "رقم التسجيل": "registrationNumber",
-}
-# Longest label first, so "جواز" cannot match inside "رقم الجواز".
-_LABEL = "|".join(sorted(EXTRA_LABELS, key=len, reverse=True))
-# Civil IDs are bare digits; passports may carry a one or two letter prefix ("P7376803",
-# "LR 2094369"). Several values under one label are joined by an Arabic comma.
-_VALUE = r"[A-Z]{0,2} ?\d+"
-_VALUES = rf"{_VALUE}(?:،\s*{_VALUE})*"
-SEGMENT_RE = re.compile(rf"({_LABEL})\s*:\s*({_VALUES})")
-EXTRA_RE = re.compile(rf"{SEGMENT_RE.pattern}(?:،\s*{SEGMENT_RE.pattern})*")
-LOCATION_RE = re.compile(r"(الموقع|مقره)\s*:\s*([^:\d]+)")
+# The dominant shape of the "additional data" cell: a civil ID or identity number,
+# optionally followed by a passport number. Every other shape is listed in the
+# `extra_data` lookup.
+EXTRA_RE = re.compile(
+    r"(?:الرقم المدني|رقم الهوية): (?P<id>\d+)"
+    r"(?:، (?:جواز|رقم الجواز): (?P<passport>[A-Z]{0,2} ?\d+))?"
+)
 
 
 def clean(value: str | None) -> str | None:
@@ -50,42 +40,24 @@ def apply_birth_date(context: Context, entity: Entity, text: str) -> None:
         entity.add_cast("Person", "birthDate", dates, original_value=part)
 
 
-def apply_nationality(context: Context, entity: Entity, text: str) -> None:
-    """Apply the nationality cell, which holds a demonym or, for entities, a location."""
-    loc = LOCATION_RE.fullmatch(text)
-    if loc is None:
-        entity.add("country", text)
-        return
-    label, place = loc.groups()
-    if label == "مقره":
-        entity.add("address", place, lang="ara")
-    entity.add("country", place)
-
-
 def apply_extra(context: Context, entity: Entity, text: str) -> None:
-    """Apply the "additional data" cell: labelled identifiers or a bare place name.
+    """Apply the "additional data" cell: identifiers in the common shape, or a lookup.
 
-    The cell must either match a lookup override, be a location label, fully match
-    the identifier grammar, or carry neither a colon nor a digit (a place name).
-    Any other shape raises. A passport number casts the entity to a Person.
+    A cell outside the common shape must be listed in the `extra_data` lookup;
+    anything else raises so that a new source format is noticed rather than
+    mis-filed. A passport number casts the entity to a Person.
     """
+    match = EXTRA_RE.fullmatch(text)
+    if match is not None:
+        entity.add("idNumber", match.group("id"))
+        if match.group("passport") is not None:
+            entity.add_cast("Person", "passportNumber", match.group("passport"))
+        return
     res = context.lookup("extra_data", text)
-    if res is not None:
-        for prop, value in res.props.items():
-            entity.add(prop, value)
-        return
-    loc = LOCATION_RE.fullmatch(text)
-    if loc is not None:
-        entity.add("address", loc.group(2), lang="ara")
-        return
-    if EXTRA_RE.fullmatch(text) is not None:
-        for seg in SEGMENT_RE.finditer(text):
-            prop = EXTRA_LABELS[seg.group(1)]
-            entity.add_cast("Person", prop, h.multi_split(seg.group(2), ["،"]))
-        return
-    if ":" in text or re.search(r"\d", text) is not None:
+    if res is None:
         raise ValueError(f"Unparsed additional data: {text!r}")
-    entity.add("address", text, lang="ara")
+    for prop, value in res.props.items():
+        entity.add_cast("Person", prop, value)
 
 
 def crawl_row(context: Context, row: dict[str, str | None]) -> None:
@@ -106,9 +78,8 @@ def crawl_row(context: Context, row: dict[str, str | None]) -> None:
         apply_birth_date(context, entity, birth_date)
     if extra is not None:
         apply_extra(context, entity, extra)
-    h.apply_reviewed_names(context, entity, original=h.Names(name=name), lang="ara")
-    if nationality is not None:
-        apply_nationality(context, entity, nationality)
+    h.apply_reviewed_names(context, entity, original=h.Names(name=name))
+    entity.add("country", nationality)
     entity.add("topics", "sanction")
 
     sanction = h.make_sanction(context, entity, program_key=PROGRAM_KEY)

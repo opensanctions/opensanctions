@@ -106,17 +106,18 @@ lookups:
       - match:
           - لبناني الجنسية
           - لبنان
-          - الشياح، بعبدا، الجمهورية اللبنانية
+          - "الموقع: لبنان"
+          - "مقره: الشياح، بعبدا، الجمهورية اللبنانية"
         value: lb
       - match:
           - سوري الجنسية
-          - سوريا
+          - "الموقع: سوريا"
         value: sy
       - match: صومالي الجنسية
         value: so
       - match:
           - يمني الجنسية
-          - اليمن
+          - "الموقع: اليمن"
         value: ye
       - match: تونسي الجنسية
         value: tn
@@ -146,7 +147,7 @@ lookups:
         value: ug
       - match: سوداني الجنسية
         value: sd
-      - match: مالي
+      - match: "الموقع: مالي"
         value: ml
       # Residency statuses, not nationalities.
       - match:
@@ -163,10 +164,41 @@ lookups:
         values: ["1980", "1982"]
       - match: 1950-1953
         values: ["1950", "1953"]
-  # "Additional data" cells the identifier grammar in the crawler cannot express.
+  # "Additional data" cells outside the civil-ID / passport shape the crawler parses.
   extra_data:
     options:
+      - match: "رقم الجواز: 04796738"
+        props:
+          passportNumber: "04796738"
+      - match: "رقم الجواز: 03902409، 01772281، رقم الهوية: 1987853"
+        props:
+          passportNumber: ["03902409", "01772281"]
+          idNumber: "1987853"
+      - match: "رقم الجواز: LR1107578، LR3018026"
+        props:
+          passportNumber: ["LR1107578", "LR3018026"]
       - match: "رقم التسجيل: 2078233 (لبنان) 6007003 (لبنان)"
         props:
           registrationNumber: ["2078233", "6007003"]
           country: lb
+      - match: "الموقع: النبطية"
+        props:
+          address: النبطية
+      - match: بنت جبيل
+        props:
+          address: بنت جبيل
+      - match: بعلبك
+        props:
+          address: بعلبك
+      - match: الحدث
+        props:
+          address: الحدث
+      - match: الهرمل، البقاع
+        props:
+          address: الهرمل، البقاع
+      - match: خلدة
+        props:
+          address: خلدة
+      - match: طريق المطار، بيروت
+        props:
+          address: طريق المطار، بيروت
