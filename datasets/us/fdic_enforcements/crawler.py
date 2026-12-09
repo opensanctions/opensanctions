@@ -392,7 +392,6 @@ def crawl(context: Context) -> None:
         reader = csv.DictReader(fh)
         assert reader.fieldnames is not None, path
         # The FDIC writes its header with a space after each comma.
-        headers = [field.strip() for field in reader.fieldnames]
-        reader.fieldnames = headers
+        reader.fieldnames = [field.strip() for field in reader.fieldnames]
         for row in reader:
             crawl_order(context, row)
