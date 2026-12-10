@@ -1,7 +1,7 @@
 import csv
 import io
 import re
-from dataclasses import dataclass, field
+from dataclasses import dataclass
 from datetime import date
 from pathlib import Path
 
@@ -107,11 +107,11 @@ class Op:
 
 @dataclass
 class Designation:
-    """A live designation: its current row and the listing period's acts."""
+    """A live designation: its current row, the ADD that opened its listing
+    period and when it was last modified."""
 
     row: dict[str, str]
     added: Op
-    acts: list[str] = field(default_factory=list)
     modified_at: str | None = None
 
 
@@ -224,7 +224,7 @@ def replay(context: Context, ops: list[Op]) -> dict[Key, Designation]:
             # An ADD of a deleted key is a relisting: a new listing period.
             if current is not None:
                 raise ValueError(f"{op.celex}: ADD of live designation {op.key}")
-            live[op.key] = Designation(row=row, added=op, acts=[op.celex])
+            live[op.key] = Designation(row=row, added=op)
             continue
         if current is None:
             raise ValueError(f"{op.celex}: {row['op']} of missing designation {op.key}")
@@ -232,8 +232,6 @@ def replay(context: Context, ops: list[Op]) -> dict[Key, Designation]:
             # A MOD is the full row after the act, never a diff.
             current.row = row
             current.modified_at = row["publishedDate"]
-            if op.celex not in current.acts:
-                current.acts.append(op.celex)
             continue
         mismatched = [c for c in DEL_CARRIED if row[c] != current.row[c]]
         if mismatched:
@@ -467,9 +465,11 @@ def crawl_designee(context: Context, designations: list[Designation]) -> int:
             h.apply_date(sanction, "endDate", row["endDate"])
         if designation.modified_at is not None:
             sanction.add("modifiedAt", designation.modified_at)
-        for celex in designation.acts:
-            sanction.add("sourceUrl", eur_lex_url(celex))
-            entity.add("sourceUrl", eur_lex_url(celex))
+        # The framework act, whose consolidated text carries the listing; the
+        # acts that listed and amended it are the op-log's provenance.
+        source_url = eur_lex_url(designation.added.framework)
+        sanction.add("sourceUrl", source_url)
+        entity.add("sourceUrl", source_url)
         h.finalize_sanction(context, sanction)
         context.emit(sanction)
 
