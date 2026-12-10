@@ -305,12 +305,10 @@ def wikidata_position(
     if intl_org is not None:
         topics.update(intl_org.topics)
 
-    is_pep: bool | None = "role.pep" in topics
-    if intl_org is not None and is_pep is False:
-        # International-body positions surface in the review UI as undecided
-        # instead of being auto-rejected: registry membership vouches for the
-        # org, a human vouches for the position.
-        is_pep = None
+    # A position the type map doesn't recognise as PEP-conferring enrols for
+    # review as undecided rather than rejected: only a human verdict can
+    # reject it, since a false row blocks the position from every later crawl.
+    is_pep: bool | None = True if "role.pep" in topics else None
     topics.discard("role.pep")
 
     if "gov.state" in topics:

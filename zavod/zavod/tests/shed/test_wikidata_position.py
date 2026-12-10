@@ -1,4 +1,7 @@
+from collections.abc import Callable
 from typing import Any, cast
+
+import pytest
 
 from rigour.territories import get_territory
 
@@ -78,22 +81,51 @@ def interpol_sg_item(client: StubClient) -> Item:
     )
 
 
-def test_igo_position_enrolls_for_review(testdataset1: Dataset, zavod_db):
+def lithuanian_fund_director_item(client: StubClient) -> Item:
+    return make_item(
+        client,
+        "Q142349509",
+        "Director of the National Health Insurance Fund",
+        [
+            {"prop": "P31", "qid": "Q4164871"},  # position
+            {"prop": "P1001", "qid": "Q37"},  # Lithuania
+        ],
+    )
+
+
+@pytest.mark.parametrize(
+    "build_item,countries,topics",
+    [
+        pytest.param(interpol_sg_item, ["zz"], {"gov.igo"}, id="igo-office"),
+        pytest.param(
+            lithuanian_fund_director_item,
+            ["lt"],
+            set(),
+            id="unrecognised-national-office",
+        ),
+    ],
+)
+def test_unrecognised_position_enrolls_for_review(
+    testdataset1: Dataset,
+    zavod_db,
+    build_item: Callable[[StubClient], Item],
+    countries: list[str],
+    topics: set[str],
+):
+    """A position without a PEP-conferring type ships nothing, but enrolls in
+    the review DB as undecided rather than rejected."""
     context = make_context(testdataset1)
     categorise.cache_clear()
-    client = StubClient()
+    client = StubClient(items={"Q37": {"id": "Q37", "claims": {}}})
 
-    item = interpol_sg_item(client)
+    item = build_item(client)
     position = wikidata_position(context, cast(WikidataClient, client), item)
-    # Unreviewed international-body positions don't ship...
     assert position is None
-    # ...but they enroll in the review DB as undecided, with the registry
-    # country instead of the junk P17:
     [row] = context.db.execute(position_table.select()).fetchall()
-    assert row.entity_id == "Q111170012"
+    assert row.entity_id == item.id
     assert row.is_pep is None
-    assert row.countries == ["zz"]
-    assert "gov.igo" in row.topics
+    assert row.countries == countries
+    assert set(row.topics) == topics
     context.close()
 
 
