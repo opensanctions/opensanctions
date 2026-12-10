@@ -58,7 +58,10 @@ the tools from this directory as `python -m tools <command>`.
    account for every warning.
 6. At each EUR-Lex consolidation dated on or after `C`
    (`query_act(F).consolidated` on a `zavod.shed.ojeu.cellar.cli_client()`,
-   a context manager), run `python -m tools compare F <consolidated CELEX>`.
+   a context manager), run `python -m tools compare F <consolidated CELEX>`;
+   `python -m tools compare F` takes the newest consolidation, and
+   `python -m tools compare` alone sweeps every framework at its newest,
+   the routine check that the stacks still agree with EUR-Lex.
    It checks the live entries' values against the consolidation's text and
    the acts and corrigenda its header cites; count the entries it prints per
    annex part against the live counts it reports, since it cannot see

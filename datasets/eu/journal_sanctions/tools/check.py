@@ -521,8 +521,9 @@ def compare(framework: str, consolidation: str) -> int:
     Every value of every live entry must be printed in the consolidation, up
     to case and the typography of quotes and dashes; a value that differs
     only in spacing is a warning. A deleted entry whose name is still printed
-    is a warning, as another entry may name it. The acts and corrigenda the
-    consolidation's header cites are compared with the stack's files.
+    is a warning, as another entry may name it, unless a live entry carries
+    the name. The acts and corrigenda the consolidation's header cites are
+    compared with the stack's files.
     Entries printed in the consolidation but missing from the replay are not
     detected: finding entries takes reading the layout.
     """
@@ -579,8 +580,12 @@ def compare(framework: str, consolidation: str) -> int:
                 f"{level:8} {where}: {columns} not in {consolidation} "
                 f"(e.g. {column} {value[:50]!r})"
             )
+    live_names = {loosen(" ".join(e.row["name"].split())) for e in state.live.values()}
     for entry in state.deleted.values():
-        if loosen(" ".join(entry.row["name"].split())) in text:
+        name = loosen(" ".join(entry.row["name"].split()))
+        # A designee moved to another annex or relisted under a new id keeps
+        # its name in print, under the live entry.
+        if name in text and name not in live_names:
             click.echo(
                 f"WARNING  {entry.row['id'][:10]} deleted, but "
                 f"{entry.row['name'][:40]!r} is printed in {consolidation}"
@@ -658,14 +663,38 @@ def check_command(frameworks: tuple[str, ...], online: bool, fetch: bool) -> Non
     sys.exit(1 if failed else 0)
 
 
-@click.command("compare")
-@click.argument("framework")
-@click.argument("consolidation")
-def compare_command(framework: str, consolidation: str) -> None:
-    """Check FRAMEWORK's replay against a EUR-Lex CONSOLIDATION's text.
+def latest_consolidation(framework: str) -> str | None:
+    """The newest consolidation CELLAR exposes for a framework act, if any."""
+    with cli_client() as client:
+        return client.query_act(framework).latest_consolidated
 
-    CONSOLIDATION is a consolidated CELEX such as 02014R0269-20140512. Entries
-    the consolidation prints but the replay lacks are not detected: count
-    them per annex part against the live counts this prints.
+
+@click.command("compare")
+@click.argument("framework", required=False)
+@click.argument("consolidation", required=False)
+def compare_command(framework: str | None, consolidation: str | None) -> None:
+    """Check replays against the text of EUR-Lex consolidations.
+
+    CONSOLIDATION is a consolidated CELEX such as 02014R0269-20140512; without
+    it, FRAMEWORK is checked against the newest consolidation CELLAR exposes,
+    and without either, every framework is. Entries a consolidation prints
+    but the replay lacks are not detected: count them per annex part against
+    the live counts this prints.
     """
-    sys.exit(1 if compare(framework, consolidation) else 0)
+    names = (
+        [framework]
+        if framework is not None
+        else sorted(p.name for p in REGULATIONS_DIR.iterdir() if p.is_dir())
+    )
+    failed = False
+    for name in names:
+        chosen = (
+            consolidation if consolidation is not None else latest_consolidation(name)
+        )
+        if chosen is None:
+            click.echo(f"ERROR    {name}: CELLAR exposes no consolidation")
+            failed = True
+            continue
+        click.echo(f"{name}: comparing with {chosen}")
+        failed = compare(name, chosen) > 0 or failed
+    sys.exit(1 if failed else 0)

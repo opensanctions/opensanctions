@@ -630,6 +630,60 @@ def test_run_makes_the_tools_importable(tmp_path: Path) -> None:
     assert row["name"] == "X"
 
 
+def test_compare_defaults_to_the_latest_consolidation(
+    stack: Path, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    from click.testing import CliRunner
+
+    compared: list[tuple[str, str]] = []
+
+    def compare(framework: str, consolidation: str) -> int:
+        compared.append((framework, consolidation))
+        return 0
+
+    monkeypatch.setattr(check, "REGULATIONS_DIR", tmp_path / "regulations")
+    monkeypatch.setattr(check, "latest_consolidation", lambda f: f"0{f[1:]}-20990301")
+    monkeypatch.setattr(check, "compare", compare)
+    assert CliRunner().invoke(cli, ["compare", FRAMEWORK]).exit_code == 0
+    assert CliRunner().invoke(cli, ["compare"]).exit_code == 0
+    assert compared == [(FRAMEWORK, "02099R0001-20990301")] * 2
+    CliRunner().invoke(cli, ["compare", FRAMEWORK, "02099R0001-20990201"])
+    assert compared[-1] == (FRAMEWORK, "02099R0001-20990201")
+
+
+def test_compare_reports_deleted_names_still_printed_unless_relisted(
+    stack: Path,
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    write_oplog(
+        stack / "32099R0002.csv",
+        [
+            make_row("DEL", ALICE, "2099-02-01", recordId="1", name="Alice Smith"),
+            make_row("DEL", BOB, "2099-02-01", recordId="2", name="Bob Jones"),
+            make_row(
+                "ADD",
+                VESSEL,
+                "2099-02-01",
+                annex="II",
+                recordId="1",
+                name="Bob Jones",
+                listingDate="1.2.2099",
+                reason="Listed.",
+            ),
+        ],
+    )
+    consolidation = "02099R0001-20990301"
+    text = "Alice Smith was listed. Bob Jones. 1.2.2099. Listed."
+    fetched(tmp_path, monkeypatch, consolidation, None, text)
+    assert check.compare(FRAMEWORK, consolidation) == 0
+    deleted = [
+        line for line in capsys.readouterr().out.splitlines() if "deleted" in line
+    ]
+    assert len(deleted) == 1 and "'Alice Smith'" in deleted[0]
+
+
 def test_label_in_short_column_warns() -> None:
     issues: list[check.Issue] = []
     row = encode_row(
