@@ -12,7 +12,7 @@ from zavod.shed.un_sc import apply_un_name_list
 from normality import collapse_spaces
 
 
-REGEX_ID_NUMBER = re.compile(r"\w?[\d-]*\d{6,}[\d-]*")
+REGEX_ID_NUMBER = re.compile(r"[\w-]*\d{6,}[\w-]*")
 ROMAN_NUMERALS = ["i)", "ii)", "iii)", "iv)", "v)", "vi)", "vii)", "viii)", "ix)", "x)"]
 # h.multi_split() applies splits sequentially
 # when it splits on "i)" before "ii)", any occurrence of "ii)" gets split into "i" + "" because "ii)" contains the substring "i)"
@@ -89,6 +89,11 @@ def parse_entry(context: Context, entry: ElementOrTree) -> None:
 
     for node in entry.findall("./title-list"):
         entity.add("title", node.text, quiet=True)
+
+    if entity.schema.is_a("Person"):
+        for node in entry.findall("./designation-list"):
+            entity.add("position", node.text)
+    entity.add("notes", h.clean_note(entry.findtext("./comments")))
 
     for doc in entry.findall("./document-list"):
         for number in clean_id(entity, doc.findtext("./document-id")):
