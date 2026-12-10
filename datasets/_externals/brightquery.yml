@@ -9,6 +9,8 @@ coverage:
 exports:
   - statistics.json
 deploy:
+  run_on_change_files:
+    - brightquery.yml
   cpu: "1000m"
   memory: "4000Mi"
 http:

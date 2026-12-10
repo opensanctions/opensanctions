@@ -12,6 +12,8 @@ exports:
   - statistics.json
   - entities.delta.json
 deploy:
+  run_on_change_files:
+    - ext_ge_company_registry.yml
   schedule: "@monthly"
   cpu: "2000m"
   memory: "5000Mi"

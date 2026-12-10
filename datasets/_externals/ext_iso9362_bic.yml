@@ -12,6 +12,8 @@ exports:
   - statistics.json
   - entities.delta.json
 deploy:
+  run_on_change_files:
+    - ext_iso9362_bic.yml
   cpu: "2000m"
   memory: "5000Mi"
   disk: "30Gi"

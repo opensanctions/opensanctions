@@ -5,6 +5,8 @@ coverage:
   start: "2021-09-01"
   frequency: daily
 deploy:
+  run_on_change_files:
+    - wanted.yml
   memory: "1500Mi"
 summary: >
   All wanted individuals from national or international lists of wanted persons.

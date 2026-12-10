@@ -11,6 +11,8 @@ coverage:
 exports:
   - statistics.json
 deploy:
+  run_on_change_files:
+    - ext_ua_edr.yml
   schedule: "@monthly"
   cpu: "2000m"
   memory: "9000Mi"

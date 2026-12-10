@@ -4,6 +4,8 @@ coverage:
   start: "2024-07-01"
   frequency: daily
 deploy:
+  run_on_change_files:
+    - regulatory.yml
   memory: "1500Mi"
   memory_limit: "3000Mi"
 ci_test: false

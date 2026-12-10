@@ -12,6 +12,8 @@ exports:
   - statistics.json
   - entities.delta.json
 deploy:
+  run_on_change_files:
+    - ext_icij_offshoreleaks.yml
   cpu: "2000m"
   memory: "9000Mi"
   disk: "100Gi"

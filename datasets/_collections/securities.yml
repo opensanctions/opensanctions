@@ -4,6 +4,8 @@ coverage:
   start: "2023-12-04"
   frequency: daily
 deploy:
+  run_on_change_files:
+    - securities.yml
   memory_limit: "3000Mi"
 exports:
   - statistics.json

@@ -10,6 +10,8 @@ exports:
   - statistics.json
   - entities.delta.json
 deploy:
+  run_on_change_files:
+    - ext_eu_esma_firds.yml
   cpu: "3000m"
   memory: "5000Mi"
   memory_limit: "8000Mi"

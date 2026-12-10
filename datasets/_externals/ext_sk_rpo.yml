@@ -11,6 +11,8 @@ exports:
   - statistics.json
   - entities.delta.json
 deploy:
+  run_on_change_files:
+    - ext_sk_rpo.yml
   cpu: "2000m"
   memory: "6000Mi"
   memory_limit: "7000Mi"

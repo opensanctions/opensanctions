@@ -11,6 +11,8 @@ exports:
   - statistics.json
   - entities.delta.json
 deploy:
+  run_on_change_files:
+    - ext_pl_krs.yml
   cpu: "2000m"
   memory: "10400Mi"
   memory_limit: "10400Mi"

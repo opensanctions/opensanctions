@@ -5,6 +5,8 @@ coverage:
   schedule: "0 */12 * * *"
   frequency: daily
 deploy:
+  run_on_change_files:
+    - debarment.yml
   memory: "2000Mi"
   memory_limit: "3000Mi"
 ci_test: false

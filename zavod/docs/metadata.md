@@ -161,6 +161,7 @@ The `deploy` section configures the Kubernetes job that runs the crawler in prod
     - `disk` / `disk_limit` - scratch disk (default `9Gi`) for crawlers that download large source archives.
     - `premium` - `boolean` - whether its compute instance may be evicted, restarting the job. Set to `true` for jobs running for several hours.
     - `schedule` - cron schedule; only consulted when `coverage.schedule` is not set.
+    - `run_on_change_files` - list of globs, relative to the dataset directory (default `["**/*"]`, all files in the directory). A deploy that changes any matching file starts an immediate run of the crawler. Datasets that share a directory list only their own YAML and code files, so that a change to one dataset does not start a run of the others.
 
 !!! info "Diagnosing out-of-memory failures"
     When an export fails, the error says which part ran out: an OutOfMemoryException naming duckdb_batch.py is the store, one in runtime/delta.py is the delta, and exit code 137 means the container ran out, usually because DuckDB's limits leave too little for Python.

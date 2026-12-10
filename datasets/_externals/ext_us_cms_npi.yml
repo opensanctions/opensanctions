@@ -9,6 +9,8 @@ coverage:
   frequency: weekly
   start: "2026-06-08"
 deploy:
+  run_on_change_files:
+    - ext_us_cms_npi.yml
   cpu: "1000m"
   cpu_limit: "2000m"
   memory: "10000Mi"

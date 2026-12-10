@@ -12,6 +12,8 @@ exports:
   - statements.csv
   - targets.simple.csv
 deploy:
+  run_on_change_files:
+    - permid.yml
   cpu: "1000m"
   memory: "4000Mi"
   disk: "20Gi"

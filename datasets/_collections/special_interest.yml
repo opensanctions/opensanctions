@@ -5,6 +5,8 @@ coverage:
   start: "2024-12-20"
   frequency: weekly
 deploy:
+  run_on_change_files:
+    - special_interest.yml
   memory: "1500Mi"
 summary: >
   Topical datasets from civil society organizations, investigative journalists,

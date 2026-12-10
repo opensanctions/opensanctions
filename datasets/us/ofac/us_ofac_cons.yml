@@ -6,6 +6,9 @@ coverage:
   start: "2015-12-05"
   schedule: "0 */2 * * *"
 deploy:
+  run_on_change_files:
+    - us_ofac_cons.yml
+    - ofac_advanced.py
   memory: 1300Mi
   memory_limit: "2Gi"
   cpu: "200m"

@@ -4,6 +4,8 @@ coverage:
   start: "2024-11-13"
   frequency: monthly
 deploy:
+  run_on_change_files:
+    - banks.yml
   memory: "3000Mi"
 ci_test: false
 summary: >

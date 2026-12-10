@@ -5,6 +5,9 @@ coverage:
   frequency: daily
   start: 2023-11-20
 deploy:
+  run_on_change_files:
+    - ch_finma_warnings.yml
+    - crawler.py
   memory: 1500Mi
 ci_test: false
 load_statements: true

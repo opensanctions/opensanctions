@@ -11,6 +11,8 @@ exports:
   - statistics.json
   - entities.delta.json
 deploy:
+  run_on_change_files:
+    - ext_gb_coh_psc.yml
   premium: true
   # Most of a c4-standard-16-lssd node's allocatable CPU and memory.
   cpu: "15000m"

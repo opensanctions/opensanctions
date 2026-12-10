@@ -11,6 +11,8 @@ exports:
   - statistics.json
   - entities.delta.json
 deploy:
+  run_on_change_files:
+    - ext_md_companies.yml
   cpu: "2000m"
   memory: "8000Mi"
   disk: "100Gi"

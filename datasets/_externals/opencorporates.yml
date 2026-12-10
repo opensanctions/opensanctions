@@ -8,6 +8,8 @@ coverage:
 exports:
   - statistics.json
 deploy:
+  run_on_change_files:
+    - opencorporates.yml
   cpu: "1000m"
   memory: "4000Mi"
 load_statements: true

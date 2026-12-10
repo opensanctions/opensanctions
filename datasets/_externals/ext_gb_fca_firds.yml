@@ -9,6 +9,8 @@ exports:
   - statistics.json
   - entities.delta.json
 deploy:
+  run_on_change_files:
+    - ext_gb_fca_firds.yml
   cpu: "3000m"
   memory: "5000Mi"
   memory_limit: "8000Mi"

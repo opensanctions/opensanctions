@@ -149,3 +149,7 @@ lookups:
       - match: P.O.BOX 14155-6569
         prop: postOfficeBox
         value: "14155-6569"
+deploy:
+  run_on_change_files:
+    - gb_coh_disqualified.yml
+    - disqualified.py

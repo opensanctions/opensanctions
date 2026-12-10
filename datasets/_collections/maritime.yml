@@ -5,6 +5,8 @@ coverage:
   frequency: daily
   start: "2025-04-01"
 deploy:
+  run_on_change_files:
+    - maritime.yml
   memory: "2000Mi"
   disk: "20Gi"
 ci_test: false

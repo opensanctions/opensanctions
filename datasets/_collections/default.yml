@@ -4,6 +4,8 @@ coverage:
   start: "2021-09-01"
   schedule: "0 */6 * * *"
 deploy:
+  run_on_change_files:
+    - default.yml
   memory: "8000Mi"
   memory_limit: "8000Mi"
   cpu: "1200m"

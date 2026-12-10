@@ -11,6 +11,8 @@ exports:
   - statistics.json
   - entities.delta.json
 deploy:
+  run_on_change_files:
+    - ext_gleif.yml
   cpu: "3000m"
   memory: "12Gi"
   disk: "50Gi"
