@@ -228,6 +228,63 @@ def emit_respondents(
 
 
 def crawl(context: Context) -> None:
+    # TODO: remove after the first production run. Reviews renamed these
+    # respondents: a leading article dropped, a merged or misspelt Caisse
+    # d'Epargne fixed, and a company name restored from the decision.
+    for old_name, new_name in [
+        ("Financière Henry IV", "Financière Henry IV Société Nouvelle"),
+        ("La Société Générale", "Société Générale"),
+        (
+            "La Société de gestion des fonds d'investissement de Bretagne",
+            "Société de gestion des fonds d'investissement de Bretagne",
+        ),
+        (
+            "la Caisse Nationale des Caisses d'Epargne et de Prévoyance",
+            "Caisse Nationale des Caisses d'Epargne et de Prévoyance",
+        ),
+        ("la Caisse d'Epargne d'Aquitaine Nord", "Caisse d'Epargne d'Aquitaine Nord"),
+        (
+            "la Caisse d'Epargne d'Aquitaine Poitou-Charentes",
+            "Caisse d'Epargne d'Aquitaine Poitou-Charentes",
+        ),
+        ("la Caisse d'Epargne d'Ile de France", "Caisse d'Epargne d'Ile de France"),
+        (
+            "la Caisse d'Epargne d'Ile de France Nord",
+            "Caisse d'Epargne d'Ile de France Nord",
+        ),
+        (
+            "la Caisse d'Epargne d'Ile de France Paris",
+            "Caisse d'Epargne d'Ile de France Paris",
+        ),
+        (
+            "la Caisse d'Epargne de Basse Normandie",
+            "Caisse d'Epargne de Basse Normandie",
+        ),
+        ("la Caisse d'Epargne de Cote d'Azur", "Caisse d'Epargne de Cote d'Azur"),
+        ("la Caisse d'Epargne de Normandie", "Caisse d'Epargne de Normandie"),
+        (
+            "la Caisse d'Epargne de Poitou-Charentes",
+            "Caisse d'Epargne de Poitou-Charentes",
+        ),
+        (
+            "la Caisse d'Epargne de Provence Alpes Corse",
+            "Caisse d'Epargne de Provence Alpes Corse",
+        ),
+        (
+            "la Caisse d'Epargne de Provence Bourgogne Franche-Comté",
+            "Caisse d'Epargne de Bourgogne Franche-Comté",
+        ),
+        ("la Caisse d'Epargne de Rhone-Alpes", "Caisse d'Epargne de Rhone-Alpes"),
+        (
+            "la Caisses d'Epargne de Rhone-Alpes Lyon",
+            "Caisse d'Epargne de Rhone-Alpes Lyon",
+        ),
+        ("la Caisses d'Epargne des Alpes", "Caisse d'Epargne des Alpes"),
+    ]:
+        context.rekey(
+            respondent_id(context, old_name), respondent_id(context, new_name)
+        )
+
     response = context.fetch_json(context.data_url)
     if "data" not in response:
         context.log.info("No data available.")
