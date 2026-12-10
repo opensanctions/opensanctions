@@ -6,8 +6,6 @@ Curate when the source publishes designations only as prose — a ministry notic
 
 The file is tracked in git, so every change to the data carries an author, a date and a diff, and a reviewer can see which rows a pull request touches before it is merged.
 
-A merged change to a file in the dataset directory starts an immediate run of the crawler when it is deployed, so the change does not wait for the next scheduled run. See `deploy.run_on_change_files` in the [metadata reference](../metadata.md#deployment).
-
 ## File and column conventions
 
 ### Every cell is verbatim or a metadata column
