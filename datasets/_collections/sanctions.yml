@@ -4,6 +4,7 @@ coverage:
   start: "2021-09-01"
   schedule: "0 1,7,13,19 * * *"
 deploy:
+  # Other datasets share this directory: only changes to this dataset's files start a run.
   run_on_change_files:
     - sanctions.yml
   memory: "3500Mi"

@@ -5,6 +5,7 @@ coverage:
   start: "2024-12-20"
   frequency: weekly
 deploy:
+  # Other datasets share this directory: only changes to this dataset's files start a run.
   run_on_change_files:
     - special_interest.yml
   memory: "1500Mi"

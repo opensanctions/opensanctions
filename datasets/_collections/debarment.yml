@@ -5,6 +5,7 @@ coverage:
   schedule: "0 */12 * * *"
   frequency: daily
 deploy:
+  # Other datasets share this directory: only changes to this dataset's files start a run.
   run_on_change_files:
     - debarment.yml
   memory: "2000Mi"

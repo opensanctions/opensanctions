@@ -4,6 +4,7 @@ coverage:
   start: "2021-09-01"
   schedule: "0 */6 * * *"
 deploy:
+  # Other datasets share this directory: only changes to this dataset's files start a run.
   run_on_change_files:
     - default.yml
   memory: "8000Mi"

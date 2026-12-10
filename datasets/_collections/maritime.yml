@@ -5,6 +5,7 @@ coverage:
   frequency: daily
   start: "2025-04-01"
 deploy:
+  # Other datasets share this directory: only changes to this dataset's files start a run.
   run_on_change_files:
     - maritime.yml
   memory: "2000Mi"

@@ -8,6 +8,7 @@ coverage:
 exports:
   - statistics.json
 deploy:
+  # Other datasets share this directory: only changes to this dataset's files start a run.
   run_on_change_files:
     - opencorporates.yml
   cpu: "1000m"

@@ -6,6 +6,7 @@ coverage:
   end: "2026-01-31"
   frequency: monthly
 deploy:
+  # Other datasets share this directory: only changes to this dataset's files start a run.
   run_on_change_files:
     - all.yml
   cpu: "1000m"

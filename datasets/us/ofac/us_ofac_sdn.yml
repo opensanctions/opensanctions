@@ -6,6 +6,7 @@ coverage:
   start: "2015-12-05"
   schedule: "0 */2 * * *"
 deploy:
+  # Other datasets share this directory and its subdirectories: only changes to this dataset's files start a run.
   run_on_change_files:
     - us_ofac_sdn.yml
     - ofac_advanced.py

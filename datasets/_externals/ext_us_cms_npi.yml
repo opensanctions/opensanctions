@@ -9,6 +9,7 @@ coverage:
   frequency: weekly
   start: "2026-06-08"
 deploy:
+  # Other datasets share this directory: only changes to this dataset's files start a run.
   run_on_change_files:
     - ext_us_cms_npi.yml
   cpu: "1000m"
