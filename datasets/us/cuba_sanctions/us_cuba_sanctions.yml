@@ -86,9 +86,11 @@ tags:
 #    Leave `StartDate` empty unless the entry gives its own effective date, as
 #    accommodations are listed effective on publication.
 # 3. Adopt renames in `Name`/`Company`; put a superseded name in `Alias`/`Acronym`
-#    where the column exists. For any change to an existing row's entry (a rename,
-#    an added "also known as", an address correction or a merger), set its
-#    `ModifiedDate` to the notice's publication date.
+#    where the column exists. An "also ..." line under an entry is a name of that
+#    entry: add it to the entry's `Alias`, not as a row of its own. For any change
+#    to an existing row's entry (a rename, an added "also known as", an address
+#    correction or a merger), set its `ModifiedDate` to the notice's publication
+#    date.
 # 4. Recompute the hash from the same page and update WATCHED_PAGES in the crawler.
 #    Use `h.assert_dom_hash(node, ..., text_only=True)` against the rendered page, or
 #    equivalently the text of a saved copy -- text-only hashes agree across fetch
