@@ -1,6 +1,7 @@
 import csv
 import re
 import shutil
+from collections import defaultdict
 from pathlib import Path
 
 from rigour.mime.types import CSV
@@ -10,6 +11,8 @@ from zavod.extract import zyte_api
 
 SANCTIONS_CSV = Path(__file__).parent / "sanctions.csv"
 RESOLUTIONS_CSV = Path(__file__).parent / "resolutions.csv"
+# A designation is keyed on the resolution that first listed it, e.g. TF-041-0001.
+ID_RE = re.compile(r"TF-\d{3}-\d{4}")
 # The cards are rendered client-side, well after the document has loaded, so the
 # browser has to be told to wait for them rather than snapshotting the empty shell.
 RESOLUTION_XPATH = ".//h3[contains(., 'TF-')]"
@@ -44,7 +47,7 @@ def fetch_news_notices(context: Context) -> dict[str, str]:
 
 def load_resolution_dates() -> dict[str, str]:
     """Map each TF resolution id to its curated AMLC resolution date, if any."""
-    with open(RESOLUTIONS_CSV) as fh:
+    with open(RESOLUTIONS_CSV, encoding="utf-8") as fh:
         return {row["resolution_id"]: row["date"] for row in csv.DictReader(fh)}
 
 
@@ -101,7 +104,9 @@ def apply_resolution_date(
     resolution_id: str,
     dates: dict[str, str],
 ) -> None:
-    date = dates.get(resolution_id, "")
+    if resolution_id not in dates:
+        raise ValueError(f"Unknown AMLC resolution: {resolution_id!r}")
+    date = dates[resolution_id]
     if date == "":
         context.log.warning(
             "AMLC resolution has no date in resolutions.csv",
@@ -111,36 +116,54 @@ def apply_resolution_date(
     h.apply_date(sanction, prop, date)
 
 
-def crawl_row(context: Context, row: dict[str, str], dates: dict[str, str]) -> None:
-    name = row.pop("name")
-    name_raw = row.pop("original_string")
-    alias = row.pop("alias")
-    resolution_no = row.pop("resolution_no")
-    resolution_id = row.pop("resolution_id")
-    program = row.pop("program")
+def crawl_designation(
+    context: Context,
+    designation_id: str,
+    rows: list[dict[str, str]],
+    dates: dict[str, str],
+) -> None:
+    """Emit an entity and one Sanction spanning every resolution that lists it.
 
+    Later resolutions restate or maintain earlier designations under the same
+    `id`, so the first resolution lists the designation and the later ones amend it.
+    """
+    # The ids are zero-padded, so this is the order in which the AMLC issued them.
+    rows.sort(key=lambda row: row["resolution_id"])
+    resolution_ids = [row["resolution_id"] for row in rows]
+    if len(set(resolution_ids)) != len(resolution_ids):
+        raise ValueError(f"{designation_id}: listed twice by one resolution")
+    if not designation_id.startswith(f"{resolution_ids[0]}-"):
+        raise ValueError(f"{designation_id}: first listed by {resolution_ids[0]}")
+
+    program = rows[0]["program"]
     entity = context.make("LegalEntity")
-    entity.id = context.make_id(name, resolution_no)
-    entity.add("name", name.split(";"), original_value=name_raw)
-    entity.add("alias", alias.split(";") if alias else None, original_value=name_raw)
+    entity.id = context.make_slug(designation_id)
     entity.add("topics", "sanction")
     entity.add("country", "ph")
-    entity.add("sourceUrl", row.pop("source_url"))
-    entity.add("sourceUrl", row.pop("main_source_url"))
-
     sanction = h.make_sanction(
         context,
         entity,
         program_name=program,
         program_key=h.lookup_sanction_program_key(context, program),
     )
-    sanction.add("program", resolution_no)
-    sanction.add("authorityId", resolution_id)
-    apply_resolution_date(context, sanction, "listingDate", resolution_id, dates)
-    # The later resolutions that amended or maintained this designation.
-    modified_by = row.pop("modified_by")
-    for amending_id in modified_by.split(";") if modified_by else []:
-        apply_resolution_date(context, sanction, "modifiedAt", amending_id, dates)
+    for index, row in enumerate(rows):
+        if row.pop("program") != program:
+            raise ValueError(f"{designation_id}: listed under several programs")
+        name_raw = row.pop("original_string")
+        alias = row.pop("alias")
+        entity.add("name", row.pop("name").split(";"), original_value=name_raw)
+        entity.add(
+            "alias", alias.split(";") if alias else None, original_value=name_raw
+        )
+        entity.add("sourceUrl", row.pop("source_url"))
+        entity.add("sourceUrl", row.pop("main_source_url"))
+        resolution_id = row.pop("resolution_id")
+        sanction.add("program", row.pop("resolution_no"))
+        sanction.add("authorityId", resolution_id)
+        prop = "listingDate" if index == 0 else "modifiedAt"
+        apply_resolution_date(context, sanction, prop, resolution_id, dates)
+        context.audit_data(row)
+
     # Freeze orders take effect immediately on issuance.
     h.finalize_sanction(
         context, sanction, effective_on_listing=True, amendments_dated=True
@@ -148,16 +171,19 @@ def crawl_row(context: Context, row: dict[str, str], dates: dict[str, str]) -> N
     context.emit(entity)
     context.emit(sanction)
 
-    context.audit_data(row)
-
 
 def crawl(context: Context) -> None:
     path = context.get_resource_path("source.csv")
     shutil.copy(SANCTIONS_CSV, path)
     context.export_resource(path, CSV, context.SOURCE_TITLE)
     dates = load_resolution_dates()
+    designations: dict[str, list[dict[str, str]]] = defaultdict(list)
     with open(SANCTIONS_CSV, encoding="utf-8") as fh:
-        reader = csv.DictReader(fh)
-        for row in reader:
-            crawl_row(context, row, dates)
+        for row in csv.DictReader(fh):
+            designation_id = row.pop("id")
+            if ID_RE.fullmatch(designation_id) is None:
+                raise ValueError(f"Invalid designation id: {designation_id!r}")
+            designations[designation_id].append(row)
+    for designation_id, rows in designations.items():
+        crawl_designation(context, designation_id, rows, dates)
     crawl_resolutions(context, dates)
