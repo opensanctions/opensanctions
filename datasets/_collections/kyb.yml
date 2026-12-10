@@ -2,6 +2,9 @@ type: collection
 title: Know-Your-Business (KYB) Datasets
 hidden: true
 deploy:
+  # Other datasets share this directory: only changes to this dataset's files start a run.
+  run_on_change_files:
+    - kyb.yml
   cpu: "2000m"
   memory: "6000Mi"
   memory_limit: "6000Mi"

@@ -10,6 +10,9 @@ exports:
   - statistics.json
   - entities.ftm.json
 deploy:
+  # Other datasets share this directory: only changes to this dataset's files start a run.
+  run_on_change_files:
+    - wikidata.yml
   schedule: "1 12 * * *"
   cpu: "2000m"
   memory: "7000Mi"

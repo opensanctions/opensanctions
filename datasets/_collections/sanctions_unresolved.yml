@@ -5,6 +5,9 @@ coverage:
   start: "2023-12-04"
   frequency: monthly
 deploy:
+  # Other datasets share this directory: only changes to this dataset's files start a run.
+  run_on_change_files:
+    - sanctions_unresolved.yml
   memory: "1500Mi"
   memory_limit: "3500Mi"
 exports:

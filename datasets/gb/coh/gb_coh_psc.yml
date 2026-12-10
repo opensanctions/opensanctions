@@ -7,6 +7,10 @@ coverage:
   frequency: weekly
   start: 2023-07-28
 deploy:
+  # Other datasets share this directory: only changes to this dataset's files start a run.
+  run_on_change_files:
+    - gb_coh_psc.yml
+    - psc_parse.py
   premium: true
   # Most of a c4-standard-16-lssd node's allocatable CPU and memory.
   cpu: "15000m"

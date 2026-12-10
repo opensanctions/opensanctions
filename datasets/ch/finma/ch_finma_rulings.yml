@@ -5,6 +5,10 @@ coverage:
   frequency: daily
   start: 2023-11-20
 deploy:
+  # Other datasets share this directory: only changes to this dataset's files start a run.
+  run_on_change_files:
+    - ch_finma_rulings.yml
+    - crawler.py
   memory: 1500Mi
 load_statements: true
 summary: >-

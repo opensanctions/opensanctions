@@ -8,6 +8,9 @@ coverage:
   frequency: daily
   start: 2025-09-17
 deploy:
+  # Other datasets share this directory: only changes to this dataset's files start a run.
+  run_on_change_files:
+    - ext_us_ofac_press_releases.yml
   cpu: "2000m"
   memory: "3000Mi"
   memory_limit: "5000Mi"

@@ -11,6 +11,9 @@ coverage:
 exports:
   - statistics.json
 deploy:
+  # Other datasets share this directory: only changes to this dataset's files start a run.
+  run_on_change_files:
+    - ext_ua_edr.yml
   schedule: "@monthly"
   cpu: "2000m"
   memory: "9000Mi"

@@ -4,6 +4,9 @@ coverage:
   start: "2021-12-01"
   frequency: daily
 deploy:
+  # Other datasets share this directory: only changes to this dataset's files start a run.
+  run_on_change_files:
+    - peps.yml
   memory: "4000Mi"
   memory_limit: "5000Mi"
   cpu: "500m"
