@@ -2,27 +2,24 @@
 
 The corpus exists to measure how often a pattern recurs across regimes
 before anyone builds a shared helper for it — search it with `rg` over
-`*/text.txt`. Frameworks are the keys of `config.consolidation` in the
-dataset YAML; their acts come from CELLAR (`related_acts`). Each act lands
-in `{corpus}/{celex}/` as written by `tools.act`; `index.json` maps each act
-to the frameworks it relates to.
+`*/text.txt`. Frameworks are the directories under `data/regulations/`;
+their acts come from CELLAR (`related_acts`). Each act lands in
+`{corpus}/{celex}/` as written by `tools.act`; `index.json` maps each act to
+the frameworks it relates to.
 """
 
 import json
 from pathlib import Path
 
 import click
-import yaml
 from zavod.shed.ojeu.cellar import cli_client
 
 from .act import CORPUS_DIR, fetch_act
-from .common import DATASET_DIR, related_acts
+from .common import REGULATIONS_DIR, related_acts
 
 
 def frameworks() -> list[str]:
-    path = DATASET_DIR / "eu_journal_sanctions.yml"
-    config = yaml.safe_load(path.read_text())["config"]
-    return sorted(config["consolidation"])
+    return sorted(p.name for p in REGULATIONS_DIR.iterdir() if p.is_dir())
 
 
 @click.command()
