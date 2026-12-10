@@ -1,0 +1,5 @@
+op,id,publishedDate,effectiveDate,recordId,programKey,annex,measure,listingDate,endDate,schema,name,alias,weakAlias,previousName,country,nationality,jurisdiction,birthDate,birthPlace,position,passportNumber,gender,appearance,fatherName,motherName,incorporationDate,legalForm,sector,registrationNumber,taxNumber,idNumber,innCode,ogrnCode,kppCode,okpoCode,leiCode,swiftBic,ticker,cryptoWallet,imoNumber,mmsi,flag,vesselType,address,phone,email,website,notes,related,extra,reason
+ADD,eea0b2ff9f71755dab1e605ddf00bf21083b5cf5,2026-07-23,2026-07-24,,EU-BLR,V,Export control,,,Company,CHIP AND DIP LLC,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,
+ADD,217f5d25ed6172195c36e70f8a299f4be02da424,2026-07-23,2026-07-24,,EU-BLR,V,Export control,,,Company,OJSC Rogachev Plant Diaprojector,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,
+ADD,0c9d7d2acaec1dc56b366d0bc391c08614f9700a,2026-07-23,2026-07-24,,EU-BLR,V,Export control,,,Company,DISPLAY DESIGN BUREAU JSC,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,
+ADD,150114098fd8a88fe81bf019ba5b8bc59009f829,2026-07-23,2026-07-24,,EU-BLR,V,Export control,,,Company,CJSC “Hull Products Plant”,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,
