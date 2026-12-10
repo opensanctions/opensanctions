@@ -9,6 +9,7 @@ from pydantic import BaseModel, Field
 from zavod import Context, helpers as h
 from zavod.extract.llm import DEFAULT_MODEL, run_typed_text_prompt
 from zavod.stateful.review import (
+    Review,
     TextSourceValue,
     assert_all_accepted,
     review_extraction,
@@ -101,7 +102,7 @@ class Succession(BaseModel):
 class Respondents(BaseModel):
     respondents: list[Respondent] = Field(
         description=(
-            "Each person or entity concerned by the decision. Leave out anonymised "
+            "Each person or entity targeted by the decision. Leave out anonymised "
             "placeholders such as 'M. X' or 'la société Y'."
         )
     )
@@ -112,7 +113,7 @@ class Respondents(BaseModel):
 
 PROMPT = f"""
 Extract the respondents named in the attached text. The text lists the persons and
-organisations concerned by a decision of the Sanctions Commission of the French
+organisations targeted by a decision of the Sanctions Commission of the French
 Autorité des marchés financiers (AMF). It is in French and may separate respondents
 with line breaks (<br />), commas or "et".
 
@@ -164,9 +165,8 @@ def parse_listing_date(timestamp: str) -> str:
     return published.date().isoformat()
 
 
-def extract_respondents(context: Context, raw: str) -> tuple[Respondents, str] | None:
-    """Return the accepted respondents named in the text and their origin, or None
-    while the extraction awaits review."""
+def extract_respondents(context: Context, raw: str) -> Review[Respondents]:
+    """Return the review of the respondents named in the text."""
     source_value = TextSourceValue(
         key_parts=raw, label="Respondents (text_egard)", text=raw
     )
@@ -181,10 +181,7 @@ def extract_respondents(context: Context, raw: str) -> tuple[Respondents, str] |
         original_extraction=prompt_result,
         origin=DEFAULT_MODEL,
     )
-    if not review.accepted:
-        return None
-    assert review.origin is not None, review.key
-    return review.extracted_data, review.origin
+    return review
 
 
 def emit_respondents(
@@ -302,12 +299,12 @@ def crawl(context: Context) -> None:
         if not has_real_name(raw_names):
             continue
 
-        extracted = extract_respondents(context, raw_names)
-        if extracted is None:
+        review = extract_respondents(context, raw_names)
+        if not review.accepted:
             continue
-        respondents, origin = extracted
-        if not respondents.respondents:
+        if not review.extracted_data.respondents:
             continue
+        assert review.origin is not None, review.key
 
         title = infos_dict.pop("title")
         assert title, infos_dict
@@ -337,8 +334,8 @@ def crawl(context: Context) -> None:
 
         emit_respondents(
             context,
-            respondents,
-            origin=origin,
+            review.extracted_data,
+            origin=review.origin,
             reason=reason,
             listing_date=listing_date,
             title=title,
