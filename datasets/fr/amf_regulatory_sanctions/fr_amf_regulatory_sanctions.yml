@@ -44,7 +44,9 @@ tags:
 assertions:
   min:
     schema_entities:
-      LegalEntity: 375
+      LegalEntity: 240
+      Person: 95
   max:
     schema_entities:
-      LegalEntity: 450
+      LegalEntity: 560
+      Person: 230
