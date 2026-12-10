@@ -58,7 +58,8 @@ def parse_entity(context: Context, data: dict[str, Any]) -> None:
                     )
                 else:
                     scheme, value = value.split(":", 1)
-                    res = context.lookup_value("id_scheme", scheme.strip())
+                    value = value.strip()
+                    res = context.lookup("id_scheme", scheme.strip())
                     if res is None:
                         context.log.warn(
                             "Unknown id scheme",
@@ -67,9 +68,11 @@ def parse_entity(context: Context, data: dict[str, Any]) -> None:
                             value=value,
                         )
                     else:
-                        if res == "kppCode":
+                        if res.value is None:
+                            continue  # linked bank's code, dropped on purpose
+                        if res.value == "kppCode":
                             entity.add_schema("Company")
-                        prop_ = entity.schema.get(res)
+                        prop_ = entity.schema.get(res.value)
 
             assert prop_ is not None
             entity.add(prop_, value, original_value=original_value)
