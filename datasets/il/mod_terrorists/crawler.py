@@ -219,8 +219,12 @@ def crawl_organization(
         ignore=[
             "isDesignated",
             "foreignDesignationDate",
+            # Free-text history of the foreign (e.g. US) designations adopted
+            "foreignDesignationNotes",
             "notes",
             "documents",
+            # Organization logo images
+            "logos",
         ],
     )
 
