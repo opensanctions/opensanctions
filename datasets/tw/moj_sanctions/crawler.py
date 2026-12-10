@@ -30,7 +30,8 @@ def apply_clean_date(
     # A column can hold several dates, separated by ";".
     originals = row.pop(f"{column}_original").split(";")
     cleans = row.pop(f"{column}_clean").split(";")
-    for original, clean in zip(originals, cleans, strict=True):
+    assert len(originals) == len(cleans), (column, originals, cleans)
+    for original, clean in zip(originals, cleans):
         assert (original == "") == (clean == ""), (original, clean)
         h.apply_date(
             entity, prop, clean, original_value=original if original != clean else None
