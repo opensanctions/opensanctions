@@ -12,13 +12,14 @@ deploy:
 load_statements: true
 ci_test: false
 http:
-  # The CELLAR related-acts query covers every framework in one request and
-  # can be slow. `zavod --debug crawl` skips it, which is the fast way to
-  # iterate on the op-log.
+  # The CELLAR discovery queries cover every framework in one request each
+  # and can be slow. `zavod --debug crawl` skips them, which is the fast way
+  # to iterate on the op-log.
   timeout: 300
   # Every CELLAR metadata query is a POST carrying a read-only SPARQL SELECT,
   # and POST is not in urllib3's default retry set, so a single slow response
-  # drops the discovery check for that run ("Could not list related acts").
+  # drops that discovery check for the run ("Could not list related acts",
+  # "Could not list judgments").
   # The queries are idempotent, so retry them.
   retry_methods: [GET, POST]
 config:
@@ -252,35 +253,20 @@ names:
 # Read it before you write or change a CSV. The crawler fails on a file or a
 # row that does not follow it.
 #
-# The crawler compares each framework's files with CELLAR and gives a warning
-# when the op-log is behind the Official Journal. Obey the procedure for the
-# warning you get.
+# A warning naming an act is handled by the per-act loop in AGENTS.md, run
+# from this directory: it renders the act, mints the ids and checks the file.
+# An act that changes no designation gets a file with the header only.
 #
-# - "Related act has no op-log file": CELLAR relates the act to the framework
-#   and data/regulations/{framework}/{celex}.csv does not exist. Transcribe the
-#   act into that file as data/FORMAT.md defines. An act that changes no
-#   designation gets a file with the header only.
-# - "Judgment has no op-log file": CELLAR links a judgment or order of the EU
-#   courts to acts it annuls, and it is neither filed nor listed under
-#   config.reviewed_judgments. Read its operative part. The annulment takes
-#   effect two months and ten days after the judgment, or when the Court of
-#   Justice dismisses an appeal against it, and an appeal that sets the
-#   judgment aside undoes it. If, on that date, no act the judgment leaves
-#   standing had kept the designation (relisted it, restated it, or renewed or
-#   reviewed the listings and kept it, with or without a row for it), file
-#   the judgment as data/FORMAT.md defines and remove any later DEL of the
-#   same designation. Otherwise add it to config.reviewed_judgments with a
-#   one-line reason. An appeal still pending at the Court of Justice keeps the
-#   annulment from taking effect: list the judgment only if the designation
-#   was kept before the judgment, and otherwise leave the warning until the
-#   appeal is decided.
-# - "DEL does not carry the live entry's values": a DEL row names a recordId,
-#   annex, schema or name other than the live entry with its id. Check the id
-#   against the act and correct the row that is wrong.
-#
-# To read the text of an act, get the body HTML with its annex tables:
-#
-#     python -m zavod.shed.ojeu.cellar <CELEX> --body-only --output act.html
+# A warning naming a judgment of the EU courts asks whether the annulment
+# ended a designation. Read its operative part. If, on the date the
+# annulment takes effect (data/FORMAT.md), no act the judgment leaves
+# standing had kept the designation (relisted it, restated it, or renewed
+# or reviewed the listings and kept it), file the judgment and remove any
+# later DEL of the same designation; otherwise add it to
+# config.reviewed_judgments with a one-line reason. While an appeal is
+# pending at the Court of Justice, file the judgment only if the designation
+# was kept before it, and otherwise leave the warning until the appeal is
+# decided.
 #
 # This dataset has ci_test: false. Verify a change with `zavod --debug crawl`,
 # which validates and replays the op-log in seconds and skips CELLAR, and with

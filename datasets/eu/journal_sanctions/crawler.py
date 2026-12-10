@@ -236,7 +236,7 @@ def replay(context: Context, ops: list[Op]) -> dict[Key, Designation]:
         mismatched = [c for c in DEL_CARRIED if row[c] != current.row[c]]
         if mismatched:
             context.log.warning(
-                "DEL does not carry the live entry's values",
+                "DEL row differs from the live entry it deletes; check its id against the act",
                 celex=op.celex,
                 id=row["id"],
                 columns=mismatched,
@@ -509,7 +509,7 @@ def check_new_acts(context: Context, filed: dict[str, list[Op]]) -> None:
         if act.celex in files[act.framework_celex]:
             continue
         context.log.warning(
-            "Related act has no op-log file",
+            "Act needs an op-log file; transcribe it per AGENTS.md",
             celex=act.celex,
             framework=act.framework_celex,
             relations=sorted(relations[(act.celex, act.framework_celex)]),
@@ -562,7 +562,7 @@ def check_judgments(context: Context, filed: dict[str, list[Op]]) -> None:
             unread.setdefault(judgment.celex, []).append(judgment)
     for celex, found in unread.items():
         context.log.warning(
-            "Judgment has no op-log file",
+            "Judgment needs an op-log file or a reviewed_judgments entry; see the yml notes",
             celex=celex,
             document_date=found[0].document_date,
             frameworks=sorted(j.framework_celex for j in found),
@@ -600,7 +600,8 @@ def crawl(context: Context) -> None:
     # re-transcription would silently drop it from ~1,000 listings.
     if export_controls < 900:
         context.log.warning(
-            "Fewer export-control designations than expected", count=export_controls
+            "Export-control designations below the floor; did the 'Export control' measure rows change?",
+            count=export_controls,
         )
 
     # Discovery emits no entity and depends on CELLAR being reachable, so

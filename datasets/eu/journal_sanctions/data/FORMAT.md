@@ -55,8 +55,10 @@ they transcribe, as bare uppercase CELEX identifiers
   related act;
 - `{celex}.csv` — a judgment of the EU courts that annuls designations,
   filed like an act: a `DEL` for each, with `publishedDate` the date of the
-  judgment and `effectiveDate` the date the annulment takes effect
-  (Article 60 of the Statute of the Court of Justice).
+  judgment and `effectiveDate` the date the annulment takes effect: two
+  months and ten days after the judgment, or the day the Court of Justice
+  dismisses an appeal against it (Article 60 of the Statute of the Court of
+  Justice).
 
 The path is authoritative: rows carry no CELEX columns. Files are UTF-8,
 comma-delimited, and start with this exact header:
@@ -97,7 +99,7 @@ designation whose `endDate` lies before that date as lapsed.
 | Column | Content |
 | --- | --- |
 | `op` | `ADD`, `MOD`, or `DEL`. |
-| `id` | The designation's ID, a bare lowercase 40-hex hash, repeated verbatim by every op on it. A new designation's is `make_entity_id(framework, recordId, name, key_prefix="eu_journal_sanctions")` over the printed number and the name as first listed. A designation the crawler published before its framework was transcribed keeps the ID it was published under. |
+| `id` | The designation's ID, a bare lowercase 40-hex hash, repeated verbatim by every op on it. A new designation's is `make_entity_id(framework, recordId, name, key_prefix="eu_journal_sanctions")` over the printed number and the name as first listed. An id that predates the op-log is kept as published, so an id need not equal the hash. |
 | `publishedDate` | The act's Official Journal publication date, ISO `YYYY-MM-DD`; the same on every row of a file. |
 | `effectiveDate` | The date the provision making this op enters into force or applies, ISO; a corrigendum's is its publication date. |
 | `recordId` | The entry number the list prints for the designation at the time, as printed, or empty. |
@@ -174,14 +176,6 @@ with its label, one value per statement. It is copied, not interpreted.
   (`26 Feb. 2011`).
 - A file has no duplicate rows, and an `id` appears at most once per
   `programKey` and `measure` in it.
-
-## Mapping to the Sanction
-
-- `listingDate` is the printed `listingDate`, else the `ADD`'s `publishedDate`.
-- `startDate` is the `ADD`'s `effectiveDate`; `endDate` the printed `endDate`.
-- `modifiedAt` is the `publishedDate` of the latest `MOD`.
-- The entity ID is `context.make_slug(id)`.
-- Deleted and lapsed designations are not emitted.
 
 ## Annex: not modelled
 

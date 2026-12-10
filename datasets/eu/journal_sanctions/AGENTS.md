@@ -26,8 +26,11 @@ interpretation.
 The acts of `F` — including the English corrigenda of `F` and of its acts —
 come from `tools.common.related_acts(F)`; transcribe them in date order. An
 act CELLAR fails to relate, such as one a consolidation's header cites, is
-filed by hand like any other; `check` warns about it. Run
-the tools from this directory as `python -m tools <command>`.
+filed by hand like any other; `check` warns about it. A judgment of the EU
+courts that annuls designations comes from the crawler's judgment warning
+and is filed as FORMAT.md's judgment file or listed under the yml's
+`config.reviewed_judgments`, by the procedure in the yml's notes. Run the
+tools from this directory as `python -m tools <command>`.
 
 1. `python -m tools act C` fetches the act into `tools/out/C/` — from the
    local corpus (see below) when it holds the act, else from CELLAR: `body.html`,
@@ -56,21 +59,15 @@ the tools from this directory as `python -m tools <command>`.
    and the replay, every fetched act against its file, and the files against
    CELLAR's act list (up to the stack's newest file). Fix every error and
    account for every warning.
-6. At each EUR-Lex consolidation dated on or after `C`
-   (`query_act(F).consolidated` on a `zavod.shed.ojeu.cellar.cli_client()`,
-   a context manager), run `python -m tools compare F <consolidated CELEX>`;
-   `python -m tools compare F` takes the newest consolidation, and
-   `python -m tools compare` alone sweeps every framework at its newest,
-   the routine check that the stacks still agree with EUR-Lex.
-   It checks the live entries' values against the consolidation's text and
-   the acts and corrigenda its header cites; count the entries it prints per
-   annex part against the live counts it reports, since it cannot see
-   entries the replay lacks. Some of its errors are differences in print
-   rather than transcription mistakes, and the files keep the act's text:
-   the consolidation fixes or introduces typos (doubled full stops, hyphen
-   spacing, dropped apostrophes), prints Latin letters inside Cyrillic
-   names, or redacts an entry as "(*n)". Corrigenda published after the
-   consolidation's date are folded into its view.
+6. `python -m tools compare F` checks the replay against the newest EUR-Lex
+   consolidation (or a consolidated CELEX given after `F`): the live
+   entries' values against its text and the acts and corrigenda its header
+   cites. Count the entries it prints per annex part against the live
+   counts it reports, since it cannot see entries the replay lacks. An
+   error can be the consolidation's own print — fixed or introduced typos,
+   Latin letters inside Cyrillic names, an entry redacted as "(*n)" — and
+   the files keep the act's text. `python -m tools compare` alone sweeps
+   every framework, the routine check that the stacks agree with EUR-Lex.
 
 There is only the latest contract. When it changes, the files are migrated
 to it: columns by `python -m tools migrate`, moved values by a one-off
