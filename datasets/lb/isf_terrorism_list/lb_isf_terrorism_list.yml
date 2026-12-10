@@ -1,0 +1,151 @@
+# The Arabic page links to one legacy .xls file, whose upload path changes with each
+# update, so the crawler follows the link from the page. The English page links to a
+# separate translated file that lags the Arabic one (missing entries, truncated rows),
+# so only the Arabic file is used.
+#
+# The serial number column is renumbered between versions and is not used for IDs.
+# Entity IDs hash the name, father's name, mother's name and birth date, so that a
+# person listed twice (e.g. محمد الصاطم, listed in 2019 and again in 2022) becomes
+# one entity.
+title: Lebanon ISF National Terrorism Financing List
+prefix: lb-isf
+entry_point: crawler.py
+coverage:
+  frequency: daily
+  start: 2026-12-10
+load_statements: true
+summary: >-
+  Terrorism and terrorist-financing designations under UNSC Resolution 1373
+description: |
+  Lebanon's national list of persons and entities involved in terrorism or the
+  financing of terrorism (لائحة وطنية بأسماء أشخاص وكيانات معنيين بتورطهم في الإرهاب أو
+  تمويل الإرهاب). It implements UN Security Council Resolution 1373 (2001) under Law
+  No. 44 of 24 November 2015 on Fighting Money Laundering and Terrorist Financing.
+
+  Targeted financial sanctions apply to everyone on the list, and it is prohibited to
+  provide them with funds, assets or financial services, directly or indirectly. The
+  list names armed groups such as ISIS, al-Qaeda and Jabhat al-Nusra, and persons
+  accused of belonging to or supporting such groups. A designated
+  person or entity can ask the Public Prosecutor at the Court of Cassation to be
+  removed from the list.
+url: https://isf.gov.lb/ar/national-terrorism-financial-list/
+tags:
+  - list.sanction
+  - risk.terror
+publisher:
+  name: المديرية العامة لقوى الأمن الداخلي
+  name_en: Internal Security Forces Directorate General
+  acronym: ISF
+  description: |
+    The Internal Security Forces (ISF) are Lebanon's national police and security
+    force, under the Ministry of Interior and Municipalities. They publish the
+    national list of persons and entities involved in terrorism or terrorist
+    financing.
+  url: https://isf.gov.lb/
+  country: lb
+  official: true
+data:
+  url: https://isf.gov.lb/ar/national-terrorism-financial-list/
+  format: XLS
+  lang: ara
+dates:
+  # "%Y.0" reads birth years stored as numeric cells, which arrive as e.g. "1987.0".
+  formats: ["%Y", "%Y.0", "%d/%m/%Y", "%Y/%m/%d", "%d-%m-%y"]
+
+names:
+  schema_rules:
+    Person:
+      # Aliases are joined with "-" or the Arabic comma, some with a trailing period.
+      reject_chars: "-،."
+
+assertions:
+  min:
+    schema_entities:
+      Person: 220
+      Organization: 18
+    entities_with_prop:
+      Sanction:
+        listingDate: 250
+  max:
+    schema_entities:
+      Person: 540
+      Organization: 50
+
+lookups:
+  # The "فئة المدرج" (category) column, mapped to a schema. Rows added since 2022 leave
+  # it empty: the crawler treats those with a father's name as persons and looks up
+  # the others here by their name.
+  schema:
+    options:
+      - match: شخص طبيعي
+        value: Person
+      - match: كيان
+        value: Organization
+      - match: عصبة الانصار
+        value: Organization
+  # The "الصفة" (title) column holds a job title or, once, an alias. `prop` says
+  # where the value goes.
+  title:
+    options:
+      - match: عامل
+        prop: position
+        value: عامل
+      - match: ضابط طيار
+        prop: position
+        value: ضابط طيار
+      - match: ملقب ابو مريا
+        prop: alias
+        value: ابو مريا
+  # The "التنظيم" (organisation) column, normalised to the name the affiliated group
+  # is listed under, where it is on this list. The crawler links the person to it
+  # with a Membership. Vague or alternative values map to null and are not emitted.
+  organization:
+    options:
+      - match:
+          - الدولة الاسلامية في العراق والشام (داعش)
+          - الدولة الاسلامية في العراق والشام
+          - داعش
+          - تنظيم داعش
+          - داعش شبكة غسان محمد العكاري
+        value: تنظيم داعش
+      - match: حركة فتح الاسلام الارهابية
+        value: حركة فتح الاسلام
+      - match: كتائب عبدالله عزام
+        value: كتائب عبدالله عزام
+      - match: تنظيم جبهة النصرة لأهل الشام
+        value: تنظيم جبهة النصرة لأهل الشام
+      - match: تنظيم القاعدة
+        value: تنظيم القاعدة
+      - match: جند الشام
+        value: جند الشام
+      - match:
+          - داعش او النصرة
+          - تنظيم اسلامي متشدد
+        value: null
+  type.country:
+    normalize: true
+    options:
+      - match: [لبناني, لبنانية, لبنانيّة, لبناني - كردي]
+        value: lb
+      - match: [سوري, سورية]
+        value: sy
+      - match: فلسطيني
+        value: ps
+      - match: عراقي
+        value: iq
+      - match: فلسطيني-اردني
+        values: [ps, jo]
+      - match: لبناني يحمل الجنسية الدانماركية
+        values: [lb, dk]
+  type.identifier:
+    options:
+      # A civil registry entry in the passport column.
+      - match: رقم القيد 25/القصير
+        value: null
+  type.date:
+    options:
+      # Age at the time of listing ("about 25 years"), not a date.
+      - regex: "^(حوالي )?\\d+ سنة$"
+        value: null
+      - match: 17/01/1985 او 28/08/1982
+        values: [1985-01-17, 1982-08-28]

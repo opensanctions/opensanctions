@@ -1,0 +1,16 @@
+title: Lebanon Counter-Terrorism (UNSCR 1373) Sanctions Regime
+key: LB-UNSC1373
+url: https://isf.gov.lb/ar/national-terrorism-financial-list/
+summary: Lebanon implements UN Security Council Resolution 1373 (2001) through a
+  national list of persons and entities involved in terrorism or terrorist financing,
+  under Law No. 44 of 24 November 2015 on Fighting Money Laundering and Terrorist
+  Financing. Targeted financial sanctions apply to those designated, and providing
+  them with funds, assets or financial services is prohibited. Delisting requests
+  are made to the Public Prosecutor at the Court of Cassation.
+issuer: lb_lb
+dataset: lb_isf_terrorism_list
+aliases:
+  - Resolution 1373
+  - Law No. 44 of 2015
+measures:
+  - Asset freeze
