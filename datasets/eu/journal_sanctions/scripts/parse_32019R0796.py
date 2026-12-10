@@ -19,7 +19,9 @@ The regulation's annexes:
 There is no separate native-script name column: Cyrillic and Chinese
 renderings are printed as bare lines at the top of the identifying
 information cell, sometimes annotated "(Russian spelling)" or with a
-standalone "(Chinese spelling)" line, and become aliases. An empty-valued
+standalone "(Chinese spelling)" line, and become aliases. Info lines are
+usually one <p> each, but a corrigendum entry prints them in one <p>
+separated by <br/>, so the info cell is read br-aware. An empty-valued
 "Alias:"/"Aliases:" label holds its values on the following bare lines.
 "Issued by:" and "Validity:" qualify the passport printed above them and
 are identity-document metadata with no CSV column; relational
@@ -148,6 +150,11 @@ DROP_LABELS = frozenset(
 # One address wraps onto a bare follow-on line mid-phrase (no separator);
 # the pinned entry joins the line onto the previous address value.
 ADDRESS_WRAP_PINS = frozenset({("B", "8")})
+# One comma-separated alias list wraps onto bare follow-on lines after its
+# trailing commas ("Aliases: 05716nnm, Nnm05716," / "NoName057," /
+# "NoName05716"); the pinned entry joins the lines into the one printed
+# list, kept whole like the single-line comma lists of A 20 and B 11.
+ALIAS_WRAP_PINS = frozenset({("B", "12")})
 # Reviewed hand-mappings for identifying-information lines the label rules
 # cannot place, keyed by (part, entry) and the exact line. If the source
 # line changes, the lookup misses and the run breaks for re-review.
@@ -193,8 +200,50 @@ def parse_name(ctx: str, td: Element, row: Row) -> None:
         raise ParseError(f"{ctx}: unrecognized name line {line[:60]!r}")
 
 
+def paragraph_segments(p: Element) -> list[str]:
+    """Split one paragraph's text at its <br/> boundaries."""
+    segments: list[list[str]] = [[]]
+
+    def walk(el: Element) -> None:
+        for child in el.iterchildren():
+            if not isinstance(child.tag, str):
+                continue
+            if child.tag == "br":
+                segments.append([])
+            else:
+                if child.text:
+                    segments[-1].append(child.text)
+                walk(child)
+            if child.tail:
+                segments[-1].append(child.tail)
+
+    if p.text:
+        segments[0].append(p.text)
+    walk(p)
+    return ["".join(segment) for segment in segments]
+
+
+def info_lines(td: Element, ctx: str) -> list[str]:
+    """The info cell's printed lines: one per <p>, split at <br/> boundaries.
+
+    Most cells print one paragraph per line, but the ►C3 corrigendum entry
+    (A 21) prints all its info lines inside a single paragraph separated by
+    <br/>.
+    """
+    lines: list[str] = []
+    for p in xpath_elements(td, ".//p"):
+        for segment in paragraph_segments(p):
+            line = clean(segment, ctx)
+            if line:
+                lines.append(line)
+    whole = clean(element_text(td), ctx)
+    if " ".join(lines) != whole:
+        raise ParseError(f"{ctx}: cell text outside line structure: {whole[:60]!r}")
+    return lines
+
+
 def parse_info(ctx: str, part: str, record_id: str, td: Element, row: Row) -> None:
-    lines = cell_lines(td, ctx)
+    lines = info_lines(td, ctx)
     overrides = INFO_OVERRIDES.get((part, record_id), {})
     # Bare lines before the first label are native-script renderings of the
     # name; after a label they continue an empty-valued alias block, wrap a
@@ -234,6 +283,9 @@ def parse_info(ctx: str, part: str, record_id: str, td: Element, row: Row) -> No
             if SPELLING_RE.match(line) is not None:
                 continue
             row.add("alias", [line])
+            continue
+        if block == "alias" and (part, record_id) in ALIAS_WRAP_PINS:
+            row.props["alias"][-1] = f"{row.props['alias'][-1]} {line}"
             continue
         if block == "alias":
             row.add("alias", [line])

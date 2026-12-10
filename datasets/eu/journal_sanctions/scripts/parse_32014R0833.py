@@ -102,6 +102,7 @@ ID_LABELS = {
     "E-mail": "email",
     "email": "email",
     "Place of registration": "jurisdiction",
+    "Date of registration": "incorporationDate",
 }
 
 ENTITY_TABLE = "Name of the legal person, entity or body"
