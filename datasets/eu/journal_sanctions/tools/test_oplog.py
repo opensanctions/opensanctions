@@ -495,13 +495,14 @@ def test_cited_acts_with_and_without_markers() -> None:
         "Amended by:\n"
         "►M1 | COUNCIL IMPLEMENTING REGULATION (EU) 2016/466 of 31 March 2016 | L 85 | 1 | 1.4.2016\n"
         "M2 | COUNCIL IMPLEMENTING REGULATION (EU) No 284/2014 of 21 March 2014 | L 86 | 27 | 21.3.2014\n"
+        "M3 | COMMISSION REGULATION (EC) No 1957/2005 of 29 November 2005 | L 314 | 16 | 30.11.2005\n"
         "Corrected by:\n"
         "C1 | Corrigendum, OJ L 98, 14.4.2016, p. 6 (2016/466)\n"
         "▼B\n"
         "►M9 | not part of the header\n"
     )
     amended, corrected = check.cited_acts(header)
-    assert amended == {"32016R0466", "32014R0284"}
+    assert amended == {"32016R0466", "32014R0284", "32005R1957"}
     assert corrected == {"32016R0466": 1}
 
 

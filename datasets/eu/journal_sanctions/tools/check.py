@@ -469,12 +469,12 @@ CONSOLIDATION_RE = re.compile(r"^0\d{4}[A-Z]\d{4}-(\d{4})(\d{2})(\d{2})$")
 # REGULATION (EU) 2017/1568 of …" and "►C1 | Corrigendum, OJ L 251, …
 # (2017/1568)".
 AMENDED_RE = re.compile(
-    r"^►?M\d+ \| .*?(REGULATION|DECISION)\b[^|]*?\([A-Za-z]+\) (?:No )?(\d+)/(\d+)",
+    r"^►?M\d+ \| .*?(REGULATION|DECISION)\b[^|]*?\([A-Za-z]+\) ((?:No )?\d+/\d+)",
     re.IGNORECASE,
 )
 # Acts whose text is wholly superseded are listed without the "►".
 CORRECTED_RE = re.compile(
-    r"^►?C\d+ \| Corrigendum.*\((?:\((?:EU|EC)\) )?(?:No )?(\d+)/(\d+)\)"
+    r"^►?C\d+ \| Corrigendum.*\((?:\((?:EU|EC)\) )?((?:No )?\d+/\d+)\)"
 )
 
 
@@ -503,12 +503,18 @@ def cited_acts(text: str) -> tuple[set[str], dict[str, int]]:
     return amended, corrected
 
 
-def act_celex(kind: str, first: str, second: str) -> str | None:
-    """Turn an act number ("2017/1548" or "No 284/2014") into a CELEX."""
+def act_celex(kind: str, citation: str) -> str | None:
+    """Turn a printed act number ("No 284/2014", "2017/1548") into a CELEX."""
+    match = re.fullmatch(r"(No )?(\d+)/(\d+)", citation)
+    if match is None:
+        return None
+    marker, first, second = match.groups()
     letter = "D" if "DECISION" in kind.upper() else "R"
-    if len(first) == 4 and 1950 < int(first) < 2100:
+    # Acts numbered before 2015 print "No" and number/year, so "No 1957/2005"
+    # is the 1957th act of 2005; acts since 2015 print year/number.
+    if marker is None and len(first) == 4 and 1950 < int(first) < 2100:
         year, number = first, second
-    elif len(second) == 4:
+    elif len(second) == 4 and 1950 < int(second) < 2100:
         year, number = second, first
     else:
         return None
