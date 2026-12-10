@@ -4,7 +4,7 @@ Each file under ``data/regulations/{framework}/`` transcribes one legal act as
 a sequence of ``ADD``/``MOD``/``DEL`` ops on the framework's designations.
 This module holds what every tool must agree on: the column set, the op
 vocabulary, the multi-value cell codec, file access, and how a designation's
-``id`` is minted. Nothing here imports from ``../scripts/``.
+``id`` is minted.
 """
 
 import csv

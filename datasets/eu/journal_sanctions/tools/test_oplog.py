@@ -4,7 +4,6 @@ Run from the dataset directory: `python -m pytest --import-mode=importlib tools/
 """
 
 import base64
-import csv
 import json
 from pathlib import Path
 
@@ -13,7 +12,7 @@ import pytest
 from lxml import html
 from zavod.shed.ojeu.cellar import RelatedAct
 
-from . import act, check, common, ids, legacy, lookup, migrate
+from . import act, check, common, lookup, migrate
 from . import replay as replay_module
 from .__main__ import cli
 from .common import OPLOG_COLUMNS, cell_values, encode_row, parse_date, write_oplog
@@ -763,134 +762,6 @@ def test_fold_applies_later_corrigenda_in_as_of_views(stack: Path) -> None:
     assert "Alice SMITH" in names(folded)
 
 
-def test_rewrite_ids_changes_every_row_or_none(stack: Path) -> None:
-    carol = "c" * 40
-    write_oplog(
-        stack / "32099R0002.csv",
-        [
-            make_row("MOD", ALICE, "2099-02-01", recordId="1", name="Alice Smith"),
-            make_row(
-                "ADD",
-                ALICE,
-                "2099-02-01",
-                recordId="1",
-                name="Alice Smith",
-                measure="Travel ban",
-            ),
-        ],
-    )
-    before = {p: p.read_text() for p in stack.glob("*.csv")}
-    for bad in (
-        {"f" * 40: carol},
-        {ALICE: BOB},
-        {ALICE: carol, BOB: carol},
-        {ALICE: "x"},
-    ):
-        with pytest.raises(click.ClickException):
-            ids.rewrite_ids(FRAMEWORK, bad)
-        assert {p: p.read_text() for p in stack.glob("*.csv")} == before
-
-    changed = ids.rewrite_ids(FRAMEWORK, {ALICE: carol})
-
-    assert sum(changed.values()) == 3
-    rows = [r for p in common.regime_files(FRAMEWORK) for r in common.read_oplog(p)]
-    assert ALICE not in {r["id"] for r in rows}
-    assert errors() == []
-
-
-@pytest.fixture
-def published(stack: Path, tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Path:
-    """Old consolidated and amendment data next to a stack with a renamed entry."""
-    write_oplog(
-        stack / "32099R0002.csv",
-        [
-            make_row("MOD", ALICE, "2099-02-01", recordId="1", name="Alice Smyth"),
-            make_row(
-                "ADD", VESSEL, "2099-02-01", annex="II", name="Rang", schema="Vessel"
-            ),
-        ],
-    )
-    data = tmp_path / "data"
-    (data / "consolidated").mkdir(parents=True)
-    (data / "amendments").mkdir()
-    columns = ["celex", "recordId", "programKey", "annex", "schema", "name", "alias"]
-    with open(data / "consolidated" / f"{FRAMEWORK}.csv", "w", encoding="utf-8") as fh:
-        writer = csv.DictWriter(fh, columns)
-        writer.writeheader()
-        writer.writerow(
-            dict(
-                celex=FRAMEWORK,
-                recordId="1",
-                programKey="EU-UKR",
-                annex="I",
-                schema="Person",
-                name="Alice Smyth",
-                alias="Text of image",
-            )
-        )
-        writer.writerow(
-            dict(
-                celex=FRAMEWORK,
-                recordId="",
-                programKey="EU-UKR",
-                annex="II",
-                schema="Vessel",
-                name="Rang (Po)",
-            )
-        )
-    columns = ["amendedCelex", "amendmentCelex", "recordId", "annex", "name"]
-    with open(data / "amendments" / "32099R0003.csv", "w", encoding="utf-8") as fh:
-        writer = csv.DictWriter(fh, columns)
-        writer.writeheader()
-        writer.writerow(
-            dict(
-                amendedCelex=FRAMEWORK,
-                amendmentCelex="32099R0003",
-                recordId="2",
-                annex="I",
-                name="Bob Jones",
-            )
-        )
-    monkeypatch.setattr(legacy, "DATA_DIR", data)
-    monkeypatch.setattr(
-        legacy, "_config", lambda: {"consolidation": {FRAMEWORK: "02099R0001-20990215"}}
-    )
-    return data
-
-
-def test_legacy_ids_pair_published_rows(published: Path) -> None:
-    mapping, problems = legacy.legacy_ids(FRAMEWORK)
-
-    assert problems == []
-    assert mapping == {
-        ALICE: common.mint_id(FRAMEWORK, "1", "Alice Smyth"),
-        BOB: common.mint_id(FRAMEWORK, "2", "Bob Jones"),
-        VESSEL: common.mint_id(FRAMEWORK, "", "Rang (Po)"),
-    }
-
-
-def test_legacy_compare_reports_the_delta(
-    published: Path, capsys: pytest.CaptureFixture[str]
-) -> None:
-    # Bob is listed in the stack, but only in an amendment file of the old data.
-    assert legacy.legacy_compare(FRAMEWORK, details=True) == 0
-    out = capsys.readouterr().out
-    assert "UNMATCHED op-log I '2' 'Bob Jones'" in out
-    assert "ids: 0 as published, 2 not" in out
-    assert "alias" in out
-    # "Text of image" is a discounted placeholder, not lost content.
-    assert "entries with words only in the old snapshot: 0" in out
-
-
-def test_legacy_status_rows(published: Path, monkeypatch: pytest.MonkeyPatch) -> None:
-    acts = [RelatedAct(a, FRAMEWORK, "amends", None, d, "REG_IMPL") for a, d in ACTS]
-    monkeypatch.setattr(legacy, "related_acts", lambda framework: acts)
-    status = legacy._status(FRAMEWORK)
-    assert status["entries"] == "2"
-    assert status["acts"] == "1/2"
-    assert status["state"] == "in progress"
-
-
 def test_misplaced_values_warn() -> None:
     row = make_row(
         "ADD",
@@ -946,26 +817,6 @@ def test_render_keeps_text_outside_table_cells() -> None:
     lines = act.walk(root)
     assert lines == ["‘— in Bulgarian: биологичен,’, | next", "loose | cell"]
     assert act.ink("".join(str(t) for t in root.itertext())) == act.ink("".join(lines))
-
-
-def test_legacy_match_breaks_ties_by_measure() -> None:
-    # 2026/1941 lists the vessel AVAX under two measures: one entry each.
-    def entry(measure: str, name: str = "AVAX", annex: str = "V") -> Entry:
-        row = make_row("ADD", VESSEL, "2099-01-01", annex=annex, measure=measure)
-        row.update(recordId="1", name=name, schema="Vessel")
-        return Entry(row, "2099-01-01", "2099-01-01")
-
-    transport = entry("Transportation restrictions")
-    finance = entry("Financial restrictions")
-    old = {"annex": "V", "recordId": "1", "name": "AVAX", "measure": ""}
-    assert (
-        legacy._match(dict(old, measure="Financial restrictions"), [transport, finance])
-        is finance
-    )
-    # Without a measure to break it, the tie stays unresolved.
-    assert legacy._match(old, [transport, finance]) is None
-    # A single candidate matches whatever measure the old data gives.
-    assert legacy._match(dict(old, measure="Asset freeze"), [transport]) is transport
 
 
 def test_images_are_extracted_and_their_readings_rendered(

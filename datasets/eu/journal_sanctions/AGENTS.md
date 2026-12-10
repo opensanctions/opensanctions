@@ -64,9 +64,6 @@ the tools from this directory as `python -m tools <command>`.
    annex part against the live counts it reports, since it cannot see
    entries the replay lacks.
 
-Moving a whole framework from the old consolidated data to the op-log
-follows [MIGRATION.md](MIGRATION.md).
-
 There is only the latest contract. When it changes, the files are migrated
 to it: columns by `python -m tools migrate`, moved values by a one-off
 script.
