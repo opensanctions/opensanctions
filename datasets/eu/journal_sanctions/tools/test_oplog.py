@@ -508,8 +508,13 @@ def test_cited_acts_with_and_without_markers() -> None:
 
 def test_loose_matching_folds_lookalikes() -> None:
     # The act prints Ukrainian і (U+0456); the consolidation a Latin i.
-    text = haystack("Олексiй Мозговий ¶ Name: 1: ABU 2: ZAYD 3: UMAR", loose=True)
-    row = encode_row({"name": "Олексій Мозговий", "alias": "ABU ZAYD UMAR"})
+    # The consolidation ends Persian names in a presentation-form alef maksura.
+    text = haystack(
+        "Олексiй Мозговий ¶ Name: 1: ABU 2: ZAYD 3: UMAR ¶ محمدباقر موسوﻯ", loose=True
+    )
+    row = encode_row(
+        {"name": "Олексій Мозговий", "alias": ["ABU ZAYD UMAR", "محمدباقر موسوی"]}
+    )
     assert missing_values(row, text, loose=True) == []
 
 

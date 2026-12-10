@@ -11,6 +11,7 @@ in an act's or a consolidation's text.
 
 import html
 import re
+import unicodedata
 from dataclasses import dataclass
 
 from normality import ascii_text
@@ -197,6 +198,9 @@ LOOSE_CHARS = str.maketrans(
     | dict(zip("аеіорсхуј", "aeiopcxyj"))
     # Romanian cedilla letters, which consolidations print with a comma below.
     | dict(zip("ţşŢŞ", "țșȚȘ"))
+    # Arabic yeh, alef maksura and kaf, which Persian text prints as the
+    # Farsi yeh and keheh; consolidations swap them freely.
+    | dict(zip("يىك", "ییک"))
 )
 
 
@@ -224,8 +228,9 @@ def labelled_name(needle: str, text: str) -> bool:
 
 def loosen(text: str) -> str:
     """Casefold and unify quotes, dashes and lookalike letters, for
-    consolidation lookups."""
-    return text.casefold().translate(LOOSE_CHARS)
+    consolidation lookups. Compatibility forms (presentation-form Arabic
+    glyphs, ligatures) fold to their base letters first."""
+    return unicodedata.normalize("NFKC", text.casefold()).translate(LOOSE_CHARS)
 
 
 def haystack(text: str, loose: bool = False) -> str:

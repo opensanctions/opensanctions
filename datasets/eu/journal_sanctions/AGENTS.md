@@ -65,7 +65,12 @@ the tools from this directory as `python -m tools <command>`.
    It checks the live entries' values against the consolidation's text and
    the acts and corrigenda its header cites; count the entries it prints per
    annex part against the live counts it reports, since it cannot see
-   entries the replay lacks.
+   entries the replay lacks. Some of its errors are differences in print
+   rather than transcription mistakes, and the files keep the act's text:
+   the consolidation fixes or introduces typos (doubled full stops, hyphen
+   spacing, dropped apostrophes), prints Latin letters inside Cyrillic
+   names, or redacts an entry as "(*n)". Corrigenda published after the
+   consolidation's date are folded into its view.
 
 There is only the latest contract. When it changes, the files are migrated
 to it: columns by `python -m tools migrate`, moved values by a one-off
