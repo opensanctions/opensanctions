@@ -178,10 +178,17 @@ class Review[ModelType: BaseModel](BaseModel):
             result = session.execute(upd)
 
     @classmethod
-    def count_unaccepted(cls, session: Session, dataset: str, version_id: str) -> int:
+    def count_unaccepted(
+        cls,
+        session: Session,
+        dataset: str,
+        version_id: str,
+        crawler_version: int,
+    ) -> int:
         select_stmt = select(func.count(review_table.c.id)).where(
             review_table.c.dataset == dataset,
             review_table.c.last_seen_version == version_id,
+            review_table.c.crawler_version == crawler_version,
             not_(review_table.c.accepted),
         )
         return int(session.execute(select_stmt).scalar_one())
@@ -357,7 +364,7 @@ def review_extraction[ModelType: BaseModel](
     source_value: SourceValue,
     original_extraction: ModelType,
     origin: str,
-    crawler_version: int = 1,
+    crawler_version: int,
     default_accepted: bool = False,
 ) -> Review[ModelType]:
     """
@@ -380,10 +387,10 @@ def review_extraction[ModelType: BaseModel](
             `Review.original_extraction` remaining as the original.
         origin: A short string indicating the origin of the extraction, e.g. the
             model name or "lookups" if it's backfilled from datapatches lookups.
-        crawler_version: A version number a crawler can use as a checkpoint for changes
-            requiring re-extraction and/or re-review. Don't bump this for every crawler
-            change, only for backward incompatible data model changes or to force re-review
-            for some other reason.
+        crawler_version: A version number of the extraction, used as a checkpoint
+            for changes requiring re-extraction and/or re-review. Don't bump this for
+            every crawler change, only for backward incompatible data model changes or
+            to force re-review for some other reason.
         default_accepted: Whether the data should be marked as accepted on creation or reset.
     """
     key_slug = review_key(source_value.key_parts)
@@ -422,7 +429,7 @@ def review_extraction[ModelType: BaseModel](
         review.last_seen_version = context.version.id
 
         crawler_version_changed = review.crawler_version < crawler_version
-        # Don't try to read (and thus validate) the extracted data if the crawler
+        # Don't try to read (and thus validate) the extracted data if the extractor
         # version changed. We bump that when the model isn't backward compatible.
         if crawler_version_changed or (
             not source_value.matches(review)
@@ -479,13 +486,20 @@ def review_extraction[ModelType: BaseModel](
     return review
 
 
-def assert_all_accepted(context: Context, *, raise_on_unaccepted: bool = True) -> None:
+def assert_all_accepted(
+    context: Context,
+    *,
+    crawler_version: int,
+    raise_on_unaccepted: bool = True,
+) -> None:
     """
     Raise an exception or warning with the number of unaccepted items if any extraction
-    entries for the current dataset and version are not accepted yet.
+    entries for the current dataset, crawl version and crawler_version are not
+    accepted yet.
 
     Args:
         context: The runner context with dataset metadata.
+        crawler_version: The `crawler_version` the reviews were made with.
         raise_on_unaccepted: Whether to raise an exception if there are unaccepted items.
             If False, a warning will be logged instead.
     """
@@ -493,7 +507,10 @@ def assert_all_accepted(context: Context, *, raise_on_unaccepted: bool = True) -
     context.flush()
 
     count = Review.count_unaccepted(
-        context.db, context.dataset.name, context.version.id
+        context.db,
+        context.dataset.name,
+        context.version.id,
+        crawler_version,
     )
     if count > 0:
         message = (

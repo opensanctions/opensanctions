@@ -392,7 +392,7 @@ def test_unaccepted_warning_is_skipped_by_agent(
         original_extraction=DummyModel(foo="bar"),
         origin="test data",
     )
-    assert_all_accepted(context, raise_on_unaccepted=False)
+    assert_all_accepted(context, crawler_version=1, raise_on_unaccepted=False)
     context.close()
 
     issues = list(context.issues.all())
