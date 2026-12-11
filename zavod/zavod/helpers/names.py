@@ -28,8 +28,14 @@ from zavod.extract.names.clean import clean_names as clean_names
 from zavod.stateful.review import (
     JSONSourceValue,
     Review,
+    assert_all_accepted,
     review_extraction,
 )
+
+# The crawler_version of every names review. Bump it only when accepted names
+# reviews no longer fit, e.g. after an incompatible change to the Names model.
+# A bump creates a new review for every names key in every dataset.
+NAMES_REVIEW_VERSION = 1
 
 REGEX_AND = re.compile(r"(\band\b|&|\+)", re.I)
 REGEX_LNAME_FNAME = re.compile(r"^\w+, \w+$", re.I)
@@ -651,6 +657,7 @@ def _review_names(
         source_value=source_value,
         original_extraction=original_extraction,
         origin=origin,
+        crawler_version=NAMES_REVIEW_VERSION,
         default_accepted=default_accepted,
     )
     review.link_entity(context, entity)
@@ -853,4 +860,24 @@ def apply_reviewed_name_string(
         suggested=None,
         lang=lang,
         llm_cleaning=llm_cleaning,
+    )
+
+
+def assert_all_names_accepted(context: Context, *, raise_on_unaccepted: bool) -> None:
+    """
+    Raise an exception or warning with the number of unaccepted reviews
+    for the current dataset and version.
+
+    Call this at the end of a crawler that uses `review_names`,
+    `apply_reviewed_names` or `apply_reviewed_name_string`.
+
+    Args:
+        context: The runner context with dataset metadata.
+        raise_on_unaccepted: Whether to raise an exception if there are unaccepted
+            reviews. If False, a warning will be logged instead.
+    """
+    assert_all_accepted(
+        context,
+        crawler_version=NAMES_REVIEW_VERSION,
+        raise_on_unaccepted=raise_on_unaccepted,
     )

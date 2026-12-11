@@ -78,9 +78,8 @@ class Review[ModelType: BaseModel](BaseModel):
     modified_by: str
     deleted_at: datetime | None = None
 
-    # Lazily validating the pydantic model fields lets us populate the Review
-    # and check self.crawler_version before validating the data, which is useful
-    # for breaking changes.
+    # Lazily validating the pydantic model fields lets us load a Review without
+    # validating its stored data against data_model until the data is read.
 
     @property
     def original_extraction(self) -> ModelType:
@@ -130,11 +129,17 @@ class Review[ModelType: BaseModel](BaseModel):
 
     @classmethod
     def by_key(
-        cls, session: Session, data_model: type[ModelType], dataset: str, key: str
+        cls,
+        session: Session,
+        data_model: type[ModelType],
+        dataset: str,
+        key: str,
+        crawler_version: int,
     ) -> Optional["Review[ModelType]"]:
         select_stmt = select(review_table).where(
             review_table.c.dataset == dataset,
             review_table.c.key == key,
+            review_table.c.crawler_version == crawler_version,
             review_table.c.deleted_at.is_(None),
         )
         return cls.load(session, data_model, select_stmt)
@@ -178,10 +183,17 @@ class Review[ModelType: BaseModel](BaseModel):
             result = session.execute(upd)
 
     @classmethod
-    def count_unaccepted(cls, session: Session, dataset: str, version_id: str) -> int:
+    def count_unaccepted(
+        cls,
+        session: Session,
+        dataset: str,
+        version_id: str,
+        crawler_version: int,
+    ) -> int:
         select_stmt = select(func.count(review_table.c.id)).where(
             review_table.c.dataset == dataset,
             review_table.c.last_seen_version == version_id,
+            review_table.c.crawler_version == crawler_version,
             not_(review_table.c.accepted),
         )
         return int(session.execute(select_stmt).scalar_one())
@@ -204,10 +216,16 @@ class Review[ModelType: BaseModel](BaseModel):
                 review_key=self.key,
                 entity_id=entity.id,
                 dataset=self.dataset,
+                crawler_version=self.crawler_version,
                 last_seen_version=self.last_seen_version,
             )
             .on_conflict_do_update(
-                index_elements=["review_key", "entity_id", "dataset"],
+                index_elements=[
+                    "review_key",
+                    "entity_id",
+                    "dataset",
+                    "crawler_version",
+                ],
                 set_={"last_seen_version": self.last_seen_version},
             )
         )
@@ -357,7 +375,7 @@ def review_extraction[ModelType: BaseModel](
     source_value: SourceValue,
     original_extraction: ModelType,
     origin: str,
-    crawler_version: int = 1,
+    crawler_version: int,
     default_accepted: bool = False,
 ) -> Review[ModelType]:
     """
@@ -368,7 +386,10 @@ def review_extraction[ModelType: BaseModel](
       `accepted` to `default_accepted`.
     - `last_seen_version` is always updated to the current crawl version.
     - If it's not accepted yet, `original_extraction` and `extracted_data` will be updated.
-    - If both `source_value` and `original_extraction` have changed or `crawler_version` has been bumped, all values are reset as if it's new.
+    - If both `source_value` and `original_extraction` have changed, all values of this
+      `crawler_version` are reset as if it's new.
+    - Each `crawler_version` has its own review for the same key. A new version
+      starts a new review and leaves the reviews of other versions unchanged.
 
     Args:
         context: The runner context with dataset metadata.
@@ -380,10 +401,11 @@ def review_extraction[ModelType: BaseModel](
             `Review.original_extraction` remaining as the original.
         origin: A short string indicating the origin of the extraction, e.g. the
             model name or "lookups" if it's backfilled from datapatches lookups.
-        crawler_version: A version number a crawler can use as a checkpoint for changes
-            requiring re-extraction and/or re-review. Don't bump this for every crawler
-            change, only for backward incompatible data model changes or to force re-review
-            for some other reason.
+        crawler_version: A version number of the extraction, used as a checkpoint
+            for changes requiring re-extraction and/or re-review. Don't bump this for
+            every crawler change, only for backward incompatible data model changes or
+            to force re-review for some other reason. Going back to an earlier version
+            finds its reviews again.
         default_accepted: Whether the data should be marked as accepted on creation or reset.
     """
     key_slug = review_key(source_value.key_parts)
@@ -394,7 +416,11 @@ def review_extraction[ModelType: BaseModel](
     now = datetime.now(UTC)
 
     review = Review[ModelType].by_key(
-        context.db, data_model, dataset=context.dataset.name, key=key_slug
+        context.db,
+        data_model,
+        dataset=context.dataset.name,
+        key=key_slug,
+        crawler_version=crawler_version,
     )
     save_new_revision = False
     if review is None:
@@ -421,29 +447,14 @@ def review_extraction[ModelType: BaseModel](
     else:
         review.last_seen_version = context.version.id
 
-        crawler_version_changed = review.crawler_version < crawler_version
-        # Don't try to read (and thus validate) the extracted data if the crawler
-        # version changed. We bump that when the model isn't backward compatible.
-        if crawler_version_changed or (
-            not source_value.matches(review)
-            and not review.matches_original(original_extraction)
+        if not source_value.matches(review) and not review.matches_original(
+            original_extraction
         ):
-            if crawler_version_changed:
-                context.log.debug(
-                    "Crawler version changed. Resetting review.",
-                    key=key_slug,
-                    old=review.crawler_version,
-                    new=crawler_version,
-                )
-            else:
-                context.log.debug(
-                    "Source value changed. Resetting review.", key=key_slug
-                )
+            context.log.debug("Source value changed. Resetting review.", key=key_slug)
             review.source_value = source_value.value_string
             review.source_mime_type = source_value.mime_type
             review.source_label = source_value.label
             review.source_url = source_value.url
-            review.crawler_version = crawler_version
             review.data_model = data_model
             review.extraction_schema = schema
             review.original_extraction = original_extraction
@@ -479,13 +490,20 @@ def review_extraction[ModelType: BaseModel](
     return review
 
 
-def assert_all_accepted(context: Context, *, raise_on_unaccepted: bool = True) -> None:
+def assert_all_accepted(
+    context: Context,
+    *,
+    crawler_version: int,
+    raise_on_unaccepted: bool = True,
+) -> None:
     """
     Raise an exception or warning with the number of unaccepted items if any extraction
-    entries for the current dataset and version are not accepted yet.
+    entries for the current dataset, crawl version and crawler_version are not
+    accepted yet.
 
     Args:
         context: The runner context with dataset metadata.
+        crawler_version: The `crawler_version` the reviews were made with.
         raise_on_unaccepted: Whether to raise an exception if there are unaccepted items.
             If False, a warning will be logged instead.
     """
@@ -493,7 +511,10 @@ def assert_all_accepted(context: Context, *, raise_on_unaccepted: bool = True) -
     context.flush()
 
     count = Review.count_unaccepted(
-        context.db, context.dataset.name, context.version.id
+        context.db,
+        context.dataset.name,
+        context.version.id,
+        crawler_version,
     )
     if count > 0:
         message = (

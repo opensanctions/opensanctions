@@ -70,6 +70,7 @@ def crawl_row(context: Context, row: dict[str, _Element]) -> None:
             source_value=source_value,
             original_extraction=original_extraction,
             origin="heuristic",
+            crawler_version=1,
         )
         if not review.accepted:
             return
@@ -116,4 +117,4 @@ def crawl(context: Context) -> None:
     for row in h.parse_html_table(table):
         crawl_row(context, row)
 
-    assert_all_accepted(context, raise_on_unaccepted=False)
+    assert_all_accepted(context, crawler_version=1, raise_on_unaccepted=False)

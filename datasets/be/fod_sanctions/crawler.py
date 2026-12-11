@@ -5,7 +5,6 @@ from rigour.mime.types import CSV
 from zavod import Context
 from zavod import helpers as h
 from zavod.entity import Entity
-from zavod.stateful.review import assert_all_accepted
 
 
 # count of identifiers by number of parts (split on opening paren)
@@ -125,4 +124,4 @@ def crawl(context: Context) -> None:
             split_row = {k: h.multi_split(v, ["\n"]) for k, v in row.items()}
             crawl_row(context, entity_id, split_row)
 
-    assert_all_accepted(context, raise_on_unaccepted=False)
+    h.assert_all_names_accepted(context, raise_on_unaccepted=False)

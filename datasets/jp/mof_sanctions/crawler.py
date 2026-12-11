@@ -12,7 +12,6 @@ from rigour.mime.types import XLSX
 
 from zavod import Context, Entity, settings
 from zavod import helpers as h
-from zavod.stateful.review import assert_all_accepted
 
 # Cells throughout the sheet pack multiple values into one cell, numbered or
 # newline-separated, so every cell is split on SPLITS when the rows are read.
@@ -314,4 +313,4 @@ def crawl(context: Context) -> None:
     url = fetch_excel_url(context)
     sheets = read_xlsx_sheets(context, url)
     crawl_sheets(context, sheets)
-    assert_all_accepted(context, raise_on_unaccepted=False)
+    h.assert_all_names_accepted(context, raise_on_unaccepted=False)

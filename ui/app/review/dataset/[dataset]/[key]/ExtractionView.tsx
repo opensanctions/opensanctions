@@ -93,12 +93,13 @@ interface ExtractionViewProps {
   schema: JsonSchema;
   accepted: boolean;
   entryKey: string;
+  crawlerVersion: number;
   dataset: string;
   search: (query: string) => void;
   highlightQuery?: string;
 }
 
-export default function ExtractionView({ rawData, extractedData, schema, accepted: initialAccepted, entryKey, dataset, search, highlightQuery }: ExtractionViewProps) {
+export default function ExtractionView({ rawData, extractedData, schema, accepted: initialAccepted, entryKey, crawlerVersion, dataset, search, highlightQuery }: ExtractionViewProps) {
   const [accepted, setAccepted] = useState(initialAccepted);
   const [editorExtracted, setEditorExtracted] = useState(stringifyToYaml(extractedData, null, { indent: 2, lineWidth: 0 }));
   const [flashInvalid, setFlashInvalid] = useState(false);
@@ -258,6 +259,7 @@ export default function ExtractionView({ rawData, extractedData, schema, accepte
         >
           <input type="hidden" name="dataset" value={dataset} />
           <input type="hidden" name="key" value={entryKey} />
+          <input type="hidden" name="crawler_version" value={crawlerVersion} />
           <input type="hidden" name="extractedData" value={editorExtracted} />
           <input type="hidden" name="accepted" value={accepted ? 'true' : 'false'} />
           <input type="hidden" name="accept_and_continue" value="false" />

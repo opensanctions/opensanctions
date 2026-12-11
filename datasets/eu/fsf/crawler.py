@@ -1,7 +1,6 @@
 from zavod import Context
 from zavod import helpers as h
 from zavod.shed.fsf import parse_entry
-from zavod.stateful.review import assert_all_accepted
 
 
 def crawl(context: Context) -> None:
@@ -12,4 +11,4 @@ def crawl(context: Context) -> None:
     for entry in doc_.findall(".//sanctionEntity"):
         parse_entry(context, entry)
 
-    assert_all_accepted(context, raise_on_unaccepted=False)
+    h.assert_all_names_accepted(context, raise_on_unaccepted=False)

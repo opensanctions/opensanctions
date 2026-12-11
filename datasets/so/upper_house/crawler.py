@@ -6,7 +6,6 @@ from lxml.html import HtmlElement
 
 from zavod import Context, Entity
 from zavod import helpers as h
-from zavod.stateful.review import assert_all_accepted
 from zavod.stateful.positions import (
     OccupancyStatus,
     PositionCategorisation,
@@ -257,4 +256,4 @@ def crawl(context: Context) -> None:
             OccupancyStatus.ENDED,
         )
 
-    assert_all_accepted(context, raise_on_unaccepted=False)
+    h.assert_all_names_accepted(context, raise_on_unaccepted=False)
