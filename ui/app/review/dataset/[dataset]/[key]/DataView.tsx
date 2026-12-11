@@ -54,6 +54,7 @@ export default function DataView({ entry, dataset, entryKey, relatedEntities }: 
           schema={entry.extraction_schema}
           accepted={entry.accepted}
           entryKey={entryKey}
+          crawlerVersion={entry.crawler_version}
           dataset={dataset}
           search={setSourceSearchQuery}
           highlightQuery={extractionSearchQuery}

@@ -1,5 +1,6 @@
 import {
   Dialect,
+  ExpressionBuilder,
   Generated,
   Insertable,
   JSONColumnType,
@@ -53,6 +54,7 @@ const expectedReviewEntityColumns = new Set<string>([
   'review_key',
   'entity_id',
   'dataset',
+  'crawler_version',
   'last_seen_version',
 ])
 
@@ -102,6 +104,7 @@ export interface ReviewEntityTable {
   review_key: string
   entity_id: string
   dataset: string
+  crawler_version: number
   last_seen_version: string
 }
 export type ReviewEntity = Selectable<ReviewEntityTable>
@@ -118,6 +121,23 @@ const REVIEW_TABLE_NAME = 'review';
 const POSITION_TABLE_NAME = 'position';
 const REVIEW_ENTITY_TABLE_NAME = 'review_entity';
 const dbUrl = DATABASE_URI;
+
+/**
+ * Keep only the review row with the highest crawler_version of its key.
+ *
+ * A key has one live row per crawler_version. Reviewers work on the
+ * newest version, so the older rows stay out of the review flow.
+ */
+function isHighestCrawlerVersion(eb: ExpressionBuilder<ReviewDatabase, 'review'>) {
+  return eb.not(eb.exists(
+    eb.selectFrom('review as newer')
+      .select('newer.id')
+      .whereRef('newer.dataset', '=', 'review.dataset')
+      .whereRef('newer.key', '=', 'review.key')
+      .whereRef('newer.crawler_version', '>', 'review.crawler_version')
+      .where('newer.deleted_at', 'is', null)
+  ));
+}
 let db: Kysely<ReviewDatabase> | null = null;
 
 export async function getDb(assertSchema: boolean = true) {
@@ -214,6 +234,7 @@ export async function getDatasetStats(): Promise<IDatasetStats[]> {
       (await getDb()).fn.sum<number>(sql<number>`CAST(review.accepted AS integer)`).as('accepted_sum'),
     ])
     .where('review.deleted_at', 'is', null)
+    .where(isHighestCrawlerVersion)
     .groupBy('review.dataset')
     .execute();
 
@@ -249,7 +270,8 @@ export async function getExtractionEntries(dataset: string, search?: string) {
       'review.original_extraction',
     ])
     .where('review.dataset', '=', dataset)
-    .where('review.deleted_at', 'is', null);
+    .where('review.deleted_at', 'is', null)
+    .where(isHighestCrawlerVersion);
 
   // Add search filtering if provided
   if (search && search.trim()) {
@@ -289,27 +311,34 @@ export async function getExtractionEntries(dataset: string, search?: string) {
 }
 
 export async function getExtractionEntry(dataset: string, key: string) {
-  // Use Kysely to fetch the latest entry for the given dataset and key
   return await (await getDb())
     .selectFrom(REVIEW_TABLE_NAME)
     .where('dataset', '=', dataset)
     .where('key', '=', key)
     .where('deleted_at', 'is', null)
+    .orderBy('crawler_version', 'desc')
     .selectAll()
     .executeTakeFirst();
 }
 
-export async function getRelatedEntities(reviewKey: string, dataset: string, lastSeenVersion: string): Promise<ReviewEntity[]> {
+export async function getRelatedEntities(reviewKey: string, dataset: string, crawlerVersion: number, lastSeenVersion: string): Promise<ReviewEntity[]> {
   return await (await getDb())
     .selectFrom(REVIEW_ENTITY_TABLE_NAME)
     .where('review_key', '=', reviewKey)
     .where('dataset', '=', dataset)
+    .where('crawler_version', '=', crawlerVersion)
     .where('last_seen_version', '=', lastSeenVersion)
     .selectAll()
     .execute();
 }
 
-export async function updateExtractionEntry({ dataset, key, accepted, extractedData, modifiedBy }: { dataset: string, key: string, accepted: boolean, extractedData: object, modifiedBy: string }) {
+/**
+ * Save a reviewer's edit as a new revision of the row for the given crawler_version.
+ *
+ * The version comes from the page the reviewer edited, so a version that the
+ * crawler adds in the meantime does not receive an edit made for an older one.
+ */
+export async function updateExtractionEntry({ dataset, key, crawlerVersion, accepted, extractedData, modifiedBy }: { dataset: string, key: string, crawlerVersion: number, accepted: boolean, extractedData: object, modifiedBy: string }) {
   const now = new Date().toUTCString();
   await (await getDb()).transaction().execute(async (trx) => {
     // Get the current non-deleted row
@@ -318,6 +347,7 @@ export async function updateExtractionEntry({ dataset, key, accepted, extractedD
       .selectAll()
       .where('dataset', '=', dataset)
       .where('key', '=', key)
+      .where('crawler_version', '=', crawlerVersion)
       .where('deleted_at', 'is', null)
       .executeTakeFirst();
     if (!prev) return;
@@ -370,6 +400,7 @@ export async function getNextEntryKey(dataset: string, reviewer: string, cursorK
     .select('review.key')
     .where('review.dataset', '=', dataset)
     .where('review.deleted_at', 'is', null)
+    .where(isHighestCrawlerVersion)
     .where('review.accepted', '=', false)
     .orderBy(reviewerOrdering)
     .limit(1);
