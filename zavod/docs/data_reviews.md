@@ -29,7 +29,7 @@ The basic workflow is:
 
 1. define a pydantic model for the data
 2. Perform the automated extraction
-3. Call `review = review_extraction()` with a `crawler_version`. Start at 1.
+3. Call `review = review_extraction()`
 4. If `review.accepted` is true, use `review.extracted_data`
 5. Assert that all the reviews related to a given crawler are accepted using `assert_all_accepted` with the same `crawler_version`, opting to either emit a warning, or raise an exception. An exception is useful to prevent publishing a partial dataset - if we would prefer to hold off publishing a new release until the data has been accepted.
 6. After the crawler has run, reviewers can review the data in Zavod UI and correct/accept extraction results. The crawler can then use the accepted data in its next run.
