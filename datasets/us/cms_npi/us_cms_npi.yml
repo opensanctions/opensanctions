@@ -14,6 +14,7 @@ deploy:
   memory: "5000Mi"
   memory_limit: "7000Mi"
   disk: "50Gi"
+  evictable: false
 exports:
   - statistics.json
   - entities.delta.json

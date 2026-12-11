@@ -10,7 +10,7 @@ exports:
   - statistics.json
   - entities.ftm.json
 deploy:
-  premium: true
+  evictable: false
   disk: 50Gi
   memory: 2Gi
 resolve: false

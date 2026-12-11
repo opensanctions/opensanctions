@@ -159,7 +159,9 @@ The `deploy` section configures the Kubernetes job that runs the crawler in prod
     - `cpu` / `cpu_limit` - CPU request and limit (defaults `200m` / `1600m`).
     - `env` - environment variables for the job, overriding those common to all jobs, e.g. `NOMENKLATURA_DUCKDB_THREADS: "2"`
     - `disk` / `disk_limit` - scratch disk (default `9Gi`) for crawlers that download large source archives.
-    - `premium` - `boolean` - whether its compute instance may be evicted, restarting the job. Set to `true` for jobs running for several hours.
+    - `on_demand` - `boolean`, default `false`. Run only on on-demand nodes, never on "spot" nodes. Set to `true` for jobs that must run on schedule. Jobs with `false` run on either. In practice, spot nodes can but are rarely reclaimed (restarting jobs elsewhere), but they might not be available when capacity is low in the zone (data centre) which could delay jobs.
+    - `evictable` - `boolean`, default `true`. Whether the job may be restarted to better balance jobs on servers. Set to `false` for jobs running for over an hour because restarting them can be frustrating.
+    - `xlarge` - `boolean`, default `false`. Run on the xlarge node pool, for jobs whose memory or disk needs don't fit elsewhere. xlarge jobs always run on on-demand nodes and aren't evictable.
     - `schedule` - cron schedule; only consulted when `coverage.schedule` is not set.
     - `run_on_change_files` - list of globs, relative to the dataset directory (default `["**/*"]`, all files in the directory). A deploy that changes any matching file starts an immediate run of the crawler. Datasets that share a directory list only their own YAML and code files, so that a change to one dataset does not start a run of the others.
 

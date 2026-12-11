@@ -9,6 +9,8 @@ resolve: false
 load_statements: false
 # Long-running and needs the cache, so not workable in CI
 ci_test: false
+deploy:
+  evictable: false
 summary: >
   Vessels inspected by member authorities under the Tokyo MoU.
 description: |

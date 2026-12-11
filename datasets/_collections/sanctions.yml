@@ -10,7 +10,7 @@ deploy:
   memory: "3500Mi"
   memory_limit: "3500Mi"
   command: /etl/scripts/export-sanctions.sh
-  # premium: true
+  on_demand: true
 exports:
   - statistics.json
   - entities.ftm.json

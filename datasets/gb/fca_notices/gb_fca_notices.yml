@@ -6,6 +6,8 @@ coverage:
   start: 2026-06-16
 load_statements: true
 ci_test: false
+deploy:
+  evictable: false
 summary: >-
   Firms and individuals identified by the UK FCA as operating without authorisation.
 description: |

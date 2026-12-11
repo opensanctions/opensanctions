@@ -9,7 +9,7 @@ deploy:
   disk_limit: 80Gi
   memory: 9800Mi
   memory_limit: 9800Mi
-  premium: true
+  evictable: false
 exports:
   - statistics.json
   - entities.ftm.json

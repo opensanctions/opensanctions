@@ -18,6 +18,7 @@ deploy:
   memory: "6000Mi"
   memory_limit: "7000Mi"
   disk: "150Gi"
+  evictable: false
 load_statements: true
 ci_test: false
 summary: >-

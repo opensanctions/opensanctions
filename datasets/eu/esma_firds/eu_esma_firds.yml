@@ -13,6 +13,7 @@ deploy:
     # Pinned rather than derived from memory_limit, so the rest of the limit is
     # left to Python, whose memory use peaks while writing the exports.
     ZAVOD_STORE_DUCKDB_MEMORY: "2560"
+  evictable: false
 resolve: false
 ci_test: false
 exports:

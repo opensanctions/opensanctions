@@ -11,7 +11,7 @@ deploy:
   disk_limit: 200Gi
   memory: 12Gi
   memory_limit: 12Gi
-  # premium: true
+  evictable: false
 exports:
   - statistics.json
   - entities.ftm.json

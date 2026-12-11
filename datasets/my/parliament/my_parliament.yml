@@ -6,6 +6,8 @@ coverage:
   start: 2026-07-27
 load_statements: true
 ci_test: false
+deploy:
+  evictable: false
 summary: >-
   Sitting members of Malaysia's bicameral federal Parliament: the elected Dewan
   Rakyat (House of Representatives) and the appointed Dewan Negara (Senate)

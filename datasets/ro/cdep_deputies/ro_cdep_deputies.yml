@@ -6,6 +6,8 @@ coverage:
   start: 2026-06-16
 load_statements: true
 ci_test: false
+deploy:
+  evictable: false
 summary: >-
   Members of the Chamber of Deputies, the lower house of the Romanian Parliament.
 description: |

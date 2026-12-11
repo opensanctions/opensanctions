@@ -13,6 +13,7 @@ deploy:
     # Pinned rather than derived from memory_limit, so the store has enough for
     # its index build and the rest of the limit is left to Python.
     ZAVOD_STORE_DUCKDB_MEMORY: "4000"
+  evictable: false
 resolve: false
 ci_test: false
 exports:

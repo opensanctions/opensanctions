@@ -5,7 +5,7 @@ coverage:
   frequency: monthly
   start: "2026-11-10"
 deploy:
-  premium: true
+  evictable: false
   memory: 2Gi
 exports:
   - statistics.json

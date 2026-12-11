@@ -5,6 +5,8 @@ ci_test: false
 coverage:
   frequency: daily
   start: 2024-09-24
+deploy:
+  evictable: false
 summary: >
   List of companies involved in international business with or in Iran, including their
   withdrawal status from Iranian business ties, maintained by United Against Nuclear Iran

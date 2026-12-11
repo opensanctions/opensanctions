@@ -9,7 +9,7 @@ deploy:
   memory: "2000Mi"
   memory_limit: "5000Mi"
   schedule: "0 0 * * 2,4,6"
-  premium: true
+  evictable: false
 load_statements: true
 exports:
   - entities.ftm.json

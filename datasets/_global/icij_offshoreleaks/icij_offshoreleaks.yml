@@ -11,6 +11,7 @@ deploy:
   memory: 8200Mi
   memory_limit: 8200Mi
   disk: 30Gi
+  evictable: false
 exports:
   - statistics.json
   - entities.ftm.json

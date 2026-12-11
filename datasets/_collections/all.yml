@@ -14,7 +14,6 @@ deploy:
   memory: "3000Mi"
   memory_limit: "3000Mi"
   disk: "50Gi"
-  # premium: true
 summary: >
   Entities from all the datasets in OpenSanctions, including sanctions,
   politically exposed person and criminal figures. This collection exists

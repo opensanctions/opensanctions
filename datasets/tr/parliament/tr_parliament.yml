@@ -5,6 +5,8 @@ coverage:
   frequency: weekly
   start: "2024-05-02"
 load_statements: true
+deploy:
+  evictable: false
 summary: >
   Current members of the Grand National Assembly of Türkiye
 description: |
