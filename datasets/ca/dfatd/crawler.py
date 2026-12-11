@@ -1,12 +1,34 @@
+import shutil
+from collections.abc import Iterator
+from pathlib import Path
+
 from normality import squash_spaces
+from python_calamine import CalamineWorkbook
 from rigour.ids import IMO
-from rigour.mime.types import XML
+from rigour.mime.types import XLSX, XML
 from followthemoney.types import registry
 
 from zavod import Context
 from zavod import helpers as h
 from zavod.entity import Entity
-from zavod.util import Element
+
+# Spreadsheet column headings (English part) and the XML tags they correspond to.
+XLSX_COLUMNS = [
+    ("Regulation", "Country-Pays"),
+    ("Entity or Ship", "EntityOrShip-EntiteOuNavire"),
+    ("Title or Ship type", "TitleOrShipType-TitreOuTypeDeNavire"),
+    ("Last Name", "LastName-NomDeFamille"),
+    ("Given Names", "GivenName-Prenom"),
+    ("Aliases", "Aliases-Alias"),
+    ("Ship IMO number", "ShipIMONumber-NumeroOMIDuNavire"),
+    (
+        "Date of Birth or Ship build date",
+        "DateOfBirthOrShipBuildDate-DateDeNaissanceOuDateDeConstructionDuNavire",
+    ),
+    ("Schedule", "Schedule-Annexe"),
+    ("Item Number", "Item-NumeroDarticle"),
+    ("Date of Listing", "DateOfListing-DateDinscription"),
+]
 
 NAME_SPLITS = [
     " (a.k.a.",
@@ -82,26 +104,63 @@ def apply_bilingual(context: Context, entity: Entity, prop: str, value: str) -> 
         entity.add(prop, value)
 
 
-def crawl(context: Context) -> None:
-    path = context.fetch_resource("source.xml", context.data_url)
-    context.export_resource(path, XML, title=context.SOURCE_TITLE)
+def xml_rows(context: Context, path: Path) -> Iterator[dict[str, str]]:
     doc = context.parse_resource_xml(path)
     for node in doc.findall(".//record"):
-        parse_entry(context, node)
+        row: dict[str, str] = {}
+        for child in node:
+            if child.text is not None:
+                text = child.text.strip()
+                if text:
+                    row[child.tag] = text
+        yield row
+
+
+def xlsx_rows(context: Context, path: Path) -> Iterator[dict[str, str]]:
+    """Read the spreadsheet the publisher has served at the XML URL since
+    2026-12-10, keyed and formatted like the XML records so that entity IDs
+    stay the same."""
+    sheet = CalamineWorkbook.from_path(path).get_sheet_by_name("Sheet1")
+    headings = sheet.to_python(nrows=1)[0]
+    assert len(headings) == len(XLSX_COLUMNS), headings
+    for heading, (prefix, _) in zip(headings, XLSX_COLUMNS):
+        assert str(heading).startswith(prefix), (heading, prefix)
+    tags = [tag for _, tag in XLSX_COLUMNS]
+    for record in h.parse_xlsx_sheet(context, sheet, skiprows=1, headers=tags):
+        row: dict[str, str] = {}
+        for tag, value in record.items():
+            if value is None:
+                continue
+            # The XML has "\n" where a cell has a line break, and the entity
+            # name goes into the entity ID as it is.
+            text = value.replace("\r\n", "\n").replace("\r", "\n").strip()
+            if text:
+                row[tag] = text
+        yield row
+
+
+def crawl(context: Context) -> None:
+    path = context.fetch_resource("source.xml", context.data_url)
+    # check format by reading the first two bytes of the file
+    with open(path, "rb") as fh:
+        magic = fh.read(2)
+    if magic == b"PK":
+        xlsx_path = context.get_resource_path("source.xlsx")
+        shutil.copyfile(path, xlsx_path)
+        context.export_resource(xlsx_path, XLSX, title=context.SOURCE_TITLE)
+        rows = xlsx_rows(context, xlsx_path)
+    else:
+        context.export_resource(path, XML, title=context.SOURCE_TITLE)
+        rows = xml_rows(context, path)
+    for row in rows:
+        parse_entry(context, row)
     # Unaccepted reviews are not checked while the review mechanics for this
     # dataset are still being worked out:
     # https://github.com/opensanctions/opensanctions/issues/5825
     # assert_all_accepted(context, raise_on_unaccepted=False)
 
 
-def parse_entry(context: Context, node: Element) -> None:
-    row: dict[str, str] = {}
-    for child in node:
-        if child.text is not None:
-            text = child.text.strip()
-            if text:
-                row[child.tag] = text
-
+def parse_entry(context: Context, row: dict[str, str]) -> None:
     entity_name = row.pop("EntityOrShip-EntiteOuNavire", None)
     given_name = row.pop("GivenName-Prenom", None)
     last_name = row.pop("LastName-NomDeFamille", None)
