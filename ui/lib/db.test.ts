@@ -1,4 +1,4 @@
-import { getDb, getNextEntryKey, NewReview, updateExtractionEntry } from './db';
+import { getDb, getExtractionEntries, getExtractionEntry, getNextEntryKey, NewReview, updateExtractionEntry } from './db';
 
 
 describe('updateExtractionEntry integration', () => {
@@ -58,6 +58,7 @@ describe('updateExtractionEntry integration', () => {
     await updateExtractionEntry({
       dataset: 'd1',
       key: 'k1',
+      crawlerVersion: 1,
       accepted: newAccepted,
       extractedData: newExtracted,
       modifiedBy: 'test@user.com',
@@ -129,5 +130,59 @@ describe('updateExtractionEntry integration', () => {
     }
     expect([...visited].sort()).toEqual(['k1', 'k2', 'k3', 'k4', 'k5']);
     expect(visited[4]).toBe('k1');
+  });
+  it('shows only the highest crawler_version of a key', async () => {
+    const now = new Date().toISOString();
+    const row = (key: string, crawlerVersion: number, accepted: boolean): NewReview => ({
+      key,
+      dataset: 'd1',
+      extraction_schema: {},
+      source_value: 'sv',
+      source_mime_type: 'ct',
+      source_label: 'lbl',
+      source_url: 'url',
+      accepted,
+      original_extraction: {},
+      extracted_data: { version: crawlerVersion },
+      last_seen_version: 'v1',
+      modified_at: now,
+      modified_by: 'zavod',
+      deleted_at: null,
+      crawler_version: crawlerVersion,
+    });
+    // k1 has an unaccepted v1 and an accepted v2, k2 only an unaccepted v1.
+    await (await getDb()).insertInto('review').values([
+      row('k1', 1, false),
+      row('k1', 2, true),
+      row('k2', 1, false),
+    ]).execute();
+
+    const entry = await getExtractionEntry('d1', 'k1');
+    expect(entry?.crawler_version).toBe(2);
+
+    const entries = await getExtractionEntries('d1');
+    expect(entries.map((e) => e.key).sort()).toEqual(['k1', 'k2']);
+
+    // The unaccepted v1 of k1 is hidden behind its accepted v2.
+    expect(await getNextEntryKey('d1', 'test@user.com', 'k2')).toBe('k2');
+
+    await updateExtractionEntry({
+      dataset: 'd1',
+      key: 'k1',
+      crawlerVersion: 1,
+      accepted: true,
+      extractedData: { edited: true },
+      modifiedBy: 'test@user.com',
+    });
+    const liveRows = await (await getDb()).selectFrom('review')
+      .selectAll()
+      .where('key', '=', 'k1')
+      .where('deleted_at', 'is', null)
+      .orderBy('crawler_version')
+      .execute();
+    expect(liveRows.map((r) => [r.crawler_version, r.extracted_data])).toEqual([
+      [1, { edited: true }],
+      [2, { version: 2 }],
+    ]);
   });
 });
