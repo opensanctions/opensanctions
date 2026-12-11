@@ -1,0 +1,384 @@
+# Source notes:
+#
+# - The current registry (`amministratori-locali-e-regionali-in-carica`) is published as
+#   one CSV per tier of government. Each starts with a title line and an "Aggiornato al
+#   dd/mm/yyyy" line before the header; the crawler warns when that date gets old.
+#   `sindaciincarica.csv`, `maggiororgano.csv` and the `provincia_di_*.csv` files are
+#   subsets of `ammcom.csv`, and `organistraordinariincarica.csv` repeats the commissioner
+#   rows of `ammcom.csv` without adding fields, so none of them is crawled.
+# - Year-end snapshots ("in carica al 31 dicembre YYYY") are discovered from the open-data
+#   listing. Snapshots up to 2022 use an older, unquoted cp1252 layout (DATA_NOMINA,
+#   PARTITO_LISTA_COALIZIONE, presiding roles as their own rows); later ones are quoted
+#   UTF-8 and give presiding roles in INCARICO. The `columns` lookup maps both layouts and
+#   the current files onto one set of slugs, and fails the crawl on an unknown header.
+#   The old layout prefixes list names with their kind ("LISTA CIVICA:", "LISTA
+#   COMPOSITA:", "LISTA REGIONALE:", ..., typos such as "LSITA CIVICA:" included); the
+#   crawler strips these prefixes, which the newer layout does not use.
+# - DATA_CESSAZIONE in a snapshot is filled in whenever the snapshot was extracted, which
+#   varies from months to years after its reference date, so the same mandate can carry
+#   an end date in one snapshot and none in another. The crawler reads every source
+#   first and emits each mandate once: with the latest end date any source gives,
+#   unless a source dated after that end still lists the mandate as open (a council
+#   reinstated after dissolution, REINTEGRAZIONE).
+# - Past office-holders come from the year-end snapshots within the PEP window. The
+#   current files are the complete roster, so a mandate a snapshot lists without an end
+#   date but the current files do not list is emitted as ended, without an end date
+#   (the source does not give one). It is dropped once the next source omitting it is
+#   older than the after-office period.
+# - The provincial snapshots include the metropolitan cities (since 2015); a province code
+#   is treated as a metropolitan city in a snapshot that lists a "Sindaco metropolitano"
+#   for it.
+title: Italy Local and Regional Administrators
+prefix: it-locadm
+entry_point: crawler.py
+coverage:
+  frequency: monthly
+  start: 2026-12-09
+load_statements: true
+# Downloads about 600 MB of year-end snapshots on every run.
+ci_test: false
+# Building the statements after the crawl peaks at about 2.3 GB RSS with DuckDB capped
+# at 1 GB.
+deploy:
+  memory: "2500Mi"
+  memory_limit: "4000Mi"
+summary: >-
+  Officials of Italian regions, provinces, metropolitan cities and municipalities
+description: |
+  Current and recent office-holders of Italy's regional and local authorities, as recorded
+  in the Registry of Local and Regional Administrators (Anagrafe degli amministratori
+  locali e regionali) kept by the Ministry of the Interior. It covers the presidents,
+  executive members (assessori) and councillors of the regions; the presidents and
+  councillors of the provinces; the metropolitan mayors and councillors of the
+  metropolitan cities; and the mayors, deputy mayors, assessori and councillors of every
+  municipality (comune), including the commissioners appointed to run a municipality
+  whose council has been dissolved.
+
+  Former office-holders of recent years come from the ministry's year-end records, which
+  do not always give the date someone left office.
+url: https://dait.interno.gov.it/elezioni/open-data/amministratori-locali-e-regionali-in-carica
+tags:
+  - list.pep
+  - list.pep.bulk
+publisher:
+  name: Ministero dell'Interno – Dipartimento per gli Affari Interni e Territoriali
+  name_en: Ministry of the Interior – Department for Internal and Territorial Affairs
+  acronym: DAIT
+  description: |
+    The Department for Internal and Territorial Affairs of the Italian Ministry of the
+    Interior oversees elections and the relationship between the state and local
+    authorities. Its Central Directorate for Electoral Services keeps the national
+    registry of local and regional administrators, to which municipalities, provinces
+    and regions report every change in their elected and appointed officials.
+  url: https://dait.interno.gov.it/
+  country: it
+  official: true
+data:
+  url: https://dait.interno.gov.it/elezioni/open-data?f%5B0%5D=node%3Afield_argomento%3A180
+  format: CSV
+  lang: ita
+dates:
+  formats: ["%d/%m/%Y"]
+
+assertions:
+  min:
+    schema_entities:
+      Person: 160000
+      Position: 29000
+  max:
+    schema_entities:
+      Person: 400000
+      Position: 75000
+
+lookups:
+  # Maps every CSV header, from the current files and both snapshot layouts, onto a
+  # slug used by the crawler. An unknown header stops the crawl.
+  columns:
+    lowercase: true
+    required: true
+    options:
+      - match: codice_regione
+        value: region_code
+      - match: [denominazione_regione, descrizione_regione]
+        value: region
+      - match: codice_provincia
+        value: province_code
+      - match: [denominazione_provincia, descrizione_provincia]
+        value: province
+      - match: sigla_provincia
+        value: province_abbr
+      - match: codice_comune
+        value: municipality_code
+      - match: [denominazione_comune, descrizione_comune]
+        value: municipality
+      - match: [istat_codice_regione, istat_codice_provincia, istat_codice_comune]
+        value: istat_code
+      - match: [popolazione_censita_alla_data_elezione, popolazione_censita]
+        value: population
+      - match: maggioritario_proporzionale
+        value: electoral_system
+      - match: descrizione_tempo_gestione
+        value: administration_status
+      - match: data_elezione
+        value: election_date
+      - match: data_elezione_max_carica
+        value: head_election_date
+      - match: data_ballottaggio
+        value: runoff_date
+      - match: consiglieri_spettanti
+        value: seats
+      - match: consiglieri_eletti
+        value: seats_filled
+      - match: assessori_assegnati
+        value: assessor_seats
+      - match: sigla_titolo_accademico
+        value: academic_title
+      - match: cognome
+        value: last_name
+      - match: nome
+        value: first_name
+      - match: sesso
+        value: gender
+      - match: data_nascita
+        value: birth_date
+      - match: [luogo_nascita, sede_nascita]
+        value: birth_place
+      - match: livello_carica
+        value: office_level
+      - match: descrizione_carica
+        value: office
+      - match: [data_entrata_in_carica, data_inizio_carica, data_nomina]
+        value: start_date
+      - match: data_cessazione
+        value: end_date
+      - match: incarico
+        value: assignment
+      - match: data_inizio_incarico
+        value: assignment_start
+      - match: data_fine_incarico
+        value: assignment_end
+      - match: funzione
+        value: function
+      - match: data_inizio_funzione
+        value: function_start
+      - match: data_fine_funzione
+        value: function_end
+      - match: [lista_appartenenza/collegamento, partito_lista_coalizione]
+        value: lists
+      - match: [titolo_studio, titolo_di_studio]
+        value: education
+      - match: professione
+        value: profession
+
+  # Keyed on "<tier>: <DESCRIZIONE_CARICA or INCARICO>", where the tier is regione,
+  # metro, provincia or comune. `name` is the English position name, with `{area}`
+  # replaced by the jurisdiction. `appointed` marks offices whose holders were not
+  # elected, so the election date of the council is not attached to them. Options
+  # without a `name` are roles that are not positions in their own right; the holder
+  # also has a row for their seat.
+  position:
+    normalize: true
+    lowercase: true
+    options:
+      # Regions
+      - match: "regione: Presidente della regione"
+        name: "President of the Region of {area}"
+        topics: [gov.state, gov.executive]
+      - match:
+          - "regione: Vicepresidente della regione"
+          - "regione: Vicepresidente della regione di origine elettiva"
+          - "regione: Vicepresidente Reggente della regione di origine elettiva"
+        name: "Vice President of the Region of {area}"
+        topics: [gov.state, gov.executive]
+      - match:
+          - "regione: Vicepresidente della regione non di origine elettiva"
+          - "regione: Vicepresidente Reggente della regione non di origine elettiva"
+          - "regione: Vicepresidente Supplente della regione non di origine elettiva"
+        name: "Vice President of the Region of {area}"
+        topics: [gov.state, gov.executive]
+        appointed: true
+      - match:
+          - "regione: Assessore"
+          - "regione: Assessore effettivo"
+        name: "Regional Assessor of {area}"
+        topics: [gov.state, gov.executive]
+      - match: "regione: Assessore non di origine elettiva"
+        name: "Regional Assessor of {area}"
+        topics: [gov.state, gov.executive]
+        appointed: true
+      - match:
+          - "regione: Consigliere"
+          - "regione: Consigliere candidato presidente"
+          - "regione: Consigliere - Candidato Presidente"
+          - "regione: Consigliere supplente"
+        name: "Member of the Regional Council of {area}"
+        topics: [gov.state, gov.legislative]
+      - match: "regione: Presidente del consiglio"
+        name: "President of the Regional Council of {area}"
+        topics: [gov.state, gov.legislative]
+      - match: "regione: Vicepresidente del consiglio"
+        name: "Vice President of the Regional Council of {area}"
+        topics: [gov.state, gov.legislative]
+      - match:
+          - "regione: Segretario del consiglio"
+          - "regione: Questore"
+        value: null
+
+      # Metropolitan cities
+      - match: "metro: Sindaco metropolitano"
+        name: "Metropolitan Mayor of {area}"
+        topics: [gov.muni, gov.executive]
+      - match: "metro: Vicesindaco metropolitano"
+        name: "Deputy Metropolitan Mayor of {area}"
+        topics: [gov.muni, gov.executive]
+      - match:
+          - "metro: Consigliere"
+          - "metro: Consigliere supplente"
+        name: "Member of the Metropolitan Council of {area}"
+        topics: [gov.muni, gov.legislative]
+
+      # Provinces
+      - match: "provincia: Presidente della provincia"
+        name: "President of the Province of {area}"
+        topics: [gov.muni, gov.executive]
+      - match:
+          - "provincia: Vicepresidente della provincia"
+          - "provincia: Vicepresidente della provincia di origine elettiva"
+          - "provincia: Vicepresidente della provincia reggente"
+          - "provincia: Vicepresidente della provincia supplente"
+          - "provincia: Vicepresidente Supplente della provincia di origine elettiva"
+        name: "Vice President of the Province of {area}"
+        topics: [gov.muni, gov.executive]
+      - match:
+          - "provincia: Vicepresidente della provincia non di origine elettiva"
+          - "provincia: Vicepresidente Reggente della provincia non di origine elettiva"
+        name: "Vice President of the Province of {area}"
+        topics: [gov.muni, gov.executive]
+        appointed: true
+      - match:
+          - "provincia: Assessore"
+          - "provincia: Assessore anziano"
+          - "provincia: Assessore effettivo"
+        name: "Provincial Assessor of {area}"
+        topics: [gov.muni, gov.executive]
+      - match: "provincia: Assessore non di origine elettiva"
+        name: "Provincial Assessor of {area}"
+        topics: [gov.muni, gov.executive]
+        appointed: true
+      - match:
+          - "provincia: Consigliere"
+          - "provincia: Consigliere candidato presidente"
+          - "provincia: Consigliere - Candidato Presidente"
+          - "provincia: Consigliere supplente"
+        name: "Member of the Provincial Council of {area}"
+        topics: [gov.muni, gov.legislative]
+      - match: "provincia: Presidente del consiglio"
+        name: "President of the Provincial Council of {area}"
+        topics: [gov.muni, gov.legislative]
+      - match: "provincia: Vicepresidente del consiglio"
+        name: "Vice President of the Provincial Council of {area}"
+        topics: [gov.muni, gov.legislative]
+      - match: "provincia: Commissario Straordinario"
+        name: "Extraordinary Commissioner of the Province of {area}"
+        topics: [gov.muni, gov.executive]
+        appointed: true
+      - match: "provincia: Sub commissario Straordinario"
+        name: "Deputy Extraordinary Commissioner of the Province of {area}"
+        topics: [gov.muni, gov.executive]
+        appointed: true
+      - match: "provincia: Questore"
+        value: null
+
+      # Municipalities
+      - match: "comune: Sindaco"
+        name: "Mayor of {area}"
+        topics: [gov.muni, gov.executive]
+      - match:
+          - "comune: Vicesindaco"
+          - "comune: Vicesindaco elettivo"
+          - "comune: Vicesindaco elettivo in Valle d'Aosta"
+          - "comune: Vicesindaco reggente"
+          - "comune: Vicesindaco supplente"
+          # A councillor to whom the mayor has delegated the deputy mayor's functions,
+          # in municipalities without an executive.
+          - "comune: Delega funzioni da parte del Sindaco - Vicesindaco"
+          - "comune: Delega funzioni da parte del Sindaco - Vicesindaco Reggente"
+          - "comune: Delega funzioni da parte del Sindaco - Vicesindaco Supplente"
+        name: "Deputy Mayor of {area}"
+        topics: [gov.muni, gov.executive]
+      - match:
+          - "comune: Vicesindaco non di origine elettiva"
+          - "comune: Vicesindaco Reggente non di origine elettiva"
+          - "comune: Vicesindaco Supplente non di origine elettiva"
+        name: "Deputy Mayor of {area}"
+        topics: [gov.muni, gov.executive]
+        appointed: true
+      - match:
+          - "comune: Assessore"
+          - "comune: Assessore anziano"
+          - "comune: Assessore effettivo"
+          - "comune: Assessore supplente"
+        name: "Municipal Assessor of {area}"
+        topics: [gov.muni, gov.executive]
+      - match: "comune: Assessore non di origine elettiva"
+        name: "Municipal Assessor of {area}"
+        topics: [gov.muni, gov.executive]
+        appointed: true
+      - match:
+          - "comune: Consigliere"
+          - "comune: Consigliere candidato sindaco"
+          - "comune: Consigliere - Candidato Sindaco"
+          - "comune: Consigliere supplente"
+          # EU citizens elected to a municipal council
+          - "comune: Consigliere straniero"
+        name: "Member of the Municipal Council of {area}"
+        topics: [gov.muni, gov.legislative]
+      - match: "comune: Presidente del consiglio"
+        name: "President of the Municipal Council of {area}"
+        topics: [gov.muni, gov.legislative]
+      - match: "comune: Vicepresidente del consiglio"
+        name: "Vice President of the Municipal Council of {area}"
+        topics: [gov.muni, gov.legislative]
+      # Commissioners appointed by the prefect, the government or the region to run a
+      # municipality whose council has been suspended or dissolved.
+      - match:
+          - "comune: Commissario Straordinario"
+          - "comune: Commissario Prefettizio"
+          - "comune: Commissario Prefettizio art.19"
+          - "comune: Commissario Regionale"
+        name: "Extraordinary Commissioner of {area}"
+        topics: [gov.muni, gov.executive]
+        appointed: true
+      - match:
+          - "comune: Sub commissario Straordinario"
+          - "comune: Sub commissario Prefettizio"
+        name: "Deputy Extraordinary Commissioner of {area}"
+        topics: [gov.muni, gov.executive]
+        appointed: true
+      # Member of the three-person commission that runs a municipality dissolved for
+      # mafia infiltration.
+      - match: "comune: Commissione Straordinaria"
+        name: "Member of the Extraordinary Commission of {area}"
+        topics: [gov.muni, gov.executive]
+        appointed: true
+      - match:
+          - "comune: Delega funzioni da parte del Sindaco"
+          - "comune: Segretario del consiglio"
+        value: null
+
+  # Placeholders the registry uses when no list was reported.
+  political:
+    options:
+      - match:
+          - Lista Civica non pervenuta
+          - Colore Politico non pervenuto
+          - "- Lista non Pervenuta -"
+          - LISTA LOCALE
+        value: null
+
+  type.gender:
+    options:
+      - match: M
+        value: male
+      - match: F
+        value: female
