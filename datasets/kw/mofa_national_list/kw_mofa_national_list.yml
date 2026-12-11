@@ -1,0 +1,203 @@
+title: Kuwait National Terrorism Designation List
+prefix: kw-mofa
+entry_point: crawler.py
+coverage:
+  frequency: daily
+  start: 2026-12-09
+load_statements: true
+summary: >-
+  Persons and entities designated by Kuwait under UNSCR 1373, subject to asset freezes
+description: |
+  The national list of the State of Kuwait (القائمة الوطنية لدولة الكويت) names the
+  individuals and entities designated by Kuwait under UN Security Council Resolution
+  1373 (2001), separately from the UN Security Council sanctions lists which Kuwait
+  also applies. Designations rest on Law No. 106 of 2013 on combating money laundering
+  and the financing of terrorism and result in the freezing of funds and assets.
+
+  The list is maintained by the Security Council Resolutions Implementation Committee
+  (لجنة تنفيذ قرارات مجلس الأمن), formed by Cabinet Resolution No. 1396 of 11 November
+  2013 and chaired by the Ministry of Foreign Affairs, which publishes it on the
+  ministry's website.
+url: https://www.mofa.gov.kw/en/pagesNational_List
+tags:
+  - list.sanction
+  - risk.terror
+publisher:
+  name: وزارة الخارجية
+  name_en: Ministry of Foreign Affairs
+  acronym: MOFA
+  description: >
+    The Ministry of Foreign Affairs of the State of Kuwait chairs the Security Council
+    Resolutions Implementation Committee, the inter-ministerial body which implements
+    UN Security Council counter-terrorism and non-proliferation resolutions in Kuwait
+    and maintains the national designation list.
+  url: https://www.mofa.gov.kw/
+  country: kw
+  official: true
+# The site answers plain HTTP clients with a Cloudflare 403, so the page is fetched
+# through Zyte. The English page serves the same Arabic-only table as the Arabic one.
+# The table carries no designation decision or date; listing and modification dates
+# come from the observation log.
+data:
+  url: https://www.mofa.gov.kw/ar/pagesNational_List
+  format: HTML
+  lang: ara
+
+# Birth dates are day-first, bare years, or a day with an Arabic Gregorian month name.
+dates:
+  formats: ["%d/%m/%Y", "%d %m %Y", "%Y"]
+  months:
+    "1": [يناير]
+    "2": [فبراير]
+    "3": [مارس]
+    "4": [أبريل, إبريل]
+    "5": [مايو]
+    "6": [يونيو]
+    "7": [يوليو]
+    "8": [أغسطس]
+    "9": [سبتمبر]
+    "10": [أكتوبر, اكتوبر]
+    "11": [نوفمبر]
+    "12": [ديسمبر]
+
+# Names carrying a parenthesised spelling variant, an Arabic-comma-joined alias or a
+# "/" (rank prefix, bilingual name) are posted for review instead of cleaned in code.
+names:
+  schema_rules:
+    Person:
+      reject_chars: "،"
+    LegalEntity:
+      reject_chars: "()،"
+
+assertions:
+  min:
+    schema_entities:
+      Person: 140
+      LegalEntity: 45
+    country_entities:
+      kw: 50
+      lb: 35
+
+lookups:
+  # Arabic table headers -> row keys.
+  columns:
+    options:
+      - match: م
+        value: seq
+      - match: الاسم الكامل
+        value: name
+      - match: الجنسية
+        value: nationality
+      - match: تاريخ المواليد
+        value: birth_date
+      - match: البيانات الإضافية
+        value: extra
+  # The nationality column: "<demonym> الجنسية" is a person's nationality, a bare
+  # country or "الموقع:" / "مقره:" prefix is an entity's location. Each entry names
+  # the property it fills; an entry without props adds nothing.
+  nationality:
+    lowercase: true
+    normalize: true
+    options:
+      - match: كويتي الجنسية
+        props: {nationality: kw}
+      - match: لبناني الجنسية
+        props: {nationality: lb}
+      - match: سوري الجنسية
+        props: {nationality: sy}
+      - match: صومالي الجنسية
+        props: {nationality: so}
+      - match: يمني الجنسية
+        props: {nationality: ye}
+      - match: تونسي الجنسية
+        props: {nationality: tn}
+      - match: مصري الجنسية
+        props: {nationality: eg}
+      - match: بحريني الجنسية
+        props: {nationality: bh}
+      - match: إيراني الجنسية
+        props: {nationality: ir}
+      - match: سعودي الجنسية
+        props: {nationality: sa}
+      - match: باكستاني الجنسية
+        props: {nationality: pk}
+      - match:
+          - استرالي الجنسية
+          - استرالي الجنسية من أصل لبناني
+        props: {nationality: au}
+      - match: ارتيري الجنسية
+        props: {nationality: er}
+      - match: قطري الجنسية
+        props: {nationality: qa}
+      - match: أوكراني الجنسية
+        props: {nationality: ua}
+      - match:
+          - اوغاندي الجنسية
+          - اوغاندية الجنسية
+        props: {nationality: ug}
+      - match: سوداني الجنسية
+        props: {nationality: sd}
+      - match:
+          - لبنان
+          - "الموقع: لبنان"
+          - "مقره: الشياح، بعبدا، الجمهورية اللبنانية"
+        props: {country: lb}
+      - match: "الموقع: سوريا"
+        props: {country: sy}
+      - match: "الموقع: اليمن"
+        props: {country: ye}
+      - match: "الموقع: مالي"
+        props: {country: ml}
+      # Residency statuses: people, but no nationality is stated.
+      - match:
+          - غير كويتي
+          - غير كويتي الجنسية
+          - مقيم بصورة غير قانونية
+        props: {}
+  # Year ranges, listed as both endpoints.
+  type.date:
+    options:
+      - match: 1975 لغاية 1980
+        values: ["1975", "1980"]
+      - match: 1980-1982
+        values: ["1980", "1982"]
+      - match: 1950-1953
+        values: ["1950", "1953"]
+  # "Additional data" cells outside the civil-ID / passport shape the crawler parses.
+  extra_data:
+    options:
+      - match: "رقم الجواز: 04796738"
+        props:
+          passportNumber: "04796738"
+      - match: "رقم الجواز: 03902409، 01772281، رقم الهوية: 1987853"
+        props:
+          passportNumber: ["03902409", "01772281"]
+          idNumber: "1987853"
+      - match: "رقم الجواز: LR1107578، LR3018026"
+        props:
+          passportNumber: ["LR1107578", "LR3018026"]
+      - match: "رقم التسجيل: 2078233 (لبنان) 6007003 (لبنان)"
+        props:
+          registrationNumber: ["2078233", "6007003"]
+          country: lb
+      - match: "الموقع: النبطية"
+        props:
+          address: النبطية
+      - match: بنت جبيل
+        props:
+          address: بنت جبيل
+      - match: بعلبك
+        props:
+          address: بعلبك
+      - match: الحدث
+        props:
+          address: الحدث
+      - match: الهرمل، البقاع
+        props:
+          address: الهرمل، البقاع
+      - match: خلدة
+        props:
+          address: خلدة
+      - match: طريق المطار، بيروت
+        props:
+          address: طريق المطار، بيروت
