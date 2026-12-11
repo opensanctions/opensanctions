@@ -4,7 +4,6 @@ from lxml.html import HtmlElement
 from zavod.entity import Entity
 from zavod.extract import zyte_api
 from zavod.stateful.positions import PositionCategorisation, categorise
-from zavod.stateful.review import assert_all_accepted
 
 from zavod import Context
 from zavod import helpers as h
@@ -116,4 +115,4 @@ def crawl(context: Context) -> None:
     for card in h.xpath_elements(doc, cards_xpath):
         crawl_card(context, card, position, categorisation)
 
-    assert_all_accepted(context, raise_on_unaccepted=False)
+    h.assert_all_names_accepted(context, raise_on_unaccepted=False)

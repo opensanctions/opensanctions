@@ -28,6 +28,7 @@ from zavod.extract.names.clean import clean_names as clean_names
 from zavod.stateful.review import (
     JSONSourceValue,
     Review,
+    assert_all_accepted,
     review_extraction,
 )
 
@@ -854,3 +855,19 @@ def apply_reviewed_name_string(
         lang=lang,
         llm_cleaning=llm_cleaning,
     )
+
+
+def assert_all_names_accepted(context: Context, *, raise_on_unaccepted: bool) -> None:
+    """
+    Raise an exception or warning with the number of unaccepted reviews
+    for the current dataset and version.
+
+    Call this at the end of a crawler that uses `review_names`,
+    `apply_reviewed_names` or `apply_reviewed_name_string`.
+
+    Args:
+        context: The runner context with dataset metadata.
+        raise_on_unaccepted: Whether to raise an exception if there are unaccepted
+            reviews. If False, a warning will be logged instead.
+    """
+    assert_all_accepted(context, raise_on_unaccepted=raise_on_unaccepted)

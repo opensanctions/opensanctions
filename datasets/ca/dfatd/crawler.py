@@ -91,7 +91,7 @@ def crawl(context: Context) -> None:
     # Unaccepted reviews are not checked while the review mechanics for this
     # dataset are still being worked out:
     # https://github.com/opensanctions/opensanctions/issues/5825
-    # assert_all_accepted(context, raise_on_unaccepted=False)
+    # h.assert_all_names_accepted(context, raise_on_unaccepted=False)
 
 
 def parse_entry(context: Context, node: Element) -> None:

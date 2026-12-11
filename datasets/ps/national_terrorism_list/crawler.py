@@ -4,7 +4,6 @@ from python_calamine import CalamineWorkbook
 from rigour.mime.types import XLS
 from rigour.text.scripts import text_scripts
 from zavod.shed.trans import apply_translit_full_name
-from zavod.stateful.review import assert_all_accepted
 from zavod.util import LangText
 
 from zavod import Context, Entity
@@ -206,4 +205,4 @@ def crawl(context: Context) -> None:
         row = {context.lookup_value("columns", k, k) or k: v for k, v in row.items()}
         crawl_person(context, row, orgs)
 
-    assert_all_accepted(context, raise_on_unaccepted=False)
+    h.assert_all_names_accepted(context, raise_on_unaccepted=False)

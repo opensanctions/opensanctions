@@ -12,7 +12,6 @@ from python_calamine import CalamineWorkbook
 from zavod import Context, settings
 from zavod import helpers as h
 from zavod.entity import Entity
-from zavod.stateful.review import assert_all_accepted
 
 # Form tables read by the crawler, and those it does not: derivative interests,
 # joint holders, trusts, concert parties (s.317) and the persons a corporate
@@ -817,4 +816,4 @@ def crawl(context: Context) -> None:
                 ownerships,
             )
     ownerships.emit(context)
-    assert_all_accepted(context, raise_on_unaccepted=False)
+    h.assert_all_names_accepted(context, raise_on_unaccepted=False)

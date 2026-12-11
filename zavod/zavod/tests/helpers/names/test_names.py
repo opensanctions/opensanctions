@@ -15,7 +15,13 @@ from zavod.helpers import (
     make_name,
     split_comma_names,
 )
-from zavod.helpers.names import apply_names, review_key_parts, review_names
+from zavod.helpers.names import (
+    apply_names,
+    assert_all_names_accepted,
+    review_key_parts,
+    review_names,
+)
+from zavod.exc import UnacceptedReviewsError
 from zavod.stateful.review import Review, review_key
 
 
@@ -421,3 +427,13 @@ def test_apply_names_sets_original_value(vcontext: Context):
     assert len(alias_stmts) == 1
     assert alias_stmts[0].value == "Johnny Doe"
     assert alias_stmts[0].original_value == "Mr. Johnny Doe"
+
+
+@patch("zavod.helpers.names.settings.OPENAI_API_KEY", None)
+def test_assert_all_names_accepted(vcontext: Context, zavod_db):
+    entity = vcontext.make("Person")
+    entity.id = "bla"
+    review_names(vcontext, entity, original=Names(name="Jim Doe"), is_irregular=True)
+
+    with pytest.raises(UnacceptedReviewsError, match="1 unaccepted items"):
+        assert_all_names_accepted(vcontext, raise_on_unaccepted=True)

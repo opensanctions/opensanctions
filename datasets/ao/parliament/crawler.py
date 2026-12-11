@@ -6,7 +6,6 @@ from urllib.parse import urljoin
 from lxml import html
 from normality import squash_spaces
 from zavod.stateful.positions import PositionCategorisation, categorise
-from zavod.stateful.review import assert_all_accepted
 
 from zavod import Context, Entity
 from zavod import helpers as h
@@ -227,4 +226,4 @@ def crawl(context: Context) -> None:
                 record,
             )
 
-    assert_all_accepted(context, raise_on_unaccepted=False)
+    h.assert_all_names_accepted(context, raise_on_unaccepted=False)

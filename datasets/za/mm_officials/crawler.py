@@ -4,7 +4,6 @@ import re
 from zavod import Context
 from zavod import helpers as h
 from zavod.stateful.positions import categorise
-from zavod.stateful.review import assert_all_accepted
 
 DEMARCATION_CHANGES_URL = (
     "https://municipaldata.treasury.gov.za/api/cubes/demarcation_changes/facts"
@@ -119,4 +118,4 @@ def crawl(context: Context) -> None:
             context.emit(position)
             context.emit(occupancy)
 
-    assert_all_accepted(context, raise_on_unaccepted=False)
+    h.assert_all_names_accepted(context, raise_on_unaccepted=False)

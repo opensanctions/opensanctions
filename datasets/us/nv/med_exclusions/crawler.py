@@ -6,7 +6,6 @@ from pdfplumber.page import Page
 
 from zavod import Context, Entity, helpers as h
 from zavod.extract import zyte_api
-from zavod.stateful.review import assert_all_accepted
 
 # rigour reads each of these as a legal form, but on a medical provider they are a
 # generational suffix or a credential: "Claude Arthur Verbal II", "Gary Ridenour OD".
@@ -159,4 +158,4 @@ def crawl(context: Context) -> None:
     ):
         crawl_item(item, context)
 
-    assert_all_accepted(context, raise_on_unaccepted=False)
+    h.assert_all_names_accepted(context, raise_on_unaccepted=False)
