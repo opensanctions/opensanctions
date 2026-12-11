@@ -8,7 +8,6 @@ from urllib3.util import Retry
 from zavod.entity import Entity
 from zavod.extract import zyte_api
 from zavod.stateful.positions import PositionCategorisation, categorise
-from zavod.stateful.review import assert_all_accepted
 
 from zavod import Context
 from zavod import helpers as h
@@ -326,4 +325,4 @@ def crawl_negara(context: Context) -> None:
 def crawl(context: Context) -> None:
     crawl_rakyat(context)
     crawl_negara(context)
-    assert_all_accepted(context, raise_on_unaccepted=False)
+    h.assert_all_names_accepted(context, raise_on_unaccepted=False)

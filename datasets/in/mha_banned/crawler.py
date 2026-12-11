@@ -6,7 +6,6 @@ from urllib.parse import urljoin
 from zavod import Context
 from zavod.entity import Entity
 from zavod import helpers as h
-from zavod.stateful.review import assert_all_accepted
 from zavod.util import Element
 from zavod.extract.zyte_api import fetch_html, fetch_resource
 
@@ -231,4 +230,4 @@ def crawl(context: Context) -> None:
     crawl_associations(context, ASSOCIATIONS_URL, ASSOCIATIONS_LABEL)
     crawl_individuals(context, INDIVIDUALS_URL, INDIVIDUALS_LABEL)
 
-    assert_all_accepted(context, raise_on_unaccepted=False)
+    h.assert_all_names_accepted(context, raise_on_unaccepted=False)

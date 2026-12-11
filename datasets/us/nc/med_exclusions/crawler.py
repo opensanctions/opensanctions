@@ -3,7 +3,6 @@ from rigour.mime.types import XLSX
 from python_calamine import CalamineWorkbook
 
 from zavod import Context, helpers as h
-from zavod.stateful.review import assert_all_accepted
 
 
 def crawl_item(
@@ -82,4 +81,4 @@ def crawl(context: Context) -> None:
     for row in rows:
         crawl_item(row, context, owner_names)
 
-    assert_all_accepted(context, raise_on_unaccepted=False)
+    h.assert_all_names_accepted(context, raise_on_unaccepted=False)

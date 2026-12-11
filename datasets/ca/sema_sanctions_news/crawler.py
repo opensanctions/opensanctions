@@ -5,7 +5,6 @@ from nomenklatura.resolver import Linker
 
 from zavod import Context, Entity, helpers as h
 from zavod.integration import get_dataset_linker
-from zavod.stateful.review import assert_all_accepted
 
 PROGRAM_KEY = "CA-SEMA"
 MAX_AGE_DAYS = 15
@@ -144,4 +143,4 @@ def crawl(context: Context) -> None:
     for row in h.parse_html_table(ship_table):
         crawl_vessel(context, row, linker)
 
-    assert_all_accepted(context, raise_on_unaccepted=False)
+    h.assert_all_names_accepted(context, raise_on_unaccepted=False)
