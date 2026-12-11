@@ -335,7 +335,7 @@ export async function getRelatedEntities(reviewKey: string, dataset: string, cra
 /**
  * Save a reviewer's edit as a new revision of the row for the given crawler_version.
  *
- * The version comes from the page the reviewer edited, so a version that the
+ * The version comes from the page the reviewer edited, so a crawler_version that the
  * crawler adds in the meantime does not receive an edit made for an older one.
  */
 export async function updateExtractionEntry({ dataset, key, crawlerVersion, accepted, extractedData, modifiedBy }: { dataset: string, key: string, crawlerVersion: number, accepted: boolean, extractedData: object, modifiedBy: string }) {
