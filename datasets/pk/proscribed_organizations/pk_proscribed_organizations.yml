@@ -1,0 +1,88 @@
+# The organisations page on nfs.nacta.gov.pk is a Blazor Server app: a plain GET
+# returns an empty shell and the tables arrive over a websocket, so the crawler
+# renders the page through Zyte browserHtml. Unlike the persons list
+# (pk_proscribed_persons), it has no export button and loads without a CAPTCHA.
+#
+# The page has one card per list, headed "<count> - <title>". A new or renamed
+# card fails the `section` lookup; check the legal basis of the new list before
+# mapping it.
+title: Pakistan NACTA Proscribed Organizations
+entry_point: crawler.py
+prefix: pk-nacta
+coverage:
+  frequency: daily
+  start: 2026-12-10
+load_statements: true
+summary: >-
+  Organizations banned or placed under watch under the Anti-Terrorism Act, 1997
+description: |
+  Pakistan's Ministry of Interior (وزارت داخلہ) can proscribe an organization it
+  believes to be concerned in terrorism by listing it in the First Schedule of the Anti-Terrorism
+  Act, 1997 (ATA). A proscribed organization is banned: its offices are closed,
+  its assets are frozen, and its publications are prohibited. Organizations listed
+  in the Second Schedule are not banned, but placed under observation by the
+  Ministry. The National Counter Terrorism Authority (NACTA) publishes both
+  schedules, together with the organizations listed by the UN Security Council
+  under Resolution 1267 that Pakistan enforces.
+
+  The First Schedule names some organizations as affiliates of a proscribed
+  organization, such as the trusts and foundations of Jamaat-ul-Da'awa. These are
+  included and linked to the organization they are affiliated with.
+
+  Individuals proscribed under the Fourth Schedule of the ATA are published as a
+  separate dataset.
+url: https://nfs.nacta.gov.pk/organizations
+publisher:
+  name: National Counter Terrorism Authority
+  acronym: NACTA
+  description: |
+    The National Counter Terrorism Authority (NACTA) is an administrative unit
+    within the Ministry of Interior, under a National Coordinator. Its powers and
+    mandate are spelled out under Section 4 of the
+    [NACTA Act, 2013](https://nacta.gov.pk/wp-content/uploads/2017/09/NACTA-Act.pdf).
+  url: https://nacta.gov.pk
+  country: pk
+  official: true
+data:
+  url: https://nfs.nacta.gov.pk/organizations
+  format: HTML
+  lang: eng
+dates:
+  formats: ["%d %b %Y"]
+tags:
+  - list.sanction
+  - risk.terror
+
+names:
+  schema_rules:
+    Organization:
+      # Many names carry the acronym in brackets, e.g. "LASHKAR-E-JHANGVI (LEJ)",
+      # or a predecessor note, "(EX SSP)". Slashes separate aliases
+      # ("DAISH/ISIL/IS/ISIS"), and a comma usually precedes a city
+      # ("AL-REHMAT TRUST, BAHAWALPUR"). All of these go to name review.
+      reject_chars: "()/,"
+
+assertions:
+  min:
+    schema_entities:
+      Organization: 85
+  max:
+    schema_entities:
+      Organization: 200
+
+lookups:
+  # Maps the title of each card on the page to the measure it implies and the
+  # program key. Schedule II organizations are under observation, not banned, so
+  # they become a Risk rather than a Sanction. The UN 1267 card has no program
+  # key: those listings are made by the UN Security Council, not under the ATA.
+  section:
+    options:
+      - match: Organizations Proscribed by Ministry of Interior u/s 11-B-(1) r/w Schedule-I, ATA 1997
+        measure: sanction
+        program_key: PK-ATA1997
+      - match: Organizations U/Watch by Ministry of Interior u/s 11-D-(1) r/w Schedule-II, ATA 1997
+        measure: risk
+        program_key: PK-ATA1997
+      - match: Organizations enlisted under UN Security Council Resolution No. 1267
+        measure: sanction
+        program_key: null
