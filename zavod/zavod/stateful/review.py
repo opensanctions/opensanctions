@@ -386,7 +386,8 @@ def review_extraction[ModelType: BaseModel](
       `accepted` to `default_accepted`.
     - `last_seen_version` is always updated to the current crawl version.
     - If it's not accepted yet, `original_extraction` and `extracted_data` will be updated.
-    - If both `source_value` and `original_extraction` have changed, all values are reset as if it's new.
+    - If both `source_value` and `original_extraction` have changed, all values of this
+      `crawler_version` are reset as if it's new.
     - Each `crawler_version` has its own review for the same key. A new version
       starts a new review and leaves the reviews of other versions unchanged.
 
