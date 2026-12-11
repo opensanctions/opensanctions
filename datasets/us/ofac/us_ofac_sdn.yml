@@ -10,8 +10,8 @@ deploy:
   run_on_change_files:
     - us_ofac_sdn.yml
     - ofac_advanced.py
-  memory: 2500Mi
-  memory_limit: "3000Mi"
+  memory: 3000Mi
+  memory_limit: "4000Mi"
   cpu: "800m"
 load_statements: true
 summary: >
