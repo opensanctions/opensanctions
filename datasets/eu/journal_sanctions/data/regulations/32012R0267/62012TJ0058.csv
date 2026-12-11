@@ -1,0 +1,12 @@
+op,id,publishedDate,effectiveDate,recordId,programKey,annex,measure,listingDate,endDate,schema,name,alias,weakAlias,previousName,country,nationality,jurisdiction,birthDate,birthPlace,position,passportNumber,gender,appearance,fatherName,motherName,incorporationDate,legalForm,sector,registrationNumber,taxNumber,idNumber,innCode,ogrnCode,kppCode,okpoCode,leiCode,swiftBic,ticker,cryptoWallet,imoNumber,mmsi,flag,vesselType,address,phone,email,website,notes,related,extra,reason
+DEL,28bb5ebbaaf303a1258fd6e22a6b33672e2fdc8d,2013-12-12,2014-02-22,2,EU-IRN,IX.III.A,Asset freeze,,,Person,Ghasem Nabipour,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,
+DEL,fb7667d35c2145a227150388392ec0bd57d7ec43,2013-12-12,2014-02-22,4,EU-IRN,IX.III.A,Asset freeze,,,Person,Mansour Eslami,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,
+DEL,aee6a8f0ba1b2c574f8a2c113aec69023cd92a2c,2013-12-12,2014-02-22,5,EU-IRN,IX.III.A,Asset freeze,,,Person,Mahamad Talai,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,
+DEL,5d322fe9de4c7026eba1a9f8adbc2a495f1110e8,2013-12-12,2014-02-22,6,EU-IRN,IX.III.A,Asset freeze,,,Person,Mohammad Moghaddami FARD,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,
+DEL,6f61e51ec456fc9816e500a6888821197c4fe2b1,2013-12-12,2014-02-22,7,EU-IRN,IX.III.A,Asset freeze,,,Person,Captain Alireza GHEZELAYAGH,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,
+DEL,a2827b67d3b470c1f7f2ff414ac0d2f4adc6bb8d,2013-12-12,2014-02-22,8,EU-IRN,IX.III.A,Asset freeze,,,Person,Gholam Hossein Golparvar,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,
+DEL,230928806cae70ae917948aab76ead3e584d5d64,2013-12-12,2014-02-22,9,EU-IRN,IX.III.A,Asset freeze,,,Person,Hassan Jalil Zadeh,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,
+DEL,9648bbb988ab92a88ac47a0771f50a02d96e085d,2013-12-12,2014-02-22,10,EU-IRN,IX.III.A,Asset freeze,,,Person,Mohammad Hadi Pajand,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,
+DEL,5d11c30a794d71ed0886be128a6795d5e868a934,2013-12-12,2014-02-22,11,EU-IRN,IX.III.A,Asset freeze,,,Person,Ahmad Sarkandi,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,
+DEL,e80573d295622c59869604e92c1c734d55f99219,2013-12-12,2014-02-22,12,EU-IRN,IX.III.A,Asset freeze,,,Person,Seyed Alaeddin Sadat Rasool,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,
+DEL,f3d4095ad6380f8cdc511108b5618239ba0bda8e,2013-12-12,2014-02-22,13,EU-IRN,IX.III.A,Asset freeze,,,Person,Ahmad TAFAZOLY,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,

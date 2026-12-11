@@ -26,6 +26,23 @@ publisher:
   url: http://www.amlc.gov.ph
   official: true
 url: https://www.amlc.gov.ph/terrorism-financing-resolutions
+# When a new TF resolution comes out, the crawler warns "Published AMLC resolutions
+# changed" and rewrites resolutions.csv with the new resolution and an empty `date`:
+#
+# 1. Fill its `date` from the PDF linked on amlc.gov.ph, not the site's publication
+#    date: the resolution's adoption date where the resolution is published, else
+#    the date its notice is signed, else the date the AMLC posted the notice.
+# 2. For each designation it lists, add a row to sanctions.csv with the
+#    resolution's `resolution_id` and `resolution_no`, and the names as printed.
+# 3. Set the row's `id`. A designation not listed before gets the resolution's next
+#    number (TF-119-0001, TF-119-0002, ...). A resolution that restates or maintains
+#    an earlier designation, e.g. after a new ATC resolution, reuses that
+#    designation's `id`, found by its names and aliases; for a renamed or regrouped
+#    organisation, use the row it best matches. The row then dates the Sanction's
+#    modifiedAt. Never change a published `id`.
+# 4. A resolution that lifts a freeze on a designation in sanctions.csv needs an end
+#    date, which the file has no column for yet: raise it with the crawler team.
+# 5. Commit sanctions.csv together with resolutions.csv.
 data:
   url: https://raw.githubusercontent.com/opensanctions/opensanctions/refs/heads/main/datasets/ph/amlc_sanctions/sanctions.csv
   format: CSV

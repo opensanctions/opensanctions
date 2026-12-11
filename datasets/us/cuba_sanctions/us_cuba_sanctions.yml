@@ -56,9 +56,10 @@ tags:
 # The entity data lives in accommodations.csv and restricted_entities.csv in this
 # directory, transcribed from the State Department pages linked above.
 #
-#   accommodations.csv       Id, Name, City, Address, SourceURL
-#   restricted_entities.csv  Id, Company, Acronym, Sector, Category, Parent,
-#                            EffectiveDate, SourceURL
+#   accommodations.csv       Id, Name, Alias, City, Address, ListingDate,
+#                            StartDate, ModifiedDate, SourceURL
+#   restricted_entities.csv  Id, Company, Acronym, Alias, Sector, Category, Parent,
+#                            ListingDate, EffectiveDate, ModifiedDate, SourceURL
 #
 # `Id` is the entity ID without the `us-cuba-` prefix. NEVER change the `Id` of a row
 # that has already been published -- downstream screening systems reference it. Fix a
@@ -76,8 +77,20 @@ tags:
 #    The page carries an "As of <date>" line stating when State last revised it.
 # 2. Add a row per new listing, with the name exactly as the page writes it -- no
 #    case normalisation, no expanding abbreviations. Cite the page in `SourceURL`.
+#    Find the State Department notice that published the revision in the Federal
+#    Register (https://www.federalregister.gov/api/v1/documents.json with
+#    conditions[agencies][]=state-department and conditions[term]="Cuba Restricted
+#    List" or "Cuba Prohibited Accommodations"). Set `ListingDate` to its
+#    publication date. Set `EffectiveDate` to the date the entry takes effect: the
+#    notice's effective date, or the entry's own (e.g. "Effective March 10, 2025").
+#    Leave `StartDate` empty unless the entry gives its own effective date, as
+#    accommodations are listed effective on publication.
 # 3. Adopt renames in `Name`/`Company`; put a superseded name in `Alias`/`Acronym`
-#    where the column exists.
+#    where the column exists. An "also ..." line under an entry is a name of that
+#    entry: add it to the entry's `Alias`, not as a row of its own. For any change
+#    to an existing row's entry (a rename, an added "also known as", an address
+#    correction or a merger), set its `ModifiedDate` to the notice's publication
+#    date.
 # 4. Recompute the hash from the same page and update WATCHED_PAGES in the crawler.
 #    Use `h.assert_dom_hash(node, ..., text_only=True)` against the rendered page, or
 #    equivalently the text of a saved copy -- text-only hashes agree across fetch

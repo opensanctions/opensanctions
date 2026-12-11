@@ -1,0 +1,4 @@
+op,id,publishedDate,effectiveDate,recordId,programKey,annex,measure,listingDate,endDate,schema,name,alias,weakAlias,previousName,country,nationality,jurisdiction,birthDate,birthPlace,position,passportNumber,gender,appearance,fatherName,motherName,incorporationDate,legalForm,sector,registrationNumber,taxNumber,idNumber,innCode,ogrnCode,kppCode,okpoCode,leiCode,swiftBic,ticker,cryptoWallet,imoNumber,mmsi,flag,vesselType,address,phone,email,website,notes,related,extra,reason
+DEL,db4ebcd769a82a0fa033b35c8530d3ec75b3bbe1,2013-12-19,2013-12-19,9,EU-IRN,IX.I.A,Asset freeze,,,Person,Fereydoun MAHMOUDIAN,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,
+DEL,604c4486fedcc96a0b14f1aa7c9aee0c00eab32e,2013-12-19,2013-12-19,13,EU-IRN,IX.I.B,Asset freeze,,,LegalEntity,Fulmen,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,
+DEL,d9651201bd5b041894520d3c881d1547cf02d564,2013-12-19,2013-12-19,(a),EU-IRN,IX.I.B,Asset freeze,,,LegalEntity,Arya Niroo Nik,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,
