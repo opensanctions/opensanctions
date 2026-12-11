@@ -15,9 +15,9 @@ deploy:
   run_on_change_files:
     - ext_ru_egrul.yml
   xlarge: true
-  # Most of a c4-standard-16-lssd node's allocatable CPU and memory.
-  cpu: "15000m"
-  cpu_limit: "16000m"
+  # Fits an n2d-highmem-8 node: 8 vCPU, 64GB.
+  cpu: "7000m"
+  cpu_limit: "8000m"
   memory: "51Gi"
   memory_limit: "51Gi"
   disk: "500Gi"
@@ -27,7 +27,7 @@ deploy:
     # (index_options.memory) is open alongside both.
     ZAVOD_STORE_DUCKDB_MEMORY: 36000
     # A thread per core, but one for the Python side.
-    NOMENKLATURA_DUCKDB_THREADS: "15"
+    NOMENKLATURA_DUCKDB_THREADS: "7"
 load_statements: true
 summary: >-
   Companies database of the Russian Federation as maintained and published by
