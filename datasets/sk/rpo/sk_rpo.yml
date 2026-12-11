@@ -8,6 +8,7 @@ coverage:
 deploy:
   memory: 7900Mi
   disk: 50Gi
+  evictable: false
 exports:
   - statistics.json
   - entities.ftm.json

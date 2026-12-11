@@ -8,7 +8,6 @@ coverage:
 deploy:
   disk: 50Gi
   memory: 6000Mi
-  premium: true
 exports:
   - statistics.json
   - entities.ftm.json

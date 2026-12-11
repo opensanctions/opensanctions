@@ -19,7 +19,8 @@ deploy:
     ZAVOD_DELTA_DUCKDB_MEMORY: "1000"
   disk: "100Gi"
   command: /etl/scripts/export-default.sh
-  premium: true
+  on_demand: true
+  evictable: false
 ci_test: false
 exports:
   - statistics.json

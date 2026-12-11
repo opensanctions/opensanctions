@@ -6,6 +6,8 @@ coverage:
   frequency: weekly
   start: 2018-04-11
 load_statements: true
+deploy:
+  evictable: false
 summary: >
   Directly elected legislators of the European Union, elected per member state
 description: |

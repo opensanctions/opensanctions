@@ -48,7 +48,7 @@ deploy:
   memory_limit: "4000Mi"
   schedule: "0 0 * * 0,1,3,5"
   # This job takes 7 hours. Restarting it for scale-down is probably not worth it.
-  premium: true
+  evictable: false
 load_statements: true
 ci_test: false
 exports:

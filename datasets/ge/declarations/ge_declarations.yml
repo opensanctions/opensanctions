@@ -5,6 +5,8 @@ coverage:
   frequency: weekly
   start: 2024-07-25
 load_statements: true
+deploy:
+  evictable: false
 summary: >-
   Politically exposed persons from Georgia based on property declarations of public officials.
 description: |

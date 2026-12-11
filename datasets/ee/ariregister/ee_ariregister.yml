@@ -9,6 +9,7 @@ deploy:
   disk: 50Gi
   memory: 2Gi
   memory_limit: 5Gi
+  evictable: false
 exports:
   - statistics.json
   - entities.ftm.json

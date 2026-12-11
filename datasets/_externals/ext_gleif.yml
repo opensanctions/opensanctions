@@ -17,6 +17,7 @@ deploy:
   cpu: "3000m"
   memory: "12Gi"
   disk: "50Gi"
+  evictable: false
 load_statements: true
 ci_test: false
 summary: >-

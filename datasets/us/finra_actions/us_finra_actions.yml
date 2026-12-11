@@ -5,6 +5,8 @@ coverage:
   frequency: weekly
   start: "2024-05-09"
 load_statements: true
+deploy:
+  evictable: false
 summary: >
   Firms and individuals that have faced FINRA disciplinary actions
 description: |

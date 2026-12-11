@@ -6,6 +6,8 @@ coverage:
   start: 2026-06-11
 load_statements: true
 ci_test: false
+deploy:
+  evictable: false
 summary: >-
   Members of the National Assembly of Bulgaria, the country's unicameral legislature.
 description: |

@@ -10,7 +10,7 @@ exports:
   - entities.ftm.json
   - entities.delta.json
 deploy:
-  premium: true
+  evictable: false
 resolve: false
 ci_test: false
 summary: |

@@ -8,7 +8,6 @@ coverage:
   frequency: monthly
   start: "2026-11-14"
 deploy:
-  premium: true
   memory: 3Gi
   disk: 20Gi
 exports:

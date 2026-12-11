@@ -11,11 +11,10 @@ deploy:
   run_on_change_files:
     - gb_coh_psc.yml
     - psc_parse.py
-  premium: true
-  # Most of a c4-standard-16-lssd node's allocatable CPU and memory.
-  cpu: "15000m"
-  cpu_limit: "16000m"
-  compute_class: xlarge
+  xlarge: true
+  # Fits an n2d-highmem-8 node: 8 vCPU, 64GB.
+  cpu: "7000m"
+  cpu_limit: "8000m"
   memory: "51Gi"
   memory_limit: "51Gi"
   disk: "500Gi"
@@ -24,7 +23,7 @@ deploy:
     # share and about 4GB for Python and DuckDB's memory outside its limit.
     ZAVOD_STORE_DUCKDB_MEMORY: 40000
     # A thread per core, but one for the Python side.
-    NOMENKLATURA_DUCKDB_THREADS: "15"
+    NOMENKLATURA_DUCKDB_THREADS: "7"
 exports:
   - statistics.json
   - entities.ftm.json

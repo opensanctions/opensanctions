@@ -11,6 +11,7 @@ deploy:
   schedule: "@monthly"
   disk: 150Gi
   memory: 12Gi
+  evictable: false
 exports:
   - statistics.json
   - entities.ftm.json

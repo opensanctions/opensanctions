@@ -7,6 +7,8 @@ coverage:
   start: 2026-07-29
 load_statements: true
 ci_test: false  # Paginates every term, well over the 2 minute CI budget.
+deploy:
+  evictable: false
 summary: >-
   Lower chamber of the federal parliament, up to 547 single-member constituencies
 description: |

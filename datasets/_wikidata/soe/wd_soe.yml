@@ -31,7 +31,6 @@ deploy:
   memory: "2000Mi"
   memory_limit: "4000Mi"
   schedule: "0 6 * * 1"
-  premium: true
 load_statements: true
 ci_test: false
 exports:
