@@ -78,9 +78,8 @@ class Review[ModelType: BaseModel](BaseModel):
     modified_by: str
     deleted_at: datetime | None = None
 
-    # Lazily validating the pydantic model fields lets us populate the Review
-    # and check self.crawler_version before validating the data, which is useful
-    # for breaking changes.
+    # Lazily validating the pydantic model fields lets us load a Review without
+    # validating its stored data against data_model until the data is read.
 
     @property
     def original_extraction(self) -> ModelType:
@@ -130,11 +129,17 @@ class Review[ModelType: BaseModel](BaseModel):
 
     @classmethod
     def by_key(
-        cls, session: Session, data_model: type[ModelType], dataset: str, key: str
+        cls,
+        session: Session,
+        data_model: type[ModelType],
+        dataset: str,
+        key: str,
+        crawler_version: int,
     ) -> Optional["Review[ModelType]"]:
         select_stmt = select(review_table).where(
             review_table.c.dataset == dataset,
             review_table.c.key == key,
+            review_table.c.crawler_version == crawler_version,
             review_table.c.deleted_at.is_(None),
         )
         return cls.load(session, data_model, select_stmt)
@@ -211,10 +216,16 @@ class Review[ModelType: BaseModel](BaseModel):
                 review_key=self.key,
                 entity_id=entity.id,
                 dataset=self.dataset,
+                crawler_version=self.crawler_version,
                 last_seen_version=self.last_seen_version,
             )
             .on_conflict_do_update(
-                index_elements=["review_key", "entity_id", "dataset"],
+                index_elements=[
+                    "review_key",
+                    "entity_id",
+                    "dataset",
+                    "crawler_version",
+                ],
                 set_={"last_seen_version": self.last_seen_version},
             )
         )
@@ -375,7 +386,9 @@ def review_extraction[ModelType: BaseModel](
       `accepted` to `default_accepted`.
     - `last_seen_version` is always updated to the current crawl version.
     - If it's not accepted yet, `original_extraction` and `extracted_data` will be updated.
-    - If both `source_value` and `original_extraction` have changed or `crawler_version` has been bumped, all values are reset as if it's new.
+    - If both `source_value` and `original_extraction` have changed, all values are reset as if it's new.
+    - Each `crawler_version` has its own review for the same key. A new version
+      starts a new review and leaves the reviews of other versions unchanged.
 
     Args:
         context: The runner context with dataset metadata.
@@ -390,7 +403,8 @@ def review_extraction[ModelType: BaseModel](
         crawler_version: A version number of the extraction, used as a checkpoint
             for changes requiring re-extraction and/or re-review. Don't bump this for
             every crawler change, only for backward incompatible data model changes or
-            to force re-review for some other reason.
+            to force re-review for some other reason. Going back to an earlier version
+            finds its reviews again.
         default_accepted: Whether the data should be marked as accepted on creation or reset.
     """
     key_slug = review_key(source_value.key_parts)
@@ -401,7 +415,11 @@ def review_extraction[ModelType: BaseModel](
     now = datetime.now(UTC)
 
     review = Review[ModelType].by_key(
-        context.db, data_model, dataset=context.dataset.name, key=key_slug
+        context.db,
+        data_model,
+        dataset=context.dataset.name,
+        key=key_slug,
+        crawler_version=crawler_version,
     )
     save_new_revision = False
     if review is None:
@@ -428,29 +446,14 @@ def review_extraction[ModelType: BaseModel](
     else:
         review.last_seen_version = context.version.id
 
-        crawler_version_changed = review.crawler_version < crawler_version
-        # Don't try to read (and thus validate) the extracted data if the extractor
-        # version changed. We bump that when the model isn't backward compatible.
-        if crawler_version_changed or (
-            not source_value.matches(review)
-            and not review.matches_original(original_extraction)
+        if not source_value.matches(review) and not review.matches_original(
+            original_extraction
         ):
-            if crawler_version_changed:
-                context.log.debug(
-                    "Crawler version changed. Resetting review.",
-                    key=key_slug,
-                    old=review.crawler_version,
-                    new=crawler_version,
-                )
-            else:
-                context.log.debug(
-                    "Source value changed. Resetting review.", key=key_slug
-                )
+            context.log.debug("Source value changed. Resetting review.", key=key_slug)
             review.source_value = source_value.value_string
             review.source_mime_type = source_value.mime_type
             review.source_label = source_value.label
             review.source_url = source_value.url
-            review.crawler_version = crawler_version
             review.data_model = data_model
             review.extraction_schema = schema
             review.original_extraction = original_extraction
