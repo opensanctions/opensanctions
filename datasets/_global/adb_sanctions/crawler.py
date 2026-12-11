@@ -110,6 +110,7 @@ def crawl_row(context: Context, row: dict[str, str | None]) -> None:
             source_value=source_value,
             original_extraction=result,
             origin=LLM_MODEL_VERSION,
+            crawler_version=1,
         )
         if review.accepted:
             entities_data = review.extracted_data.entities
@@ -180,4 +181,4 @@ def crawl(context: Context) -> None:
         pages += 1
         assert pages <= 500, "More pages than expected."
 
-    assert_all_accepted(context)
+    assert_all_accepted(context, crawler_version=1)

@@ -302,4 +302,6 @@ def crawl(context: Context) -> None:
             "Expected all rows to have been processed"
         )
 
-    assert_all_accepted(context, raise_on_unaccepted=False)
+    assert_all_accepted(
+        context, crawler_version=CRAWLER_VERSION, raise_on_unaccepted=False
+    )

@@ -197,6 +197,7 @@ def crawl_press_release(context: Context, url: str) -> None:
         source_value=source_value,
         original_extraction=prompt_result,
         origin=LLM_MODEL,
+        crawler_version=1,
     )
     if not review.accepted:
         return
@@ -236,4 +237,4 @@ def crawl(context: Context) -> None:
     # information; so it might be more OK to allow partial emit. Turning this on to create
     # something to enrich on. - FL Sep 3, 2025
 
-    assert_all_accepted(context, raise_on_unaccepted=False)
+    assert_all_accepted(context, crawler_version=1, raise_on_unaccepted=False)

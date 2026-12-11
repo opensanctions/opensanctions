@@ -253,4 +253,6 @@ def crawl(context: Context) -> None:
             deputy_post,
         )
 
-    assert_all_accepted(context, raise_on_unaccepted=False)
+    assert_all_accepted(
+        context, crawler_version=CRAWLER_VERSION, raise_on_unaccepted=False
+    )

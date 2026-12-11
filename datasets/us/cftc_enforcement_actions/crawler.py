@@ -163,6 +163,7 @@ def crawl_enforcement_action(context: Context, date: str, url: str) -> None:
         source_value=source_value,
         original_extraction=prompt_result,
         origin=LLM_MODEL,
+        crawler_version=1,
     )
 
     for item in review.extracted_data.defendants:
@@ -247,4 +248,4 @@ def crawl(context: Context) -> None:
         if not crawl_index_page(context, doc):
             break
 
-    assert_all_accepted(context)
+    assert_all_accepted(context, crawler_version=1)

@@ -105,6 +105,7 @@ def crawl_item(
             source_value=source_value,
             original_extraction=prompt_result,
             origin=DEFAULT_MODEL,
+            crawler_version=1,
         )
         origin = review.origin
         entities = review.extracted_data.entities if review.accepted else []
@@ -164,4 +165,4 @@ def crawl(context: Context) -> None:
                 item["URL"] = urljoin(context.data_url, url)
             crawl_item(context, original_filename, item)
 
-    assert_all_accepted(context, raise_on_unaccepted=False)
+    assert_all_accepted(context, crawler_version=1, raise_on_unaccepted=False)

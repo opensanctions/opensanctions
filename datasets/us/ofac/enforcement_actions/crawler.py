@@ -142,6 +142,7 @@ def crawl_enforcement_action(context: Context, url: str) -> None:
         source_value=source_value,
         original_extraction=prompt_result,
         origin=LLM_MODEL,
+        crawler_version=1,
     )
 
     if not review.accepted:
@@ -228,4 +229,4 @@ def crawl(context: Context) -> None:
             crawl_enforcement_action(context, link)
         page += 1
 
-    assert_all_accepted(context)
+    assert_all_accepted(context, crawler_version=1)

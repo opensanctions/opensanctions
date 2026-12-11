@@ -143,6 +143,7 @@ def crawl_controller(context: Context, item: HtmlElement, company: Entity) -> No
         source_value=source_value,
         original_extraction=extraction,
         origin=DEFAULT_MODEL,
+        crawler_version=1,
     )
 
     if not review.accepted:
@@ -292,4 +293,4 @@ def crawl(context: Context) -> None:
     # established on the basis of UNSCR 1373 (2001) (as amended)
     crawl_unsc_1373_list(context)
 
-    assert_all_accepted(context, raise_on_unaccepted=False)
+    assert_all_accepted(context, crawler_version=1, raise_on_unaccepted=False)
