@@ -15,6 +15,8 @@ name heading — "(1) Name (alias (a) …, (b) …)." — followed by one or two
 run-on field paragraphs whose labels ("Title: … Grounds for listing: …
 Date of UN designation: …") are separated by sentence periods, and an
 optional block opened by the Sanctions Committee narrative-summary heading.
+A "Name (original script):" label maps to alias; where the script is
+printed as an image, the EUR-Lex "Text of image" rendering is the value.
 Annex II lists competent-authority websites, not designations. Travel bans
 live in Decision 2011/486/CFSP, not in this regulation.
 
@@ -38,6 +40,7 @@ from __future__ import annotations
 
 import json
 import re
+from collections.abc import Iterator
 from pathlib import Path
 
 import click
@@ -96,6 +99,59 @@ ALIAS_TAIL_RE = re.compile(r"^(.+?) \(alias:? (.+)\)$")
 # every other entry prints the date in the field paragraph.
 HEADING_DATE_PINS = frozenset({("B", "5")})
 HEADING_DATE_SEP = ". Date of UN designation: "
+# Reviewed hand-mappings for malformed entry headings, keyed by (part,
+# entry) with the exact printed heading they were reviewed against. If the
+# printed heading changes, the run breaks for re-review.
+HEADING_NUMBER_RE = re.compile(r"^\((\d+)\) ")
+HEADING_OVERRIDES: dict[tuple[str, str], tuple[str, str, tuple[str, ...]]] = {
+    # 02011R0753-20260924 prints the alias letters without opening
+    # parentheses and drops the closing parenthesis of the group.
+    ("A", "1"): (
+        "(1) Abdul Baqi Basir Awal Shah (alias a) Abdul Baqi b) Abdul Baqi Haqqani.",
+        "Abdul Baqi Basir Awal Shah",
+        ("Abdul Baqi", "Abdul Baqi Haqqani"),
+    ),
+    # Alias letters without opening parentheses.
+    ("A", "73"): (
+        "(73) Amir Khan Motaqi (alias a) Amir Khan Muttaqi b) Amir Khan Mutaqi).",
+        "Amir Khan Motaqi",
+        ("Amir Khan Muttaqi", "Amir Khan Mutaqi"),
+    ),
+    # Alias letters (d) and (e) without opening parentheses.
+    ("A", "53"): (
+        "(53) Gul Agha Ishakzai (alias (a) Mullah Gul Agha, (b) Mullah Gul "
+        "Agha Akhund (c) Hidayatullah Badri d) Hedayatullah Hedayat e) "
+        "Hedayatullah Badri).",
+        "Gul Agha Ishakzai",
+        (
+            "Mullah Gul Agha",
+            "Mullah Gul Agha Akhund",
+            "Hidayatullah Badri",
+            "Hedayatullah Hedayat",
+            "Hedayatullah Badri",
+        ),
+    ),
+    # The last alias carries a nested original-script parenthetical,
+    # transcribed as a further alias.
+    ("A", "87"): (
+        "(87) Abdul Salam Hanafi Ali Mardan Qul (alias (a) Abdussalam "
+        "Hanifi, (b) Hanafi Saheb (c) Abdul Salam Hanafi (name in original "
+        "script: عبدالسلام حنفي)).",
+        "Abdul Salam Hanafi Ali Mardan Qul",
+        (
+            "Abdussalam Hanifi",
+            "Hanafi Saheb",
+            "Abdul Salam Hanafi",
+            "عبدالسلام حنفي",
+        ),
+    ),
+    # No closing period.
+    ("A", "79"): (
+        "(79) Hamdullah Nomani (alias (a) Hamdullah Numani)",
+        "Hamdullah Nomani",
+        ("Hamdullah Numani",),
+    ),
+}
 
 # Field labels of the run-on paragraphs, by treatment. Structured fields
 # map to a column and get enumeration splitting and punctuation stripping;
@@ -107,6 +163,8 @@ FIELD_COLUMNS = {
     "Additional title": "position",
     "Designation": "position",
     "Good quality a.k.a.": "alias",
+    # Same treatment as the UN layout in parse_32002R0881.
+    "Name (original script)": "alias",
     "Low quality a.k.a.": "weakAlias",
     "Date of birth": "birthDate",
     "Date of Birth": "birthDate",
@@ -118,7 +176,9 @@ FIELD_COLUMNS = {
     "Address": "address",
     "Passport No": "passportNumber",
     "Passport number": "passportNumber",
+    "Passeport number": "passportNumber",
     "National identification No": "idNumber",
+    "National identification Number": "idNumber",
     "Pakistan National Tax Number": "taxNumber",
     "Afghan Money Service Provider License Number": "registrationNumber",
     "Physical description": "appearance",
@@ -139,6 +199,8 @@ ALL_LABELS = (
 # two Other information runs, B1 three tax numbers).
 REPEATABLE_LABELS = frozenset({"Other information", "Pakistan National Tax Number"})
 NOT_AVAILABLE = frozenset({"na", "n/a"})
+# Block-level label span that opens an image-only original-script name.
+IMAGE_SCRIPT_LABEL = "Name (original script):"
 
 # Reviewed hand-mappings for sliced field values that mix columns, keyed by
 # (part, entry, label) with the exact raw value they were reviewed against.
@@ -163,46 +225,189 @@ FIELD_OVERRIDES: dict[tuple[str, str, str], tuple[str, tuple[tuple[str, str], ..
             ),
         ),
     ),
-    # The licence value runs on into other-information prose.
-    (
-        "B",
-        "1",
-        "Afghan Money Service Provider License Number",
-    ): (
-        "044. Haji Khairullah Haji Sattar Money Exchange was used by Taliban "
-        "leadership to transfer money to Taliban commanders to fund fighters "
-        "and operations in Afghanistan as of 2011.",
+    # Enumeration items closed by sentence periods.
+    ("A", "39", "Date of birth"): (
+        "(a) Approximately 1955. (b) 1 Jan. 1964.",
+        (("birthDate", "Approximately 1955"), ("birthDate", "1 Jan. 1964")),
+    ),
+    # An unlabelled national identification sentence runs on after the
+    # passport value.
+    ("A", "52", "Passport number"): (
+        "Afghanistan diplomatic passport D0009871 (issued on 06 Feb. 2022 in "
+        "Kabul, Afghanistan under the name Najeebullah Hayat; expires on 6 "
+        "Feb. 2027). Afghan national identification card (tazkira) number "
+        "545167, issued in 1974.",
         (
-            ("registrationNumber", "044"),
+            (
+                "passportNumber",
+                "Afghanistan diplomatic passport D0009871 (issued on 06 Feb. "
+                "2022 in Kabul, Afghanistan under the name Najeebullah Hayat; "
+                "expires on 6 Feb. 2027)",
+            ),
+            (
+                "idNumber",
+                "Afghan national identification card (tazkira) number "
+                "545167, issued in 1974",
+            ),
+        ),
+    ),
+    # An unlabelled national identification sentence runs on after the
+    # address enumeration.
+    ("A", "115", "Address"): (
+        "(a) Boghra Road, Miralzei Village, Chaman, Baluchistan Province, "
+        "Pakistan, (b) Kalay Rangin, Spin Boldak District, Kandahar Province, "
+        "Afghanistan. Pakistani national identification number "
+        "54201-247561-5, officially cancelled as of 2013.",
+        (
+            (
+                "address",
+                "Boghra Road, Miralzei Village, Chaman, Baluchistan Province, Pakistan",
+            ),
+            (
+                "address",
+                "Kalay Rangin, Spin Boldak District, Kandahar Province, Afghanistan",
+            ),
+            (
+                "idNumber",
+                "Pakistani national identification number 54201-247561-5, "
+                "officially cancelled as of 2013",
+            ),
+        ),
+    ),
+    # 32026R2138 replaced the entry with an address that opens mid-list at
+    # Branch Office 6, as the amending act itself prints it; the values
+    # follow the reviewed transcription in data/amendments/32026R2138.csv.
+    ("B", "1", "Address"): (
+        "Branch Office 6: Shop number 237, Shah Zada Market (also known"
+        " as Sarai Shahzada), Puli Khishti area, Police District 1, "
+        "Kabul, Afghanistan, Telephone: +93-202-103386, +93-202-101714,"
+        " 0202-104748, Mobile: +93-797-059059, +93-702-222222, e-mail: "
+        "helmand_exchange_msp@yahoo.com), (g) (Branch Office 7: (i) "
+        "Shops number 21 and 22, 2nd Floor, Kandahar City Sarafi "
+        "Market, Kandahar City, Kandahar Province, Afghanistan, (ii) "
+        "New Sarafi Market, 2nd Floor, Kandahar City, Kandahar "
+        "Province, Afghanistan, (iii) Safi Market, Kandahar City, "
+        "Kandahar Province, Afghanistan), (h) (Branch Office 8: Gereshk"
+        " City, Nahr-e Saraj District, Helmand Province, Afghanistan), "
+        "(i) (Branch Office 9: (i) Lashkar Gah Bazaar, Lashkar Gah, "
+        "Lashkar Gah District, Helmand Province, Afghanistan, (ii) Haji"
+        " Ghulam Nabi Market, 2nd Floor, Lashkar Gah District, Helmand "
+        "Province, Afghanistan), (j) (Branch Office 10: (i) Suite "
+        "numbers 196-197, 3rd Floor, Khorasan Market, Herat City, Herat"
+        " Province, Afghanistan, (ii) Khorasan Market, Shahre Naw, "
+        "District 5, Herat City, Herat Province, Afghanistan), (k) "
+        "(Branch Office 11: (i) Sarafi Market, Zaranj District, Nimroz "
+        "Province, Afghanistan, (ii) Ansari Market, 2nd Floor, Nimroz "
+        "Province, Afghanistan), (l) (Branch Office 12: Sarafi Market, "
+        "Wesh, Spin Boldak District, Afghanistan), (m) (Branch Office "
+        "13: Sarafi Market, Farah, Afghanistan), (n) (Branch Office 14:"
+        " Dubai, United Arab Emirates), (o) (Branch Office 15: Zahedan,"
+        " Iran), (p) (Branch Office 16: Zabul, Iran).",
+        (
+            (
+                "address",
+                "Branch Office 6: Shop number 237, Shah Zada Market "
+                "(also known as Sarai Shahzada), Puli Khishti area, "
+                "Police District 1, Kabul, Afghanistan, Telephone: "
+                "+93-202-103386, +93-202-101714, 0202-104748, Mobile: "
+                "+93-797-059059, +93-702-222222, e-mail: "
+                "helmand_exchange_msp@yahoo.com)",
+            ),
+            (
+                "address",
+                "(Branch Office 7: (i) Shops number 21 and 22, 2nd "
+                "Floor, Kandahar City Sarafi Market, Kandahar City, "
+                "Kandahar Province, Afghanistan, (ii) New Sarafi "
+                "Market, 2nd Floor, Kandahar City, Kandahar Province, "
+                "Afghanistan, (iii) Safi Market, Kandahar City, "
+                "Kandahar Province, Afghanistan)",
+            ),
+            (
+                "address",
+                "(Branch Office 8: Gereshk City, Nahr-e Saraj District,"
+                " Helmand Province, Afghanistan)",
+            ),
+            (
+                "address",
+                "(Branch Office 9: (i) Lashkar Gah Bazaar, Lashkar Gah,"
+                " Lashkar Gah District, Helmand Province, Afghanistan, "
+                "(ii) Haji Ghulam Nabi Market, 2nd Floor, Lashkar Gah "
+                "District, Helmand Province, Afghanistan)",
+            ),
+            (
+                "address",
+                "(Branch Office 10: (i) Suite numbers 196-197, 3rd "
+                "Floor, Khorasan Market, Herat City, Herat Province, "
+                "Afghanistan, (ii) Khorasan Market, Shahre Naw, "
+                "District 5, Herat City, Herat Province, Afghanistan)",
+            ),
+            (
+                "address",
+                "(Branch Office 11: (i) Sarafi Market, Zaranj District,"
+                " Nimroz Province, Afghanistan, (ii) Ansari Market, 2nd"
+                " Floor, Nimroz Province, Afghanistan)",
+            ),
+            (
+                "address",
+                "(Branch Office 12: Sarafi Market, Wesh, Spin Boldak "
+                "District, Afghanistan)",
+            ),
+            (
+                "address",
+                "(Branch Office 13: Sarafi Market, Farah, Afghanistan)",
+            ),
+            (
+                "address",
+                "(Branch Office 14: Dubai, United Arab Emirates)",
+            ),
+            (
+                "address",
+                "(Branch Office 15: Zahedan, Iran)",
+            ),
+            (
+                "address",
+                "(Branch Office 16: Zabul, Iran)",
+            ),
+        ),
+    ),
+    # The licence value runs on into other-information prose; the
+    # relational "Associated with" sentence has no column and is dropped.
+    ("B", "1", "Afghan Money Service Provider License Number"): (
+        "044. Haji Khairullah Haji Sattar Money Exchange was used by "
+        "Taliban leadership to transfer money to Taliban commanders to "
+        "fund fighters and operations in Afghanistan as of 2011. Active"
+        " in Kunar Province. Associated with Abdul Sattar Abdul Manan "
+        "and Khairullah Barakzai Khudai Nazar. INTERPOL-UN Security "
+        "Council Special Notice web link: https://www.interpol.int/en/H"
+        "ow-we-work/Notices/View-UN-Notices-Individuals#2012-342539",
+        (
+            (
+                "registrationNumber",
+                "044",
+            ),
             (
                 "notes",
-                "Haji Khairullah Haji Sattar Money Exchange was used by "
-                "Taliban leadership to transfer money to Taliban commanders "
-                "to fund fighters and operations in Afghanistan as of 2011.",
+                "Haji Khairullah Haji Sattar Money Exchange was used by"
+                " Taliban leadership to transfer money to Taliban "
+                "commanders to fund fighters and operations in "
+                "Afghanistan as of 2011.",
+            ),
+            (
+                "notes",
+                "Active in Kunar Province.",
+            ),
+            (
+                "notes",
+                "INTERPOL-UN Security Council Special Notice web link: "
+                "https://www.interpol.int/en/How-we-work/Notices/View-U"
+                "N-Notices-Individuals#2012-342539",
             ),
         ),
     ),
 }
 # Reviewed hand-mappings for whole unlabelled continuation lines, same
 # contract as FIELD_OVERRIDES.
-LINE_OVERRIDES: dict[tuple[str, str], dict[str, tuple[tuple[str, str], ...]]] = {
-    # The continuation opens with a relational sentence naming other
-    # designees; such lines have no CSV column and are not transcribed.
-    ("B", "1"): {
-        (
-            "Associated with Abdul Sattar Abdul Manan and Khairullah "
-            "Barakzai Khudai Nazar. INTERPOL-UN Security Council Special "
-            "Notice web link: "
-            "https://www.interpol.int/en/notice/search/une/5235593"
-        ): (
-            (
-                "notes",
-                "INTERPOL-UN Security Council Special Notice web link: "
-                "https://www.interpol.int/en/notice/search/une/5235593",
-            ),
-        ),
-    },
-}
+LINE_OVERRIDES: dict[tuple[str, str], dict[str, tuple[tuple[str, str], ...]]] = {}
 
 
 # The only format observed in this document is the dotted listing date
@@ -295,6 +500,18 @@ def structured_values(raw: str) -> list[str]:
 
 
 def parse_heading(ctx: str, part: str, heading: str, row: Row) -> str:
+    number = HEADING_NUMBER_RE.match(heading)
+    if number is not None:
+        heading_override = HEADING_OVERRIDES.get((part, number.group(1)))
+        if heading_override is not None:
+            expected, name, aliases = heading_override
+            if heading != expected:
+                raise ParseError(
+                    f"{ctx} entry {number.group(1)}: heading override value changed"
+                )
+            row.add("alias", list(aliases))
+            row.add("name", [name])
+            return number.group(1)
     match = HEADING_RE.match(heading)
     if match is None:
         raise ParseError(f"{ctx}: unrecognized entry heading {heading[:60]!r}")
@@ -310,6 +527,8 @@ def parse_heading(ctx: str, part: str, heading: str, row: Row) -> str:
         body, alias_group = alias_match.groups()
         if " (alias" in body or " (alias" in alias_group:
             raise ParseError(f"{ctx}: nested alias groups in {heading[:60]!r}")
+        if re.search(r"(?:^| )[a-z]\) ", alias_group):
+            raise ParseError(f"{ctx}: alias letter without opening parenthesis")
         row.add("alias", split_enumerated(alias_group))
     if "alias" in body:
         raise ParseError(f"{ctx}: unextracted alias in name {body[:60]!r}")
@@ -404,6 +623,37 @@ def parse_entry(
     return row
 
 
+def read_image_script(roman: str, label: Element, children: Iterator[Element]) -> str:
+    """Read an original-script name printed as an image as a field line.
+
+    The image entries replaced by 32026R2138 print the label as a bare
+    block-level span, then the image, a "Text of image" link paragraph and
+    the hidden div holding the EUR-Lex text rendering of the image. The
+    rendering is returned as a "Name (original script):" field line.
+    """
+    text = clean(element_text(label), roman)
+    if text != IMAGE_SCRIPT_LABEL:
+        raise ParseError(f"{roman}: unexpected block-level span {text[:60]!r}")
+    img = next(children, None)
+    if img is None or img.tag != "img":
+        raise ParseError(f"{roman}: {text!r} not followed by an image")
+    link = next(children, None)
+    if link is None or link.tag != "p" or link.get("class") is not None:
+        raise ParseError(f"{roman}: {text!r} image has no text-of-image link")
+    if clean(element_text(link), roman) != "Text of image":
+        raise ParseError(f"{roman}: unexpected image link {element_text(link)!r}")
+    rendering = next(children, None)
+    if rendering is None or rendering.tag != "div":
+        raise ParseError(f"{roman}: {text!r} image has no text rendering")
+    paragraphs = [c for c in rendering.iterchildren() if isinstance(c.tag, str)]
+    if len(paragraphs) != 1 or paragraphs[0].get("class") != "norm":
+        raise ParseError(f"{roman}: unexpected text-of-image structure")
+    value = clean(element_text(paragraphs[0]), roman)
+    if value == "":
+        raise ParseError(f"{roman}: empty text-of-image rendering")
+    return f"{IMAGE_SCRIPT_LABEL} {value}"
+
+
 def parse_annex_i(roman: str, block: Element) -> list[Row]:
     rows: list[Row] = []
     part = ""
@@ -420,10 +670,14 @@ def parse_annex_i(roman: str, block: Element) -> list[Row]:
         heading = None
         lines.clear()
 
-    for child in block.iterchildren():
-        if not isinstance(child.tag, str):
-            continue
+    children = (c for c in block.iterchildren() if isinstance(c.tag, str))
+    for child in children:
         cls = child.get("class") or ""
+        if child.tag == "span" and cls == "boldface":
+            if heading is None:
+                raise ParseError(f"{roman}: block-level label outside an entry")
+            lines.append(read_image_script(roman, child, children))
+            continue
         if child.tag == "hr" and cls == "separator-annex":
             continue
         if child.tag == "p" and cls == "modref":
