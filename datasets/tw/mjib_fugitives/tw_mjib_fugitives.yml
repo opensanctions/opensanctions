@@ -1,0 +1,79 @@
+title: Taiwan MJIB Overseas Fugitives
+entry_point: crawler.py
+prefix: tw-mjib
+coverage:
+  # Every request to the site has a flat ~21s time-to-first-byte, so a full
+  # crawl of ~330 pages takes about two hours. If that becomes a problem, try
+  # fetching through Zyte with geolocation "TW" before caching more.
+  frequency: weekly
+  start: 2026-12-09
+load_statements: true
+summary: >-
+  Persons wanted by Taiwanese courts and prosecutors who have fled abroad
+description: |
+  The Investigation Bureau's Overseas Fugitive Query System (外逃通緝犯查詢系統)
+  lists people subject to an arrest warrant issued by a Taiwanese court or
+  prosecutors' office who are believed to have fled overseas, to mainland
+  China, Hong Kong or Macau. The offences are mostly economic: fraud,
+  violations of the Banking Act, Securities and Exchange Act and Futures
+  Trading Act, money laundering and corruption.
+
+  Each record gives the person's Chinese and romanised name, their year of
+  birth, the wanting authority, the warrant date, the offence and a summary of
+  the alleged facts. The national ID number and passport number are partially
+  masked at source and are kept in their masked form.
+
+  Entries are removed from the system when the person is apprehended, so the
+  dataset reflects the current list only.
+tags:
+  - list.wanted
+url: https://www.mjib.gov.tw/Crimes/Crimes_List
+publisher:
+  name: 法務部調查局
+  name_en: Ministry of Justice Investigation Bureau
+  acronym: MJIB
+  description: |
+    The Investigation Bureau is an agency of Taiwan's Ministry of Justice
+    responsible for investigating national security, corruption, economic
+    crime, drug and money laundering offences, and serves as Taiwan's
+    financial intelligence unit. It publishes the list of wanted persons who
+    have fled abroad on behalf of the courts and prosecutors' offices that
+    issued the warrants.
+  url: https://www.mjib.gov.tw/
+  country: tw
+  official: true
+data:
+  url: https://www.mjib.gov.tw/Crimes/Crimes_List
+  format: HTML
+  lang: zho
+dates:
+  formats: ["%Y/%m/%d"]
+names:
+  schema_rules:
+    Person:
+      # Former names are written as 原名 inside full-width parentheses, which
+      # the default Person rules do not flag.
+      reject_chars: "（）"
+      reject_strings: ["原名"]
+
+assertions:
+  min:
+    schema_entities:
+      Person: 250
+
+lookups:
+  type.identifier:
+    options:
+      # "None" placeholders, and IDs masked down to nothing.
+      - match: ["無*****", "n*****", "加*****", "香港護照:K***"]
+        value: null
+      # A Hong Kong ID card number, labelled as such.
+      - match: "香港A187****"
+        value: "A187****"
+  type.date:
+    options:
+      - match: "201712/27"
+        value: "2017-12-27"
+      # The warrant date cell holds the English half of the authority name.
+      - match: "Taiwan Taipei District Prosecutors Office"
+        value: null
