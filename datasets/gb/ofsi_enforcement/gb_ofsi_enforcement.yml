@@ -1,0 +1,98 @@
+# The whole register sits in one govspeak HTML body of the collection page,
+# served by the gov.uk Content API: one <h3> per enforcement action, linking to
+# its notice, followed by a two-column table (Date, Sector, Penalty, Reason,
+# Regulations). Change history is in `.details.change_history` of the response.
+#
+# Out of scope: the separate "sanctions-enforcement-action" collection (HMRC
+# compound settlements, OTSI, DfT and NCA actions) and the OFSI blog, which only
+# restates the notices listed here.
+title: UK OFSI Financial Sanctions Enforcement
+entry_point: crawler.py
+prefix: gb-ofsienf
+coverage:
+  frequency: weekly
+  start: "2026-12-10"
+load_statements: true
+summary: >
+  Monetary penalties and disclosures imposed for breaches of UK financial sanctions
+description: |
+  Enforcement actions taken by the UK Office of Financial Sanctions
+  Implementation (OFSI) against persons and organisations that breached
+  financial sanctions, such as by making funds available to a designated person
+  without a licence or by failing to respond to requests for information.
+
+  Under the Policing and Crime Act 2017, OFSI can impose civil monetary penalties
+  for breaches, or publish a disclosure naming a party that breached sanctions
+  where it does not consider a monetary penalty proportionate. Serious cases may
+  instead be referred for criminal prosecution, which this list does not cover.
+
+  This covers actions published within the past five years.
+publisher:
+  name: Office of Financial Sanctions Implementation
+  acronym: OFSI
+  description: >
+    OFSI is part of His Majesty's Treasury. It helps to ensure that financial
+    sanctions are properly understood, implemented and enforced in the United Kingdom.
+  url: https://www.gov.uk/government/organisations/office-of-financial-sanctions-implementation
+  country: gb
+  official: true
+url: https://www.gov.uk/government/collections/enforcement-of-financial-sanctions
+data:
+  url: https://www.gov.uk/api/content/government/collections/enforcement-of-financial-sanctions
+  format: JSON
+  lang: eng
+tags:
+  - list.enforcement
+  - risk.misconduct
+  - publisher.west
+dates:
+  formats: ["%d %B %Y"]
+
+assertions:
+  min:
+    schema_entities:
+      Company: 10
+  max:
+    schema_entities:
+      Company: 30
+      Organization: 10
+
+lookups:
+  # Keyed on the notice URL linked from an action's heading. The source does not
+  # say whether a party is a company: a heading is emitted as a Company only if
+  # its name carries a legal form (Limited, PLC, AG, ...). Any other heading
+  # warns and is skipped until it is added here. `parties` lists the parties
+  # named in the notice, each with an optional `schema` (default Company),
+  # `registration_number` (Charity Commission register number) and `alias`
+  # (working name), as given in the notice.
+  parties:
+    options:
+      # "Charities": group disclosure of 14 March 2025, naming three charities
+      # in its table.
+      - match: https://assets.publishing.service.gov.uk/media/67d3ebee1078db33c5dab274/Disclosure_Notice_Report__14.03.25_Publication_.pdf
+        parties:
+          - name: Sahara Hands
+            schema: Organization
+            registration_number: "1154302"
+          - name: Peculiar Peoples’ Palace Ministries
+            schema: Organization
+            registration_number: "1156675"
+          - name: Impact Planet
+            schema: Organization
+            registration_number: "1161297"
+      # "Russell School Trust"
+      - match: https://assets.publishing.service.gov.uk/media/6b17c1604a06f5749bebde6a/Royal_Russell_School_Penalty.pdf
+        parties:
+          - name: Russell School Trust
+            schema: Organization
+            registration_number: "271907"
+            alias: Royal Russell School
+  type.name:
+    options:
+      # Typo in the heading; the notice names Herbert Smith Freehills CIS LLP.
+      - match: Herbert Smith Freehills CIS LLPP
+        value: Herbert Smith Freehills CIS LLP
+      # The heading misnames the company; the notice names Hong Kong
+      # International Wine and Spirits Competition Ltd ("HKIWSC").
+      - match: Hong Kong Wines and Spirits Competition Limited
+        value: Hong Kong International Wine and Spirits Competition Limited
