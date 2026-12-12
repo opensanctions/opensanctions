@@ -1,0 +1,95 @@
+# ASIC publishes the Banned and Disqualified Organisations register on data.gov.au every
+# Tuesday. The crawler reads the CKAN package and picks the CSV resource, because the
+# download file name changes monthly (bd_org_YYYYMM.csv). The .csv is TAB-delimited
+# UTF-8 with a BOM. The ASIC Connect search (connectonline.asic.gov.au) sits behind
+# Cloudflare and is not used.
+# The sister dataset asic-banned-disqualified-per (banned and disqualified persons) is
+# not covered here.
+title: Australia ASIC Banned and Disqualified Organisations
+entry_point: crawler.py
+prefix: au-asicbb
+coverage:
+  frequency: daily
+  start: 2026-12-10
+load_statements: true
+summary: >-
+  Companies banned from credit activities or from providing financial services
+description: |
+  The Australian Securities and Investments Commission (ASIC) keeps a register of
+  organisations that are banned or disqualified from engaging in credit activities or
+  from providing financial services in Australia. It includes the Register of Banned
+  Bodies Corporate: companies banned from engaging in credit activities under a law of
+  a State or Territory, which ASIC is required to maintain under the National Consumer
+  Credit Protection Act 2009. It also includes banning orders against companies under federal
+  financial services and credit laws.
+
+  The register includes bans that have since expired. Some of the listed organisations
+  may no longer be registered with ASIC.
+url: https://asic.gov.au/online-services/search-asic-registers/banned-and-disqualified-registers/
+tags:
+  - list.debarment
+  - sector.financial
+  - risk.misconduct
+publisher:
+  name: Australian Securities and Investments Commission
+  acronym: ASIC
+  description: |
+    ASIC is Australia's integrated corporate, markets, financial services and consumer
+    credit regulator. It registers companies, licenses financial services and credit
+    providers, and can ban people and organisations from these industries.
+  url: https://asic.gov.au/
+  country: au
+  official: true
+data:
+  url: https://data.gov.au/data/api/3/action/package_show?id=asic-banned-disqualified-org
+  format: CSV
+dates:
+  # The help file shows end dates as %Y%m%d; the data so far uses %d/%m/%Y.
+  formats: ["%d/%m/%Y", "%Y%m%d"]
+
+assertions:
+  min:
+    schema_entities:
+      Company: 12
+    # Sanction is not a thing schema, so schema_entities does not count it.
+    entities_with_prop:
+      Sanction:
+        entity: 12
+  max:
+    schema_entities:
+      Company: 30
+    entities_with_prop:
+      Sanction:
+        entity: 30
+
+lookups:
+  # BD_ORG_TYPE, the kind of ban. Normalises case variants into the Sanction program
+  # name. An unmatched value means ASIC added a new kind of ban: add it here.
+  ban_type:
+    lowercase: true
+    options:
+      - match: Credit banning by a State or Territory
+        value: Credit banning by a State or Territory
+      - match: Credit banning
+        value: Credit banning
+      - match: Australian Financial Services banning
+        value: Australian Financial Services banning
+      - match: Section 920A banning
+        value: Section 920A banning
+  # BD_ORG_END_DT values that are not dates. The value goes to Sanction:duration and no
+  # endDate is set. Any other value that does not parse as a date crashes the crawl.
+  ban_end:
+    options:
+      - match: Permanent banning
+        value: Permanent
+  type.url:
+    options:
+      - match: Not available
+        value: null
+      # Generic page for state and territory credit bans, now a 404.
+      - match: http://asic.gov.au/online-services/search-asics-registers/additional-searches/register-of-persons-banned-from-engaging-in-a-credit-activity-under-a-law-of-a-state-or-territory/
+        value: null
+  type.text:
+    options:
+      - match: No comment made
+        value: null
