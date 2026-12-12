@@ -9,7 +9,7 @@ load_statements: true
 ci_test: false
 summary: >
   Individuals which have been disqualified from holding the post of a
-  company director in the United Kingdom following a court decision.
+  company director in the United Kingdom following a court decision or disqualification undertaking.
 description: |
   **NOTE:** This crawler retrieves incomplete data because of the way the source
   web site returns results. While a work-around is available, it involves signing
