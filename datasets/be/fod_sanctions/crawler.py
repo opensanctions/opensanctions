@@ -43,7 +43,11 @@ def apply_identifier(context: Context, entity: Entity, id_number_line: str) -> N
             and annotation.lstrip().startswith("(")
             and re.fullmatch(r"(?=.*\d)[\w /-]{5,16}", number)
             and not re.search(
-                r"expir|cancel|revok|false|invalid|lost|stolen", annotation, re.I
+                r"\b(?:expired|expires|expiration|expiry|expiring|"
+                r"cancelled|canceled|cancellation)\b"
+                r"|revok|false|invalid|lost|stolen",
+                annotation,
+                re.I,
             )
         ):
             entity.add("passportNumber", number, original_value=id_number_line)
