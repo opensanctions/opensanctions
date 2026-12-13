@@ -41,10 +41,16 @@ def clean_address(text: str | None) -> list[str]:
 def extract_passport_no(text: str | None) -> list[str] | None:
     if not text:
         return None
-    pattern = r"\b[A-Z0-9]{5,}\b"
-    matches = re.findall(pattern, text)
-
-    return matches
+    # The field also contains names, countries and separate issuance numbers.
+    text = re.sub(r"n° de délivrance:\s*[\w-]+", "", text, flags=re.I)
+    pattern = (
+        r"\b(?:"
+        r"\d{2}/[A-Za-z]+(?:\([A-Za-z]+\))? \d{6}|"  # 12/YaKaNa(n) 006213
+        r"(?:[A-Z]{1,2}|\d{2,3})[ -](?:[A-Z]{1,2}|\d{2})[ -][A-Z]?\d{5,}|"  # TR-P 614166
+        r"(?:[A-Z]{1,2}[ -])?(?=[A-Z0-9]*\d)[A-Z0-9]{5,}"
+        r")\b"
+    )
+    return re.findall(pattern, text)
 
 
 def crawl_entity(context: Context, data: dict[str, Any]) -> None:
