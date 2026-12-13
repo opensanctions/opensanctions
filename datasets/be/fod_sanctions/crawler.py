@@ -1,3 +1,4 @@
+import re
 from csv import DictReader
 
 from rigour.mime.types import CSV
@@ -34,6 +35,18 @@ def apply_identifier(context: Context, entity: Entity, id_number_line: str) -> N
         entity.add(prop, parts[0].strip(), original_value=id_number_line)
     else:
         entity.add("notes", id_number_line)
+        # Keep the annotation, but also extract the explicitly labelled passport.
+        number, _, annotation = id_number_line.partition("(passport-National passport)")
+        number = number.strip()
+        if (
+            entity.schema.is_a("Person")
+            and annotation.lstrip().startswith("(")
+            and re.fullmatch(r"(?=.*\d)[\w /-]{5,16}", number)
+            and not re.search(
+                r"expir|cancel|revok|false|invalid|lost|stolen", annotation, re.I
+            )
+        ):
+            entity.add("passportNumber", number, original_value=id_number_line)
 
 
 def crawl_row(
