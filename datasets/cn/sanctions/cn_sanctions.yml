@@ -107,6 +107,7 @@ lookups:
           - 停止3月4日公告（不可靠实体清单工作机制公告〔2025〕5号和6号）相关措施
           - 停止4月9日公告（不可靠实体清单工作机制〔2025〕8号）相关措施
           - 移出反制清单
+          - 移出出口管制管控名单
         ends: true
       - match:
           - 继续暂停实施2025年第21号公告的相关措施2个月
@@ -185,6 +186,8 @@ config:
       - https://www.mofcom.gov.cn/xwfb/xwfyrth/art/2026/art_21b4467c09fc435d8d4aee6f310f9f8a.html
       - https://www.mofcom.gov.cn/xwfb/xwfyrth/art/2026/art_239eb37f45434cb09769ade0f7a78092.html
       - https://www.mofcom.gov.cn/xwfb/xwfyrth/art/2026/art_bc53fd7837ae481cb8f790976b3cf7e4.html
+      # MOFCOM spokesperson Q&A on the Sindlhauser Materials delisting (MOFCOM-2026-68).
+      - https://www.mofcom.gov.cn/xwfb/xwfyrth/art/2026/art_fae28dee44e84612ba02d758aaf01c6c.html
       # MOFCOM industry-security (aqygzj) mirrors of export-control announcements already
       # represented in sanctions.csv under their blgg/zwgk URLs; muted after confirming each
       # notice's target list matches its existing CSV row group by name, count, and date.
@@ -198,6 +201,7 @@ config:
       - https://aqygzj.mofcom.gov.cn/flzc/gzjgfxwj/art/2026/art_9482ff2a127541ee9989bfd2a3d47dd8.html
       - https://aqygzj.mofcom.gov.cn/flzc/gzjgfxwj/art/2026/art_c1afffc1c1214bc09f5c04d590fa1e3f.html
       - https://aqygzj.mofcom.gov.cn/flzc/gzjgfxwj/art/2026/art_497968bd4481455a93639682dfa11770.html
+      - https://aqygzj.mofcom.gov.cn/flzc/gzjgfxwj/art/2026/art_2499fd6c7d9c41d9ab2a7b1f99ad37d4.html
       - https://aqygzj.mofcom.gov.cn/flzc/gzjgfxwj/art/2026/art_73905ab28db0461bac977ba5d086e81d.html
       - https://aqygzj.mofcom.gov.cn/flzc/gzjgfxwj/art/2026/art_dfc948e763ca464fb301f487cf42d535.html
       - https://aqygzj.mofcom.gov.cn/flzc/gzjgfxwj/art/2026/art_cddc4316cde145edb878144b2772719d.html

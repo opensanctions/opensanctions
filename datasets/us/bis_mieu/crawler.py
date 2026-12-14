@@ -28,7 +28,7 @@ def crawl_row(context: Context, row: dict[str, str]) -> None:
     h.apply_date(sanction, "startDate", row.pop("Date"))
     h.apply_date(sanction, "endDate", row.pop("End date"))
     h.apply_date(sanction, "modifiedAt", row.pop("Modified date"))
-    sanction.add("sourceUrl", row.pop("Source URL"))
+    sanction.add("sourceUrl", row.pop("Source URL").split(";"))
     h.finalize_sanction(context, sanction, amendments_dated=True)
     context.emit(sanction)
     context.emit(entity)

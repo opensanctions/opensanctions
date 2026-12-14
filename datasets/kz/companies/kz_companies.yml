@@ -11,7 +11,8 @@ exports:
   - entities.ftm.json
 deploy:
   # premium: true
-  memory: 2500Mi
+  memory: 4000Mi
+  disk: 30Gi
 resolve: false
 ci_test: false
 http:

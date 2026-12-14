@@ -9,11 +9,16 @@ deploy:
   # Other datasets share this directory: only changes to this dataset's files start a run.
   run_on_change_files:
     - all.yml
-  cpu: "1000m"
+  # The same limits as default, which makes up most of this collection.
+  cpu: "1200m"
   cpu_limit: "2000m"
-  memory: "3000Mi"
-  memory_limit: "3000Mi"
-  disk: "50Gi"
+  memory: "8000Mi"
+  memory_limit: "8000Mi"
+  env:
+    NOMENKLATURA_DUCKDB_THREADS: "2"
+    ZAVOD_STORE_DUCKDB_MEMORY: "2193"
+    ZAVOD_DELTA_DUCKDB_MEMORY: "1000"
+  disk: "100Gi"
   # premium: true
 summary: >
   Entities from all the datasets in OpenSanctions, including sanctions,

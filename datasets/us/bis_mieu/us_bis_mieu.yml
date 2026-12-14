@@ -82,6 +82,8 @@ config:
     #    conditions[cfr][title]=15&conditions[cfr][part]=744 and the
     #    publication date near the amendment date.
     # 3. For a removal, set the row's End date instead of deleting the row.
+    #    Set it to the effective date of the removing rule, and append that
+    #    rule's federalregister.gov URL to Source URL, separated by ";".
     #    For a removal or any other change to an existing row (e.g. a renamed
     #    organization), set its Modified date to the rule's publication date.
     # 4. Append the amendment date to reviewed_versions below with a comment
@@ -109,3 +111,7 @@ config:
       # wherever located and made (f)(2) an exhaustive listing for countries
       # other than those named; no new organizations named.
       - "2022-09-16"
+      # 91 FR 80862: removed Syria (Military Intelligence Service) from
+      # (f)(2) as part of revising Syria's Country Group status, effective
+      # 2026-12-08.
+      - "2026-12-10"

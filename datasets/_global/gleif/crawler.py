@@ -25,6 +25,7 @@ CAT_URL = "https://www.gleif.org/en/lei-data/gleif-concatenated-file/download-th
 BIC_URL = "https://mapping.gleif.org/api/v2/bic-lei/latest/download"
 ISIN_URL = "https://mapping.gleif.org/api/v2/isin-lei/latest/download"
 OC_URL = "https://mapping.gleif.org/api/v2/oc-lei/latest/download"
+PERMID_URL = "https://mapping.gleif.org/api/v2/permid-lei/latest/download"
 
 BR_TAG = re.compile(r"\s*,?\s*<br\s*/?>\s*", re.IGNORECASE)
 
@@ -216,6 +217,24 @@ def load_isin_mapping(context: Context) -> dict[str, list[str]]:
     return mapping
 
 
+def parse_permid_mapping(context: Context, skipped: set[str]) -> None:
+    """Emit PermID fragments that merge into the LEI records by ID."""
+    zip_path = context.fetch_resource("permid_lei.zip", PERMID_URL)
+    with read_zip_file(context, zip_path) as fh:
+        textfh = TextIOWrapper(fh, encoding="utf-8")
+        for row in csv.DictReader(textfh):
+            lei = row.get("LEI")
+            perm_id = row.get("PermID")
+            if lei is None or perm_id is None:
+                raise RuntimeError(f"Incomplete PermID/LEI mapping row: {row}")
+            if lei in skipped:
+                continue
+            proxy = context.make("Organization")
+            proxy.id = lei_id(lei)
+            proxy.add("permId", perm_id)
+            context.emit(proxy)
+
+
 def parse_lei_record(
     context: Context,
     el: Element,
@@ -245,6 +264,7 @@ def parse_lei_record(
     proxy.id = lei_id(lei)
     entity = elc.find("Entity")
     if entity is None:
+        skipped.add(lei)
         return
     name = entity.find("LegalName")
     if name is not None:
@@ -456,5 +476,6 @@ def crawl(context: Context) -> None:
     rr_file = fetch_rr_file(context)
     with read_zip_file(context, lei_file) as fh:
         skipped = parse_lei_file(context, fh)
+    parse_permid_mapping(context, skipped)
     with read_zip_file(context, rr_file) as fh:
         parse_rr_file(context, fh, skipped)
