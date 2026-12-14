@@ -29,12 +29,11 @@ data:
   format: JSON
   lang: swe
 
-# 2018 - (maybe it's actually the current/past term? The docs aren't clear)
-# The parliament has 349 member seats
+# Members with a mandate inside the after-office window: about 1,340 in 2026.
 assertions:
   min:
     schema_entities:
-      Person: 490
+      Person: 1100
       Position: 1
     country_entities:
       se: 1
@@ -87,6 +86,10 @@ lookups:
         value: Kristdemokraterna
       - match: nyd
         value: Ny demokrati
+      - match: FP
+        value: Folkpartiet liberalerna
+      - match: PP
+        value: Piratpartiet
       - match: JL
         value: Junilistan
       - match: FI
