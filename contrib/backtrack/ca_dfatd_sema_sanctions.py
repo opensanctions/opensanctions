@@ -4,15 +4,19 @@ Keys designations on country, schedule and item, and checksums each record
 without its listing date with `h.record_hash`, as the crawler does. Older
 versions are first brought into the current format: the tags were renamed
 over time, and on 2024-07-31 most schedules were renamed without any other
-change to the records.
+change to the records. Since 2026-12-10 the publisher serves a spreadsheet at
+the XML URL; its rows are read into the same tags, so their checksums continue
+those of the XML records.
 """
 
 import logging
 from collections import Counter
+from itertools import chain
 from pathlib import Path
 
 from lxml import etree
-from zavod.helpers import record_hash
+from python_calamine import CalamineWorkbook
+from zavod.helpers import parse_xlsx_sheet, record_hash
 
 from contrib.backtrack.harness import (
     dump_sql,
@@ -79,6 +83,24 @@ SCHEDULES = {
     ("Zimbabwe", "N/A"): None,
 }
 
+# Spreadsheet column headings (English part) and the XML tags they correspond to.
+XLSX_COLUMNS = [
+    ("Regulation", "Country-Pays"),
+    ("Entity or Ship", "EntityOrShip-EntiteOuNavire"),
+    ("Title or Ship type", "TitleOrShipType-TitreOuTypeDeNavire"),
+    ("Last Name", "LastName-NomDeFamille"),
+    ("Given Names", "GivenName-Prenom"),
+    ("Aliases", "Aliases-Alias"),
+    ("Ship IMO number", "ShipIMONumber-NumeroOMIDuNavire"),
+    (
+        "Date of Birth or Ship build date",
+        "DateOfBirthOrShipBuildDate-DateDeNaissanceOuDateDeConstructionDuNavire",
+    ),
+    ("Schedule", "Schedule-Annexe"),
+    ("Item Number", "Item-NumeroDarticle"),
+    ("Date of Listing", "DateOfListing-DateDinscription"),
+]
+
 # Truncated, and missing the aliases of 459 records, which were back the next
 # day: replaying it would date those records to the day after.
 SKIP = {"20220712000000-source.xml"}
@@ -109,14 +131,43 @@ def read_rows(path: Path) -> list[dict[str, str]] | None:
     return rows
 
 
+def read_xlsx_rows(path: Path) -> list[dict[str, str]]:
+    sheet = CalamineWorkbook.from_path(path).get_sheet_by_name("Sheet1")
+    headings = sheet.to_python(nrows=1)[0]
+    assert len(headings) == len(XLSX_COLUMNS), headings
+    for heading, (prefix, _) in zip(headings, XLSX_COLUMNS):
+        assert str(heading).startswith(prefix), (heading, prefix)
+    tags = [tag for _, tag in XLSX_COLUMNS]
+    rows: list[dict[str, str]] = []
+    for record in parse_xlsx_sheet(None, sheet, skiprows=1, headers=tags):
+        row: dict[str, str] = {}
+        for tag, value in record.items():
+            if value is None:
+                continue
+            text = value.replace("\r\n", "\n").replace("\r", "\n").strip()
+            if text:
+                row[tag] = text
+        rows.append(row)
+    return rows
+
+
 def main() -> None:
     logging.basicConfig(level=logging.INFO, format="%(message)s")
     db = open_db(DATASET)
-    for seen, path in iter_versions(DATASET, "source.xml"):
+    previous = ""
+    for seen, path in chain(
+        iter_versions(DATASET, "source.xml"), iter_versions(DATASET, "source.xlsx")
+    ):
+        if path.name <= previous:
+            raise RuntimeError(f"{path.name} is not after {previous}")
+        previous = path.name
         if path.name in SKIP:
             log.info("%s: skipped", path.name)
             continue
-        rows = read_rows(path)
+        if path.suffix == ".xlsx":
+            rows = read_xlsx_rows(path)
+        else:
+            rows = read_rows(path)
         if rows is None or len(rows) == 0:
             log.warning("%s: unparsable or empty, skipped", path.name)
             continue
