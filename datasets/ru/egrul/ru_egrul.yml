@@ -60,7 +60,7 @@ coverage:
   start: 2022-01-01
   frequency: never
 data:
-  url: https://egrul.itsoft.ru/
+  url: https://egrul.org/services/
   format: XML
 
 assertions:
