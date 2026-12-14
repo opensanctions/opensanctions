@@ -15,8 +15,8 @@ deploy:
   run_on_change_files:
     - ext_sk_rpo.yml
   cpu: "2000m"
-  memory: "6000Mi"
-  memory_limit: "7000Mi"
+  memory: "8000Mi"
+  memory_limit: "9000Mi"
   disk: "150Gi"
 load_statements: true
 ci_test: false

@@ -9,8 +9,8 @@ coverage:
   end: 2022-02-23
 deploy:
   schedule: "@monthly"
-  memory: 4Gi
-  disk: 50Gi
+  memory: 12Gi
+  disk: 80Gi
 exports:
   - statistics.json
   - entities.ftm.json
