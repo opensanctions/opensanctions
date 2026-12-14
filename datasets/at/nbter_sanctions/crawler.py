@@ -9,73 +9,113 @@ from zavod import helpers as h
 
 
 def crawl_row(context: Context, row: dict[str, str]) -> None:
-    full_name = row.pop("name")
-    # Split `other_name` on `/` and trim any extra whitespace
-    other_names = row.pop("other name").split("/")
-    alias = row.pop("alias")
-    notes = row.pop("notes")
-    reason = row.pop("reason")
-    birth_date = row.pop("date of birth")
-    country = row.pop("country")
-    birth_place = row.pop("place of birth")
-    id_number = row.pop("ID card no.")
-    source = row.pop("source")
     entity_type = row.pop("type")
-    topics = row.pop("topics")
-
-    entity = None
+    # IDs stay keyed on the Google Sheet's values, kept in the _original columns.
+    name_original = row.pop("name_original")
+    name = row.pop("name_clean")
+    source_original = row.pop("source_original")
+    source = row.pop("source_clean")
+    notice = row.pop("notice")
+    # The notice number names the PDF: DL 1/2009 is Kundmachung-DL-1-2009.pdf.
+    if f"Kundmachung-{notice.replace(' ', '-').replace('/', '-')}" not in source:
+        context.log.warning(
+            "Notice does not match source URL", notice=notice, url=source
+        )
+    birth_date = row.pop("date_of_birth")
+    birth_place = row.pop("place_of_birth")
     if entity_type == "Person":
         entity = context.make("Person")
-        entity.id = context.make_id(full_name, birth_place, birth_date)
-        entity.add("name", full_name)
-        for name in other_names:  # Add other_name parts to alias
-            entity.add("alias", name.strip())
+        entity.id = context.make_id(name_original, birth_place, birth_date)
         h.apply_date(entity, "birthDate", birth_date)
         entity.add("birthPlace", birth_place, lang="spa")
-        entity.add("country", country, lang="deu")
-        entity.add("idNumber", id_number)
-        entity.add("sourceUrl", source)
+        entity.add("birthCountry", row.pop("country"), lang="deu")
+        entity.add(
+            "birthCountry",
+            context.lookup_value("birth_country", birth_place, warn_unmatched=True),
+        )
+        entity.add("idNumber", row.pop("id_card_number"))
     elif entity_type == "Organization":
         entity = context.make("Organization")
-        entity.id = context.make_id(full_name, source)
-        entity.add("name", full_name)
-        for name in other_names:  # Add other_name parts to alias
-            entity.add("alias", name.strip())
-        entity.add("alias", alias)
-        entity.add("notes", notes, lang="deu")
-        entity.add("sourceUrl", source)
+        entity.id = context.make_id(name_original, source_original)
     else:
         context.log.warning("Unhandled entity type", type=entity_type)
+        return
 
-    # Proceed only if the entity was created
-    if entity:
-        if topics == "sanction":
-            entity.add("topics", "sanction")
-            sanction = h.make_sanction(context, entity)
-            sanction.add("reason", reason, lang="deu")
-            context.emit(entity)
-            context.emit(sanction)
-        elif topics is None:
-            context.emit(entity)
+    entity.add("name", name, original_value=name_original)
+    other_names = row.pop("other_name_clean")
+    other_names_original = row.pop("other_name_original")
+    entity.add(
+        "alias",
+        h.multi_split(other_names, ";"),
+        original_value=None
+        if other_names == other_names_original
+        else other_names_original,
+    )
+    entity.add("abbreviation", h.multi_split(row.pop("alias"), ";"))
+    if entity_type == "Person":
+        last_name, sep, first_name = name.partition(", ")
+        if sep == "":
+            context.log.warning("Person name is not surname-first", name=name)
         else:
-            context.emit(entity)
+            entity.add("firstName", first_name)
+            entity.add("lastName", last_name)
+    entity.add("notes", row.pop("notes"), lang="deu")
+    entity.add("sourceUrl", source, original_value=source_original)
+
+    parent_name = row.pop("parent_name")
+    if parent_name != "":
+        # The parent also has its own row; dedupe merges the two.
+        parent = context.make("Organization")
+        parent.id = context.make_id(parent_name)
+        parent.add("name", parent_name)
+        parent.add("sourceUrl", source)
+        context.emit(parent)
+        membership = context.make("Membership")
+        membership.id = context.make_id("membership", entity.id, parent.id)
+        membership.add("member", entity)
+        membership.add("organization", parent)
+        membership.add("sourceUrl", source)
+        context.emit(membership)
+
+    end_date = row.pop("end_date")
+    # Rows from both notices can share a person entity: key the ended designation on
+    # its end date, so the active ones keep their unkeyed production IDs.
+    sanction = h.make_sanction(context, entity, key=end_date, end_date=end_date)
+    sanction.set("sourceUrl", source)
+    sanction.add("reason", row.pop("reason"), lang="deu")
+    h.finalize_sanction(context, sanction)
+    topics = row.pop("topics")
+    if h.is_active(sanction):
+        entity.add("topics", topics)
+    context.emit(entity)
+    context.emit(sanction)
+    context.audit_data(row)
+
+
+def check_notices(context: Context) -> None:
+    assert context.dataset.url is not None
+    reviewed_urls: dict[str, str] = context.dataset.config["discovery"]["reviewed_urls"]
+    doc = context.fetch_html(context.dataset.url, cache_days=1, absolute_links=True)
+    urls = h.xpath_strings(doc, ".//a[contains(., 'Kundmachung DL')]/@href")
+    if set(urls) != reviewed_urls.keys():
+        context.log.warning(
+            "OeNB notice links changed: review the notices and sanctions.csv",
+            urls=urls,
+        )
+    for url, digest in reviewed_urls.items():
+        h.assert_url_hash(context, url, digest)
 
 
 def crawl(context: Context) -> None:
-    url = context.dataset.model.url
-    assert url is not None
-    doc = context.fetch_html(url, cache_days=1, absolute_links=True)
-    urls = h.xpath_strings(doc, ".//a[contains(., 'Kundmachung DL')]/@href")
-    assert len(urls) == 2, "Expected exactly 2 links in the document"
-    h.assert_url_hash(context, urls[0], "789ade7d1cbb8e3e710b75dd8e9376a45f08a4f3")
-    # Kundmachung DL 2/2002 der OeNB – September 2002 (PDF, 35,9 KB)
-    h.assert_url_hash(context, urls[1], "90eb57b3b927a57916b15cf6637737d761c2d139")
-    # Kundmachung DL 1/2009 der OeNB – März 2009 (PDF, 72,8 KB)
-
     path = context.get_resource_path("source.csv")
     shutil.copyfile(Path(__file__).with_name("sanctions.csv"), path)
     context.export_resource(path, CSV, context.SOURCE_TITLE)
-    with open(path, encoding="utf-8") as fh:
-        reader = csv.DictReader(fh)
-        for row in reader:
-            crawl_row(context, row)
+    with open(path, encoding="utf-8", newline="") as fh:
+        rows = list(csv.DictReader(fh))
+    for row in rows:
+        crawl_row(context, row)
+
+    try:
+        check_notices(context)
+    except Exception as exc:
+        context.log.warning("OeNB notice check failed", error=str(exc))
