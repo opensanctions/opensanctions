@@ -26,7 +26,7 @@ def crawl_row(context: Context, row: dict[str, str]) -> None:
     sanction = h.make_sanction(context, entity, program_key=row.pop("Program"))
     h.apply_date(sanction, "startDate", row.pop("Date"))
     h.apply_date(sanction, "endDate", row.pop("End date"))
-    sanction.add("sourceUrl", row.pop("Source URL"))
+    sanction.add("sourceUrl", row.pop("Source URL").split(";"))
     context.emit(sanction)
     context.emit(entity)
     context.audit_data(row)
