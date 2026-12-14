@@ -155,12 +155,18 @@ def crawl(context: Context) -> None:
             categorisation = categorise(context, position, default_is_pep=True)
             if not categorisation.is_pep:
                 continue
+            end_date: str | None = role.get("tom")
+            # The full member list goes back to 1991, and the after-office window
+            # filters it by end date. make_occupancy counts an undated mandate as
+            # current, which would make a long-gone member a current PEP. As of
+            # December 2026, all mandates in the source have an end date.
+            if not end_date:
+                continue
             # For an ongoing mandate, the source gives the planned end of the
             # term as `tom`. A member can leave early, so a future `tom` is a
             # period end, not a certain end date.
-            end_date: str | None = role.get("tom")
             period_end: str | None = None
-            if end_date is not None and end_date > settings.RUN_TIME_ISO:
+            if end_date > settings.RUN_TIME_ISO:
                 period_end = end_date
                 end_date = None
             occupancy = h.make_occupancy(

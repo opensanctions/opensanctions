@@ -37,6 +37,13 @@ assertions:
       Position: 1
     country_entities:
       se: 1
+  # The source lists every member since 1991. The crawler keeps only those whose
+  # mandate ended inside the after-office window, which excludes about 850 people.
+  # A count far above the usual one means old members got through, for example
+  # because of wrong end dates in the source.
+  max:
+    schema_entities:
+      Person: 1600
 
 lookups:
   keys:
