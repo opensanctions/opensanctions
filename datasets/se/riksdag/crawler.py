@@ -1,6 +1,6 @@
 from typing import Any
 
-from zavod import Context, helpers as h, settings
+from zavod import Context, helpers as h
 from zavod.entity import Entity
 from zavod.stateful.positions import categorise
 
@@ -162,20 +162,12 @@ def crawl(context: Context) -> None:
             # December 2026, all mandates in the source have an end date.
             if not end_date:
                 continue
-            # For an ongoing mandate, the source gives the planned end of the
-            # term as `tom`. A member can leave early, so a future `tom` is a
-            # period end, not a certain end date.
-            period_end: str | None = None
-            if end_date > settings.RUN_TIME_ISO:
-                period_end = end_date
-                end_date = None
             occupancy = h.make_occupancy(
                 context,
                 person=entity,
                 position=position,
                 start_date=role.get("from"),
                 end_date=end_date,
-                period_end=period_end,
                 categorisation=categorisation,
                 # Citizenship is set explicitly above; don't let an MEP seat
                 # (country "eu") propagate onto the person as a country.
