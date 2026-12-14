@@ -27,13 +27,24 @@ description: |
   removal and prohibition orders under section 8(e) of the Federal Deposit
   Insurance Act, which bar a person from working in the banking industry without
   the written consent of the regulators. It also covers the notices, temporary
-  orders, modifications and terminations that accompany those actions, and
-  reaches back to the mid-1970s.
+  orders and modifications that accompany those actions, and reaches back to
+  the mid-1970s.
 
-  An order stays in this dataset after it has been terminated; the termination
-  date is recorded on the action rather than removing the entity. Where a
-  respondent's identity is withheld at the source the record is published with
-  the name redacted, and those respondents are not represented here.
+  An order stays in this dataset after it has been terminated: the termination
+  date is recorded on the action rather than the entity being removed, and the
+  respondent keeps the order in their record but is no longer flagged as being
+  under enforcement. The FDIC publishes the document that terminates, withdraws
+  or dismisses an action as a record of its own, beside the action it closes.
+  Those documents are not listed here as separate actions, because the date
+  they carry is the date the FDIC also writes onto the action they close. Where
+  such a closing document is the only record the FDIC publishes of a
+  proceeding, that proceeding is not represented here.
+
+  Where a respondent's identity is withheld at the source the record is
+  published with the name redacted, and those respondents are not represented
+  here. The sums the FDIC assesses — civil money penalties and restitution —
+  are not carried as data either; the order document linked from each action
+  states the amount.
 
   Alongside each respondent, the dataset carries the insured institution the
   action concerned, identified by its FDIC certificate number.
@@ -61,16 +72,16 @@ data:
 assertions:
   min:
     schema_entities:
-      LegalEntity: 2200
-      Company: 3600
-      Article: 9000
+      LegalEntity: 2100
+      Company: 3200
+      Article: 6200
     country_entities:
-      us: 5700
+      us: 5400
   max:
     schema_entities:
-      LegalEntity: 5500
-      Company: 8900
-      Article: 21600
+      LegalEntity: 5400
+      Company: 8200
+      Article: 15700
 
 config:
   # Cells holding a single value that contains a semicolon of its own.
@@ -86,9 +97,9 @@ config:
 lookups:
   # Every category the FDIC files an order under, classified by whether the
   # document puts a measure in place (`action`) or records the end of one
-  # (`closing`). An order whose categories are all closing is emitted with the
-  # issue date as the end of the measure, and leaves no risk topic behind. A
-  # category the FDIC adds later halts the crawl rather than being read as an
+  # (`closing`). An order whose categories are all closing is skipped: the end
+  # of the measure reaches us as the termination date on the action's own row.
+  # A category the FDIC adds later halts the crawl rather than being read as an
   # action in force.
   category:
     required: true
@@ -127,66 +138,3 @@ lookups:
     options:
       - match: No Docket Number
         value: null
-  # Respondents the FDIC files in the same column as the individuals, although
-  # they are organisations, and which don't match one of the banks named on the
-  # same order. Anything else in that column is taken to be a person; the
-  # crawler warns when an unlisted name looks like an organisation.
-  respondent.schema:
-    options:
-      - value: Company
-        match:
-          - "Achieve Financial Services, LLC, as an IAP of First California Bank, Westlake Village, California"
-          - "Achieve Financial Services, LLC, as an institution-affiliated party of First California Bank"
-          - "Ally Financial, Inc."
-          - "BBH Capital Corporation"
-          - "BRUCE A. RASMUSSEN & ASSOCIATES, LTD."
-          - "Bserv, Inc., Las Vegas, Nevada"
-          - "Christensen, White, Miller, Fink & Jacobs"
-          - "CHRISTENSEN, WHITE, MILLER, FINK & JACOBS"
-          - "Comenity Servicing LLC, Columbus, Ohio"
-          - "COMPUCREDIT CORPORATION As an Institution-Affiliated Party of COLUMBUS BANK AND TRUST COMPANY, FIRST BANK OF DELAWARE, FIRST BANK & TRUST"
-          - "COMPUCREDIT CORPORATION As an Institution-Affiliated Party of COLUMBUS BANK AND TRUST COMPANY"
-          - "CompuCredit Corporation as an Institution-Affiliated Party of First Bank & Trust"
-          - "CompuCredit Corporation as an Institution-Affiliated Party of First Bank of Delaware"
-          - "CompuCredit Corporation, as an Institution-Affiliated Part of Columbus Bank and Trust Company, Columbus, Georgia"
-          - "Cornerstone Marketing LLC"
-          - "Cornerstone Marketing, LLC, as an institution-affiliated party of First California Bank, which was merged into and n/k/a Pacific Western Bank"
-          - "CROWLEY & CUNEO"
-          - "DocX, LLC"
-          - "Ericson State Bank (in receivership)"
-          - "FIRST BANK & TRUST"
-          - "FIRST BANK OF DELAWARE"
-          - "First Data Corporation"
-          - "FIRST DATA CORPORATION"
-          - "First Southern Bank"
-          - "Freedom Financial Asset Management LLC"
-          - "Freedom Financial Asset Management, LLC"
-          - "Freedom Stores, Inc."
-          - "Freedom Stores, Inc., as an institution-affiliated party of Bank of Lake Mills, Lake Mills, Wisconsin"
-          - "FUNDtech Corporation, Jersey City, New Jersey"
-          - "GLOBAL PAYMENT SYSTEMS LLC"
-          - "GMAC Mortgage, LLC"
-          - "Higher One, Inc."
-          - "Higher One, Inc., as an institution-affilated party of WEX Bank"
-          - "Higher One, Inc., As an Institution-Affiliated Party of The Bancorp Bank, Wilmington, Delaware"
-          - "KOREA EXCHANGE BANK LOS ANGELES AGENCY"
-          - "Lender Processing Services, Inc."
-          - "LEON F. ZUCKERMAN, KECK, MAHIN & CATE"
-          - "LINDQUIST & VENNUM"
-          - "LPS Default Solutions, Inc."
-          - "MERSCORP Holdings, Inc. f/k/a MERSCORP, Inc."
-          - "MERSCORP, INC."
-          - "Military Credit Services, LLC as an institution-affiliated party of Bank of Lake Mills"
-          - "Military Credit Services, LLC as an institution-affiliated party of Bank of Lake Mills, Lake Mills, Wisconsin"
-          - "MORTGAGE ELECTRONIC REGISTRATION SYSTEMS, INC."
-          - "Navient Solutions, Inc., as an insitution-affiliated party of Sallie Mae Bank and was formerly known as Sallie Mae, Inc."
-          - "Persons Banking Company"
-          - "Residential Capital, LLC"
-          - "SERVICELINK HOLDINGS, LLC as successor to LENDER PROCESSING SERVICES, INC."
-          - "ServiceLink Holdings, LLC, as a successor to Lender Processing Services, Inc.,"
-          - "STATE BANK OF INDIA LOS ANGELES AGENCY"
-          - "SUNBURST MORTGAGE CORPORATION"
-          - "The First State Bank n/k/a MVB Bank, Inc. Fairmont, West Virginia"
-          - "The NorCrown Trust"
-          - "Title Depot of Eastbank, Inc."
-          - "TRANSALLIANCE, L.P."

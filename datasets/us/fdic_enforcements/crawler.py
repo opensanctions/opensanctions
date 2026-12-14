@@ -1,6 +1,5 @@
 import csv
 import json
-from decimal import Decimal
 from html import unescape
 from pathlib import Path
 from urllib.parse import urlencode
@@ -140,18 +139,6 @@ def split_columns(
     ]
 
 
-def parse_amount(value: str | None) -> Decimal | None:
-    """Parse one of the monetary columns, which carry zero where no sum was imposed."""
-    if value is None:
-        return None
-    amount = Decimal(value.replace(",", ""))
-    if amount < 0:
-        raise ValueError(
-            f"Monetary amount is negative, expected zero or more: {value!r}"
-        )
-    return amount if amount != 0 else None
-
-
 def crawl_bank(
     context: Context, record: dict[str, str | None]
 ) -> tuple[str, Entity] | None:
@@ -190,22 +177,17 @@ def crawl_respondent(
     context: Context,
     record: dict[str, str | None],
     banks: dict[str, Entity],
-) -> tuple[Entity, list[str]] | None:
-    """Build the person or company an order was directed at, and the penalties it carries."""
+) -> tuple[Entity, str | None] | None:
+    """Build the person or company an order was directed at."""
     name = record["Respondent"]
     if name is None:
         return None
 
-    # The FDIC files people and companies under one column and publishes no
-    # field saying which a respondent is. A name matching an institution named
-    # on the same order is that institution; the `respondent.schema` lookup
-    # settles the individual cases someone has checked. Everything else stays a
-    # LegalEntity rather than being guessed from the shape of the name.
     bank = banks.get(name.casefold())
     if bank is not None:
         schema = "Company"
     else:
-        schema = context.lookup_value("respondent.schema", name) or "LegalEntity"
+        schema = "LegalEntity"
 
     entity = context.make(schema)
     # The ID does not encode the schema, so reclassifying a respondent through
@@ -214,29 +196,20 @@ def crawl_respondent(
     entity.add("name", name)
     entity.add("country", "us")
     entity.add("licenseNumber", record["NMLS ID"])
-
-    # Monetary penalties are recorded per respondent, but the Sanction schema
-    # has no property for an amount, so they go into its description.
-    # Respondents without a monetary penalty carry an explicit zero.
-    penalties: list[str] = []
-    penalty = parse_amount(record["CMP Amount"])
-    if penalty is not None:
-        penalties.append(f"Civil money penalty: USD {penalty:,.2f}")
-    restitution = parse_amount(record["Restitution Amount"])
-    if restitution is not None:
-        penalties.append(f"Restitution: USD {restitution:,.2f}")
-    comment = record["Restitution Comment"]
-    if comment is not None:
-        penalties.append(f"Restitution: {comment}")
-    return entity, penalties
+    # Where the FDIC writes prose in place of a restitution figure, that
+    # sentence is the source's own and is kept as it stands.
+    return entity, record["Restitution Comment"]
 
 
 def is_closing_order(context: Context, categories: list[str]) -> bool:
     """Whether an order only records the end of a measure instead of imposing one.
 
     The FDIC publishes the document that terminates, withdraws or dismisses an
-    action as a record of its own, alongside the action it closes. Read as an
-    action, such a record would state that a measure began on the day it ended.
+    action as a record of its own, alongside the action it closes. Such a
+    record imposes nothing, and it is not the dataset's record of the end
+    either: where the FDIC means an action to have ended, it writes the
+    termination date onto that action's own row, which is where the crawler
+    reads it. These rows are therefore skipped rather than emitted.
 
     An order filed under several categories is closing only when all of them
     are: where one part of it is terminated and another adjudicated, the rest
@@ -257,6 +230,36 @@ def crawl_order(context: Context, row: dict[str, str]) -> None:
     # record. The FDIC dates neither the publication of an order nor its later
     # amendment, so both are dated by observation instead.
     checksum = h.record_hash(row)
+    title = clean(unescape(row.pop("Order Title")))
+    issued_date = clean(row.pop("Issued Date"))
+    docket_number = clean(row.pop("Docket Number"))
+    categories = h.multi_split(row.pop("Category"), [";"])
+    file_url = document_url(clean(row.pop("File URL")))
+
+    # A few rows carry nothing but a docket number and the names the
+    # proceeding was opened against: no title, no date, no category and no
+    # document. They record no measure, and a sanction built from one would
+    # hold no date at all and so read as being in force. Every proceeding they
+    # name is published in full on its own rows, so passing over them loses
+    # nothing.
+    if (
+        title is None
+        and issued_date is None
+        and len(categories) == 0
+        and file_url is None
+    ):
+        return
+
+    # A closing order is the FDIC's record that a measure ended, published
+    # beside the action it closes. The end of that measure already reaches us
+    # as the termination date on the action's own row, so emitting the closing
+    # document would only add a second, start-less sanction repeating a date
+    # we hold — against entities that, being closed, carry no risk.
+    if is_closing_order(context, categories):
+        return
+
+    termination_date = clean(row.pop("Termination Date"))
+    types = h.multi_split(row.pop("Action Type"), [";"])
     # Where an order concerns several respondents or several institutions,
     # these columns hold one semicolon-separated value per respondent or per
     # institution, in matching order.
@@ -264,43 +267,18 @@ def crawl_order(context: Context, row: dict[str, str]) -> None:
         context, row, ("Bank Name", "Bank City", "Bank State", "Cert Number")
     )
     respondent_records = split_columns(
-        context,
-        row,
-        (
-            "Respondent",
-            "CMP Amount",
-            "NMLS ID",
-            "Restitution Amount",
-            "Restitution Comment",
-        ),
+        context, row, ("Respondent", "NMLS ID", "Restitution Comment")
     )
-    title = clean(unescape(row.pop("Order Title")))
-    issued_date = clean(row.pop("Issued Date"))
-    termination_date = clean(row.pop("Termination Date"))
-    docket_number = clean(row.pop("Docket Number"))
-    categories = h.multi_split(row.pop("Category"), [";"])
-    types = h.multi_split(row.pop("Action Type"), [";"])
-    file_url = document_url(clean(row.pop("File URL")))
     # The file name is the name of the PDF on the FDIC's side, which adds
-    # nothing beyond the URL it is served at.
-    context.audit_data(row, ignore=["File Name"])
-
-    # A closing order tells us when the measure ended, not when it began, so
-    # its issue date dates the end of the sanction and it gets no start date.
-    # Where such an order carries a termination date of its own, that one is
-    # the later of the two and keeps precedence.
-    closing = is_closing_order(context, categories)
-    start_date = issued_date
-    end_date = termination_date
-    if closing:
-        start_date = None
-        end_date = termination_date or issued_date
+    # nothing beyond the URL it is served at. The civil money penalty and the
+    # restitution amount are left alone: a Sanction has no property to hold a
+    # sum of money, and a figure written into one of its text properties would
+    # bury structured data in prose that nobody can query or validate.
+    context.audit_data(row, ignore=["File Name", "CMP Amount", "Restitution Amount"])
 
     # Orders are identified by the document they were published as. The few
     # without one are keyed on their docket number, which the FDIC assigns once
-    # and keeps. Those rows carry no title or issued date at all, so a key built
-    # from them would change the day the FDIC fills either in, and the order
-    # would read as newly listed rather than amended.
+    # and keeps.
     key = file_url or docket_number
     if key is None:
         context.log.error(
@@ -330,13 +308,13 @@ def crawl_order(context: Context, row: dict[str, str]) -> None:
         # Respondents whose identity the FDIC withheld have no name left.
         if result is None:
             continue
-        entity, penalties = result
+        entity, restitution_comment = result
         sanction = h.make_sanction(
             context,
             entity,
             key=key,
-            start_date=start_date,
-            end_date=end_date,
+            start_date=issued_date,
+            end_date=termination_date,
         )
         # One order can carry a docket number per respondent or per count.
         sanction.add("authorityId", h.multi_split(docket_number, [",", ";", " and "]))
@@ -344,12 +322,11 @@ def crawl_order(context: Context, row: dict[str, str]) -> None:
         # dates the listing. Set here rather than through
         # `effective_on_listing`, which `finalize_sanction` applies only after
         # the observation has already filled an empty listingDate with the date
-        # we first saw the order. A closing order has no start date: it records
-        # the end of a measure listed at some earlier date we don't hold.
-        sanction.add("listingDate", start_date)
+        # we first saw the order.
+        sanction.add("listingDate", issued_date)
         sanction.add("summary", title)
         sanction.add("sourceUrl", file_url)
-        sanction.add("description", penalties)
+        sanction.add("description", restitution_comment)
         sanction.add("provisions", types)
         sanction.add("provisions", categories)
         # The respondent carries the risk only while the measure is in force.
@@ -359,12 +336,6 @@ def crawl_order(context: Context, row: dict[str, str]) -> None:
         # the order is the unit the FDIC publishes and amends, so a change to it
         # dates an amendment for each of the respondents it names.
         h.finalize_sanction(context, sanction, key=key, checksum=checksum)
-        # A closing order records the end of a measure listed at some earlier
-        # date we don't hold, so the day we first saw the order doesn't date its
-        # listing. Dropped after finalizing rather than by withholding the key,
-        # which would also give up dating amendments to the closing record.
-        if closing:
-            sanction.pop("listingDate")
         context.emit(sanction)
         entities.append(entity)
 
@@ -385,7 +356,7 @@ def crawl(context: Context) -> None:
     # data. That filter is deliberately not applied here. A removal and
     # prohibition order under section 8(e) bars a person from banking until the
     # regulators consent in writing, so it stays in force until the FDIC
-    # publishes a termination, however old it is. Most orders are old — 93% were
+    # publishes a termination, however old it is. Most orders are old — 94% were
     # issued more than five years ago — and over half of all the measures
     # recorded here have no end date, so an age cut would discard the greater
     # part of the risk this dataset exists to carry. Whether a respondent is
