@@ -7,12 +7,14 @@ from zavod.stateful.positions import PositionCategorisation, categorise
 
 # The roster lists each seat's titular deputy alongside their alternate (suplente).
 # Titulars hold one of the leadership/member roles below; suplentes carry "SU".
+# Board roles with several holders carry a rank suffix, e.g. "VP3" or "PRS1".
 SUPLENTE_ROLE = "SU"
 TITULAR_ROLES = {
     "P",  # Presidente
     "VP",  # Vicepresidente
     "S",  # Secretario
     "PS",  # Prosecretario
+    "PRS",  # Prosecretario
     "D",  # Diputado
 }
 
@@ -32,10 +34,11 @@ def crawl_deputy(
 ) -> None:
     # Only titular deputies are emitted; their alternates (suplentes) are skipped.
     role = row.pop("role")
+    role_label = row.pop("roleCompleto")
     if role == SUPLENTE_ROLE:
         return
-    if role not in TITULAR_ROLES:
-        raise ValueError(f"Unknown deputy role: {role!r}")
+    if role.rstrip("0123456789") not in TITULAR_ROLES:
+        raise ValueError(f"Unknown deputy role: {role!r} ({role_label!r})")
 
     record_id = row.pop("userDocument")
     party = row.pop("party")
