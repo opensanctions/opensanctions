@@ -30,6 +30,10 @@ export async function POST(req: NextRequest) {
   try {
     const dataset = getAsString(formData, 'dataset');
     const key = getAsString(formData, 'key');
+    const crawlerVersion = Number(getAsString(formData, 'crawler_version'));
+    if (!Number.isInteger(crawlerVersion)) {
+      throw new Error(`Invalid crawler_version for key ${key}`);
+    }
     const accepted = getAsBool(formData, 'accepted');
     const extractedData = getAsString(formData, 'extractedData');
     const acceptAndContinue = getAsBool(formData, 'accept_and_continue');
@@ -37,6 +41,7 @@ export async function POST(req: NextRequest) {
     await updateExtractionEntry({
       dataset,
       key,
+      crawlerVersion,
       accepted,
       extractedData: parseYaml(extractedData) as object,
       modifiedBy: email!,

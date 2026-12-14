@@ -462,6 +462,7 @@ def crawl_other_info(
         source_value=source_value,
         original_extraction=extraction,
         origin=LLM_VERSION,
+        crawler_version=1,
     )
     review.link_entity(context, entity)
 
@@ -678,4 +679,4 @@ def crawl(context: Context) -> None:
         if idx > 0 and idx % 100 == 0:
             context.flush()
 
-    # assert_all_accepted(context, raise_on_unaccepted=False)
+    # assert_all_accepted(context, crawler_version=1, raise_on_unaccepted=False)

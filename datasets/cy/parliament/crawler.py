@@ -3,7 +3,6 @@ import re
 from lxml.etree import strip_elements
 from zavod.extract.zyte_api import fetch_html
 from zavod.stateful.positions import PositionCategorisation, categorise
-from zavod.stateful.review import assert_all_accepted
 
 from zavod import Context, Entity
 from zavod import helpers as h
@@ -152,5 +151,5 @@ def crawl(context: Context) -> None:
     # At least one entry contains the originally-elected name too.
     # The urgency isn't such that entries must show up instantly, so let's
     # abort a publish when a name needs cleaning so we publish clean names.
-    assert_all_accepted(context, raise_on_unaccepted=True)
+    h.assert_all_names_accepted(context, raise_on_unaccepted=True)
     assert districts == 6, districts

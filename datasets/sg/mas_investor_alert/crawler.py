@@ -212,6 +212,7 @@ def apply_source_names(
             source_value=source_value,
             original_extraction=result,
             origin=LLM_MODEL_VERSION,
+            crawler_version=1,
         )
         review.link_entity(context, entity)
         if not review.accepted:
@@ -310,4 +311,4 @@ def crawl(context: Context) -> None:
             related=len(related_ids),
         )
 
-    assert_all_accepted(context, raise_on_unaccepted=False)
+    assert_all_accepted(context, crawler_version=1, raise_on_unaccepted=False)

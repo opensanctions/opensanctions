@@ -151,6 +151,7 @@ def crawl_enforcement_action(
         source_value=source_value,
         original_extraction=prompt_result,
         origin=LLM_MODEL,
+        crawler_version=1,
     )
 
     if not review.accepted:
@@ -184,4 +185,4 @@ def crawl(context: Context) -> None:
         assert date is not None
         crawl_enforcement_action(context, url, date, action_type)
 
-    assert_all_accepted(context, raise_on_unaccepted=False)
+    assert_all_accepted(context, crawler_version=1, raise_on_unaccepted=False)

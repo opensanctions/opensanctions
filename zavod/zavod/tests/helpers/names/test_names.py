@@ -15,7 +15,14 @@ from zavod.helpers import (
     make_name,
     split_comma_names,
 )
-from zavod.helpers.names import apply_names, review_key_parts, review_names
+from zavod.helpers.names import (
+    NAMES_REVIEW_VERSION,
+    apply_names,
+    assert_all_names_accepted,
+    review_key_parts,
+    review_names,
+)
+from zavod.exc import UnacceptedReviewsError
 from zavod.stateful.review import Review, review_key
 
 
@@ -206,7 +213,9 @@ def test_apply_reviewed_names_llm(
     names = Names(name=raw_name)
     key = review_key(review_key_parts(entity, names))
 
-    review = Review.by_key(vcontext.db, Names, vcontext.dataset.name, key)
+    review = Review.by_key(
+        vcontext.db, Names, vcontext.dataset.name, key, NAMES_REVIEW_VERSION
+    )
     review.accepted = True
     review.save(vcontext.db, new_revision=True)
 
@@ -238,7 +247,9 @@ def test_apply_reviewed_names_manual_irregular(
 
     # Original extraction is original names
     key = review_key(review_key_parts(entity, original))
-    review = Review.by_key(vcontext.db, Names, vcontext.dataset.name, key)
+    review = Review.by_key(
+        vcontext.db, Names, vcontext.dataset.name, key, NAMES_REVIEW_VERSION
+    )
     assert review.extracted_data == original
 
     # Until it's accepted, the original string is applied.
@@ -247,7 +258,9 @@ def test_apply_reviewed_names_manual_irregular(
     entity.set("name", [])  # clear to test after accept
 
     # simulate manually editing and accepting the review.
-    review = Review.by_key(vcontext.db, Names, vcontext.dataset.name, key)
+    review = Review.by_key(
+        vcontext.db, Names, vcontext.dataset.name, key, NAMES_REVIEW_VERSION
+    )
     review.accepted = True
     review.extracted_data = Names(name=["James Doe"], alias=["Jim Doe"])
     review.save(vcontext.db, new_revision=True)
@@ -292,7 +305,9 @@ def test_apply_reviewed_names_suggested_no_llm(vcontext: Context, zavod_db):
 
     # Original extraction is suggested names
     key = review_key(review_key_parts(entity, original))
-    review = Review.by_key(vcontext.db, Names, vcontext.dataset.name, key)
+    review = Review.by_key(
+        vcontext.db, Names, vcontext.dataset.name, key, NAMES_REVIEW_VERSION
+    )
     assert review.extracted_data == suggested
 
     # Source value is based on original without blanks and, not suggested.
@@ -421,3 +436,13 @@ def test_apply_names_sets_original_value(vcontext: Context):
     assert len(alias_stmts) == 1
     assert alias_stmts[0].value == "Johnny Doe"
     assert alias_stmts[0].original_value == "Mr. Johnny Doe"
+
+
+@patch("zavod.helpers.names.settings.OPENAI_API_KEY", None)
+def test_assert_all_names_accepted(vcontext: Context, zavod_db):
+    entity = vcontext.make("Person")
+    entity.id = "bla"
+    review_names(vcontext, entity, original=Names(name="Jim Doe"), is_irregular=True)
+
+    with pytest.raises(UnacceptedReviewsError, match="1 unaccepted items"):
+        assert_all_names_accepted(vcontext, raise_on_unaccepted=True)

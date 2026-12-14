@@ -6,7 +6,6 @@ from urllib.parse import urlparse
 from datapatch import Result
 from lxml import html as lxml_html
 from zavod.stateful.positions import PositionCategorisation, categorise
-from zavod.stateful.review import assert_all_accepted
 
 from zavod import Context, Entity
 from zavod import helpers as h
@@ -275,4 +274,4 @@ def crawl(context: Context) -> None:
         post_slugs=post_slugs,
     )
 
-    assert_all_accepted(context, raise_on_unaccepted=False)
+    h.assert_all_names_accepted(context, raise_on_unaccepted=False)
