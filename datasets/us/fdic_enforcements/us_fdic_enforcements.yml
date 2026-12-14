@@ -14,40 +14,21 @@ summary: >
   Formal enforcement actions against insured banks and the people who ran them
 description: |
   The Federal Deposit Insurance Corporation (FDIC) insures deposits at US banks
-  and savings associations and supervises the state-chartered banks that are not
-  members of the Federal Reserve System. Where it finds unsafe or unsound
-  practices, breaches of fiduciary duty or violations of law, it issues formal
-  enforcement actions against the institution or against the individual bankers
-  responsible.
+  and supervises the state-chartered banks that are not members of the Federal
+  Reserve System. It takes formal enforcement action against banks and the
+  individuals who run them for unsafe or unsound practices, breaches of
+  fiduciary duty or violations of law.
 
-  This dataset covers the orders the FDIC publishes in its Enforcement Decisions
-  and Orders database: cease-and-desist and consent orders, assessments of civil
-  money penalties, orders for restitution, prompt corrective action directives,
-  terminations of deposit insurance and — most consequential for individuals —
+  This dataset contains the orders in the FDIC's Enforcement Decisions and
+  Orders database, back to the mid-1970s. These include cease-and-desist and
+  consent orders, civil money penalties, restitution orders, prompt corrective
+  action directives and terminations of deposit insurance. They also include
   removal and prohibition orders under section 8(e) of the Federal Deposit
-  Insurance Act, which bar a person from working in the banking industry without
-  the written consent of the regulators. It also covers the notices, temporary
-  orders and modifications that accompany those actions, and reaches back to
-  the mid-1970s.
+  Insurance Act, which bar a person from the banking industry.
 
-  An order stays in this dataset after it has been terminated: the termination
-  date is recorded on the action rather than the entity being removed, and the
-  respondent keeps the order in their record but is no longer flagged as being
-  under enforcement. The FDIC publishes the document that terminates, withdraws
-  or dismisses an action as a record of its own, beside the action it closes.
-  Those documents are not listed here as separate actions, because the date
-  they carry is the date the FDIC also writes onto the action they close. Where
-  such a closing document is the only record the FDIC publishes of a
-  proceeding, that proceeding is not represented here.
-
-  Where a respondent's identity is withheld at the source the record is
-  published with the name redacted, and those respondents are not represented
-  here. The sums the FDIC assesses — civil money penalties and restitution —
-  are not carried as data either; the order document linked from each action
-  states the amount.
-
-  Alongside each respondent, the dataset carries the insured institution the
-  action concerned, identified by its FDIC certificate number.
+  Each action links the respondent to the insured institution it concerns,
+  identified by its FDIC certificate number. Terminated orders stay in the
+  dataset with their end date.
 tags:
   - list.enforcement
   - sector.banking
