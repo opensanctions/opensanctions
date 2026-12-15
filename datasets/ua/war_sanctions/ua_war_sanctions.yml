@@ -94,6 +94,32 @@ assertions:
         asset: 700
       UnknownLink:
         role: 1500
+    # Detail pages stay cached for up to 10 days, so a renamed source label empties its
+    # property gradually. These minima sit about 5 points below the healthy fill rates,
+    # so the run fails in the first days of a relabelling.
+    property_fill_rate:
+      Vessel:
+        name: 0.95
+        imoNumber: 0.95
+        type: 0.95
+        buildDate: 0.95
+        deadweightTonnage: 0.87
+        grossRegisteredTonnage: 0.84
+        pastFlags: 0.79
+        previousName: 0.76
+        flag: 0.75
+        callSign: 0.73
+        mmsi: 0.73
+      LegalEntity:
+        country: 0.93
+        registrationNumber: 0.8
+        taxNumber: 0.68
+      Person:
+        birthDate: 0.78
+        position: 0.7
+        taxNumber: 0.6
+        jurisdiction: 0.53
+        birthPlace: 0.45
   max:
     schema_entities:
       Organization: 100
