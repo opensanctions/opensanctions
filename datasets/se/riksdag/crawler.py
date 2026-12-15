@@ -107,12 +107,11 @@ def crawl(context: Context) -> None:
         context.data_url,
         params={
             "utformat": "json",
-            # rdlstatus="" gives only active members
-            # rdlstatus="tjanst" (in service, for whatever reason) gives all members of the current and past term
-            # rdlstatus="samtliga" (all) gives members of all terms (since 1991)
-            # We pass "tjanst" because some members don't include term dates in their data,
-            # so we can't reliably filter the really old ones from "samtliga".
-            "rdlstatus": "tjanst",
+            # rdlstatus="samtliga" gives members of all terms since 1991. The
+            # narrower "tjanst" drops the previous term some weeks after an
+            # election, while its members are still PEPs. make_occupancy drops
+            # mandates that ended beyond the after-office window.
+            "rdlstatus": "samtliga",
         },
         cache_days=3,
     )
@@ -128,12 +127,6 @@ def crawl(context: Context) -> None:
         h.apply_date(entity, "birthDate", item.pop("birth_year"))
         entity.add("citizenship", "se")
         entity.add("gender", item.pop("gender"))
-
-        # They only use abbreviations, which are pretty meaningless.
-        # Full names only on their website.
-        party_key = item.pop("party")
-        party = context.lookup_value("parties", party_key, warn_unmatched=True)
-        entity.add("political", party)
 
         entity.add("biography", extract_biography(item.pop("person_info", None)))
 
@@ -162,12 +155,19 @@ def crawl(context: Context) -> None:
             categorisation = categorise(context, position, default_is_pep=True)
             if not categorisation.is_pep:
                 continue
+            end_date: str | None = role.get("tom")
+            # The full member list goes back to 1991, and the after-office window
+            # filters it by end date. make_occupancy counts an undated mandate as
+            # current, which would make a long-gone member a current PEP. As of
+            # December 2026, all mandates in the source have an end date.
+            if not end_date:
+                continue
             occupancy = h.make_occupancy(
                 context,
                 person=entity,
                 position=position,
                 start_date=role.get("from"),
-                end_date=role.get("tom"),
+                end_date=end_date,
                 categorisation=categorisation,
                 # Citizenship is set explicitly above; don't let an MEP seat
                 # (country "eu") propagate onto the person as a country.
@@ -178,7 +178,12 @@ def crawl(context: Context) -> None:
                 context.emit(position)
                 context.emit(occupancy)
                 emitted = True
+        party_key = item.pop("party")
         if emitted:
+            # They only use abbreviations, which are pretty meaningless.
+            # Full names only on their website.
+            party = context.lookup_value("parties", party_key, warn_unmatched=True)
+            entity.add("political", party)
             context.emit(entity)
 
         context.audit_data(

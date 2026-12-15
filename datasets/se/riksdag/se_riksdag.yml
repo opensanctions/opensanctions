@@ -1,4 +1,4 @@
-title: Sweden Members of Riksdag
+title: Sweden Members of the Riksdag
 prefix: se-riksdag
 url: https://www.riksdagen.se/en/members-and-parties/members/
 coverage:
@@ -7,11 +7,15 @@ coverage:
 load_statements: true
 entry_point: crawler.py
 summary: >-
-  Current and recent members of the Swedish Parliament (Riksdag).
+  Current and former MPs and substitutes, plus cabinet ministers and Swedish MEPs
 description: |
-  This dataset provides information about the current and recent members of the Riksdag,
-  the national legislature of Sweden. It includes details such as name, date and place
-  of birth, parliamentary term, and political affiliation.
+  Current and historical members of the Riksdag (Sveriges riksdag), Sweden's unicameral
+  national legislature. Its members are elected by proportional representation for a
+  four-year term and hold the country's legislative power, including passing laws,
+  approving the budget, and overseeing the government.
+
+  The dataset also includes substitutes who have sat in the chamber, cabinet ministers,
+  and Swedish members of the European Parliament recorded by the Riksdag.
 tags:
   - list.pep
 publisher:
@@ -29,15 +33,21 @@ data:
   format: JSON
   lang: swe
 
-# 2018 - (maybe it's actually the current/past term? The docs aren't clear)
-# The parliament has 349 member seats
+# Members with a mandate inside the after-office window: about 1,340 in 2026.
 assertions:
   min:
     schema_entities:
-      Person: 490
+      Person: 1100
       Position: 1
     country_entities:
       se: 1
+  # The source lists every member since 1991. The crawler keeps only those whose
+  # mandate ended inside the after-office window, which excludes about 850 people.
+  # A count far above the usual one means old members got through, for example
+  # because of wrong end dates in the source.
+  max:
+    schema_entities:
+      Person: 1600
 
 lookups:
   keys:
@@ -87,6 +97,10 @@ lookups:
         value: Kristdemokraterna
       - match: nyd
         value: Ny demokrati
+      - match: FP
+        value: Folkpartiet liberalerna
+      - match: PP
+        value: Piratpartiet
       - match: JL
         value: Junilistan
       - match: FI
