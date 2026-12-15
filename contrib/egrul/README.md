@@ -7,26 +7,43 @@ references, and pointers to upcoming format versions.
 
 ## How to run
 
-Install a JVM (on macOS):
+The job has its own uv project in this folder, separate from zavod's environment. It
+needs [uv](https://docs.astral.sh/uv/) and a JVM that Spark supports. On macOS:
 
-	brew install openjdk@21
-	export JAVA_HOME=$(/usr/libexec/java_home -v 21)
+	brew install uv openjdk@21 icu4c
+
+Create the environment once. As for zavod (see [Dependencies on
+macOS](https://zavod.opensanctions.org/install/#dependencies-on-macos)), pyicu must be
+built from source against the system ICU library:
+
+	cd contrib/egrul/
+	PATH="$(brew --prefix icu4c)/bin:$PATH" uv sync --no-binary-package pyicu
+
+If another virtualenv is active, uv warns that `VIRTUAL_ENV` doesn't match the project
+environment and ignores it. That's expected.
 
 New source archives arrive in `gs://egrul.opensanctions.org` on their own: a systemd
 timer on the workspace VM (whose IP is allow-listed at the source) runs
 `operations/workspace/sync-egrul.sh` daily at 03:00, which mirrors any new zips from
-the source into the bucket.
+the source into the bucket. The job lists the bucket, so it needs Google Cloud
+credentials (`gcloud auth application-default login`).
 
-Run:
+Run, from the repository root:
 
-	# Install pyspark
-	uv pip install -r contrib/egrul/requirements.txt
 	# Use a persistent local cache of the source bucket
-	mkdir ~/egrul.opensanctions.org-cache
+	mkdir -p ~/egrul.opensanctions.org-cache
 	export LOCAL_BUCKET_CACHE_DIR="$HOME/egrul.opensanctions.org-cache"
 
 	# Run the job! See the script for what the Spark tuning flags are for.
 	contrib/egrul/run.sh
+
+Arguments to `run.sh` go to `spark-submit` and override its defaults. For example, to
+use 4 cores and a smaller heap:
+
+	contrib/egrul/run.sh --master 'local[4]' -c spark.driver.memory=8g
+
+The Hive tables go to `spark-warehouse/` and their metadata to `metastore_db/`, both in
+the repository root.
 
 
 ## How current state is assembled
@@ -71,7 +88,7 @@ that last listed it and the archive that stopped listing it.
 
 To see the source XML behind a record, feed an `origin` back to the debug tool:
 
-	python contrib/egrul/debug/extract_entity.py \
+	uv run --project contrib/egrul python contrib/egrul/debug/extract_entity.py \
 		"$LOCAL_BUCKET_CACHE_DIR/egrul/EGRUL_408/15.03.2026/EGRUL408_2026-03-15_1.zip" \
 		2630027580
 
