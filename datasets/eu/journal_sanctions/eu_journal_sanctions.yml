@@ -911,6 +911,12 @@ lookups:
       # registration number the act states rather than asserted to be an OGRN.
       - match: "11203400006072"
         prop: registrationNumber
+      # Council Implementing Regulation (EU) 2025/1980 prints "IMO number:
+      # 5878431" for Hafiz Darya Shipping Lines (HDSL). The number fails both
+      # the ship and the company IMO check digits, so it is kept as the
+      # registration number the act states rather than asserted to be an IMO.
+      - match: "5878431"
+        prop: registrationNumber
       - match: "Afghanistan diplomatic passport D0009721 (issued 12 Oct. 2021, under the name Hamidullah Saeed; expires 12 Oct. 2026)"
         value: "D0009721"
       - match: "Afghanistan diplomatic passport D0009726 (issued on 13 Oct. 2021 in Kabul, Afghanistan, under the name of Mohammad Fadel Aakhund; expires 13 Oct. 2026)"
@@ -1126,9 +1132,11 @@ lookups:
         value: "ve"
       - match: "Yemeni (Othman Ahmed Othman Al Omairah)"
         value: "ye"
+      # 32026R2807 prints the vessel Aegean's flag as "Unknown".
       - match:
           - "Europe"
           - "–"
+          - "Unknown"
         value: null
       # The EU's standard designation for Myanmar. Drop this once a rigour
       # release resolves the slash form on its own.
