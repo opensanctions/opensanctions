@@ -30,7 +30,7 @@ PARTY_RE = re.compile(
 )
 
 # The vessel-page row whose value links to the associated ships-company (shadow operator).
-OPERATOR_LABEL = "The person in connection with whomsanctions have been applied"
+OPERATOR_LABEL = "Person in relation to whomsanctions have been applied"
 
 # Vessel-page labels we read elsewhere (links block) or intentionally don't emit. Anything
 # left in the label map that isn't here trips a warning, so layout drift is caught loudly.
@@ -38,15 +38,15 @@ VESSEL_SKIP_LABELS = {
     "Category",  # free-text restating the sanction reason
     "Length (m)",  # no FtM vessel property
     "Sanctions",  # sanctioning country, already on the Sanction via publisher
-    "Sanctions lifted",
-    "Cases of AIS shutdown",  # behavioural flags — revisit if we want them as notes
-    "Calling at russian ports",
+    "Sanctions canceled",
+    "AIS disablement incidents",  # behavioural flags — revisit if we want them as notes
+    "Calls at Russian ports",
     "Visited ports",
-    "Builder (country)",  # shipyard — not modelled
+    "Shipyard (country)",  # shipyard — not modelled
 }
 
-# Entity-page (col-sm-8) labels we don't emit as properties. "Within the structure of
-# Rostec" is handled separately (parsed into Ownership edges), not skipped.
+# Entity-page (col-sm-8) labels we don't emit as properties. "In the Rostec structure" is
+# handled separately (parsed into Ownership edges), not skipped.
 COMPANY_SKIP_LABELS = {
     "Products",
     # Weapon systems linked to the entity (e.g. "Kh-59M2/M2A Missile"), which we don't model.
@@ -64,9 +64,10 @@ COMPANY_SKIP_LABELS = {
 }
 
 # Liquidated companies render a status badge inside the name label, so the label text reads
-# "Full name of legal entity Liquidated 30.05.2025" rather than the bare field name. We match
-# the name label by prefix and lift any trailing "Liquidated <date>" into a dissolution date.
-COMPANY_NAME_LABEL = "Full name of legal entity"
+# "Full name of the legal entity Liquidated 01.06.2022" rather than the bare field name. We
+# match the name label by prefix and lift any trailing "Liquidated <date>" into a
+# dissolution date.
+COMPANY_NAME_LABEL = "Full name of the legal entity"
 LIQUIDATED_RE = re.compile(r"\bLiquidated\b\s*(?P<date>[\d.]*)")
 
 # Company-page row listing the banks that serve the enterprise (linked to finances/companies).
@@ -84,23 +85,23 @@ PERSON_CITIZENSHIP_LABELS = ["Citizenship"]
 # russian federation"); the type.country lookups split those into components.
 PERSON_JURISDICTION_LABELS = ["Jurisdiction"]
 
-PERSON_DOB_LABELS = ["Date and place of birth", "DOB"]
+PERSON_DOB_LABELS = ["Date and place of birth", "Date of birth"]
 PERSON_BIRTHPLACE_LABELS = ["Place of birth"]
-PERSON_PASSPORT_LABELS = ["Passport", "Foreign passport"]
+PERSON_PASSPORT_LABELS = ["Passport", "International passport"]
 PERSON_POSITION_LABELS = [
     "Position",
-    "Positions or membership in the governance bodies of the russian MIC",
+    "Positions or membership in management bodies of the MIC of the Russian Federation",
     "Other positions",
     "Previous positions",
-    "Former position in the management bodies of the Russian military-industrial complex",
+    "Former position in the management bodies of the MIC of the Russian Federation",
     # Left untranslated by the /en site: "Former positions".
     "Колишні посади",
 ]
 
-PERSON_LINK_LABELS = ["Links", "Archive links"]
+PERSON_LINK_LABELS = ["Links", "Archival links"]
 
-# "Go to site" is a footer navigation button, not entity data.
-PERSON_SKIP_LABELS = {"Go to site", "Permission for illegal excavations"}
+# "Go to website" is a footer navigation button, not entity data.
+PERSON_SKIP_LABELS = {"Go to website", "Permission for illegal excavations"}
 
 
 # Persons list their name forms in a fixed order (verified across sections): the site
@@ -230,9 +231,9 @@ def pop_prefixed(pairs: dict[str, Element], prefix: str) -> tuple[Element | None
 def emit_succession(
     context: Context, predecessor_id: str, value_el: Element, page_url: str
 ) -> None:
-    """Link a liquidated company to the legal successor named in its 'Assignee' row.
+    """Link a liquidated company to the successor named in its 'Legal successor' row.
 
-    The Assignee value links to another company page whose trailing id keys the successor the
+    The value links to another company page whose trailing id keys the successor the
     same way every company page does, so we reference it without a fetch: a stub carries the
     name (visible here) and merges by id with the successor's own crawl when a listing reaches
     it. Silently no-ops when the row has no link or name.
@@ -292,7 +293,7 @@ def emit_serving_banks(
 
 
 def rostec_parent_id(context: Context, structure_el: Element | None) -> str | None:
-    """The immediate holding parent from a 'Within the structure of Rostec' chain.
+    """The immediate holding parent from an 'In the Rostec structure' chain.
 
     The row links the company itself first, then its ancestry up to Rostec State Corporation,
     so the 2nd link is the immediate parent. Returns None when the row is absent or names only
@@ -342,9 +343,7 @@ def crawl_entity_page(
     # `Ownership:asset` has to be an `Asset`, so a company we assert is owned by its holding
     # parent is emitted as a `Company` (which inherits from both LegalEntity and Asset).
     # Everything else stays a bare LegalEntity — nothing here tells us it is a business.
-    parent_id = rostec_parent_id(
-        context, pairs.pop("Within the structure of Rostec", None)
-    )
+    parent_id = rostec_parent_id(context, pairs.pop("In the Rostec structure", None))
 
     entity_id = context.make_slug("entity", url_id_of(url))
     if entity_id is None:
@@ -360,14 +359,15 @@ def crawl_entity_page(
         "alias", value_lines(pairs.pop("Abbreviated name of the legal entity", None))
     )
     entity.add("registrationNumber", pop_text(pairs, "Registration number"))
-    entity.add("taxNumber", pop_text(pairs, "TIN"))
+    entity.add("taxNumber", pop_text(pairs, "RNTRN"))
     # Populated on the finances/companies (bank) pages, empty elsewhere. bikCode is
     # Company-only, so a bank is cast up from LegalEntity; an empty row leaves it alone.
     swift = pop_text(pairs, "SWIFT")
     if swift is not None:
         entity.add("swiftBic", SWIFT_STATUS_RE.sub("", swift))
-    entity.add_cast("Company", "bikCode", pop_text(pairs, "BIC"))
-    entity.add("licenseNumber", pop_text(pairs, "Bank license"))
+    # The /en site leaves the BIC and bank licence labels in Ukrainian.
+    entity.add_cast("Company", "bikCode", pop_text(pairs, "БІК"))
+    entity.add("licenseNumber", pop_text(pairs, "Банківська ліцензія"))
     entity.add("country", pop_text(pairs, "Country"))
     entity.add("address", pop_text(pairs, "Address"))
     if topic is not None:
@@ -386,7 +386,7 @@ def crawl_entity_page(
         context, entity, key=program_key, program_key=program_key
     )
     sanction.set("programUrl", url)
-    sanction.add("reason", pop_text(pairs, "Reasons"))
+    sanction.add("reason", pop_text(pairs, "Grounds"))
     context.emit(entity)
     context.emit(sanction)
 
@@ -400,8 +400,8 @@ def crawl_entity_page(
         rel.add("role", "subsidiary of")
         context.emit(rel)
 
-    # Liquidated companies name their legal successor in an "Assignee" row.
-    successor_el = pairs.pop("Assignee", None)
+    # Liquidated companies name their legal successor in a "Legal successor" row.
+    successor_el = pairs.pop("Legal successor", None)
     if successor_el is not None:
         emit_succession(context, entity_id, successor_el, url)
 
@@ -428,24 +428,19 @@ def crawl_vessel_page(context: Context, url: str) -> None:
     # missing/faulty IMO doesn't drop the vessel.
     vessel.id = h.make_vessel_imo_id(imo) or context.make_slug("vessel", url_id_of(url))
     vessel.add("imoNumber", imo)
-    vessel.add("name", pop_text(pairs, "Vessel name"))
-    vessel.add("flag", pop_text(pairs, "Flag (Current)"))
+    vessel.add("name", pop_text(pairs, "Ship name"))
+    vessel.add("flag", pop_text(pairs, "Flag (current)"))
     vessel.add("mmsi", pop_text(pairs, "MMSI"))
     vessel.add("callSign", pop_text(pairs, "Call sign"))
-    vessel.add("type", pop_text(pairs, "Vessel Type"))
-    # The source relabelled the tonnage fields to carry the unit ("Gross tonnage (t)",
-    # "DWT (t)"). Read both the old and unit-suffixed labels so neither drift trips the
-    # unmapped-label warning; both feed the same numeric property.
-    vessel.add("grossRegisteredTonnage", pop_text(pairs, "Gross tonnage"))
+    vessel.add("type", pop_text(pairs, "Ship type"))
     vessel.add("grossRegisteredTonnage", pop_text(pairs, "Gross tonnage (t)"))
-    vessel.add("deadweightTonnage", pop_text(pairs, "DWT"))
-    vessel.add("deadweightTonnage", pop_text(pairs, "DWT (t)"))
+    vessel.add("deadweightTonnage", pop_text(pairs, "Deadweight (t)"))
     vessel.add("description", pop_text(pairs, "Vessel information"))
-    for name in h.multi_split(pop_text(pairs, "Former ship names"), [SPLIT]):
+    for name in h.multi_split(pop_text(pairs, "Former names of the ship"), [SPLIT]):
         vessel.add("previousName", name)
-    for flag in h.multi_split(pop_text(pairs, "Flags (former)"), [SPLIT]):
+    for flag in h.multi_split(pop_text(pairs, "Flags (previous)"), [SPLIT]):
         vessel.add("pastFlags", flag)
-    h.apply_date(vessel, "buildDate", pop_text(pairs, "Build year"))
+    h.apply_date(vessel, "buildDate", pop_text(pairs, "Year of construction"))
     vessel.add("topics", "poi")
     vessel.add("sourceUrl", url)
 
@@ -461,7 +456,7 @@ def crawl_vessel_page(context: Context, url: str) -> None:
     emit_party(
         context,
         vessel,
-        pop_text(pairs, "Ship Owner (IMO / Country / Date)"),
+        pop_text(pairs, "Shipowner (IMO / country / date)"),
         role="owner",
         schema="Ownership",
         from_prop="owner",
@@ -470,7 +465,7 @@ def crawl_vessel_page(context: Context, url: str) -> None:
     emit_party(
         context,
         vessel,
-        pop_text(pairs, "Commercial ship manager (IMO / Country / Date)"),
+        pop_text(pairs, "Commercial manager of the ship (IMO / country / date)"),
         role="commerce manager",
         schema="UnknownLink",
         from_prop="subject",
@@ -479,14 +474,14 @@ def crawl_vessel_page(context: Context, url: str) -> None:
     emit_party(
         context,
         vessel,
-        pop_text(pairs, "Ship Safety Management Manager (IMO / Country / Date)"),
+        pop_text(pairs, "Ship safety management manager (IMO / country / date)"),
         role="security manager",
         schema="UnknownLink",
         from_prop="subject",
         to_prop="object",
     )
 
-    pi_name = pop_text(pairs, "P&I Club")
+    pi_name = pop_text(pairs, "P&I insurance")
     if pi_name is not None:
         club = context.make("Organization")
         club.id = context.make_slug("pi-club", pi_name)
@@ -624,7 +619,7 @@ def crawl_person_page(
     person = context.make("Person")
     person.id = person_id
     add_person_names(person, take_lines("Name"))
-    person.add("taxNumber", take_lines("TIN"))
+    person.add("taxNumber", take_lines("RNTRN"))
     for label in PERSON_CITIZENSHIP_LABELS:
         person.add("citizenship", take_lines(label))
     for label in PERSON_JURISDICTION_LABELS:
@@ -672,7 +667,7 @@ def crawl_person_page(
         context, person, key=program_key, program_key=program_key
     )
     sanction.set("programUrl", url)
-    sanction.add("reason", take_lines("Reasons"))
+    sanction.add("reason", take_lines("Grounds"))
 
     for label in PERSON_LINK_LABELS:
         links_el = pairs.pop(label, None)
@@ -731,9 +726,9 @@ def crawl_vessels(context: Context) -> None:
 
 def crawl_tools(context: Context) -> None:
     """Tools factories (legal entities). The public /tools section lists equipment, not
-    companies; each equipment page links its manufacturer at /tools/company/<id>. Descending
-    into those is the only public path to the ~218 factory entities — the equipment itself is
-    not modelled. The seen-set avoids re-descending shared manufacturers.
+    companies; each equipment page links its manufacturer at /tools/companies/<id>.
+    Descending into those reaches the ~218 factory entities — the equipment itself is not
+    modelled. The seen-set avoids re-descending shared manufacturers.
     """
     seen: set[str] = set()
     for equip_url in crawl_listing(context, "tools"):
@@ -745,15 +740,15 @@ def crawl_tools(context: Context) -> None:
             cache_days=CACHE_DAYS,
         )
         for href in h.xpath_strings(
-            doc, "//a[contains(@href,'/tools/company/')]/@href"
+            doc, "//a[contains(@href,'/tools/companies/')]/@href"
         ):
-            match = re.search(r"/tools/company/(\d+)", href)
+            match = re.search(r"/tools/companies/(\d+)", href)
             if match is None or match.group(1) in seen:
                 continue
             seen.add(match.group(1))
             crawl_entity_page(
                 context,
-                f"{context.data_url}/tools/company/{match.group(1)}",
+                f"{context.data_url}/tools/companies/{match.group(1)}",
                 program_key="UA-WS-MILIND",
                 topic="poi",
             )
