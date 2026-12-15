@@ -1,0 +1,5 @@
+op,id,publishedDate,effectiveDate,recordId,programKey,annex,measure,listingDate,endDate,schema,name,alias,weakAlias,previousName,country,nationality,jurisdiction,birthDate,birthPlace,position,passportNumber,gender,appearance,fatherName,motherName,incorporationDate,legalForm,sector,registrationNumber,taxNumber,idNumber,innCode,ogrnCode,kppCode,okpoCode,leiCode,swiftBic,ticker,cryptoWallet,imoNumber,mmsi,flag,vesselType,address,phone,email,website,notes,related,extra,reason
+ADD,ad5335c19078cdb56024aaf1f6516ffef47db44b,2024-05-17,2024-06-25,,EU-RUS,XV,Services ban,,,LegalEntity,Voice of Europe,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,
+ADD,6700d55804b1fbd433f30289bd716e039302b537,2024-05-17,2024-06-25,,EU-RUS,XV,Services ban,,,LegalEntity,RIA Novosti,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,
+ADD,070a44fd635c03c75c3ad3d051da89c5a75e5704,2024-05-17,2024-06-25,,EU-RUS,XV,Services ban,,,LegalEntity,Izvestija,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,
+ADD,ac7572b4e791343b438ccc663dcc5664755d4d6d,2024-05-17,2024-06-25,,EU-RUS,XV,Services ban,,,LegalEntity,Rossiiskaja Gazeta,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,

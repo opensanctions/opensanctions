@@ -1,0 +1,8 @@
+op,id,publishedDate,effectiveDate,recordId,programKey,annex,measure,listingDate,endDate,schema,name,alias,weakAlias,previousName,country,nationality,jurisdiction,birthDate,birthPlace,position,passportNumber,gender,appearance,fatherName,motherName,incorporationDate,legalForm,sector,registrationNumber,taxNumber,idNumber,innCode,ogrnCode,kppCode,okpoCode,leiCode,swiftBic,ticker,cryptoWallet,imoNumber,mmsi,flag,vesselType,address,phone,email,website,notes,related,extra,reason
+DEL,06f4f10ceff72aacf07970ea3a893ed08b370c1e,2022-03-10,2022-03-11,8,EU-IRQ,IV,Asset freeze,,,Person,Aziz Salih al-Numan,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,
+DEL,72c235d8126c26b59e3a283af1b6b2b58dc4129e,2022-03-10,2022-03-11,10,EU-IRQ,IV,Asset freeze,,,Person,Kamal Mustafa Abdallah,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,
+DEL,2b00e4f43ba56fbb3a22e4e43441f92ce8107f0b,2022-03-10,2022-03-11,18,EU-IRQ,IV,Asset freeze,,,Person,Latif Nusayyif Jasim Al-Dulaymi,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,
+DEL,8d7de108bd3f3930e2a90b1c62fe09c47b5832cf,2022-03-10,2022-03-11,40,EU-IRQ,IV,Asset freeze,,,Person,Abd-al-Baqi Abd-al-Karim Abdallah Al-Sa'dun,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,
+DEL,62b292eb1fa3bed5f36730a7c25e994799898106,2022-03-10,2022-03-11,41,EU-IRQ,IV,Asset freeze,,,Person,Muhammad Zimam Abd-al-Razzaq Al-Sa'dun,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,
+DEL,1f51a121e57cfb714616087e4cec8c5e5fa39d2d,2022-03-10,2022-03-11,42,EU-IRQ,IV,Asset freeze,,,Person,Samir Abd al-Aziz Al-Najim,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,
+DEL,4ea63ff0d3d00ffbdbc8450c3364d885efae564c,2022-03-10,2022-03-11,53,EU-IRQ,IV,Asset freeze,,,Person,Qaid Hussein Al-Awadi,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,

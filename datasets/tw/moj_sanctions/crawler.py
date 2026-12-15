@@ -27,12 +27,15 @@ def ruling_id(context: Context, ruling_number: str) -> str:
 def apply_clean_date(
     entity: Entity, prop: str, row: dict[str, str], column: str
 ) -> None:
-    original = row.pop(f"{column}_original")
-    clean = row.pop(f"{column}_clean")
-    assert (original == "") == (clean == ""), (original, clean)
-    h.apply_date(
-        entity, prop, clean, original_value=original if original != clean else None
-    )
+    # A column can hold several dates, separated by ";".
+    originals = row.pop(f"{column}_original").split(";")
+    cleans = row.pop(f"{column}_clean").split(";")
+    assert len(originals) == len(cleans), (column, originals, cleans)
+    for original, clean in zip(originals, cleans):
+        assert (original == "") == (clean == ""), (original, clean)
+        h.apply_date(
+            entity, prop, clean, original_value=original if original != clean else None
+        )
 
 
 def crawl_related_party(
@@ -101,16 +104,24 @@ def crawl_row(context: Context, row: dict[str, str]) -> None:
         program_key=PROGRAM_KEY,
         source_program_key="資恐防制法第4條第1項",
     )
-    apply_clean_date(sanction, "startDate", row, "listing_date")
+    apply_clean_date(sanction, "listingDate", row, "listing_date")
+    apply_clean_date(sanction, "modifiedAt", row, "amendment_date")
     apply_clean_date(sanction, "endDate", row, "delisting_date")
-    if sanction.has("endDate"):
-        sanction.add("status", "active" if h.is_active(sanction) else "inactive")
+    # A delisting notice amends the designation too.
+    for stmt in sanction.get_statements("endDate"):
+        sanction.adopt_statement(stmt, prop="modifiedAt")
     sanction.add("authorityId", ruling_number)
     sanction.add("authorityId", row.pop("listing_notice_number"))
+    sanction.add("authorityId", row.pop("amendment_notice_number").split(";"))
     sanction.add("authorityId", row.pop("delisting_notice_number"))
     sanction.add("sourceUrl", row.pop("listing_url"))
     sanction.add("sourceUrl", row.pop("delisting_url"))
     sanction.add("summary", row.pop("delisting_reason"), lang="zho")
+    # A designation takes effect on the notice's date, and every amendment or
+    # delisting is a dated MOJ notice.
+    h.finalize_sanction(
+        context, sanction, effective_on_listing=True, amendments_dated=True
+    )
     if h.is_active(sanction):
         entity.add("topics", "sanction")
     context.emit(entity)

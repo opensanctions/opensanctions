@@ -47,6 +47,9 @@ def test_parse_act_results() -> None:
     assert act.amends == ("32024R1485",)
     assert act.based_on == ("12012E/TXT", "32024R1485")
     assert act.latest_consolidated == "02024R1485-20260713"
+    assert act.publication_date == "2026-07-14"
+    assert act.entry_into_force == ("2026-07-14", "2026-08-01")
+    assert act.to_dict()["entry_into_force"] == ["2026-07-14", "2026-08-01"]
     assert act.to_dict()["eli_url"].endswith("/eli/reg_impl/2026/1708/oj")
     assert act.request.data == cellar.build_act_query("32026R1708")
 
@@ -63,8 +66,43 @@ def test_framework_results_include_own_consolidated_family() -> None:
         "02024R1485-20260713",
     )
     assert act.latest_consolidated == "02024R1485-20260713"
+    # Pre-2023 acts only carry the date of the OJ issue they appeared in.
+    assert act.publication_date == "2024-05-29"
+    assert act.entry_into_force == ("2024-05-30",)
     query = cellar.build_act_query("32024R1485").decode("utf-8")
-    assert "BIND(COALESCE(?amended_framework, ?work) AS ?framework)" in query
+    assert "act_consolidated_based_on_resource_legal ?work" in query
+    assert "act_consolidated_based_on_resource_legal ?framework" in query
+    assert "STRSTARTS" not in query
+
+
+def test_parse_act_results_aggregates_union_rows() -> None:
+    # The act query binds one variable per row; values are collected per key.
+    def row(key: str, value: str) -> dict[str, dict[str, str]]:
+        return {key: {"type": "literal", "value": value}}
+
+    bindings = [
+        row("doc_date", "2019-07-08"),
+        row("oj_pub_date", "2019-07-09"),
+        row("eif_date", "2019-07-10"),
+        row(
+            "type", "http://publications.europa.eu/resource/authority/resource-type/REG"
+        ),
+        row("title", "Commission Regulation (EU) 2019/1163"),
+        row("amends_celex", "32014R0269"),
+        row("amends_celex", "32011R0753"),
+        row("cons_celex", "02014R0269-20190715"),
+        row("cons_celex", "02011R0753-20190715"),
+        row("cons_celex", "02014R0269-20190715"),
+    ]
+    act = cellar.parse_act_results("32019R1163", {"results": {"bindings": bindings}})
+
+    assert act.document_date == "2019-07-08"
+    assert act.publication_date == "2019-07-09"
+    assert act.entry_into_force == ("2019-07-10",)
+    assert act.resource_type == "REG"
+    assert act.amends == ("32011R0753", "32014R0269")
+    assert act.based_on == ()
+    assert act.consolidated == ("02011R0753-20190715", "02014R0269-20190715")
 
 
 def test_build_and_parse_related_acts_query() -> None:
@@ -102,7 +140,8 @@ def test_build_and_parse_consolidations_query() -> None:
     ).decode("utf-8")
     assert query.count('"32014R0833"^^xsd:string') == 1
     assert '"32024R1485"^^xsd:string' in query
-    assert "resource_legal_id_celex ?cons_celex" in query
+    assert "act_consolidated_based_on_resource_legal ?framework" in query
+    assert "STRSTARTS" not in query
 
     result = json.loads((FIXTURES / "consolidations.json").read_text())
     consolidations = cellar.parse_consolidations_results(result)
@@ -355,3 +394,180 @@ def test_http_errors_are_not_hidden(requests_mock) -> None:
     requests_mock.post(cellar.SPARQL_ENDPOINT, status_code=503)
     with pytest.raises(requests.HTTPError):
         cellar.CellarClient(requests.Session()).query_act("32026R1708")
+
+
+def test_cellar_url_encodes_corrigendum_celex() -> None:
+    url = cellar.cellar_url("32017R1568R(01)")
+    assert url.endswith("/celex/32017R1568R%2801%29")
+
+
+def test_build_and_parse_corrigenda_query() -> None:
+    query = cellar.build_corrigenda_query(["32017R1568", "32016R0466"]).decode()
+    assert '"32016R0466"^^xsd:string "32017R1568"^^xsd:string' in query
+    assert "resource_legal_corrects_resource_legal" in query
+    result = {
+        "results": {
+            "bindings": [
+                {
+                    "celex": {"value": "32017R1568R(01)"},
+                    "framework_celex": {"value": "32017R1568"},
+                    "relation": {"value": "corrects"},
+                    "doc_date": {"value": "2017-09-29"},
+                    "type": {
+                        "value": "http://publications.europa.eu/resource/authority/resource-type/CORRIGENDUM"
+                    },
+                }
+            ]
+        }
+    }
+    (act,) = cellar.parse_related_act_results(result)
+    assert act.celex == "32017R1568R(01)"
+    assert act.framework_celex == "32017R1568"
+    assert act.relation == "corrects"
+    assert act.resource_type == "CORRIGENDUM"
+
+
+def test_query_corrigenda_batches_large_target_sets(requests_mock) -> None:
+    def binding(celex: str) -> dict[str, dict[str, str]]:
+        return {
+            "celex": {"value": f"{celex}R(01)"},
+            "framework_celex": {"value": celex},
+            "relation": {"value": "corrects"},
+            "doc_date": {"value": f"2020-01-{celex[-2:]}"},
+            "type": {
+                "value": "http://publications.europa.eu/resource/authority/resource-type/CORRIGENDUM"
+            },
+        }
+
+    responses = [
+        {"json": {"results": {"bindings": [binding("32019R0102")]}}},
+        {"json": {"results": {"bindings": [binding("32019R0101")]}}},
+    ]
+    requests_mock.post(cellar.SPARQL_ENDPOINT, responses)
+    client = cellar.CellarClient(requests.Session())
+    targets = [f"32019R{n:04d}" for n in range(1, cellar.CORRIGENDA_BATCH + 2)]
+
+    found = client.query_corrigenda(targets)
+
+    assert requests_mock.call_count == 2
+    first, second = (r.body for r in requests_mock.request_history)
+    assert b'"32019R0001"^^xsd:string' in first
+    assert b'"32019R0201"^^xsd:string' in second
+    assert b'"32019R0201"^^xsd:string' not in first
+    assert [act.celex for act in found] == ["32019R0101R(01)", "32019R0102R(01)"]
+
+
+def _judgment_binding(
+    celex: str,
+    annulled: str,
+    framework: str = "32014R0269",
+    doc_date: str | None = "2024-04-10",
+    procedure: str | None = "ACTION_ANNU",
+) -> dict[str, dict[str, str]]:
+    binding = {
+        "celex": {"value": celex},
+        "framework_celex": {"value": framework},
+        "annulled_celex": {"value": annulled},
+    }
+    if doc_date is not None:
+        binding["doc_date"] = {"value": doc_date}
+    if procedure is not None:
+        binding["procedure"] = {
+            "value": f"http://publications.europa.eu/resource/authority/procjur/{procedure}"
+        }
+    return binding
+
+
+def test_build_judgments_query() -> None:
+    query = cellar.build_judgments_query(
+        ["32014R0269", "32014R0208", "32014R0269"]
+    ).decode("utf-8")
+    assert query.count('"32014R0269"^^xsd:string') == 1
+    assert '"32014R0208"^^xsd:string' in query
+    assert "case-law_amends_resource_legal" in query
+    # The framework itself is matched by CELEX, not by a BIND that runs before
+    # ?framework is bound.
+    assert "?annulled cdm:resource_legal_id_celex ?framework_celex" in query
+    assert "BIND" not in query
+    # Decisions are reached only through CELEX type D, not every legal basis.
+    assert query.count('"^3[0-9]{4}D"') == 2
+    assert 'STRSTARTS(?celex, "6")' in query
+    with pytest.raises(ValueError, match="At least one"):
+        cellar.build_judgments_query([])
+
+
+def test_parse_judgments_results_groups_by_judgment_and_framework() -> None:
+    result = {
+        "results": {
+            "bindings": [
+                _judgment_binding("62022TJ0301", "32022R1529"),
+                _judgment_binding("62022TJ0301", "32022R0336"),
+                _judgment_binding("62022TJ0301", "32022R0336", procedure="ACTION_DAM"),
+                _judgment_binding(
+                    "62014TJ0316(01)",
+                    "32014R0790",
+                    framework="32001R2580",
+                    doc_date="2022-11-30",
+                    procedure="JUDG_REF_BACK",
+                ),
+                _judgment_binding(
+                    "62014TO0494(01)",
+                    "32014R0381",
+                    framework="32014R0208",
+                    doc_date=None,
+                    procedure=None,
+                ),
+            ]
+        }
+    }
+    judgments = cellar.parse_judgments_results(result)
+
+    assert [j.celex for j in judgments] == [
+        "62014TO0494(01)",
+        "62014TJ0316(01)",
+        "62022TJ0301",
+    ]
+    undated, referral, aven = judgments
+    assert undated.document_date is None
+    assert undated.procedures == ()
+    assert referral.framework_celex == "32001R2580"
+    assert aven.annulled == ("32022R0336", "32022R1529")
+    assert aven.procedures == ("ACTION_ANNU", "ACTION_DAM")
+    assert aven.to_dict()["eur_lex_url"].endswith("CELEX:62022TJ0301")
+
+
+def test_parse_judgments_results_rejects_bad_bindings() -> None:
+    with pytest.raises(ValueError, match="Invalid CELLAR"):
+        cellar.parse_judgments_results({})
+    with pytest.raises(ValueError, match="Invalid judgment binding"):
+        cellar.parse_judgments_results(
+            {"results": {"bindings": [{"celex": {"value": "62022TJ0301"}}]}}
+        )
+    with pytest.raises(ValueError, match="Not a case-law"):
+        cellar.parse_judgments_results(
+            {"results": {"bindings": [_judgment_binding("32022R0336", "32022R0336")]}}
+        )
+    with pytest.raises(ValueError, match="Several document dates"):
+        cellar.parse_judgments_results(
+            {
+                "results": {
+                    "bindings": [
+                        _judgment_binding("62022TJ0301", "32022R0336"),
+                        _judgment_binding(
+                            "62022TJ0301", "32022R1529", doc_date="2024-04-11"
+                        ),
+                    ]
+                }
+            }
+        )
+
+
+def test_cellar_client_queries_judgments(requests_mock) -> None:
+    result = {"results": {"bindings": [_judgment_binding("62022TJ0301", "32022R0336")]}}
+    requests_mock.post(cellar.SPARQL_ENDPOINT, json=result)
+    client = cellar.CellarClient(requests.Session())
+
+    (judgment,) = client.query_judgments("32014R0269")
+
+    assert judgment.celex == "62022TJ0301"
+    assert b'"32014R0269"^^xsd:string' in requests_mock.last_request.body

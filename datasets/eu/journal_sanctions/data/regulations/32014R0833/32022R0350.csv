@@ -1,0 +1,7 @@
+op,id,publishedDate,effectiveDate,recordId,programKey,annex,measure,listingDate,endDate,schema,name,alias,weakAlias,previousName,country,nationality,jurisdiction,birthDate,birthPlace,position,passportNumber,gender,appearance,fatherName,motherName,incorporationDate,legalForm,sector,registrationNumber,taxNumber,idNumber,innCode,ogrnCode,kppCode,okpoCode,leiCode,swiftBic,ticker,cryptoWallet,imoNumber,mmsi,flag,vesselType,address,phone,email,website,notes,related,extra,reason
+ADD,50653e427f517a7434029a22c860336925cfaf5a,2022-03-02,2022-03-02,,EU-RUS,XV,Services ban,,,LegalEntity,RT- Russia Today English,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,
+ADD,f32f6474b75d91920237d08887f6a61eb4b410ba,2022-03-02,2022-03-02,,EU-RUS,XV,Services ban,,,LegalEntity,RT- Russia Today UK,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,
+ADD,bddac604a7095fbf7c7ad14477061ce7a8ce2213,2022-03-02,2022-03-02,,EU-RUS,XV,Services ban,,,LegalEntity,RT - Russia Today Germany,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,
+ADD,7f3200690f2136ba993ae3488c4704fd22e34ae4,2022-03-02,2022-03-02,,EU-RUS,XV,Services ban,,,LegalEntity,RT - Russia Today France,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,
+ADD,d22579eb94f3ac5a3992cbb431f1f1424035b5a0,2022-03-02,2022-03-02,,EU-RUS,XV,Services ban,,,LegalEntity,RT- Russia Today Spanish,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,
+ADD,0df9676ad18ce4fa142120fdf7ad88efeeb13f8f,2022-03-02,2022-03-02,,EU-RUS,XV,Services ban,,,LegalEntity,Sputnik,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,

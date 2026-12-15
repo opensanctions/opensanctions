@@ -11,6 +11,7 @@ from hashlib import sha256
 from pathlib import Path
 from collections.abc import Iterable, Iterator, Mapping
 from typing import Any, Protocol
+from urllib.parse import quote
 
 import click
 import orjson
@@ -38,31 +39,41 @@ PREFIX cdm: <http://publications.europa.eu/ontology/cdm#>
 PREFIX lang: <http://publications.europa.eu/resource/authority/language/>
 PREFIX xsd: <http://www.w3.org/2001/XMLSchema#>
 
-SELECT DISTINCT ?title ?doc_date ?type ?eli ?amends_celex ?based_on_celex
-                ?cons_celex WHERE {
+SELECT DISTINCT ?title ?doc_date ?pub_date ?oj_pub_date ?eif_date ?type ?eli
+                ?amends_celex ?based_on_celex ?cons_celex WHERE {
   ?work cdm:resource_legal_id_celex "CELEX_ID"^^xsd:string .
-  OPTIONAL { ?work cdm:work_date_document ?doc_date . }
-  OPTIONAL { ?work cdm:work_has_resource-type ?type . }
-  OPTIONAL { ?work cdm:resource_legal_eli ?eli . }
-  OPTIONAL {
+  # One branch per value, so an act amending dozens of frameworks yields rows
+  # that add up rather than a cross product of its multi-valued properties.
+  { ?work cdm:work_date_document ?doc_date . }
+  UNION { ?work cdm:official-journal-act_date_publication ?pub_date . }
+  UNION {
+    ?work cdm:resource_legal_published_in_official-journal ?oj .
+    ?oj cdm:publication_general_date_publication ?oj_pub_date .
+  }
+  UNION { ?work cdm:resource_legal_date_entry-into-force ?eif_date . }
+  UNION { ?work cdm:work_has_resource-type ?type . }
+  UNION { ?work cdm:resource_legal_eli ?eli . }
+  UNION {
     ?expression cdm:expression_belongs_to_work ?work ;
                 cdm:expression_uses_language lang:ENG ;
                 cdm:expression_title ?title .
   }
-  OPTIONAL {
-    ?work cdm:resource_legal_amends_resource_legal ?amended_framework .
-    ?amended_framework cdm:resource_legal_id_celex ?amends_celex .
+  UNION {
+    ?work cdm:resource_legal_amends_resource_legal ?amended .
+    ?amended cdm:resource_legal_id_celex ?amends_celex .
   }
-  OPTIONAL {
-    ?work cdm:resource_legal_based_on_resource_legal ?based_on .
-    ?based_on cdm:resource_legal_id_celex ?based_on_celex .
+  UNION {
+    ?work cdm:resource_legal_based_on_resource_legal ?basis .
+    ?basis cdm:resource_legal_id_celex ?based_on_celex .
   }
-  BIND(COALESCE(?amended_framework, ?work) AS ?framework)
-  OPTIONAL {
-    ?framework cdm:resource_legal_id_celex ?framework_celex .
-    ?consolidated cdm:resource_legal_id_celex ?cons_celex .
-    FILTER(STRSTARTS(STR(?cons_celex),
-                     CONCAT("0", SUBSTR(STR(?framework_celex), 2), "-")))
+  UNION {
+    ?consolidated cdm:act_consolidated_based_on_resource_legal ?work ;
+                  cdm:resource_legal_id_celex ?cons_celex .
+  }
+  UNION {
+    ?work cdm:resource_legal_amends_resource_legal ?framework .
+    ?consolidated cdm:act_consolidated_based_on_resource_legal ?framework ;
+                  cdm:resource_legal_id_celex ?cons_celex .
   }
 }
 """
@@ -100,13 +111,28 @@ SELECT DISTINCT ?celex ?framework_celex ?relation ?title ?doc_date ?type WHERE {
 ORDER BY ?doc_date ?celex ?framework_celex ?relation
 """
 
-# Every consolidated text points at the framework act it consolidates through
-# `act_consolidated_based_on_resource_legal`, so the query follows that link
-# from each framework to its versions. It is an indexed lookup and returns the
-# same versions as matching the CELEX prefix ("02014R0269-") as a string, which
-# scans every CELEX in CELLAR and takes minutes. The similar-sounding
-# `act_consolidated_consolidates_resource_legal` lists the amending acts, and on
-# older versions omits the framework itself.
+CORRIGENDA_QUERY = """
+PREFIX cdm: <http://publications.europa.eu/ontology/cdm#>
+PREFIX lang: <http://publications.europa.eu/resource/authority/language/>
+PREFIX rt: <http://publications.europa.eu/resource/authority/resource-type/>
+PREFIX xsd: <http://www.w3.org/2001/XMLSchema#>
+
+SELECT DISTINCT ?celex ?framework_celex ?relation ?title ?doc_date ?type WHERE {
+  VALUES ?framework_celex { FRAMEWORK_VALUES }
+  ?corrected cdm:resource_legal_id_celex ?framework_celex .
+  ?work cdm:resource_legal_corrects_resource_legal ?corrected ;
+        cdm:resource_legal_id_celex ?celex ;
+        cdm:work_date_document ?doc_date ;
+        cdm:work_has_resource-type ?type .
+  FILTER (?type = rt:CORRIGENDUM)
+  BIND("corrects" AS ?relation)
+  ?expression cdm:expression_belongs_to_work ?work ;
+              cdm:expression_uses_language lang:ENG .
+  OPTIONAL { ?expression cdm:expression_title ?title . }
+}
+ORDER BY ?doc_date ?celex ?framework_celex
+"""
+
 CONSOLIDATIONS_QUERY = """
 PREFIX cdm: <http://publications.europa.eu/ontology/cdm#>
 PREFIX xsd: <http://www.w3.org/2001/XMLSchema#>
@@ -114,12 +140,55 @@ PREFIX xsd: <http://www.w3.org/2001/XMLSchema#>
 SELECT DISTINCT ?framework_celex ?cons_celex WHERE {
   VALUES ?framework_celex { FRAMEWORK_VALUES }
   ?framework cdm:resource_legal_id_celex ?framework_celex .
+  # Unlike act_consolidated_consolidates_resource_legal, this edge reaches
+  # every consolidation of the framework and none of other acts.
   ?consolidated cdm:act_consolidated_based_on_resource_legal ?framework ;
                 cdm:resource_legal_id_celex ?cons_celex .
 }
 """
 
+# A judgment of the EU courts that annuls an act, in whole or as it concerns
+# one party, links to it through `case-law_amends_resource_legal`. Sanctions
+# judgments often name only the CFSP decision or an act implementing it, so
+# the query looks at the framework, the acts amending it or based on it, the
+# decisions the framework is based on, and the acts amending or based on those.
+# The decision branches keep to CELEX type D: an unrestricted legal basis also
+# reaches the Treaty articles that thousands of acts share. The framework's own
+# branch matches by CELEX, as `BIND(?framework AS ?annulled)` would run before
+# ?framework is bound and match nothing.
+JUDGMENTS_QUERY = """
+PREFIX cdm: <http://publications.europa.eu/ontology/cdm#>
+PREFIX xsd: <http://www.w3.org/2001/XMLSchema#>
+
+SELECT DISTINCT ?framework_celex ?celex ?doc_date ?annulled_celex ?procedure WHERE {
+  VALUES ?framework_celex { FRAMEWORK_VALUES }
+  ?framework cdm:resource_legal_id_celex ?framework_celex .
+  { ?annulled cdm:resource_legal_id_celex ?framework_celex . }
+  UNION { ?annulled cdm:resource_legal_amends_resource_legal ?framework . }
+  UNION { ?annulled cdm:resource_legal_based_on_resource_legal ?framework . }
+  UNION {
+    ?framework cdm:resource_legal_based_on_resource_legal ?annulled .
+    ?annulled cdm:resource_legal_id_celex ?basis_celex .
+    FILTER (REGEX(?basis_celex, "^3[0-9]{4}D"))
+  }
+  UNION {
+    ?framework cdm:resource_legal_based_on_resource_legal ?decision .
+    ?decision cdm:resource_legal_id_celex ?decision_celex .
+    FILTER (REGEX(?decision_celex, "^3[0-9]{4}D"))
+    { ?annulled cdm:resource_legal_amends_resource_legal ?decision . }
+    UNION { ?annulled cdm:resource_legal_based_on_resource_legal ?decision . }
+  }
+  ?judgment cdm:case-law_amends_resource_legal ?annulled ;
+            cdm:resource_legal_id_celex ?celex .
+  FILTER (STRSTARTS(?celex, "6"))
+  ?annulled cdm:resource_legal_id_celex ?annulled_celex .
+  OPTIONAL { ?judgment cdm:work_date_document ?doc_date . }
+  OPTIONAL { ?judgment cdm:case-law_has_procjur ?procedure . }
+}
+"""
+
 RELATED_ACT_TYPES = ("REG_IMPL", "DEC_IMPL", "REG", "DEC")
+CORRIGENDA_BATCH = 200
 
 
 @dataclass(frozen=True)
@@ -144,6 +213,12 @@ class Act:
     celex: str
     title: str | None
     document_date: str | None
+    # Acts published since the act-by-act Official Journal (October 2023)
+    # carry their own publication date; older ones inherit their OJ issue's.
+    publication_date: str | None
+    # Several values when provisions enter into force or apply on different
+    # dates; the act's final article says which applies to what.
+    entry_into_force: tuple[str, ...]
     resource_type: str | None
     eli: str | None
     amends: tuple[str, ...]
@@ -165,8 +240,10 @@ class Act:
             "consolidated": list(self.consolidated),
             "document_date": self.document_date,
             "eli_url": self.eli,
+            "entry_into_force": list(self.entry_into_force),
             "eur_lex_url": eur_lex_url(self.celex),
             "latest_consolidated": self.latest_consolidated,
+            "publication_date": self.publication_date,
             "resource_type": self.resource_type,
             "resource_url": cellar_url(self.celex),
             "title": self.title,
@@ -198,6 +275,33 @@ class RelatedAct:
             "relation": self.relation,
             "resource_type": self.resource_type,
             "title": self.title,
+        }
+
+
+@dataclass(frozen=True)
+class Judgment:
+    """Represent a judgment or order of the EU courts that annuls acts.
+
+    It is linked to one framework through the annulled acts. CELLAR records
+    the link for a judgment that annuls an act in part, such as for one
+    listed person, and does not say for whom.
+    """
+
+    celex: str
+    framework_celex: str
+    document_date: str | None
+    annulled: tuple[str, ...]
+    procedures: tuple[str, ...]
+
+    def to_dict(self) -> dict[str, Any]:
+        """Return stable JSON fields for crawler issues and command output."""
+        return {
+            "annulled": list(self.annulled),
+            "celex": self.celex,
+            "document_date": self.document_date,
+            "eur_lex_url": eur_lex_url(self.celex),
+            "framework_celex": self.framework_celex,
+            "procedures": list(self.procedures),
         }
 
 
@@ -356,6 +460,35 @@ class CellarClient:
             self.clear(request)
             raise
 
+    def query_corrigenda(
+        self, celexes: str | Iterable[str], cache_days: int | None = 1
+    ) -> tuple[RelatedAct, ...]:
+        """Find the English corrigenda that correct any of the given acts.
+
+        Corrigenda are language-specific; one without an English expression
+        leaves the English text unchanged and is not returned. Each result's
+        `framework_celex` is the corrected act and its `relation` is
+        "corrects".
+        """
+        values = _normalize_frameworks(celexes)
+        found: list[RelatedAct] = []
+        # The endpoint rejects request bodies over about 8 KB with a 403.
+        for start in range(0, len(values), CORRIGENDA_BATCH):
+            request = corrigenda_request(values[start : start + CORRIGENDA_BATCH])
+            response = self._fetch(request, cache_days)
+            try:
+                result = orjson.loads(response.content)
+                found.extend(parse_related_act_results(result))
+            except Exception:
+                self.clear(request)
+                raise
+        return tuple(
+            sorted(
+                found,
+                key=lambda act: (act.document_date, act.celex, act.framework_celex),
+            )
+        )
+
     def query_consolidations(
         self,
         framework_celexes: str | Iterable[str],
@@ -372,6 +505,28 @@ class CellarClient:
         try:
             result = orjson.loads(response.content)
             return parse_consolidations_results(result)
+        except Exception:
+            self.clear(request)
+            raise
+
+    def query_judgments(
+        self,
+        framework_celexes: str | Iterable[str],
+        cache_days: int | None = 1,
+    ) -> tuple[Judgment, ...]:
+        """Find the judgments and orders of the EU courts that annul acts of frameworks.
+
+        Use this to notice court annulments of designations, which are not acts
+        related to the framework and so escape `query_related_acts`. The links
+        are only as complete as CELLAR's metadata: some judgments are linked
+        late or not at all, and an appeal to the Court of Justice that sets a
+        judgment aside does not remove its link.
+        """
+        request = judgments_request(framework_celexes)
+        response = self._fetch(request, cache_days)
+        try:
+            result = orjson.loads(response.content)
+            return parse_judgments_results(result)
         except Exception:
             self.clear(request)
             raise
@@ -402,7 +557,9 @@ class CellarClient:
 
 def cellar_url(value: str) -> str:
     """Build the content-negotiated CELLAR resource URL for a CELEX."""
-    return CELLAR_RESOURCE_URL.format(celex=normalize(value))
+    # Corrigendum CELEXes carry parentheses ("32017R1568R(01)"), which CELLAR
+    # only resolves percent-encoded.
+    return CELLAR_RESOURCE_URL.format(celex=quote(normalize(value), safe=""))
 
 
 def expression_headers(language: str, media_type: str) -> dict[str, str]:
@@ -476,12 +633,47 @@ def related_acts_request(
     )
 
 
+def build_corrigenda_query(celexes: str | Iterable[str]) -> bytes:
+    """Build a query for the corrigenda of several acts."""
+    values = _normalize_frameworks(celexes)
+    celex_values = " ".join(f'"{celex}"^^xsd:string' for celex in values)
+    return CORRIGENDA_QUERY.replace("FRAMEWORK_VALUES", celex_values).encode("utf-8")
+
+
+def corrigenda_request(celexes: str | Iterable[str]) -> Request:
+    """Build the exact request for finding the corrigenda of several acts."""
+    return Request(
+        SPARQL_ENDPOINT,
+        method="POST",
+        data=build_corrigenda_query(celexes),
+        headers=tuple(SPARQL_HEADERS.items()),
+    )
+
+
 def build_consolidations_query(framework_celexes: str | Iterable[str]) -> bytes:
     """Build a query for the consolidated versions of several framework acts."""
     values = _normalize_frameworks(framework_celexes)
     framework_values = " ".join(f'"{celex}"^^xsd:string' for celex in values)
     query = CONSOLIDATIONS_QUERY.replace("FRAMEWORK_VALUES", framework_values)
     return query.encode("utf-8")
+
+
+def build_judgments_query(framework_celexes: str | Iterable[str]) -> bytes:
+    """Build a query for the judgments that annul acts of several frameworks."""
+    values = _normalize_frameworks(framework_celexes)
+    framework_values = " ".join(f'"{celex}"^^xsd:string' for celex in values)
+    query = JUDGMENTS_QUERY.replace("FRAMEWORK_VALUES", framework_values)
+    return query.encode("utf-8")
+
+
+def judgments_request(framework_celexes: str | Iterable[str]) -> Request:
+    """Build the exact request for finding judgments that annul framework acts."""
+    return Request(
+        SPARQL_ENDPOINT,
+        method="POST",
+        data=build_judgments_query(framework_celexes),
+        headers=tuple(SPARQL_HEADERS.items()),
+    )
 
 
 def consolidations_request(framework_celexes: str | Iterable[str]) -> Request:
@@ -548,6 +740,8 @@ def parse_act_results(value: str, result: Any, request: Request | None = None) -
         celex=celex,
         title=first("title"),
         document_date=first("doc_date"),
+        publication_date=first("pub_date") or first("oj_pub_date"),
+        entry_into_force=values("eif_date"),
         resource_type=resource_type,
         eli=first("eli"),
         amends=values("amends_celex"),
@@ -574,7 +768,7 @@ def parse_related_act_results(result: Any) -> tuple[RelatedAct, ...]:
             resource_type = str(binding["type"]["value"]).rstrip("/").rsplit("/", 1)[-1]
         except (KeyError, TypeError, ValueError) as exc:
             raise ValueError("Invalid related-act binding in CELLAR response") from exc
-        if relation not in {"amends", "based_on"}:
+        if relation not in {"amends", "based_on", "corrects"}:
             raise ValueError(f"Unsupported CELLAR relationship: {relation}")
         key = (celex, framework, relation, document_date, resource_type)
         title = str(binding.get("title", {}).get("value", "")).strip()
@@ -631,6 +825,64 @@ def parse_consolidations_results(result: Any) -> dict[str, tuple[str, ...]]:
         if consolidated:
             found.setdefault(framework, set()).add(consolidated)
     return {celex: tuple(sorted(values)) for celex, values in found.items()}
+
+
+def parse_judgments_results(result: Any) -> tuple[Judgment, ...]:
+    """Group the annulled acts and procedures of each judgment and framework.
+
+    A judgment's procedures are the last segment of CELLAR's procedure URIs,
+    such as `ACTION_ANNU` for an action for annulment.
+    """
+    try:
+        bindings = result["results"]["bindings"]
+    except (KeyError, TypeError) as exc:
+        raise ValueError("Invalid CELLAR SPARQL response") from exc
+
+    dates: dict[tuple[str, str], set[str]] = {}
+    annulled: dict[tuple[str, str], set[str]] = {}
+    procedures: dict[tuple[str, str], set[str]] = {}
+    for binding in bindings:
+        try:
+            celex = normalize(str(binding["celex"]["value"]))
+            framework = normalize(str(binding["framework_celex"]["value"]))
+            act = normalize(str(binding["annulled_celex"]["value"]))
+        except (KeyError, TypeError, ValueError) as exc:
+            raise ValueError("Invalid judgment binding in CELLAR response") from exc
+        if not celex.startswith("6"):
+            raise ValueError(f"Not a case-law CELEX: {celex}")
+        key = (celex, framework)
+        annulled.setdefault(key, set()).add(act)
+        doc_date = str(binding.get("doc_date", {}).get("value", "")).strip()
+        if doc_date:
+            dates.setdefault(key, set()).add(doc_date)
+        procedure = str(binding.get("procedure", {}).get("value", "")).strip()
+        if procedure:
+            procedures.setdefault(key, set()).add(procedure.rsplit("/", 1)[-1])
+
+    judgments = []
+    for key, acts in annulled.items():
+        key_dates = dates.get(key, set())
+        if len(key_dates) > 1:
+            raise ValueError(f"Several document dates for {key[0]}: {key_dates}")
+        judgments.append(
+            Judgment(
+                celex=key[0],
+                framework_celex=key[1],
+                document_date=min(key_dates, default=None),
+                annulled=tuple(sorted(acts)),
+                procedures=tuple(sorted(procedures.get(key, set()))),
+            )
+        )
+    return tuple(
+        sorted(
+            judgments,
+            key=lambda item: (
+                item.document_date or "",
+                item.celex,
+                item.framework_celex,
+            ),
+        )
+    )
 
 
 @contextmanager

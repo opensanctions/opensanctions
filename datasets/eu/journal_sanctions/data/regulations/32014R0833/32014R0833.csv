@@ -1,0 +1,6 @@
+op,id,publishedDate,effectiveDate,recordId,programKey,annex,measure,listingDate,endDate,schema,name,alias,weakAlias,previousName,country,nationality,jurisdiction,birthDate,birthPlace,position,passportNumber,gender,appearance,fatherName,motherName,incorporationDate,legalForm,sector,registrationNumber,taxNumber,idNumber,innCode,ogrnCode,kppCode,okpoCode,leiCode,swiftBic,ticker,cryptoWallet,imoNumber,mmsi,flag,vesselType,address,phone,email,website,notes,related,extra,reason
+ADD,03ea5ebd8af4a661638aef98bf2bf7abb642aedf,2014-07-31,2014-08-01,1,EU-RUS,III,Financial restrictions,,,LegalEntity,SBERBANK,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,
+ADD,c6a1f37009ab22e1e017f9d691c127c95b991437,2014-07-31,2014-08-01,2,EU-RUS,III,Financial restrictions,,,LegalEntity,VTB BANK,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,
+ADD,ba77f0c6fde3ca4355f985088fa2592dd111d0ae,2014-07-31,2014-08-01,3,EU-RUS,III,Financial restrictions,,,LegalEntity,GAZPROMBANK,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,
+ADD,443d55279163f536ed31bcfec86e350b94af7859,2014-07-31,2014-08-01,4,EU-RUS,III,Financial restrictions,,,LegalEntity,VNESHECONOMBANK (VEB),,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,
+ADD,dcacc5a9e2ea6ebf8f537855b689a1d8ef7c5e47,2014-07-31,2014-08-01,5,EU-RUS,III,Financial restrictions,,,LegalEntity,ROSSELKHOZBANK,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,

@@ -59,7 +59,10 @@ config:
     #
     # 1. Extract the new PDF into CSV rows: a designation (CFT Act Art. 4(1))
     #    adds rows, and a delisting (Art. 4(3)) fills the delisting_ columns of
-    #    the existing row instead of deleting it. Copy each field verbatim and
+    #    the existing row instead of deleting it. A correction or amendment,
+    #    also one cited only in a PDF's remarks (備註), adds its notice number
+    #    and date to the amendment_ columns of each row it touches (";"
+    #    separated); it sets modifiedAt. Copy each field verbatim and
     #    put the ISO form of dates (ROC years +1911) in the _clean column.
     # 2. Check the draft against the scan. A record can continue across a page
     #    break, and LLM extraction has attached such fields to the next record.
