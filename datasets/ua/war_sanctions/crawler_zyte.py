@@ -416,6 +416,91 @@ def crawl_entity_page(
     return entity_id
 
 
+def apply_birth_lines(person: Entity, lines: list[str]) -> None:
+    """Read birth date and place from the lines of a birth field.
+
+    The field carries the date then the place, usually as separate <br> lines
+    ("30.11.1979" / "Moscow, RSFSR, USSR") but sometimes on one line. A line with a leading
+    date contributes birthDate (+ any trailing place); a line without one is a place —
+    except the first line, which is still the date slot unless it holds no digits at all
+    and so cannot be a date in any form (type.date lookups null the remaining odd values).
+    """
+    for index, line in enumerate(lines):
+        # A "DD.MM.YYYY - DD.MM.YYYY" range encodes birth and death dates.
+        range_match = re.match(r"^([\d.]+)\s*[-–]\s*([\d.]+)$", line)
+        if range_match is not None:
+            h.apply_date(person, "birthDate", range_match.group(1))
+            h.apply_date(person, "deathDate", range_match.group(2))
+            continue
+        match = re.match(r"^(\d{1,2}\.\d{1,2}\.\d{2,4}|\d{4})\b\s*(.*)$", line)
+        if match is not None:
+            h.apply_date(person, "birthDate", match.group(1))
+            if match.group(2):
+                person.add("birthPlace", match.group(2))
+        elif index == 0 and any(char.isdigit() for char in line):
+            h.apply_date(person, "birthDate", line)
+        else:
+            person.add("birthPlace", line)
+
+
+def crawl_vessel_captains(
+    context: Context, doc: Element, vessel_id: str, url: str
+) -> None:
+    """Emit the captains listed on a ship page.
+
+    Captains have no detail pages. The ship page wraps each captain card in a
+    `captains-profile<id>` block, which carries the captain's source id.
+    """
+    for profile in h.xpath_elements(doc, "//div[starts-with(@id,'captains-profile')]"):
+        captain_id = profile.get("id", "").removeprefix("captains-profile")
+        pairs: dict[str, Element] = {}
+        for label_el in h.xpath_elements(profile, ".//div[contains(@class,'col-4')]"):
+            label = h.element_text(label_el)
+            value_el = label_el.getnext()
+            if label and value_el is not None:
+                pairs.setdefault(label, value_el)
+
+        person = context.make("Person")
+        person.id = context.make_slug("person", captain_id)
+        add_person_names(person, value_lines(pairs.pop("Name", None)))
+        apply_birth_lines(
+            person, value_lines(pairs.pop("Date and place of birth", None))
+        )
+        person.add("taxNumber", pop_text(pairs, "RNTRN"))
+        person.add("citizenship", value_lines(pairs.pop("Citizenship", None)))
+        person.add("topics", "poi")
+        ship_id = url_id_of(url)
+        person.add(
+            "sourceUrl", f"{context.data_url}/transport/captains?kp[ships]={ship_id}"
+        )
+        if person.id is None or not person.has("name"):
+            context.log.warning("Captain card yielded no id or name", url=url)
+            continue
+
+        sanction = h.make_sanction(
+            context, person, key="UA-WS-MARE", program_key="UA-WS-MARE"
+        )
+        sanctions_el = pairs.pop("Sanctions", None)
+        if sanctions_el is not None:
+            sanction.add("sourceUrl", h.xpath_strings(sanctions_el, ".//a/@href"))
+
+        rel = context.make("UnknownLink")
+        rel.id = context.make_id(vessel_id, "captain", person.id)
+        rel.add("subject", person.id)
+        rel.add("object", vessel_id)
+        rel.add("role", "captain")
+
+        context.emit(person)
+        context.emit(sanction)
+        context.emit(rel)
+
+        # The card links back to its ships and repeats their Category row.
+        pairs.pop("Master of the vessel", None)
+        pairs.pop("Ship category", None)
+        for label in pairs:
+            context.log.warning("Unmapped captain label", label=label, url=url)
+
+
 def crawl_vessel_page(context: Context, url: str) -> None:
     doc = fetch_html(
         context, url, UNBLOCK, html_source="httpResponseBody", cache_days=CACHE_DAYS
@@ -426,7 +511,9 @@ def crawl_vessel_page(context: Context, url: str) -> None:
     vessel = context.make("Vessel")
     # Key by IMO; fall back to the source url id when there's no usable IMO at all, so a
     # missing/faulty IMO doesn't drop the vessel.
-    vessel.id = h.make_vessel_imo_id(imo) or context.make_slug("vessel", url_id_of(url))
+    vessel_id = h.make_vessel_imo_id(imo) or context.make_slug("vessel", url_id_of(url))
+    assert vessel_id is not None
+    vessel.id = vessel_id
     vessel.add("imoNumber", imo)
     vessel.add("name", pop_text(pairs, "Ship name"))
     vessel.add("flag", pop_text(pairs, "Flag (current)"))
@@ -514,6 +601,8 @@ def crawl_vessel_page(context: Context, url: str) -> None:
             rel.add("subject", company_id)
             rel.add("object", vessel.id)
             context.emit(rel)
+
+    crawl_vessel_captains(context, doc, vessel_id, url)
 
     # Fail loud if the page exposes labels we neither map nor knowingly skip.
     for label in pairs:
@@ -632,28 +721,8 @@ def crawl_person_page(
         for position in take_lines(label):
             person.add("position", position)
 
-    # The birth field carries the date then the place, usually as separate <br> lines
-    # ("30.11.1979" / "Moscow, RSFSR, USSR") but sometimes on one line. A line with a leading
-    # date contributes birthDate (+ any trailing place); a line without one is a place —
-    # except the first line, which is still the date slot unless it holds no digits at all
-    # and so cannot be a date in any form (type.date lookups null the remaining odd values).
     for label in PERSON_DOB_LABELS:
-        for index, line in enumerate(take_lines(label)):
-            # A "DD.MM.YYYY - DD.MM.YYYY" range encodes birth and death dates.
-            range_match = re.match(r"^([\d.]+)\s*[-–]\s*([\d.]+)$", line)
-            if range_match is not None:
-                h.apply_date(person, "birthDate", range_match.group(1))
-                h.apply_date(person, "deathDate", range_match.group(2))
-                continue
-            match = re.match(r"^(\d{1,2}\.\d{1,2}\.\d{2,4}|\d{4})\b\s*(.*)$", line)
-            if match is not None:
-                h.apply_date(person, "birthDate", match.group(1))
-                if match.group(2):
-                    person.add("birthPlace", match.group(2))
-            elif index == 0 and any(char.isdigit() for char in line):
-                h.apply_date(person, "birthDate", line)
-            else:
-                person.add("birthPlace", line)
+        apply_birth_lines(person, take_lines(label))
 
     if topic is not None:
         person.add("topics", topic)
