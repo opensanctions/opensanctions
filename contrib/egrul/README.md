@@ -38,9 +38,9 @@ Run, from the repository root:
 	contrib/egrul/run.sh
 
 Arguments to `run.sh` go to `spark-submit` and override its defaults. For example, to
-use 4 cores and a smaller heap:
+leave two cores free for other work on a Mac, with a 15 GB heap:
 
-	contrib/egrul/run.sh --master 'local[4]' -c spark.driver.memory=8g
+	contrib/egrul/run.sh --master "local[$(( $(sysctl -n hw.ncpu) - 2 ))]" -c spark.driver.memory=15g
 
 The Hive tables go to `spark-warehouse/` and their metadata to `metastore_db/`, both in
 the repository root.
