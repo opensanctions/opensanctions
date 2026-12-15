@@ -1,0 +1,25 @@
+[project]
+name = "egrul"
+version = "0.1.0"
+description = "Spark job that builds current state out of the EGRUL archives for the ru_egrul crawler"
+requires-python = ">=3.12,<3.14"
+dependencies = [
+    "google-cloud-storage",
+    "lxml",
+    "numpy",
+    "pandas",
+    "pyspark[sql]>=4.0,<5",
+    "zavod",
+]
+
+[tool.uv.sources]
+zavod = { path = "../../zavod", editable = true }
+
+# The modules are installed, not only importable from this folder, because Spark's Python
+# workers have to import them too.
+[build-system]
+requires = ["setuptools>=69"]
+build-backend = "setuptools.build_meta"
+
+[tool.setuptools]
+py-modules = ["address", "egrul_xml", "generate", "parse_context", "schema"]
