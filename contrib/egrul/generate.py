@@ -123,7 +123,7 @@ def crawl_archive(blob_url: BlobURL) -> Generator[dict, None, None]:
     if not os.path.exists(local_archive_path):
         context.log.info(f"Downloading archive: {blob_url}")
         client = Client()
-        bucket = client.get_bucket(blob_url.bucket_name)
+        bucket = client.bucket(blob_url.bucket_name)
         blob = bucket.blob(blob_url.name)
         # mkdir -p the directory for the archive
         local_archive_path.parent.mkdir(parents=True, exist_ok=True)
@@ -730,7 +730,7 @@ def aggregate_archives_by_date(
 def list_archives(bucket_name: str, prefix: str) -> list[BlobURL]:
     """List all archive blobs from Google Cloud Storage and convert to BlobURL objects."""
     client = Client()
-    bucket = client.get_bucket(bucket_name)
+    bucket = client.bucket(bucket_name)
 
     return [
         BlobURL(f"gs://{bucket_name}/{blob.name}", blob.size)
