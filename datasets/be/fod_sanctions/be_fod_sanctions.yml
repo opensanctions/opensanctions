@@ -139,22 +139,33 @@ lookups:
   identifier_prop:
     options:
       - match:
-          - "id-National identification card"
-          - "other-Other identification number"
-          - "birthcert-Birth certificate"
-          - "drivinglicence-Driving licence) [known to be false]"
+          - id
+          - other
+          - tradelic
+          - ssn
+          - unssn
+          - birthcert
+          - nationcert
+          - travelcardid
+          - electionid
+          - residentperm
+          - refugeecardid
+          - drivinglicence
         value: idNumber
-      - match: "passport-National passport"
+      - match: passport
         value: passportNumber
-      - match: "regnumber-Registration Number"
+      - match: regnumber
         value: registrationNumber
       - match:
-          - "taxid-Tax identification number"
-          - "fiscalcode-National Fiscal Code"
-          - "taxid-Tax identification number) [revoked by issuer]"
+          - taxid
+          - fiscalcode
         value: taxNumber
-      - match: "swiftbic-SWIFT BIC"
+      - match: euvat
+        value: vatCode
+      - match: swiftbic
         value: swiftBic
+      - match: imo
+        value: imoNumber
   sanction.program:
     # in accordance with https://sanctionsmap.eu/#/main?search=%7B%22value%22:%22%22,%22searchType%22:%7B%7D%7D
     options:
@@ -282,31 +293,6 @@ lookups:
         prop: email
       - match: WEB
         prop: website
-  identification_type:
-    options:
-      - match:
-          - id
-          - other
-          - tradelic
-          - ssn
-          - birthcert
-          - nationcert
-          - travelcardid
-          - electionid
-          - residentperm
-          - drivinglicence
-          - NRN
-        schema: Identification
-      - match: passport
-        schema: Passport
-      - match: swiftbic
-        prop: swiftBic
-      - match: imo
-        prop: imoNumber
-      - match: regnumber
-        prop: registrationNumber
-      - match: fiscalcode
-        prop: taxNumber
 
   type.name:
     options:

@@ -1,3 +1,4 @@
+import re
 from csv import DictReader
 
 from rigour.mime.types import CSV
@@ -8,31 +9,35 @@ from zavod.entity import Entity
 from zavod.stateful.review import assert_all_accepted
 
 
-# count of identifiers by number of parts (split on opening paren)
-# 1: 4334 - no parentheses
-# 2: 609 - single set of parentheses
-# 3: 1369
-# 4: 387
-# ...
-# could benefit from LLM extraction e.g.
-# "02800443 (id-National identification card) ((identity card))"
-# "02810614 (id-National identification card) (ID no)"
-# "03 01  118013 (other-Other identification number) (Passport number,  national ID  number, other numbers of  identity  documents: 03 01  118013)",
-# "0363464 (passport-National passport)  (issued by Palestinian Authority)"
 def apply_identifier(context: Context, entity: Entity, id_number_line: str) -> None:
-    parts = id_number_line.split("(")
-    prop = None
+    # Belgian national register numbers come without a type: "NRN 87.02.28-365.54"
+    if "(" not in id_number_line:
+        entity.add("idNumber", id_number_line)
+        return
 
-    if len(parts) == 1:
-        prop = "idNumber"
-    if len(parts) == 2:
-        prop = context.lookup_value(
-            "identifier_prop", parts[1].strip(") "), warn_unmatched=True
-        )
+    # A number followed by its "(code-Label)" type, sometimes with more text:
+    #   "R00012098 (passport-National passport)"
+    #   "02810614 (id-National identification card) (ID no)"
+    #   "0363464 (passport-National passport)  (issued by Palestinian Authority)"
+    #   "1156171000370 (regnumber-Registration Number)  (on 2015-04-28)(BIN/OGRN)"
+    #   "00868774 (passport-National passport)  (valid to 2014-04-27)[known to be expired]"
+    #   "4032815 (imo-IMO (vessel identification))"
+    # Values that do not fit stay in notes, e.g.:
+    #   "12/YAKANA(N)006981 (passport-National passport)"
+    #   "N°235/MISPAT/DIRCAB/DGPC/DGAEI/SI/SP (passport-National passport)  (issued by …)"
+    match = re.match(r"([\w /-]{5,25}?)\s+\((\w+)-", id_number_line)
+    if match is None:
+        entity.add("notes", id_number_line)
+        return
+    number, code = match.groups()
+    prop = context.lookup_value("identifier_prop", code, warn_unmatched=True)
+    if prop is None or prop not in entity.schema.properties:
+        entity.add("notes", id_number_line)
+        return
 
-    if prop and prop in entity.schema.properties:
-        entity.add(prop, parts[0].strip(), original_value=id_number_line)
-    else:
+    entity.add(prop, number, original_value=id_number_line)
+    # Keep any issue date, issuer or remark that follows the type.
+    if id_number_line.count("(") > 1:
         entity.add("notes", id_number_line)
 
 
