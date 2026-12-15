@@ -4,14 +4,14 @@ Keys designations on country, schedule and item, and checksums each record
 without its listing date with `h.record_hash`, as the crawler does. Older
 versions are first brought into the current format: the tags were renamed
 over time, and on 2024-07-31 most schedules were renamed without any other
-change to the records. Since 2026-12-10 the publisher serves a spreadsheet at
-the XML URL; its rows are read into the same tags, so their checksums continue
-those of the XML records.
+change to the records. From 2026-12-10 to 2026-12-14 the publisher served a
+spreadsheet at the XML URL; its rows are read into the same tags, so their
+checksums continue those of the XML records.
 """
 
 import logging
 from collections import Counter
-from itertools import chain
+from heapq import merge
 from pathlib import Path
 
 from lxml import etree
@@ -154,13 +154,11 @@ def read_xlsx_rows(path: Path) -> list[dict[str, str]]:
 def main() -> None:
     logging.basicConfig(level=logging.INFO, format="%(message)s")
     db = open_db(DATASET)
-    previous = ""
-    for seen, path in chain(
+    # The publisher switched between the two formats, so versions are taken
+    # from both archives in time order.
+    for seen, path in merge(
         iter_versions(DATASET, "source.xml"), iter_versions(DATASET, "source.xlsx")
     ):
-        if path.name <= previous:
-            raise RuntimeError(f"{path.name} is not after {previous}")
-        previous = path.name
         if path.name in SKIP:
             log.info("%s: skipped", path.name)
             continue
