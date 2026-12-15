@@ -195,6 +195,8 @@ lookups:
         values: ["RN348987L"]
       - match: "PN305385"
         values: ["PN305385"]
+      - match: "C2-0009261"
+        values: ["C2-0009261"]
       - match: "LG0000537 L1-\n0036672 AN-\n0007759"
         values:
           - LG0000537
