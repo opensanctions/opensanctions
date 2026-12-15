@@ -94,9 +94,11 @@ assertions:
         asset: 700
       UnknownLink:
         role: 1500
-    # Detail pages stay cached for up to 10 days, so a renamed source label empties its
-    # property gradually. These minima sit about 5 points below the healthy fill rates,
-    # so the run fails in the first days of a relabelling.
+    # Not every page has every field, so no property is required per entity. A change to
+    # the page structure can drop a property from all entities, which these minima detect.
+    # Detail pages stay cached for up to 10 days, so such a drop shows up gradually. The
+    # minima are about 5 points below the healthy fill rates, so the run fails in the
+    # first days of the change.
     property_fill_rate:
       Vessel:
         name: 0.95
