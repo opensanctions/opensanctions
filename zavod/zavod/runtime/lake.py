@@ -128,11 +128,15 @@ def _empty_statements_sql() -> str:
     return f"SELECT {columns} WHERE false"
 
 
-def _version_statements_sql(
+def _parquet_sql(path: str) -> str:
+    return f"SELECT * FROM read_parquet('{_sql_str(path)}')"
+
+
+def _version_statements_path(
     conn: duckdb.DuckDBPyConnection, dataset_name: str, version: Version
 ) -> str | None:
-    """A SELECT over one dataset version's statements, or None for a version
-    with no statements (a pre-lake empty run).
+    """The path or URI of one dataset version's statements parquet, or None
+    for a version with no statements (a pre-lake empty run).
 
     Prefers the parquet artifact: a local copy first, then read in place via
     the archive object's URI so that only the queried columns are fetched;
@@ -142,22 +146,22 @@ def _version_statements_sql(
     not skip any bytes of anyway."""
     path = dataset_artifact_path(dataset_name, version, STATEMENTS_PARQUET)
     if path.is_file():
-        return f"SELECT * FROM read_parquet('{_sql_str(path)}')"
+        return path.as_posix()
     object = get_artifact_object(dataset_name, version, STATEMENTS_PARQUET)
     if object is not None:
-        select = f"SELECT * FROM read_parquet('{_sql_str(object.uri())}')"
+        uri = object.uri()
         try:
-            conn.execute(f"DESCRIBE {select}")
-            return select
+            conn.execute(f"DESCRIBE {_parquet_sql(uri)}")
+            return uri
         except duckdb.IOException as ioe:
             log.info(
                 "Parquet not remotely readable, backfilling it",
-                uri=object.uri(),
+                uri=uri,
                 error=str(ioe),
             )
         path_ = backfill_artifact(dataset_name, version, STATEMENTS_PARQUET)
         if path_ is not None:
-            return f"SELECT * FROM read_parquet('{_sql_str(path_)}')"
+            return path_.as_posix()
     # The pack fallback is only for archived versions predating the lake: a
     # version that exists only locally comes from a crawl, which always
     # builds the parquet - a pre-existing local pack must not stand in.
@@ -180,7 +184,7 @@ def _version_statements_sql(
     )
     _convert_pack(dataset_name, pack, path)
     pack.unlink()
-    return f"SELECT * FROM read_parquet('{_sql_str(path)}')"
+    return path.as_posix()
 
 
 def _convert_pack(dataset_name: str, pack: Path, path: Path) -> None:
@@ -216,7 +220,10 @@ def _previous_statements_sql(
     version = get_last_successful_version(dataset.name)
     if version is None:
         return None
-    return _version_statements_sql(conn, dataset.name, version)
+    path = _version_statements_path(conn, dataset.name, version)
+    if path is None:
+        return None
+    return _parquet_sql(path)
 
 
 def manifest_statements_view(
@@ -229,25 +236,32 @@ def manifest_statements_view(
 
     This is how batch consumers (stores, exports, xref) get one statement
     relation for a whole scope out of the per-dataset artifacts. Each pinned
-    version resolves through `_version_statements_sql`, so archived datasets
+    version resolves through `_version_statements_path`, so archived datasets
     are read as parquet where available and local, unpublished runs are read
-    from their local artifact directory."""
+    from their local artifact directory.
+
+    All versions are read by a single multi-file parquet scan rather than a
+    union of one scan per version: a union of hundreds of scans multiplies
+    planning work and every filter pushed into it, e.g. a dataset membership
+    test becomes one hash join per scan."""
     check_relation_name(relation)
-    selects: list[str] = []
+    paths: list[str] = []
     for dataset_name, version in sorted(manifest.datasets.items()):
-        select = _version_statements_sql(conn, dataset_name, version)
-        if select is None:
+        path = _version_statements_path(conn, dataset_name, version)
+        if path is None:
             log.info(
                 "Dataset version has no statements",
                 dataset=dataset_name,
                 version=version.id,
             )
             continue
-        selects.append(select)
-    if len(selects) == 0:
-        selects.append(_empty_statements_sql())
-    union = " UNION ALL ".join(f"SELECT * FROM ({select})" for select in selects)
-    conn.execute(f"CREATE OR REPLACE VIEW {relation} AS {union}")
+        paths.append(path)
+    if len(paths) == 0:
+        select = _empty_statements_sql()
+    else:
+        files = ", ".join(f"'{_sql_str(path)}'" for path in paths)
+        select = f"SELECT * FROM read_parquet([{files}])"
+    conn.execute(f"CREATE OR REPLACE VIEW {relation} AS {select}")
     duck.validate_statement_relation(conn, relation)
     return relation
 
