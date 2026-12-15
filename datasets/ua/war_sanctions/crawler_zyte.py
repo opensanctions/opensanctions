@@ -646,9 +646,26 @@ def listing_detail_urls(doc: Element, base: str, path: str) -> list[str]:
     return urls
 
 
-def crawl_listing(context: Context, path: str) -> Iterator[str]:
-    """Yield every detail-page URL across a paginated listing section."""
+def section_links(doc: Element) -> set[str]:
+    """Section paths ("tools/companies") linked from a page, without detail-page ids."""
+    pattern = re.compile(
+        r"^(?:https?://war-sanctions\.gur\.gov\.ua)?/en/([a-z-]+(?:/[a-z-]+)?)/?(?:\?.*)?$"
+    )
+    return {
+        m.group(1)
+        for href in h.xpath_strings(doc, "//a/@href")
+        if (m := pattern.match(href))
+    }
+
+
+def crawl_listing(context: Context, path: str, sections: set[str]) -> Iterator[str]:
+    """Yield every detail-page URL across a paginated listing section.
+
+    Adds the sections linked from the first listing page to `sections`: sibling sections
+    such as scientists/companies are linked only from their neighbour's listing tabs.
+    """
     first = fetch_listing(context, path, 1)
+    sections.update(section_links(first))
     last = listing_max_page(first)
     context.log.info("Enumerating listing", path=path, pages=last)
     seen: set[str] = set()
@@ -788,8 +805,8 @@ def crawl_shadow_fleet(context: Context) -> None:
             context.emit(vessel)
 
 
-def crawl_vessels(context: Context) -> None:
-    for url in crawl_listing(context, "transport/ships"):
+def crawl_vessels(context: Context, sections: set[str]) -> None:
+    for url in crawl_listing(context, "transport/ships", sections):
         crawl_vessel_page(context, url)
 
 
@@ -827,21 +844,57 @@ PERSON_SECTIONS = [
     ("sanctions/persons", None, None),
 ]
 
+# Linked sections we knowingly don't crawl. Any other section path linked from the site
+# that no crawl pass covers is reported, so a newly added section is noticed.
+IGNORED_SECTIONS = {
+    "news",
+    # Landing pages that only link their sub-sections.
+    "components",
+    "stolen",
+    # Equipment, drone models, weapons and stolen cultural objects, which we don't model.
+    "tools",
+    "uav",
+    "components/weapon",
+    "stolen/objects",
+    # A project page on one drone (Molniya-2R): its maker, its staff, parts and tools.
+    "page-molniya",
+    "page-molniya/components",
+    "page-molniya/persons",
+    "page-molniya/tools",
+    # The Molniya pagination links carry a doubled /en/en/ prefix.
+    "en/page-molniya",
+}
+
 
 def crawl(context: Context) -> None:
+    # The homepage and its top-level landing pages link the sections; the listing tabs
+    # (via crawl_listing) link the rest.
+    sections = section_links(fetch_html(context, context.data_url, UNBLOCK))
+    crawled = {path for path, _, _ in ENTITY_SECTIONS + PERSON_SECTIONS}
+    # Ship pages carry the captain cards.
+    crawled |= {"transport/ships", "transport/shadow-fleet", "transport/captains"}
+    for path in sorted(sections - crawled):
+        if "/" not in path:
+            sections |= section_links(
+                fetch_html(context, f"{context.data_url}/{path}", UNBLOCK)
+            )
+
     # Commit the cache after each section so the transaction doesn't have to run as long
     # as this long-running crawler.
     crawl_shadow_fleet(context)
     context.flush()
-    crawl_vessels(context)
+    crawl_vessels(context, sections)
     context.flush()
 
     for path, program_key, topic in ENTITY_SECTIONS:
-        for url in crawl_listing(context, path):
+        for url in crawl_listing(context, path, sections):
             crawl_entity_page(context, url, program_key=program_key, topic=topic)
         context.flush()
 
     for path, program_key, topic in PERSON_SECTIONS:
-        for url in crawl_listing(context, path):
+        for url in crawl_listing(context, path, sections):
             crawl_person_page(context, url, program_key=program_key, topic=topic)
         context.flush()
+
+    for path in sorted(sections - crawled - IGNORED_SECTIONS):
+        context.log.warning("Uncrawled section linked from the site", path=path)
