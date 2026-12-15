@@ -46,6 +46,47 @@ The Hive tables go to `spark-warehouse/` and their metadata to `metastore_db/`, 
 the repository root.
 
 
+### Run on a GCE VM
+
+These notes are for an agent that runs the job once on a Compute Engine Spot VM. They
+list only what is specific to this job and this project.
+
+- **VM:** `c3-standard-44`, Spot with `--instance-termination-action=STOP`, Ubuntu 24.04,
+  in `opensanctions-ops`, zone `europe-west3-b`. Use the service account
+  `etl-workspace@opensanctions-ops.iam.gserviceaccount.com` with scope `cloud-platform`.
+  It can read the source bucket and write to `internal-data.opensanctions.org`.
+- **Disk:** a 1 TB `pd-ssd` data disk, mounted at `/data`, with the repository on it. A
+  persistent disk keeps the data if GCP stops the VM. The disk use goes up to about
+  340 GB: about 150 GB of source zips, about 60 GB of `archive_records`, and Spark
+  shuffle files that grow by more than 300 MB/s in the last stage.
+- **SSH:** the `default` network has no SSH rule. Use `--subnet=opensanctions-workspace
+  --tags=workspace`: the firewall opens tcp:4096 to that tag. Add a startup script that
+  makes sshd listen on 4096 (on Ubuntu 24.04 sshd uses `ssh.socket`, so run
+  `systemctl daemon-reload && systemctl restart ssh.socket` after you add the port).
+- **Packages:** `openjdk-21-jdk-headless libicu-dev python3-dev pkg-config
+  build-essential`, then `uv sync --no-binary-package pyicu` in `contrib/egrul`. Before
+  you install, replace `security.ubuntu.com` with `europe-west3.gce.archive.ubuntu.com`
+  in `/etc/apt/sources.list.d/ubuntu.sources`. Downloads from `security.ubuntu.com` are
+  very slow from GCE.
+- **Run** from the repository root, in tmux:
+
+      export JAVA_HOME=/usr/lib/jvm/java-21-openjdk-amd64
+      export LOCAL_BUCKET_CACHE_DIR=/data/egrul-cache
+      contrib/egrul/run.sh -c spark.driver.memory=100g -c spark.local.dir=/data/spark-tmp
+
+- **Expected:** about 1 h 25 min in total for 2,543 archives (December 2026). The parse
+  takes about 65 min, at about 1.1 MB of zip per vCPU per second. The SQL stages take
+  about 20 min. Memory use stays below 60 GB. If GCP stops the VM, start it and run the
+  job again: the parse continues after the last finished batch.
+- **Publish:** copy `$LOCAL_BUCKET_CACHE_DIR/ru_egrul/processed/current_<last archive
+  date>` with the command in [Copy finished data to internal-data
+  bucket](#copy-finished-data-to-internal-data-bucket), to
+  `processed_<YYYY-MM-DD>`. Then set `PROCESSED_EGRUL_PREFIX` in
+  `datasets/ru/egrul/crawler.py` to the new folder.
+- **Clean up:** delete the VM and its disk. The disk costs money also while the VM is
+  stopped.
+
+
 ## How current state is assembled
 
 A yearly FULL archive lists every company; a daily archive lists only the companies that
