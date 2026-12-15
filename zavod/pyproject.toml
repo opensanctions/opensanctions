@@ -49,6 +49,10 @@ dependencies = [
     "duckdb == 2.0.1",
 ]
 
+# WIP store API lives in the sibling NK checkout on rust-redb-poc.
+[tool.uv.sources]
+nomenklatura = { path = "../../nomenklatura", editable = true }
+
 [project.urls]
 Documentation = "https://github.com/opensanctions/opensanctions/"
 Repository = "https://github.com/opensanctions/opensanctions.git"

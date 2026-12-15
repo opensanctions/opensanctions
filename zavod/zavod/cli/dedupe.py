@@ -56,7 +56,7 @@ def xref(
         resolver = get_resolver(session)
         resolver.load_into_memory()
         manifest = Manifest.get_transient(dataset, refresh_leaf_versions=refresh)
-        store = get_store(manifest, resolver)
+        store = get_store(manifest, resolver.linker)
         blocking_xref(
             resolver,
             session,
@@ -98,7 +98,7 @@ def dedupe(query: str, refresh: bool = False) -> None:
         resolver = get_resolver(session)
         resolver.load_into_memory()
         manifest = Manifest.get_transient(dataset, refresh_leaf_versions=refresh)
-        store = get_store(manifest, resolver)
+        store = get_store(manifest, resolver.linker)
         dedupe_ui(
             resolver, session, store, url_base="https://opensanctions.org/entities/%s/"
         )
@@ -147,7 +147,7 @@ def wikidata_reconcile(
     resolver = get_resolver(session)
     resolver.load_into_memory()
     manifest = Manifest.get_transient(dataset, refresh_leaf_versions=refresh)
-    store = get_store(manifest, resolver)
+    store = get_store(manifest, resolver.linker)
 
     # Cite the dataset itself when an entity carries no sourceUrl/retrieved date.
     retrieved: str | None = None
@@ -226,7 +226,7 @@ def dedupe_edges(query: str, refresh: bool = False) -> None:
             resolver = get_resolver(session)
             resolver.load_into_memory()
             manifest = Manifest.get_transient(dataset, refresh_leaf_versions=refresh)
-            store = get_store(manifest, resolver)
+            store = get_store(manifest, resolver.linker)
             edges.dedupe_edges(resolver, session, store.view(dataset, external=True))
     except Exception:
         log.exception(f"Failed to dedupe edge entities: {query!r}")

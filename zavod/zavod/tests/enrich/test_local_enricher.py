@@ -82,7 +82,7 @@ def test_enrich_process(testdataset1: Dataset, testdataset_enrich_subject: Datas
     with make_session() as session:
         resolver = get_resolver(session)
         resolver.load_into_memory()
-        store = get_store(get_manifest(enricher_ds), resolver)
+        store = get_store(get_manifest(enricher_ds), resolver.linker)
         internals = list(store.view(enricher_ds, external=False).entities())
         assert len(internals) == 0, internals
         externals = list(store.view(enricher_ds, external=True).entities())
@@ -99,7 +99,7 @@ def test_enrich_process(testdataset1: Dataset, testdataset_enrich_subject: Datas
     with make_session() as session:
         resolver = get_resolver(session)
         resolver.load_into_memory()
-        store = get_store(get_manifest(enricher_ds), resolver)
+        store = get_store(get_manifest(enricher_ds), resolver.linker)
         internals = list(store.view(enricher_ds, external=False).entities())
         assert len(internals) == 3, internals
         externals = list(store.view(enricher_ds, external=True).entities())
@@ -284,7 +284,7 @@ def test_topic_gated_prunes_unpublishable_references(
     with make_session() as session:
         resolver = get_resolver(session)
         resolver.load_into_memory()
-        store = get_store(get_manifest(enricher_ds), resolver)
+        store = get_store(get_manifest(enricher_ds), resolver.linker)
         view_internal = store.view(enricher_ds, external=False)
         view_all = store.view(enricher_ds, external=True)
 
@@ -330,7 +330,7 @@ def test_enrich_topic_gated(testdataset1: Dataset, testdataset_enrich_subject: D
     with make_session() as session:
         resolver = get_resolver(session)
         resolver.load_into_memory()
-        store = get_store(get_manifest(enricher_ds), resolver)
+        store = get_store(get_manifest(enricher_ds), resolver.linker)
         view_internal = store.view(enricher_ds, external=False)
         view_all = store.view(enricher_ds, external=True)
 
@@ -377,7 +377,7 @@ def test_enrich_topic_gated(testdataset1: Dataset, testdataset_enrich_subject: D
     with make_session() as session:
         resolver = get_resolver(session)
         resolver.load_into_memory()
-        store = get_store(get_manifest(enricher_ds), resolver)
+        store = get_store(get_manifest(enricher_ds), resolver.linker)
         view_internal = store.view(enricher_ds, external=False)
         view_all = store.view(enricher_ds, external=True)
 

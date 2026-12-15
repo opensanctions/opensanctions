@@ -4,17 +4,18 @@ from pathlib import Path
 from followthemoney import model
 from nomenklatura.db import Session, make_session
 from nomenklatura.xref import xref
-from nomenklatura.resolver import Resolver, Linker
+from nomenklatura.resolver import Resolver, Linker, NativeLinker
 from nomenklatura.judgement import Judgement
 from nomenklatura.matching import DefaultAlgorithm, get_algorithm
 
+from zavod import settings
 from zavod.entity import Entity
 from zavod.logs import get_logger
 from zavod.meta import Dataset
 from zavod.integration.logic import logic_decide
 
 if TYPE_CHECKING:
-    from zavod.store import LakeStore
+    from zavod.store import ManifestStore
 
 log = get_logger(__name__)
 
@@ -32,17 +33,21 @@ def get_resolver(session: Session) -> Resolver[Entity]:
 def get_dataset_linker(dataset: Dataset) -> Linker[Entity]:
     """Get a resolver linker for the given dataset."""
     if not dataset.model.resolve:
+        if settings.STORE_BACKEND == "redb":
+            return NativeLinker[Entity]()
         return Linker[Entity]({})
     with make_session() as session:
         resolver = get_resolver(session)
         log.info(f"Loading linker from: {resolver!r}")
+        if settings.STORE_BACKEND == "redb":
+            return resolver.get_linker(backend="native")
         return resolver.get_linker()
 
 
 def blocking_xref(
     resolver: Resolver[Entity],
     session: Session,
-    store: "LakeStore",
+    store: "ManifestStore",
     state_path: Path,
     limit: int = 5000,
     patience: int = 500000,

@@ -222,11 +222,12 @@ def enrich(context: Context) -> None:
             "disconnected supporting entities."
         )
 
+    linker = context.resolver.linker
     # Commit the resolver's load-time read (and the cache-table DDL) so no
     # transaction is held open across the store build and index build below; the
     # resolver is in-memory after the load.
     context.flush()
-    subject_store = get_store(Manifest.get_transient(scope), context.resolver)
+    subject_store = get_store(Manifest.get_transient(scope), linker)
     # When topic-gated, read the subject store including external statements so
     # the analyzer's topic patches on ingested-but-untagged neighbours are
     # visible.
