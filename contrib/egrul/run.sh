@@ -10,7 +10,7 @@ set -euo pipefail
 # The dataset .yml lookup and the Spark warehouse are relative to the repo root.
 cd "$(dirname "$0")/../.."
 # Spark needs a JVM it supports; the default on macOS may be much newer.
-export JAVA_HOME=$(/usr/libexec/java_home -v 21)
+export JAVA_HOME=${JAVA_HOME:-$(/usr/libexec/java_home -v 21)}
 
 exec uv run --project contrib/egrul spark-submit --master 'local[*]' \
 	-c spark.driver.memory=15g \
