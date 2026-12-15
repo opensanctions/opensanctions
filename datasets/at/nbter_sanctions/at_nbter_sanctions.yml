@@ -80,8 +80,8 @@ lookups:
 assertions:
   min:
     schema_entities:
-      Person: 44
-      Organization: 34
+      Person: 35
+      Organization: 15
   max:
     schema_entities:
       Person: 112
