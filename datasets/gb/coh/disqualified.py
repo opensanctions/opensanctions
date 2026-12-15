@@ -55,8 +55,7 @@ def http_get(
                 context.log.info(f"Skipping officer with no detail record: {url}")
                 return None
             else:
-                context.log.exception(f"Failed to fetch data: {url}")
-                return None
+                raise
     return None
 
 
