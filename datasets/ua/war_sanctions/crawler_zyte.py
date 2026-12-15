@@ -58,8 +58,8 @@ COMPANY_SKIP_LABELS = {
     "Name",
     "Serial number",
     "Manufacturer",
-    "Manufacturer`s country",
-    "Plant of the location",
+    "Manufacturer country",
+    "Location plant",
     "Plant`s involvement in weapons production",
 }
 
@@ -724,36 +724,6 @@ def crawl_vessels(context: Context) -> None:
         crawl_vessel_page(context, url)
 
 
-def crawl_tools(context: Context) -> None:
-    """Tools factories (legal entities). The public /tools section lists equipment, not
-    companies; each equipment page links its manufacturer at /tools/companies/<id>.
-    Descending into those reaches the ~218 factory entities — the equipment itself is not
-    modelled. The seen-set avoids re-descending shared manufacturers.
-    """
-    seen: set[str] = set()
-    for equip_url in crawl_listing(context, "tools"):
-        doc = fetch_html(
-            context,
-            equip_url,
-            UNBLOCK,
-            html_source="httpResponseBody",
-            cache_days=CACHE_DAYS,
-        )
-        for href in h.xpath_strings(
-            doc, "//a[contains(@href,'/tools/companies/')]/@href"
-        ):
-            match = re.search(r"/tools/companies/(\d+)", href)
-            if match is None or match.group(1) in seen:
-                continue
-            seen.add(match.group(1))
-            crawl_entity_page(
-                context,
-                f"{context.data_url}/tools/companies/{match.group(1)}",
-                program_key="UA-WS-MILIND",
-                topic="poi",
-            )
-
-
 # (listing path, program_key, topic) for the company-type sections; keyed
 # ua-ws-entity-<url_id>.
 #
@@ -770,10 +740,10 @@ ENTITY_SECTIONS = [
     ("components/companies", "UA-WS-MILIND", "poi"),
     ("rostec", "UA-WS-MILIND", "poi"),
     ("finances/companies", "UA-WS-FINANCES", "poi"),
+    ("tools/companies", "UA-WS-MILIND", "poi"),
+    ("scientists/companies", "UA-WS-SCIENTISTS", "poi"),
     ("sanctions/companies", None, None),
 ]
-# Tools factories are crawled by crawl_tools (descended from equipment pages), not here,
-# because the /tools listing is equipment rather than companies.
 
 # (listing path, program_key, topic) for the person sections. sanctions/persons uses
 # topic=None / program_key=None for the same reason as the entity partner-sanctions list
@@ -795,8 +765,6 @@ def crawl(context: Context) -> None:
     crawl_shadow_fleet(context)
     context.flush()
     crawl_vessels(context)
-    context.flush()
-    crawl_tools(context)
     context.flush()
 
     for path, program_key, topic in ENTITY_SECTIONS:

@@ -1,10 +1,10 @@
 id: 312
 title: Russian military-industrial complex
 key: UA-WS-MILIND
-url: https://war-sanctions.gur.gov.ua/en/rostec
+url: https://war-sanctions.gur.gov.ua/en
 summary: |
-  Ukraine's GUR lists companies and executives of Rostec Corporation in the
-  context of their note
+  Ukraine's GUR lists companies of the russian military-industrial complex. Of Rostec,
+  it notes
 
   > The state-owned Rostec Corporation manages hundreds of enterprises that produce more
   > than half of russia`s weapons and military equipment, and facilitates the
@@ -16,8 +16,6 @@ summary: |
   > and refuse to cooperate with them.
   >
   > [...]
-
-  https://war-sanctions.gur.gov.ua/en/rostec
 issuer: ua_gur
 dataset: ua_war_sanctions
 target_territories:
