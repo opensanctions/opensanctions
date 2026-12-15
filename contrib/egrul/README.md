@@ -51,7 +51,7 @@ the repository root.
 These notes are for an agent that runs the job once on a Compute Engine Spot VM. They
 list only what is specific to this job and this project.
 
-- **VM:** `c3-standard-44`, Spot with `--instance-termination-action=STOP`, Ubuntu 24.04,
+- **VM:** `c3-standard-88`, Spot with `--instance-termination-action=STOP`, Ubuntu 24.04,
   in `opensanctions-ops`, zone `europe-west3-b`. Use the service account
   `etl-workspace@opensanctions-ops.iam.gserviceaccount.com` with scope `cloud-platform`.
   It can read the source bucket and write to `internal-data.opensanctions.org`.
@@ -72,11 +72,13 @@ list only what is specific to this job and this project.
 
       export JAVA_HOME=/usr/lib/jvm/java-21-openjdk-amd64
       export LOCAL_BUCKET_CACHE_DIR=/data/egrul-cache
-      contrib/egrul/run.sh -c spark.driver.memory=100g -c spark.local.dir=/data/spark-tmp
+      contrib/egrul/run.sh -c spark.driver.memory=200g -c spark.local.dir=/data/spark-tmp
 
-- **Expected:** about 1 h 25 min in total for 2,543 archives (December 2026). The parse
-  takes about 65 min, at about 1.1 MB of zip per vCPU per second. The SQL stages take
-  about 20 min. Memory use stays below 60 GB. If GCP stops the VM, start it and run the
+- **Expected:** on a `c3-standard-44` with a 100 GB heap, a run of 2,543 archives
+  (December 2026) took about 1 h 25 min. The parse took about 65 min, at about 1.1 MB
+  of zip per vCPU per second, and the SQL stages about 20 min. Memory use stayed below
+  60 GB. The parse is CPU-bound, so on a `c3-standard-88` it should take about half as
+  long. If GCP stops the VM, start it and run the
   job again: the parse continues after the last finished batch.
 - **Publish:** copy `$LOCAL_BUCKET_CACHE_DIR/ru_egrul/processed/current_<last archive
   date>` with the command in [Copy finished data to internal-data
