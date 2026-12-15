@@ -7,8 +7,8 @@ deploy:
   # Other datasets share this directory: only changes to this dataset's files start a run.
   run_on_change_files:
     - default.yml
-  memory: "1000Mi"
-  memory_limit: "1000Mi"
+  memory: "11000Mi"
+  memory_limit: "11000Mi"
   cpu: "1200m"
   cpu_limit: "2000m"
   env:
