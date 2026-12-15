@@ -94,3 +94,25 @@ def test_fragment_returns_only_consolidated_entities() -> None:
         assert sorted(raw_address.get("modifiedAt")) == ["2023-01-01", "2024-01-01"]
     finally:
         view.store.close()
+
+
+def test_fragment_multiple_roles() -> None:
+    ds = Dataset({"name": "test_fragment_roles"})
+    get_catalog().add(ds)
+    emit(ds, "Ownership", "edge", {"owner": ["root"], "asset": ["root"]})
+    view = get_test_view(ds)
+    try:
+        root = Entity.from_data(
+            ds, {"schema": "Company", "id": "root", "properties": {"name": ["Example"]}}
+        )
+        fragment = ViewFragment(view, root)
+        partial = fragment.get_inverted("root")
+        next(partial)
+        partial.close()
+        for _ in range(2):
+            assert sorted((p.name, e.id) for p, e in fragment.get_inverted("root")) == [
+                ("ownershipAsset", "edge"),
+                ("ownershipOwner", "edge"),
+            ]
+    finally:
+        view.store.close()

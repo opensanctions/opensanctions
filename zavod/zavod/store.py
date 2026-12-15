@@ -36,9 +36,9 @@ class ManifestStore(Store[Dataset, Entity]):
 
     manifest: Manifest
 
-    def assemble(self, statements: list[Statement]) -> Entity | None:
+    def assemble_resolved(self, statements: list[Statement]) -> Entity | None:
         try:
-            entity = super().assemble(statements)
+            entity = super().assemble_resolved(statements)
         except InvalidData as inv:
             dbg_stmts = [
                 [s.dataset, s.entity_id, s.schema, s.prop, s.value] for s in statements
