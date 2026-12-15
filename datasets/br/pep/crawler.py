@@ -1,5 +1,7 @@
 import csv
+import re
 from typing import Any
+from urllib.parse import urljoin
 from zipfile import ZipFile
 
 from zavod import Context
@@ -19,14 +21,20 @@ from zavod.extract.zyte_api import fetch_resource, fetch_html
 
 
 def get_csv_url(context: Context) -> str:
+    # The download button is built client-side and its script fails to render
+    # it, so read the list of available files from the inline script instead.
     doc = fetch_html(
         context,
         context.data_url,
-        unblock_validator="//a[contains(@href, '/download-de-dados/pep/')]",
+        unblock_validator="//script[contains(text(), 'arquivos.push')]",
         geolocation="BR",
-        absolute_links=True,
     )
-    return h.xpath_string(doc, "//a[contains(@href, '/download-de-dados/pep/')]/@href")
+    script = h.xpath_string(doc, "//script[contains(text(), 'arquivos.push')]/text()")
+    periods = re.findall(r'"ano"\s*:\s*"(\d{4})",\s*"mes"\s*:\s*"(\d{2})"', script)
+    if not periods:
+        raise ValueError("No downloadable files listed on the PEP page")
+    year, month = max(periods)
+    return urljoin(context.data_url, f"/download-de-dados/pep/{year}{month}")
 
 
 def create_entity(raw_entity: dict[str, Any], context: Context) -> None:
@@ -79,10 +87,10 @@ def crawl(context: Context) -> None:
     :param context: The context object.
     """
     csv_url = get_csv_url(context)
-    # The portal serves the ZIP with the legacy IIS content type
-    # "application/x-zip-compressed" rather than the canonical "application/zip".
+    # The portal serves the ZIP as "binary/octet-stream" rather than the
+    # canonical "application/zip".
     _, _, _, path = fetch_resource(
-        context, "source.zip", csv_url, "application/x-zip-compressed", geolocation="BR"
+        context, "source.zip", csv_url, "binary/octet-stream", geolocation="BR"
     )
     work_dir = path.parent / "files"
     work_dir.mkdir(exist_ok=True)
