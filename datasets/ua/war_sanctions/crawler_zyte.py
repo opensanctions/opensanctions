@@ -385,7 +385,6 @@ def crawl_entity_page(
     sanction = h.make_sanction(
         context, entity, key=program_key, program_key=program_key
     )
-    sanction.set("programUrl", url)
     sanction.add("reason", pop_text(pairs, "Grounds"))
     context.emit(entity)
     context.emit(sanction)
@@ -448,7 +447,6 @@ def crawl_vessel_page(context: Context, url: str) -> None:
     # transition both crawlers emit, and dedupe links old (ua-ws-*) and new (imo-*)
     # entities by their shared IMO / name. No programmatic rekey needed here.
     sanction = h.make_sanction(context, vessel, program_key="UA-WS-MARE")
-    sanction.set("programUrl", url)
     sanction.add("sourceUrl", resource_links(doc))
     context.emit(vessel)
     context.emit(sanction)
@@ -666,7 +664,6 @@ def crawl_person_page(
     sanction = h.make_sanction(
         context, person, key=program_key, program_key=program_key
     )
-    sanction.set("programUrl", url)
     sanction.add("reason", take_lines("Grounds"))
 
     for label in PERSON_LINK_LABELS:
