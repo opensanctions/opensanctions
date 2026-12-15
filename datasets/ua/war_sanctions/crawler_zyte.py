@@ -53,7 +53,7 @@ COMPANY_SKIP_LABELS = {
     "Weapons",
     # A repeating block listing the machine tools at the plant, which we don't model.
     # "Name" here is a tool's name, not a company name — the company name is read from
-    # COMPANY_NAME_LABEL. If the source ever moved the company name into this row,
+    # COMPANY_NAME_LABELS. If the source ever moved the company name into this row,
     # crawl_entity_page would find no name and warn instead of emitting a nameless entity.
     "Name",
     "Serial number",
@@ -66,7 +66,8 @@ COMPANY_SKIP_LABELS = {
 # Liquidated companies render a status badge inside the name label, so the label text reads
 # "Full name of legal entity Liquidated 30.05.2025" rather than the bare field name. We match
 # the name label by prefix and lift any trailing "Liquidated <date>" into a dissolution date.
-COMPANY_NAME_LABEL = "Full name of legal entity"
+# Newer pages spell it "Full name of the legal entity".
+COMPANY_NAME_LABELS = ("Full name of legal entity", "Full name of the legal entity")
 LIQUIDATED_RE = re.compile(r"\bLiquidated\b\s*(?P<date>[\d.]*)")
 
 # Company-page row listing the banks that serve the enterprise (linked to finances/companies).
@@ -214,15 +215,17 @@ def pop_text(pairs: dict[str, Element], label: str) -> str | None:
     return h.element_text(el) or None if el is not None else None
 
 
-def pop_prefixed(pairs: dict[str, Element], prefix: str) -> tuple[Element | None, str]:
-    """Remove the first label that starts with `prefix`; return its value cell and full label.
+def pop_prefixed(
+    pairs: dict[str, Element], prefixes: tuple[str, ...]
+) -> tuple[Element | None, str]:
+    """Remove the first label starting with any of `prefixes`; return its cell and full label.
 
     Used where a label carries an appended status badge (e.g. a liquidation date) so its text
     no longer matches the bare field name exactly. The returned label lets the caller parse
     the badge; it is "" when nothing matched.
     """
     for label in list(pairs):
-        if label.startswith(prefix):
+        if label.startswith(prefixes):
             return pairs.pop(label), label
     return None, ""
 
@@ -351,7 +354,7 @@ def crawl_entity_page(
         raise ValueError(f"Cannot build entity id from {url!r}")
     entity = context.make("Company" if parent_id is not None else "LegalEntity")
     entity.id = entity_id
-    name_el, name_label = pop_prefixed(pairs, COMPANY_NAME_LABEL)
+    name_el, name_label = pop_prefixed(pairs, COMPANY_NAME_LABELS)
     entity.add("name", value_lines(name_el))
     liquidated = LIQUIDATED_RE.search(name_label)
     if liquidated is not None and liquidated.group("date"):
@@ -361,13 +364,19 @@ def crawl_entity_page(
     )
     entity.add("registrationNumber", pop_text(pairs, "Registration number"))
     entity.add("taxNumber", pop_text(pairs, "TIN"))
+    # Newer pages label the taxpayer number "RNTRN" (e.g. a 10-digit Russian INN).
+    entity.add("taxNumber", pop_text(pairs, "RNTRN"))
     # Populated on the finances/companies (bank) pages, empty elsewhere. bikCode is
     # Company-only, so a bank is cast up from LegalEntity; an empty row leaves it alone.
     swift = pop_text(pairs, "SWIFT")
     if swift is not None:
         entity.add("swiftBic", SWIFT_STATUS_RE.sub("", swift))
     entity.add_cast("Company", "bikCode", pop_text(pairs, "BIC"))
+    # Some /en pages leave these labels untranslated: "БІК" (BIC), "Банківська ліцензія"
+    # (Bank license).
+    entity.add_cast("Company", "bikCode", pop_text(pairs, "БІК"))
     entity.add("licenseNumber", pop_text(pairs, "Bank license"))
+    entity.add("licenseNumber", pop_text(pairs, "Банківська ліцензія"))
     entity.add("country", pop_text(pairs, "Country"))
     entity.add("address", pop_text(pairs, "Address"))
     if topic is not None:
@@ -387,6 +396,7 @@ def crawl_entity_page(
     )
     sanction.set("programUrl", url)
     sanction.add("reason", pop_text(pairs, "Reasons"))
+    sanction.add("reason", pop_text(pairs, "Grounds"))
     context.emit(entity)
     context.emit(sanction)
 
