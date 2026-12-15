@@ -41,10 +41,11 @@ def clean_address(text: str | None) -> list[str]:
 def extract_passport_no(text: str | None) -> list[str] | None:
     if not text:
         return None
-    pattern = r"\b[A-Z0-9]{5,}\b"
-    matches = re.findall(pattern, text)
-
-    return matches
+    # Words of five or more uppercase letters or digits. Country and person names
+    # in capitals, such as AFGHANISTAN, also match. Passport numbers always
+    # contain a digit, so the all-letter check below drops these names.
+    matches = re.findall(r"\b[A-Z0-9]{5,}\b", text)
+    return [match for match in matches if not match.isalpha()]
 
 
 def crawl_entity(context: Context, data: dict[str, Any]) -> None:
