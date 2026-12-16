@@ -58,8 +58,16 @@ lookups:
     options:
       - match: الاسم
         value: name
-      - match: اسم آخر
+      - match:
+          - اسم آخر
+          - اسم اخر
         value: alias
+      - match: الاسم بالانجليزية (الصيغة الاساسية)
+        value: name_english
+      - match: الاسم بالانجليزية صيغة بديلة 1
+        value: name_english_alt_1
+      - match: الاسم بالانجليزية صيغة بديلة 2
+        value: name_english_alt_2
       - match: الرقم القومي
         value: national_id
       - match: جواز السفر
@@ -102,6 +110,8 @@ lookups:
         value: Palestinian
       - match: عراقي
         value: Iraqi
+      - match: ايطالي
+        value: Italian
       - match: مصري/كندي
         values:
           - Egyptian
@@ -150,3 +160,5 @@ lookups:
     options:
       - match: ال
         value: null
+      - match: 09,3,2021
+        value: 2021-03-09

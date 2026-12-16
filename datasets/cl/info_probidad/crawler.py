@@ -23,6 +23,7 @@ import re
 
 import orjson
 from rigour.mime.types import JSON
+from structlog.contextvars import bind_contextvars, unbind_contextvars
 
 from zavod import Context
 from zavod import helpers as h
@@ -182,4 +183,9 @@ def crawl(context: Context) -> None:
 
     declarations = orjson.loads(json)
     for declaration in declarations:
-        crawl_row(context, declaration.pop("IdDeclaracion"))
+        declaration_id = declaration.pop("IdDeclaracion")
+        # Bound without a reset on exit, so that the runner's error log for an
+        # uncaught exception still names the declaration that caused it.
+        bind_contextvars(declaration_id=declaration_id)
+        crawl_row(context, declaration_id)
+    unbind_contextvars("declaration_id")

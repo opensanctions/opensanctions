@@ -6,7 +6,8 @@ coverage:
   frequency: daily
   start: 2018-04-11
 deploy:
-  memory: 1500Mi
+  memory: 1920Mi
+  memory_limit: 1920Mi
 load_statements: true
 summary: >-
   Asset freezes, travel bans and other measures under the Swiss Embargo Act

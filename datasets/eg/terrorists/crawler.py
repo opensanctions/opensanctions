@@ -15,6 +15,11 @@ DATE_SPLITS = [
     " إعادة النشر في",  # Republished in
     "المد في ",  # extended in
     "إعادة المد في",  # re-extend in
+    "مد الادراج",  # Listing extended
+    "اعادة الادراج",  # Re-listing
+    "اعاداة ادراج",  # Re-listing
+    "اعادة ال",  # Re-
+    "اعادة",  # re-
     "إعادة",  # re-
     "إعادة إدراج في",  # re-insert in
     "نشر",  # publish
@@ -45,6 +50,9 @@ def crawl_terrorist(context: Context, input_dict: dict[str, Any]) -> None:
     person = context.make("Person")
     person.id = context.make_id(name, case_number)
     person.add("name", name)
+    person.add("name", input_dict.pop("name_english"), lang="eng")
+    person.add("alias", input_dict.pop("name_english_alt_1"), lang="eng")
+    person.add("alias", input_dict.pop("name_english_alt_2"), lang="eng")
     person.add("alias", input_dict.pop("alias"))
     person.add("nationality", input_dict.pop("nationality"), lang="ara")
     person.add("country", "eg")

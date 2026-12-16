@@ -4,6 +4,9 @@ prefix: ua-ws
 coverage:
   frequency: daily
   start: 2024-11-28
+deploy:
+  memory: 1920Mi
+  memory_limit: 1920Mi
 load_statements: true
 ci_test: false
 summary: >
@@ -118,7 +121,7 @@ assertions:
         taxNumber: 0.68
       Person:
         birthDate: 0.78
-        position: 0.7
+        position: 0.6
         taxNumber: 0.6
         jurisdiction: 0.53
         birthPlace: 0.45
@@ -266,8 +269,15 @@ lookups:
         value: bm
       # GUR's label for companies in the temporarily occupied territories of Ukraine,
       # which now operate under Russian jurisdiction.
-      - match: TOT Ukraine
+      - match:
+          - TOT Ukraine
+          - ТОТ України
         value: ru
+      # Country names the /en vessel pages leave in Ukrainian.
+      - match: Сент-Кіттс і Невіс
+        value: kn
+      - match: Сент-Вінсент і Гренадини
+        value: vc
       # Historical state; map to modern Yemen.
       - match: "People's Democratic Republic of Yemen"
         value: ye

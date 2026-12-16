@@ -51,6 +51,8 @@ COMPANY_SKIP_LABELS = {
     "Products",
     # Weapon systems linked to the entity (e.g. "Kh-59M2/M2A Missile"), which we don't model.
     "Weapons",
+    # Bank pages list the weapon systems of each client enterprise.
+    "Means of destruction",
     # A repeating block listing the machine tools at the plant, which we don't model.
     # "Name" here is a tool's name, not a company name — the company name is read from
     # COMPANY_NAME_LABEL. If the source ever moved the company name into this row,

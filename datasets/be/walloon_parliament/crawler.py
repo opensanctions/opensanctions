@@ -3,6 +3,7 @@ from typing import Any
 from rigour.mime.types import JSON
 
 from zavod import Context, helpers as h
+from zavod.extract import zyte_api
 from zavod.stateful.positions import categorise
 
 IGNORE = [
@@ -76,7 +77,9 @@ def crawl_item(context: Context, item: dict[str, Any]) -> None:
 
 
 def crawl(context: Context) -> None:
-    path = context.fetch_resource("source.json", context.data_url)
+    _, _, _, path = zyte_api.fetch_resource(
+        context, "source.json", context.data_url, geolocation="BE"
+    )
     context.export_resource(path, JSON, title=context.SOURCE_TITLE)
     with open(path) as fh:
         data = json.load(fh)

@@ -178,6 +178,7 @@ def crawl_organization(
     entity.add("sourceUrl", source_url(item))
 
     comments, notes = parse_comments(props.pop("comments"))
+    entity.add("notes", notes)
     entity.add("legalForm", props.pop("corporationType"))
     entity.add("registrationNumber", props.pop("corporationID"))
     entity.add("jurisdiction", props.pop("formationLocation"))
