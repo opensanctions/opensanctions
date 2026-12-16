@@ -65,9 +65,6 @@ class RelationRule(NamedTuple):
     holder_prop: str
     organisation_prop: str
     organisation_schema: str
-    # PAN holder type when the row's PAN may be the organisation's, not the role
-    # holder's.
-    organisation_pan_type: str | None
 
 
 # A sole proprietorship is the proprietor's trade name, and a trust acts only through
@@ -84,7 +81,6 @@ RELATION_RULES = {
         holder_prop="owner",
         organisation_prop="asset",
         organisation_schema="Company",
-        organisation_pan_type=None,
     ),
     "trustee": RelationRule(
         flag_organisations=True,
@@ -94,7 +90,6 @@ RELATION_RULES = {
         holder_prop="agent",
         organisation_prop="client",
         organisation_schema="Organization",
-        organisation_pan_type="T",
     ),
     "partner": RelationRule(
         flag_organisations=False,
@@ -104,7 +99,6 @@ RELATION_RULES = {
         holder_prop="owner",
         organisation_prop="asset",
         organisation_schema="Company",
-        organisation_pan_type=None,
     ),
     "director": RelationRule(
         flag_organisations=False,
@@ -114,7 +108,6 @@ RELATION_RULES = {
         holder_prop="director",
         organisation_prop="organization",
         organisation_schema="Company",
-        organisation_pan_type=None,
     ),
 }
 
@@ -223,15 +216,15 @@ def crawl_related_parties(
     context: Context,
     row: Entity,
     cell: str,
-    pan_type: str | None,
+    pan: str | None,
     parties: RelatedParties,
     origin: str | None,
 ) -> list[Entity] | None:
     """Emit the organisations of a related-parties cell and the links to them.
 
-    The row entity becomes the party that holds the row's PAN. Returns the parties
-    to flag per RELATION_RULES, or None when the extraction doesn't fit the row, so
-    the cell is kept unsplit.
+    The row entity becomes the first role holder. Returns the parties to flag per
+    RELATION_RULES, or None when the extraction doesn't fit the row, so the cell is
+    kept unsplit.
     """
     if parties.relation == "none":
         return None
@@ -248,31 +241,9 @@ def crawl_related_parties(
     org_count_fits = not is_trustee or len(orgs) <= 1
     names_fit_relation = holder_count_fits and org_count_fits
 
-    # Decide which party the row entity becomes. It carries the row's ID and PAN, so
-    # it must be the party the PAN belongs to:
-    # - An individual's PAN (type P) belongs to a role holder. We use it only if the
-    #   cell names exactly one, so we don't assign it to the wrong individual.
-    # - Any other PAN type belongs to an organisation. Of our relations, only a trust
-    #   holds the row's PAN (type T, see organisation_pan_type), and we use it only
-    #   if the cell names exactly one trust.
-    # - Without a PAN, the row entity becomes the trust if the cell names exactly
-    #   one, and the first role holder otherwise.
-    # pan_holder is None when the PAN fits no single party.
-    pan_holder: Literal["holder", "organisation"] | None
-    if pan_type == "P":
-        pan_holder = "holder" if len(holders) == 1 else None
-    elif pan_type is not None:
-        pan_holder = "organisation" if pan_type == rule.organisation_pan_type else None
-    elif rule.organisation_pan_type is not None and orgs:
-        pan_holder = "organisation"
-    else:
-        pan_holder = "holder"
-    if pan_holder == "organisation" and len(orgs) != 1:
-        pan_holder = None
-
     # Every relation names at least one role holder; without one there is nothing to
     # split.
-    if not holders or not names_fit_relation or pan_holder is None:
+    if not holders or not names_fit_relation:
         context.log.warning(
             "Related-parties extraction doesn't fit the row",
             entity_id=row.id,
@@ -280,22 +251,15 @@ def crawl_related_parties(
             relation=parties.relation,
             holders=holders,
             organisations=orgs,
-            pan_type=pan_type,
         )
         return None
 
     holder_entities: list[Entity] = []
     org_entities: list[Entity] = []
-    if pan_holder == "organisation":
-        row.add("name", orgs[0], origin=origin)
-        org_entities.append(row)
-        orgs = []
-    else:
-        row.add_schema(rule.holder_schema)
-        row.add("name", holders[0], origin=origin)
-        holder_entities.append(row)
-        holders = holders[1:]
-    for holder_name in holders:
+    row.add_schema(rule.holder_schema)
+    row.add("name", holders[0], origin=origin)
+    holder_entities.append(row)
+    for holder_name in holders[1:]:
         holder = context.make(rule.holder_schema)
         holder.id = context.make_id(row.id, holder_name)
         holder.add("name", holder_name, origin=origin)
@@ -315,10 +279,25 @@ def crawl_related_parties(
             link.add("role", parties.role, origin=origin)
             context.emit(link)
 
+    # An individual's PAN (P) belongs to a role holder, any other type to an
+    # organisation. We use it only if the cell names exactly one party of that kind,
+    # so we don't assign it to the wrong one.
+    if pan is not None:
+        pan_match = PAN_PATTERN.fullmatch(pan.strip())
+        is_individual = pan_match is not None and pan_match.group(1) == "P"
+        candidates = holder_entities if is_individual else org_entities
+        if pan_match is not None and len(candidates) == 1:
+            candidates[0].add("taxNumber", pan)
+        else:
+            context.log.info(
+                "PAN fits no single party of the cell, dropping it",
+                entity_id=row.id,
+                cell=cell,
+                pan=pan,
+            )
+
     if rule.flag_organisations:
         return [*holder_entities, *org_entities]
-    # The row entity is always a role holder here: only trustee rows hold an
-    # organisation's PAN, and trusts are flagged.
     for org in org_entities:
         org.add("jurisdiction", "in")
         context.emit(org)
@@ -363,8 +342,7 @@ def crawl_item(context: Context, input_dict: dict[str, str | None]) -> None:
 
     name, addresses = split_addresses(name)
 
-    pan_match = PAN_PATTERN.fullmatch(pan.strip()) if pan else None
-    pan_type = pan_match.group(1) if pan_match is not None else None
+    tax_number = pan if pan and "not provided" not in pan.lower() else None
 
     debarreds: list[Entity] | None = None
     if RELATION_MARKER.search(name) is not None:
@@ -375,20 +353,19 @@ def crawl_item(context: Context, input_dict: dict[str, str | None]) -> None:
             # Not emitted until a reviewer accepts how the cell splits.
             return
         debarreds = crawl_related_parties(
-            context, entity, name, pan_type, review.extracted_data, review.origin
+            context, entity, name, tax_number, review.extracted_data, review.origin
         )
     if debarreds is None:
         # The cell names one party, but can still carry another name of it, or
         # wording about a role or relative (see names in the yml).
         h.apply_reviewed_name_string(context, entity, string=name)
+        entity.add("taxNumber", tax_number)
         debarreds = [entity]
 
     period = input_dict.pop("period")
     is_revoked = period is not None and "revoked" in period.lower()
 
     entity.add("address", addresses)
-    if pan and "not provided" not in pan.lower():
-        entity.add("taxNumber", pan)
     din_cin: str = input_dict.pop("din_cin", None) or ""
     if din_cin and "-" not in din_cin:
         entity.add("description", din_cin)
