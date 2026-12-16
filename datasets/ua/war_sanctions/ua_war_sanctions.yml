@@ -265,9 +265,16 @@ lookups:
       - match: Bermuda Islands
         value: bm
       # GUR's label for companies in the temporarily occupied territories of Ukraine,
-      # which now operate under Russian jurisdiction.
-      - match: TOT Ukraine
+      # which now operate under Russian jurisdiction. Vessel owner/manager rows on the /en
+      # site sometimes leave the country name in Ukrainian, here and below.
+      - match:
+          - TOT Ukraine
+          - ТОТ України
         value: ru
+      - match: Сент-Кіттс і Невіс
+        value: kn
+      - match: Сент-Вінсент і Гренадини
+        value: vc
       # Historical state; map to modern Yemen.
       - match: "People's Democratic Republic of Yemen"
         value: ye
