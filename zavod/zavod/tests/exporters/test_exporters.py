@@ -7,13 +7,16 @@ from json import load, loads
 from nomenklatura import Resolver
 from nomenklatura.judgement import Judgement
 from datetime import datetime
+import structlog
 from structlog.testing import capture_logs
 
 from zavod import settings
 from zavod.entity import Entity
+from zavod.logs import configure_logging, reset_logging
 from zavod.exporters import export_dataset
 from zavod.exporters.common import Exporter, ExportView
-from zavod.archive import clear_data_path, dataset_artifact_directory
+from zavod.archive import ISSUES_FILE, clear_data_path, dataset_artifact_directory
+from zavod.archive import dataset_artifact_path
 from zavod.exporters.ftm import FtMExporter
 from zavod.exporters.names import NamesExporter
 from zavod.exporters.simplecsv import SimpleCSVExporter
@@ -22,7 +25,12 @@ from zavod.meta import Dataset, get_catalog, load_dataset_from_path
 from zavod.crawl import crawl_dataset
 from zavod.tests.conftest import DATASET_2_YML, COLLECTION_YML
 from zavod.tests.exporters.util import harnessed_export
-from zavod.tests.util import finish_statements, get_test_view, make_context
+from zavod.tests.util import (
+    finish_statements,
+    get_test_store,
+    get_test_view,
+    make_context,
+)
 from zavod.runtime.resources import DatasetResources
 from zavod.runtime.statistics import Statistics
 import pytest
@@ -70,8 +78,11 @@ def emit_entity(
 
 
 def export(dataset: Dataset) -> None:
-    view = get_test_view(dataset)
-    export_dataset(dataset, settings.RUN_VERSION, view)
+    store = get_test_store(dataset)
+    try:
+        export_dataset(dataset, settings.RUN_VERSION, store)
+    finally:
+        store.close()
 
 
 def read_exported_entities(dataset: Dataset) -> list[ValueEntity]:
@@ -553,3 +564,38 @@ def test_unknown_exporter_logs_error() -> None:
     with open(dataset_path / "index.json") as fh:
         resources = {r["name"] for r in load(fh)["resources"]}
     assert resources == {"names.txt"}
+
+
+def test_export_view_failure_is_an_issue(testdataset1: Dataset) -> None:
+    """A view that fails to build is an export error, so it must show up in
+    the version's issues and not only in the process log."""
+    # The issue writer is a structlog processor, so logging must be configured.
+    # Cached loggers would keep it after the test and bypass capture_logs() in
+    # later tests.
+    logger = configure_logging()
+    structlog.configure(cache_logger_on_first_use=False)
+    try:
+        _export_with_failing_view(testdataset1)
+    finally:
+        reset_logging(logger)
+        structlog.reset_defaults()
+
+
+def _export_with_failing_view(testdataset1: Dataset) -> None:
+    clear_data_path(testdataset1.name)
+    crawl_dataset(testdataset1, settings.RUN_VERSION)
+    store = get_test_store(testdataset1)
+
+    def fail_view(*args: object, **kwargs: object) -> None:
+        raise RuntimeError("Out of Memory Error")
+
+    store.view = fail_view  # type: ignore[method-assign,assignment]
+    with pytest.raises(RuntimeError):
+        export_dataset(testdataset1, settings.RUN_VERSION, store)
+    store.close()
+
+    path = dataset_artifact_path(testdataset1.name, settings.RUN_VERSION, ISSUES_FILE)
+    with open(path) as fh:
+        issues = load(fh)["issues"]
+    messages = [i["message"] for i in issues if i["level"] == "error"]
+    assert any("Out of Memory Error" in m for m in messages), issues

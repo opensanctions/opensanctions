@@ -12,7 +12,7 @@ from zavod.meta import Dataset
 from zavod.publish import publish_dataset
 from zavod.runtime.lake import build_statements_parquet, dump_statements_pack
 from zavod.runtime.manifest import Manifest
-from zavod.store import View, get_store
+from zavod.store import LakeStore, View, get_store
 
 
 def get_manifest(dataset: Dataset, version: Version | None = None) -> Manifest:
@@ -43,16 +43,25 @@ def finish_statements(context: Context) -> None:
     dump_statements_pack(context.dataset, context.version)
 
 
+def get_test_store(
+    dataset: Dataset,
+    linker: Linker[Entity] | None = None,
+    version: Version | None = None,
+) -> LakeStore:
+    """A store over the run pinned by the dataset's manifest."""
+    if linker is None:
+        linker = get_dataset_linker(dataset)
+    manifest = get_manifest(dataset, version)
+    return get_store(manifest, linker)
+
+
 def get_test_view(
     dataset: Dataset,
     linker: Linker[Entity] | None = None,
     version: Version | None = None,
 ) -> View:
     """A synced store view over the run pinned by the dataset's manifest."""
-    if linker is None:
-        linker = get_dataset_linker(dataset)
-    manifest = get_manifest(dataset, version)
-    return get_store(manifest, linker).view(dataset)
+    return get_test_store(dataset, linker, version).view(dataset)
 
 
 def run_dataset(
@@ -67,11 +76,11 @@ def run_dataset(
     if linker is None:
         linker = get_dataset_linker(dataset)
     crawl_dataset(dataset, version)
-    view = get_test_view(dataset, linker=linker, version=version)
+    store = get_test_store(dataset, linker=linker, version=version)
     try:
-        export_dataset(dataset, version, view)
+        export_dataset(dataset, version, store)
     finally:
-        view.store.close()
+        store.close()
     if publish:
         publish_dataset(dataset, version)
     return version
