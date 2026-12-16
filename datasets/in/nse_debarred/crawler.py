@@ -27,17 +27,14 @@ OTHER_DEBARRMENT_URL = (
     "https://nsearchives.nseindia.com/content/press/prs_ra_others.xls"
 )
 
-# Pre-filter for cells naming a person together with a firm, trust or company they
-# hold a role in. "Prop Account" is a company's proprietary trading account and
-# "Trustee Company" a company name; neither describes such a relation. The singular
-# "partner" and "director" skip firm names ("Capital Partners") and unnamed parties
-# ("And Its Directors"). A trust's "representatives" act as its trustees, and a
-# chairman or "MD" (managing director) sits on the board. "MD" is matched in capitals
-# after a comma only, since "Md." abbreviates the name Mohammed.
+# Pre-filter for cells that may name a role holder together with a firm, trust or
+# company. Broad on purpose: a cell that turns out to name one party is a quick
+# review. "Prop" is matched as a word ("Prop:", "Prop."), not as a prefix of
+# "Properties", and "MD" (managing director) in capitals only, not as part of names
+# like "Majumdar" or "Md." (Mohammed).
 RELATION_MARKER = re.compile(
-    r"\bpropriet(?:or|ors|orship|ory)\b|\bowner\b|\bprop\b(?!\s+account)"
-    r"|\btrustees?\b(?!\s+company)|\brepresentatives\b"
-    r"|\bpartner\b|\bdirector\b|\bchairman\b|(?-i:,\s*MD\b)",
+    r"\bprop\b|proprietor|owner|trust|company|representative|partner|director|chair"
+    r"|(?-i:\bMD\b)",
     re.IGNORECASE,
 )
 # Where an address starts in a name cell, e.g. "(Address :", "( Address:",
