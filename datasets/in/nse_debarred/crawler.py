@@ -57,16 +57,20 @@ CRAWLER_VERSION = 2
 
 
 class RelationRule(NamedTuple):
-    # Whether an action against the person also flags the organisation.
+    # A relation links a role holder (the proprietor, trustee, partner or director)
+    # to an organisation (the firm, trust or company): holder_prop and
+    # organisation_prop are the link_schema properties pointing to each.
+    # Whether an action against the role holder also flags the organisation.
     flag_organisations: bool
     # Person where the role can only be held by an individual, else LegalEntity.
-    person_schema: str
+    holder_schema: str
     link_schema: str
-    person_prop: str
+    holder_prop: str
     organisation_prop: str
     organisation_schema: str
     role: str
-    # PAN holder type when the row's PAN may be the organisation's, not the person's.
+    # PAN holder type when the row's PAN may be the organisation's, not the role
+    # holder's.
     organisation_pan_type: str | None
 
 
@@ -74,14 +78,14 @@ class RelationRule(NamedTuple):
 # its trustees; neither is a legal person of its own under Indian law, so an action
 # against one is an action against the other. A company is a legal person separate
 # from its directors, and a partnership firm stands for all its partners, not only
-# the one named, so only the person is flagged for those.
+# the one named, so only the role holder is flagged for those.
 RELATION_RULES = {
     "proprietor": RelationRule(
         flag_organisations=True,
         # A sole proprietor is always an individual.
-        person_schema="Person",
+        holder_schema="Person",
         link_schema="Ownership",
-        person_prop="owner",
+        holder_prop="owner",
         organisation_prop="asset",
         organisation_schema="Company",
         role="Proprietor",
@@ -90,9 +94,9 @@ RELATION_RULES = {
     "trustee": RelationRule(
         flag_organisations=True,
         # A trustee can be a company, e.g. a debenture trustee.
-        person_schema="LegalEntity",
+        holder_schema="LegalEntity",
         link_schema="Representation",
-        person_prop="agent",
+        holder_prop="agent",
         organisation_prop="client",
         organisation_schema="Organization",
         role="Trustee",
@@ -101,9 +105,9 @@ RELATION_RULES = {
     "partner": RelationRule(
         flag_organisations=False,
         # A partner can be a company or another firm.
-        person_schema="LegalEntity",
+        holder_schema="LegalEntity",
         link_schema="Ownership",
-        person_prop="owner",
+        holder_prop="owner",
         organisation_prop="asset",
         organisation_schema="Company",
         role="Partner",
@@ -112,9 +116,9 @@ RELATION_RULES = {
     "director": RelationRule(
         flag_organisations=False,
         # A company director must be an individual (Companies Act 2013, s.149).
-        person_schema="Person",
+        holder_schema="Person",
         link_schema="Directorship",
-        person_prop="director",
+        holder_prop="director",
         organisation_prop="organization",
         organisation_schema="Company",
         role="Director",
@@ -139,7 +143,7 @@ relation_field = Field(
         "is kept as one unsplit name."
     )
 )
-person_names_field = Field(
+holder_names_field = Field(
     description=(
         "The proprietor, partner or director, or each trustee, as a separate name. "
         "Empty when relation is none."
@@ -159,7 +163,7 @@ class RelatedParties(BaseModel):
     relation: Literal["proprietor", "trustee", "partner", "director", "none"] = (
         relation_field
     )
-    person_names: list[str] = person_names_field
+    holder_names: list[str] = holder_names_field
     organisation_names: list[str] = organisation_names_field
 
 
@@ -169,7 +173,7 @@ debarment list.
 
 Fields:
 - relation: {relation_field.description}
-- person_names: {person_names_field.description}
+- holder_names: {holder_names_field.description}
 - organisation_names: {organisation_names_field.description}
 
 Rules:
@@ -230,86 +234,88 @@ def crawl_related_parties(
     if parties.relation == "none":
         return None
     rule = RELATION_RULES[parties.relation]
-    persons = parties.person_names
+    holders = parties.holder_names
     orgs = parties.organisation_names
 
     # The names must have the shape of the relation: trustees come in groups, every
-    # other cell names one person; trustees act for at most one trust. A proprietor
-    # may trade under several firms, or the cell may not name the firm at all.
+    # other cell names one role holder; trustees act for at most one trust. A
+    # proprietor may trade under several firms, or the cell may not name the firm at
+    # all.
     is_trustee = parties.relation == "trustee"
-    person_count_fits = is_trustee or len(persons) == 1
+    holder_count_fits = is_trustee or len(holders) == 1
     org_count_fits = not is_trustee or len(orgs) <= 1
-    names_fit_relation = person_count_fits and org_count_fits
+    names_fit_relation = holder_count_fits and org_count_fits
 
     # The row entity, with its ID and PAN, becomes the party the PAN belongs to. An
-    # individual's PAN (P) needs exactly one person to go on; any other PAN type must
-    # be the one this relation's organisation holds (a trust's, T) and needs exactly
-    # one organisation. Without a PAN, a trust keeps the row, everyone else the
-    # person. None means the PAN fits no single party.
-    pan_holder: Literal["person", "organisation"] | None
+    # individual's PAN (P) needs exactly one role holder to go on; any other PAN type
+    # must be the one this relation's organisation holds (a trust's, T) and needs
+    # exactly one organisation. Without a PAN, a trust keeps the row, everyone else
+    # the role holder. None means the PAN fits no single party.
+    pan_holder: Literal["holder", "organisation"] | None
     if pan_type == "P":
-        pan_holder = "person" if len(persons) == 1 else None
+        pan_holder = "holder" if len(holders) == 1 else None
     elif pan_type is not None:
         pan_holder = "organisation" if pan_type == rule.organisation_pan_type else None
     elif rule.organisation_pan_type is not None and orgs:
         pan_holder = "organisation"
     else:
-        pan_holder = "person"
+        pan_holder = "holder"
     if pan_holder == "organisation" and len(orgs) != 1:
         pan_holder = None
 
-    # Every relation names at least one person; without one there is nothing to split.
-    if not persons or not names_fit_relation or pan_holder is None:
+    # Every relation names at least one role holder; without one there is nothing to
+    # split.
+    if not holders or not names_fit_relation or pan_holder is None:
         context.log.warning(
             "Related-parties extraction doesn't fit the row",
             entity_id=row.id,
             cell=cell,
             relation=parties.relation,
-            persons=persons,
+            holders=holders,
             organisations=orgs,
             pan_type=pan_type,
         )
         return None
 
-    person_entities: list[Entity] = []
+    holder_entities: list[Entity] = []
     org_entities: list[Entity] = []
     if pan_holder == "organisation":
         row.add("name", orgs[0], origin=origin)
         org_entities.append(row)
         orgs = []
     else:
-        row.add_schema(rule.person_schema)
-        row.add("name", persons[0], origin=origin)
-        person_entities.append(row)
-        persons = persons[1:]
-    for person_name in persons:
-        person = context.make(rule.person_schema)
-        person.id = context.make_id(row.id, person_name)
-        person.add("name", person_name, origin=origin)
-        person_entities.append(person)
+        row.add_schema(rule.holder_schema)
+        row.add("name", holders[0], origin=origin)
+        holder_entities.append(row)
+        holders = holders[1:]
+    for holder_name in holders:
+        holder = context.make(rule.holder_schema)
+        holder.id = context.make_id(row.id, holder_name)
+        holder.add("name", holder_name, origin=origin)
+        holder_entities.append(holder)
     for org_name in orgs:
         org = context.make(rule.organisation_schema)
         org.id = context.make_id(row.id, org_name)
         org.add("name", org_name, origin=origin)
         org_entities.append(org)
 
-    for person in person_entities:
+    for holder in holder_entities:
         for org in org_entities:
             link = context.make(rule.link_schema)
-            link.id = context.make_id(rule.role, person.id, org.id)
-            link.add(rule.person_prop, person, origin=origin)
+            link.id = context.make_id(rule.role, holder.id, org.id)
+            link.add(rule.holder_prop, holder, origin=origin)
             link.add(rule.organisation_prop, org, origin=origin)
             link.add("role", rule.role)
             context.emit(link)
 
     if rule.flag_organisations:
-        return [*person_entities, *org_entities]
-    # The row entity is always a person here: only trustee rows hold an
+        return [*holder_entities, *org_entities]
+    # The row entity is always a role holder here: only trustee rows hold an
     # organisation's PAN, and trusts are flagged.
     for org in org_entities:
         org.add("jurisdiction", "in")
         context.emit(org)
-    return person_entities
+    return holder_entities
 
 
 def split_addresses(cell: str) -> tuple[str, list[str]]:
