@@ -6,6 +6,9 @@ coverage:
   schedule: "0 */2 * * *"
   frequency: daily
   start: 2024-05-09
+deploy:
+  memory: 1920Mi
+  memory_limit: 1920Mi
 load_statements: true
 summary: >-
   Official register of individuals, entities, and vessel subject to UK sanctions
