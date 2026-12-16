@@ -4,6 +4,9 @@ prefix: ua-ws
 coverage:
   frequency: daily
   start: 2024-11-28
+deploy:
+  memory: 1920Mi
+  memory_limit: 1920Mi
 load_statements: true
 ci_test: false
 summary: >
