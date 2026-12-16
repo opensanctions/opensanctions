@@ -65,7 +65,6 @@ class RelationRule(NamedTuple):
     holder_prop: str
     organisation_prop: str
     organisation_schema: str
-    role: str
     # PAN holder type when the row's PAN may be the organisation's, not the role
     # holder's.
     organisation_pan_type: str | None
@@ -85,7 +84,6 @@ RELATION_RULES = {
         holder_prop="owner",
         organisation_prop="asset",
         organisation_schema="Company",
-        role="Proprietor",
         organisation_pan_type=None,
     ),
     "trustee": RelationRule(
@@ -96,7 +94,6 @@ RELATION_RULES = {
         holder_prop="agent",
         organisation_prop="client",
         organisation_schema="Organization",
-        role="Trustee",
         organisation_pan_type="T",
     ),
     "partner": RelationRule(
@@ -107,7 +104,6 @@ RELATION_RULES = {
         holder_prop="owner",
         organisation_prop="asset",
         organisation_schema="Company",
-        role="Partner",
         organisation_pan_type=None,
     ),
     "director": RelationRule(
@@ -118,7 +114,6 @@ RELATION_RULES = {
         holder_prop="director",
         organisation_prop="organization",
         organisation_schema="Company",
-        role="Director",
         organisation_pan_type=None,
     ),
 }
@@ -146,6 +141,14 @@ holder_names_field = Field(
         "Empty when relation is none."
     )
 )
+role_field = Field(
+    description=(
+        "The role holders' role as the cell words it, e.g. 'Sole Proprietor', "
+        "'Trustee', 'Chairman & Managing Director'. Spell out abbreviations (e.g. "
+        "'Prop.' as 'Proprietor', 'MD' as 'Managing Director'). Empty when relation "
+        "is none or the cell doesn't word the role."
+    )
+)
 organisation_names_field = Field(
     description=(
         "The firm, trust or company, each as a separate name. Empty when relation is "
@@ -161,6 +164,7 @@ class RelatedParties(BaseModel):
         relation_field
     )
     holder_names: list[str] = holder_names_field
+    role: str | None = role_field
     organisation_names: list[str] = organisation_names_field
 
 
@@ -171,6 +175,7 @@ debarment list.
 Fields:
 - relation: {relation_field.description}
 - holder_names: {holder_names_field.description}
+- role: {role_field.description}
 - organisation_names: {organisation_names_field.description}
 
 Rules:
@@ -304,10 +309,10 @@ def crawl_related_parties(
     for holder in holder_entities:
         for org in org_entities:
             link = context.make(rule.link_schema)
-            link.id = context.make_id(rule.role, holder.id, org.id)
+            link.id = context.make_id(parties.relation, holder.id, org.id)
             link.add(rule.holder_prop, holder, origin=origin)
             link.add(rule.organisation_prop, org, origin=origin)
-            link.add("role", rule.role)
+            link.add("role", parties.role, origin=origin)
             context.emit(link)
 
     if rule.flag_organisations:
