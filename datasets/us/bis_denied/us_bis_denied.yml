@@ -39,6 +39,27 @@ data:
 dates:
   formats: ["%m/%d/%Y"]
 
+config:
+  # Fixed suffix list used to re-attach comma-separated corporate legal forms and
+  # generational suffixes back onto the entity name without mutating entity IDs
+  # when upstream name libraries change. cf. #6378
+  name_suffixes:
+    - CORP
+    - CORP.
+    - II
+    - III
+    - INC
+    - INC.
+    - IV
+    - JR
+    - JR.
+    - LLC
+    - LLC.
+    - LTD
+    - LTD.
+    - SR
+    - SR.
+
 assertions:
   min:
     schema_entities:
