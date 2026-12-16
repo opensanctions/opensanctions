@@ -15,8 +15,10 @@ from followthemoney.schema import Schema
 from followthemoney.exc import InvalidData
 
 from zavod import Context, Entity, Dataset
+from zavod.constants import ORIGIN_METADATA
 from zavod.meta import load_dataset_from_path
 from zavod import helpers as h
+from zavod.stateful import programs
 from zavod.util import ElementOrTree
 
 FeatureValue = str | Entity | None
@@ -557,15 +559,9 @@ def parse_id_reg_document(
         context.emit(identification)
 
 
-def extract_sanctions_measure_name(entry: Element, refs: Element) -> str | None:
-    """Extract the source program tag from a sanctions entry.
-
-    An entry can carry several Program-type measures, i.e. name several legal
-    authorities at once. We take the first one, so the others survive only in
-    `provisions`. Which tag comes first is decided by OFAC's element order, so
-    the choice is arbitrary where the tags resolve to different programs.
-    Making `programId` multi-valued is tracked separately, cf. #4980.
-    """
+def extract_program_tags(entry: Element, refs: Element) -> list[str]:
+    """Extract all source program tags from a sanctions entry."""
+    tags: list[str] = []
     for measure in entry.findall("./SanctionsMeasure"):
         sanctions_type_id = measure.get("SanctionsTypeID")
         sanctions_type = get_ref_text(refs, "SanctionsType", sanctions_type_id)
@@ -573,9 +569,31 @@ def extract_sanctions_measure_name(entry: Element, refs: Element) -> str | None:
             # Extract the actual program name from the <Comment> element, which holds values like "IRAN-EO13876"
             comment = measure.findtext("Comment")
             if comment:
-                return comment  # Return the first matched program name
-    # If no "Program" type measures are found or no comment is available, return None
-    return None
+                tags.append(comment)
+    return tags
+
+
+def apply_program_key(
+    context: Context, proxy: Entity, sanction: Entity, source_key: str
+) -> None:
+    program_key = h.lookup_sanction_program_key(context, source_key)
+    if program_key is None:
+        return
+    program = programs.get_program_by_key(program_key)
+    if program is None:
+        context.log.warn(
+            f"Program with key {program_key!r} not found.",
+            entity_id=proxy.id,
+        )
+        return
+    sanction.add(
+        "programId",
+        program_key,
+        original_value=source_key,
+        origin=ORIGIN_METADATA,
+    )
+    proxy.add("programId", program_key, origin=ORIGIN_METADATA)
+    sanction.add("programUrl", program.url, origin=ORIGIN_METADATA)
 
 
 def emit_sanctions_entry(
@@ -591,7 +609,7 @@ def emit_sanctions_entry(
 
     dataset = context.dataset.name
     list_id = get_ref_text(refs, "List", entry.get("ListID"))
-    source_program = extract_sanctions_measure_name(entry, refs)
+    source_programs = extract_program_tags(entry, refs)
     # For us_ofac_sdn, only process entries with list_id 'SDN List'
     if dataset == "us_ofac_sdn" and list_id != "SDN List":
         return None
@@ -606,27 +624,27 @@ def emit_sanctions_entry(
         "SDN List",
     }:
         return None
-    if source_program is None:
+    if not source_programs:
         context.log.warning(
             "Sanctions entry has no program tag",
             entry_id=entry.get("ID"),
             list_id=list_id,
         )
-    # `programId` identifies the legal authority under which the designation was
-    # made, while `program` keeps OFAC's own tag verbatim for source fidelity.
-    program_source_key = source_program if list_id in AUTHORITY_KEYED_LISTS else list_id
     sanction = h.make_sanction(
         context,
         proxy,
         key=entry.get("ID"),
-        program_name=source_program,
-        source_program_key=program_source_key,
-        program_key=(
-            h.lookup_sanction_program_key(context, program_source_key)
-            if program_source_key
-            else None
-        ),
     )
+    sanction.add("program", source_programs)
+    # `programId` identifies the legal authority under which the designation was
+    # made, while `program` keeps OFAC's own tags verbatim for source fidelity.
+    program_source_keys = (
+        source_programs
+        if list_id in AUTHORITY_KEYED_LISTS
+        else ([list_id] if list_id is not None else [])
+    )
+    for source_key in program_source_keys:
+        apply_program_key(context, proxy, sanction, source_key)
     sanction.set("authorityId", entry.get("ProfileID"))
     if dataset == "us_ofac_cons":
         # FtM has no property for list membership, so which of the consolidated
@@ -641,7 +659,11 @@ def emit_sanctions_entry(
         "Sectoral Sanctions Identifications List",
     ) or (
         list_id == "Non-SDN Menu-Based Sanctions List"
-        and source_program in ("CAATSA - RUSSIA", "PAIPA", "ILLICIT-DRUGS-EO14059")
+        and bool(
+            {"CAATSA - RUSSIA", "PAIPA", "ILLICIT-DRUGS-EO14059"}.intersection(
+                source_programs
+            )
+        )
     )
     for event in entry.findall("./EntryEvent"):
         sanction.add("summary", event.findtext("./Comment"))
@@ -672,9 +694,7 @@ def emit_sanctions_entry(
                 if not isinstance(value, str):
                     context.log.warning("unexpected program", value=value)
                     continue
-                program_id = h.lookup_sanction_program_key(context, value)
-                sanction.add("programId", program_id)
-                proxy.add("programId", program_id)
+                apply_program_key(context, proxy, sanction, value)
             if prop in ("summary", "provisions"):
                 fname = feature.rstrip(":").rstrip("-").strip()
                 value = f"{fname}: {value}"
