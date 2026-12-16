@@ -69,14 +69,13 @@ prohibitions, not low priorities.
 
 The [Position](https://www.opensanctions.org/reference/#schema.Position) `name` property should ideally capture the position and its jurisdiction, but be no more specific than that.
 
-Pass `topics` for positions the crawler names itself, where it knows which position it is building. Omit them for positions read out of the source data, where the review and classification system decides. The vocabulary is described in the [PEP methodology](https://www.opensanctions.org/docs/pep/methodology/).
+Pass `topics` for positions the crawler names itself, where it knows which position it is building. Omit them for positions read out of the source data or named through a lookup, where the review and classification system decides. The vocabulary is described in the [PEP methodology](https://www.opensanctions.org/docs/pep/methodology/).
 
 !!! info "Supplying Wikidata QIDs"
     Most political positions in the world already exist in Wikidata. When the crawler emits
-    at most three positions, such as a membership, a Speaker and a Deputy Speaker, pass
-    their QIDs to `h.make_position` in the crawler code, so that reconciliation is automatic.
-    For more positions, leave the alignment to deduplication. Never put QIDs in the dataset
-    YAML. Check on Wikidata that the item is an `instance of (P31)` position and that its
+    at most three positions, pass their QIDs to `h.make_position`, so that reconciliation
+    is automatic. For more positions, leave the alignment to deduplication. Check on
+    Wikidata that the item is an `instance of (P31)` position and that its
     `applies to jurisdiction (P1001)` matches; a plausible label is not enough.
 
 ### Selecting a position name
@@ -257,23 +256,27 @@ PEP, such as membership of the parliament. A Speaker usually keeps their seat, s
 membership already covers them; add a presiding office only when it brings a person or
 data the roster lacks.
 
-Each position is named in the crawler or through a lookup, depending on whether the
-source labels it:
+Each position can be defined in the crawler or in the dataset YAML, depending on whether
+the source names it:
 
-- **The crawler knows them outright.** When there is no label to match on, such as two
-  chambers fetched from separate URLs, call `h.make_position` for each and pass the
-  name, topics and QID as arguments. A module-level table adds nothing here.
 - **The source labels it.** Key a `position` [lookup](../best_practices/datapatch_lookups.md)
-  on the label the source uses, and let the option carry only the English `name`. The
-  position's topics come from [categorisation](#categorizing-positions), not from the
-  YAML. Because the match is on the source's own wording, a renamed or newly added
-  chamber shows up as an unmatched value instead of quietly losing its position.
+  on the label the source itself uses, and let the result carry the position's English
+  `name` and, within the limit for [Wikidata QIDs](#creating-positions), its
+  `wikidata_id`. See
+  [mapping to richer concepts](../best_practices/datapatch_lookups.md#mapping-to-richer-concepts)
+  for the mechanism. This keeps the definitions reviewable as data instead of burying
+  them in code, and because the match is on the source's own wording, a renamed or newly
+  added chamber shows up as an unmatched value rather than quietly losing its position.
+- **The crawler knows them outright.** When there is no label to match on — two chambers
+  fetched from separate URLs, say — call `h.make_position` for each and pass the name,
+  topics and QID as arguments. A module-level table adds nothing here.
 
 Position labels are categorical input, so the lookup owes
 [complete coverage](../best_practices/strict_interpretation.md#key-categorical-fields-need-complete-coverage):
 pass `warn_unmatched=True`, and give labels that are *not* positions an option with
 `value: null` and no `name`. An unmatched label is then a signal to maintain the lookup,
 while a matched one with no `name` is a label already known not to denote a position.
+
 See [Several positions](examples.md#several-positions).
 
 ## Historical and multi-term sources
@@ -295,10 +298,8 @@ A crawler must never quietly miss a new term: the newly elected members would be
 and the previous term's members would still appear as current office holders.
 
 - Discover the terms from the source wherever it lists them (a term switcher, a term
-  parameter, a terms endpoint), so a new term is crawled without a code change. If the
-  source labels terms without dating them and the crawler maps the labels to dates, log
-  a warning for a label missing from that mapping rather than guessing its dates.
-- Read the sitting term's dates from what the source publishes about it, such as a
+  parameter, a terms endpoint), so a new term is crawled without a code change.
+- Read term dates from what the source publishes about them, such as a
   heading, file name, caption or profile line, not from literals in the crawler: those
   silently mislabel the next term's members. Where several parts of the source describe
   the current term, cross-check them so that a site that is mid-transition fails the run.
@@ -307,8 +308,8 @@ and the previous term's members would still appear as current office holders.
   page URL or file name) and raise an error when the source shows a different one, so
   that a maintainer updates the crawler. This costs a manual fix after every election,
   but never produces false data.
-- Take term dates from the source, never from literals in the crawler. Where it gives
-  none, see [Undated terms](#undated-terms). Leave the sitting term's end open.
+- Where the source gives no term dates, see [Undated terms](#undated-terms). Leave the
+  sitting term's end open.
 
 ### Bounding the crawl
 

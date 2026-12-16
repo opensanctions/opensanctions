@@ -4,7 +4,7 @@ Some things that are easy to forget but critical for new crawlers. A crawler tha
 a rule in any guide linked here misses the checklist item that links it.
 
 - Pull request
-    - It changes only the dataset's files. Changes to `zavod/` go in their own pull request.
+    - It doesn't change `zavod/`; framework changes go in their own pull request.
 - Metadata
     - All metadata meets [Dataset metadata](../metadata.md), and every claim in it is backed by the source or otherwise justified
 - Scope and source

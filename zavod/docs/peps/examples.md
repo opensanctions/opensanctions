@@ -187,8 +187,7 @@ if not categorisation.is_pep:
 ## Several positions
 
 See [Several positions in one crawler](index.md#several-positions-in-one-crawler). This is
-the code shape for the lookup case. The option carries only the English name; topics come
-from categorisation.
+the code shape for the lookup case.
 
 ```yaml
 lookups:
@@ -197,8 +196,10 @@ lookups:
     options:
       - match: House of Representatives
         name: United States representative
+        wikidata_id: Q13218630
       - match: Senate
         name: United States senator
+        wikidata_id: Q4416090
       - match: Territorial delegation
         value: null
 ```
@@ -207,7 +208,13 @@ lookups:
 res = context.lookup("position", row.pop("chamber"), warn_unmatched=True)
 if res is None or res.name is None:
     return
-position = h.make_position(context, name=res.name, country="us", lang="eng")
+position = h.make_position(
+    context,
+    name=res.name,
+    country="us",
+    wikidata_id=res.wikidata_id,
+    lang="eng",
+)
 categorisation = categorise(context, position)
 if not categorisation.is_pep:
     return

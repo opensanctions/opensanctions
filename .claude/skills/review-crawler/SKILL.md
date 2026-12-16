@@ -58,12 +58,10 @@ meets each item, misses it, or it doesn't apply, with the evidence.
 
 Before keeping a miss:
 
-- Cite the doc section, or an existing crawler, that the code breaks. A fix proposed
-  for it must also come from a doc or an existing crawler.
-- Confirm it happens in the crawl output. A risk the data doesn't show is a question, not
-  a miss.
-- Compare the crawler's length and structure with the reference crawler the checklist
-  names.
+- Cite the doc section that the code breaks. A fix proposed for it must also come from
+  a doc.
+- For a miss in the data, confirm it happens in the crawl output. A risk the data doesn't
+  show is a question, not a miss.
 
 Anything you can't cite or confirm goes in the questions, or is dropped.
 
