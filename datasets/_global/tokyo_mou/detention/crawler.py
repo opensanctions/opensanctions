@@ -1,9 +1,8 @@
 from datetime import datetime
 import re
 
-from lxml.html import HtmlElement
-
 from zavod import Context, helpers as h
+from zavod.util import Element
 
 START_YEAR = 2019
 START_MONTH = 1
@@ -44,7 +43,10 @@ def emit_linked_org(
 
 
 def crawl_row(
-    context: Context, row: dict[str, str | None], reasons_cell: HtmlElement
+    context: Context,
+    row: dict[str, str | None],
+    reasons_cell: Element,
+    seen_sanctions: set[str],
 ) -> None:
     ship_name = row.pop("Ship Name")
     imo = row.pop("IMO No.")
@@ -97,17 +99,27 @@ def crawl_row(
         )
 
     end_date = row.pop("Date of release", None)
-    for br in reasons_cell.xpath(".//br"):
-        br.tail = br.tail + "\n" if br.tail else "\n"
-    reason = reasons_cell.text_content().split("\n")
-    # key is type-ignored to avoid a re-key
+    for br in h.xpath_elements(reasons_cell, ".//br"):
+        br.tail = "\n" + (br.tail or "")
+    reason = [
+        line.strip()
+        for line in h.element_text(reasons_cell, squash=False).split("\n")
+        if line.strip()
+    ]
+    # A detention is a vessel detained on a date. The release date and the
+    # deficiencies are filled in or reordered after publication, so they stay
+    # out of the ID.
     sanction = h.make_sanction(
         context,
         vessel,
         start_date=start_date,
         end_date=end_date,
-        key=[start_date, end_date, sorted(reason)],  # type: ignore
+        key=start_date,
     )
+    assert sanction.id is not None
+    if sanction.id in seen_sanctions:
+        raise ValueError(f"Duplicate detention: {vessel.id} on {start_date}")
+    seen_sanctions.add(sanction.id)
     sanction.add("reason", reason)
 
     if h.is_active(sanction):
@@ -123,6 +135,7 @@ def crawl(context: Context) -> None:
     now = datetime.utcnow()
     year = START_YEAR
     month = START_MONTH
+    seen_sanctions: set[str] = set()
     while (year, month) <= (now.year, now.month):
         # Break if the month is in the future
         if is_future_month(year, month, now):
@@ -153,7 +166,12 @@ def crawl(context: Context) -> None:
         for row in h.parse_html_table(
             table, header_tag="td", skiprows=1, slugify_headers=False
         ):
-            crawl_row(context, h.cells_to_str(row), row.pop("Nature of deficiencies"))
+            crawl_row(
+                context,
+                h.cells_to_str(row),
+                row.pop("Nature of deficiencies"),
+                seen_sanctions,
+            )
 
         # Increment month and roll over year
         if month == 12:
