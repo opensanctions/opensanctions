@@ -246,11 +246,16 @@ def crawl_related_parties(
     org_count_fits = not is_trustee or len(orgs) <= 1
     names_fit_relation = holder_count_fits and org_count_fits
 
-    # The row entity, with its ID and PAN, becomes the party the PAN belongs to. An
-    # individual's PAN (P) needs exactly one role holder to go on; any other PAN type
-    # must be the one this relation's organisation holds (a trust's, T) and needs
-    # exactly one organisation. Without a PAN, a trust keeps the row, everyone else
-    # the role holder. None means the PAN fits no single party.
+    # Decide which party the row entity becomes. It carries the row's ID and PAN, so
+    # it must be the party the PAN belongs to:
+    # - An individual's PAN (type P) belongs to a role holder. We use it only if the
+    #   cell names exactly one, so we don't assign it to the wrong individual.
+    # - Any other PAN type belongs to an organisation. Of our relations, only a trust
+    #   holds the row's PAN (type T, see organisation_pan_type), and we use it only
+    #   if the cell names exactly one trust.
+    # - Without a PAN, the row entity becomes the trust if the cell names exactly
+    #   one, and the first role holder otherwise.
+    # pan_holder is None when the PAN fits no single party.
     pan_holder: Literal["holder", "organisation"] | None
     if pan_type == "P":
         pan_holder = "holder" if len(holders) == 1 else None
