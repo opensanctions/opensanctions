@@ -10,7 +10,7 @@ from zavod.meta.dataset import Dataset
 
 @pytest.fixture
 def store(resolver: Resolver, testdataset1: Dataset) -> SimpleMemoryStore:
-    return SimpleMemoryStore(testdataset1, resolver)
+    return SimpleMemoryStore(testdataset1, resolver.linker)
 
 
 def add_entities(store: Store, entities: list[Entity]):

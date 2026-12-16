@@ -82,7 +82,7 @@ def test_enrich_process(testdataset1: Dataset, testdataset_enrich_subject: Datas
     with make_session() as session:
         resolver = get_resolver(session)
         resolver.load_into_memory()
-        store = get_store(get_manifest(enricher_ds), resolver)
+        store = get_store(get_manifest(enricher_ds), resolver.linker)
         internals = list(store.view(enricher_ds, external=False).entities())
         assert len(internals) == 0, internals
         externals = list(store.view(enricher_ds, external=True).entities())
@@ -99,7 +99,7 @@ def test_enrich_process(testdataset1: Dataset, testdataset_enrich_subject: Datas
     with make_session() as session:
         resolver = get_resolver(session)
         resolver.load_into_memory()
-        store = get_store(get_manifest(enricher_ds), resolver)
+        store = get_store(get_manifest(enricher_ds), resolver.linker)
         internals = list(store.view(enricher_ds, external=False).entities())
         assert len(internals) == 3, internals
         externals = list(store.view(enricher_ds, external=True).entities())
@@ -127,7 +127,7 @@ def test_enrich_id_match(vcontext: Context):
 
     # Not a match with a different ID
     assert entity.id != "osv-john-doe"
-    assert not candidates, candidates
+    assert candidates == {entity.id: []}
     assert len(list(enricher.match_candidates(entity, []))) == 0
 
     # But when the id matches, it's a match
@@ -249,11 +249,11 @@ def test_topic_gated_prunes_unpublishable_references(
         testdataset_securities, settings.RUN_VERSION
     )  # enriching against this
 
-    # The subject store holds a security with a gating topic, but no issuer.
+    # With no name or identifier to block on, only the decision can find it.
     subject_security = {
         "schema": "Security",
         "id": "sub-isin-a",
-        "properties": {"name": ["AAA USD ISK"], "topics": ["reg.warn"]},
+        "properties": {"topics": ["reg.warn"]},
     }
     subject_ctx = make_context(testdataset_enrich_subject)
     subject_ctx.emit(Entity.from_data(testdataset_enrich_subject, subject_security))
@@ -284,7 +284,7 @@ def test_topic_gated_prunes_unpublishable_references(
     with make_session() as session:
         resolver = get_resolver(session)
         resolver.load_into_memory()
-        store = get_store(get_manifest(enricher_ds), resolver)
+        store = get_store(get_manifest(enricher_ds), resolver.linker)
         view_internal = store.view(enricher_ds, external=False)
         view_all = store.view(enricher_ds, external=True)
 
@@ -330,7 +330,7 @@ def test_enrich_topic_gated(testdataset1: Dataset, testdataset_enrich_subject: D
     with make_session() as session:
         resolver = get_resolver(session)
         resolver.load_into_memory()
-        store = get_store(get_manifest(enricher_ds), resolver)
+        store = get_store(get_manifest(enricher_ds), resolver.linker)
         view_internal = store.view(enricher_ds, external=False)
         view_all = store.view(enricher_ds, external=True)
 
@@ -377,7 +377,7 @@ def test_enrich_topic_gated(testdataset1: Dataset, testdataset_enrich_subject: D
     with make_session() as session:
         resolver = get_resolver(session)
         resolver.load_into_memory()
-        store = get_store(get_manifest(enricher_ds), resolver)
+        store = get_store(get_manifest(enricher_ds), resolver.linker)
         view_internal = store.view(enricher_ds, external=False)
         view_all = store.view(enricher_ds, external=True)
 
@@ -397,3 +397,71 @@ def test_enrich_topic_gated(testdataset1: Dataset, testdataset_enrich_subject: D
         # ownership edge: both endpoints now have topics → must be internal
         assert view_internal.get_entity(ownership_id) is not None
         store.close()
+
+
+def test_confirmed_without_tokens(vcontext: Context):
+    crawl_dataset(vcontext.dataset, Version.new())
+    data = deepcopy(DATASET_DATA)
+    data["config"]["limit"] = 0
+    enricher = load_enricher(vcontext, data, "testdataset1")
+    try:
+        entity = Entity.from_data(vcontext.dataset, JON_DOVER)
+        vcontext.resolver.decide(entity.id, "osv-john-doe", Judgement.POSITIVE)
+        matches = [(Identifier.get("osv-john-doe"), 0.1)]
+        for shortlist in ([], matches):
+            results = list(
+                enricher.match_candidates(entity, shortlist, vcontext.resolver.linker)
+            )
+            assert [e.id for e in results] == ["osv-john-doe"]
+    finally:
+        enricher.close()
+
+
+def test_empty_shortlist_reaches_direct_lookup(vcontext: Context):
+    """The runner must still see eligible subjects with no discovery tokens."""
+    crawl_dataset(vcontext.dataset, Version.new())
+    enricher = load_enricher(vcontext, DATASET_DATA, "testdataset1")
+    try:
+        entity = Entity.from_data(
+            vcontext.dataset,
+            {
+                "schema": "Person",
+                "id": "test-subject",
+                "properties": {"topics": ["sanction"]},
+            },
+        )
+        vcontext.resolver.decide(entity.id, "osv-john-doe", Judgement.POSITIVE)
+        groups = list(enricher.candidates(iter([entity])))
+        assert groups == [(Identifier.get(entity.id), [])]
+        matches = list(
+            enricher.match_candidates(entity, groups[0][1], vcontext.resolver.linker)
+        )
+        assert [match.id for match in matches] == ["osv-john-doe"]
+    finally:
+        enricher.close()
+
+
+def test_targets_reused_without_sharing_decisions(vcontext: Context):
+    crawl_dataset(vcontext.dataset, Version.new())
+    enricher = load_enricher(vcontext, DATASET_DATA, "testdataset1")
+    try:
+        target_id = "osv-umbrella-corp"
+        candidates = [(Identifier.get(target_id), 1.0)]
+        targets: dict[str, Entity | None] = {}
+        first = Entity.from_data(vcontext.dataset, UMBRELLA_CORP)
+        second = Entity.from_data(vcontext.dataset, dict(UMBRELLA_CORP, id="second"))
+        vcontext.resolver.decide(second.id, target_id, Judgement.NEGATIVE)
+        hits = list(
+            enricher.match_candidates(
+                first, candidates, vcontext.resolver.linker, targets=targets
+            )
+        )
+        assert hits == [targets[target_id]]
+        assert not list(
+            enricher.match_candidates(
+                second, candidates, vcontext.resolver.linker, targets=targets
+            )
+        )
+        assert targets[target_id] is hits[0]
+    finally:
+        enricher.close()

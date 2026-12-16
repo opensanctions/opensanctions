@@ -1,4 +1,4 @@
-from typing import Any, TYPE_CHECKING
+from typing import TYPE_CHECKING
 
 from pathlib import Path
 from followthemoney import model
@@ -14,7 +14,7 @@ from zavod.meta import Dataset
 from zavod.integration.logic import logic_decide
 
 if TYPE_CHECKING:
-    from zavod.store import LakeStore
+    from zavod.store import ManifestStore
 
 log = get_logger(__name__)
 
@@ -32,7 +32,7 @@ def get_resolver(session: Session) -> Resolver[Entity]:
 def get_dataset_linker(dataset: Dataset) -> Linker[Entity]:
     """Get a resolver linker for the given dataset."""
     if not dataset.model.resolve:
-        return Linker[Entity]({})
+        return Linker[Entity]()
     with make_session() as session:
         resolver = get_resolver(session)
         log.info(f"Loading linker from: {resolver!r}")
@@ -42,7 +42,7 @@ def get_dataset_linker(dataset: Dataset) -> Linker[Entity]:
 def blocking_xref(
     resolver: Resolver[Entity],
     session: Session,
-    store: "LakeStore",
+    store: "ManifestStore",
     state_path: Path,
     limit: int = 5000,
     patience: int = 500000,
@@ -53,7 +53,6 @@ def blocking_xref(
     user: str = "zavod/xref",
     discount_internal: float = 1.0,
     min_threshold: float = 0.01,
-    blocker_options: dict[str, Any] | None = None,
 ) -> None:
     """This runs the deduplication process, which compares all entities in the given
     dataset against each other, and stores the highest-scoring candidates for human
@@ -78,14 +77,12 @@ def blocking_xref(
         limit=limit,
         patience=patience,
         range=range,
-        scored=True,
         auto_threshold=auto_threshold,
         focus_datasets=focus_datasets,
         algorithm=algorithm_type,
         min_threshold=min_threshold,
         discount_internal=discount_internal,
         heuristic=logic_decide,
-        blocker_options=blocker_options,
         user=user,
     )
 

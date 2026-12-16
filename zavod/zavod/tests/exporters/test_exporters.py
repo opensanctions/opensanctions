@@ -223,7 +223,7 @@ def test_ftm_referents(testdataset1: Dataset, resolver: Resolver[Entity]):
     )
     testdataset1.resolve = True
     crawl_dataset(testdataset1, settings.RUN_VERSION)
-    harnessed_export(FtMExporter, testdataset1, linker=resolver)
+    harnessed_export(FtMExporter, testdataset1, linker=resolver.linker)
 
     entities = read_exported_entities(testdataset1)
     assert len(entities) == 11
@@ -246,13 +246,13 @@ def test_ftm_referents(testdataset1: Dataset, resolver: Resolver[Entity]):
     assert collection is not None
     crawl_dataset(dataset2, settings.RUN_VERSION)
     other_dataset_id = "td2-freddie-bloggs"
-    harnessed_export(FtMExporter, collection, linker=resolver)
+    harnessed_export(FtMExporter, collection, linker=resolver.linker)
     entities = read_exported_entities(collection)
     assert len(entities) == 29
 
     resolver.decide("osv-john-doe", other_dataset_id, Judgement.POSITIVE, user="test")
     clear_data_path(collection.name)
-    harnessed_export(FtMExporter, collection, linker=resolver)
+    harnessed_export(FtMExporter, collection, linker=resolver.linker)
     entities = read_exported_entities(collection)
     assert len(entities) == 28  # After deduplication there's one less entity
     assert [] == [e for e in entities if e.id == other_dataset_id]

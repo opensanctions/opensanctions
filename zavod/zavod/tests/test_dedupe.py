@@ -21,7 +21,7 @@ def test_store_access(
     assert list(resolver.get_candidates()) == []
     assert list(resolver.get_judgements()) == []
 
-    store = get_store(get_manifest(testdataset1), resolver)
+    store = get_store(get_manifest(testdataset1), resolver.linker)
     state_path = dataset_state_path(testdataset1.name)
     blocking_xref(resolver, session, store, state_path)
     candidates = list(resolver.get_candidates())
@@ -42,7 +42,7 @@ def test_resolve_dedupe(testdataset1: Dataset, resolver: Resolver[Entity]):
     canonical = resolver.decide(
         "osv-john-doe", "osv-johnny-does", Judgement.POSITIVE, user="test"
     )
-    store = get_store(get_manifest(testdataset1), resolver)
+    store = get_store(get_manifest(testdataset1), resolver.linker)
     view = store.default_view()
     for ent in view.entities():
         assert ent.id != "osv-john-doe"

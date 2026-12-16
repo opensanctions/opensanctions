@@ -59,7 +59,7 @@ def test_metadata_collection_export(
     version = settings.RUN_VERSION
     ds_path = dataset_artifact_directory(testdataset1.name, version)
     crawl_dataset(testdataset1, version)
-    view = get_test_view(testdataset1, linker=resolver)
+    view = get_test_view(testdataset1, linker=resolver.linker)
     export_dataset(testdataset1, version, view)
     assert ds_path.is_dir()
     catalog_path = ds_path / "catalog.json"

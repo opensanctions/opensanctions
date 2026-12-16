@@ -58,7 +58,7 @@ def test_delta_exporter(testdataset1: Dataset, resolver: Resolver):
         return dataset_artifact_path(testdataset1.name, version, name)
 
     def view(*entities: dict[str, Any]) -> View:
-        store: MemoryStore[Dataset, Entity] = MemoryStore(testdataset1, resolver)
+        store: MemoryStore[Dataset, Entity] = MemoryStore(testdataset1, resolver.linker)
         store.entity_class = Entity
         writer = store.writer()
         for data in entities:

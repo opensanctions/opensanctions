@@ -5,11 +5,8 @@ from followthemoney.property import Property
 
 from zavod.meta import Dataset
 from zavod.entity import Entity
-from zavod.logs import get_logger
 from zavod.store import View as ZavodView
 from zavod.exporters.consolidate import consolidate_entity
-
-log = get_logger(__name__)
 
 
 class ViewFragment(View[Dataset, Entity]):
@@ -27,7 +24,7 @@ class ViewFragment(View[Dataset, Entity]):
         self.view: ZavodView = view
         self.entity = consolidate_entity(view.store.linker, entity)
         self._entities: dict[str, Entity | None] = {}
-        self._inverted: dict[str, list[str]] = {}
+        self._inverted: dict[str, list[tuple[Property, str]]] = {}
         if self.entity.id is not None:
             self._entities[self.entity.id] = self.entity
 
@@ -47,28 +44,28 @@ class ViewFragment(View[Dataset, Entity]):
 
     def get_inverted(self, id: str) -> Generator[tuple[Property, Entity], None, None]:
         if id in self._inverted:
-            for inverted_id in self._inverted[id]:
-                consolidated = self.get_entity(inverted_id)
-                if consolidated is not None:
-                    for prop, value in consolidated.itervalues():
-                        if value == id and prop.reverse is not None:
-                            yield prop.reverse, consolidated
-        else:
-            self._inverted[id] = []
-            for prop, raw in self.view.get_inverted(id):
-                if raw.id is None:
-                    continue
-                self._inverted[id].append(raw.id)
+            for prop, owner in self._inverted[id]:
+                cached = self.get_entity(owner)
+                if cached is not None:
+                    yield prop, cached
+            return
+
+        # A single owner can point at the root through several roles. Cache
+        # each role once, and only publish a complete, bounded traversal.
+        links: list[tuple[Property, str]] = []
+        for prop, raw in self.view.get_inverted(id):
+            if raw.id is None:
+                continue
+            if len(links) <= self.MAX_BUFFER:
+                links.append((prop, raw.id))
+            consolidated = self._entities.get(raw.id)
+            if consolidated is None:
                 consolidated = consolidate_entity(self.view.store.linker, raw)
                 if len(self._entities) < self.MAX_BUFFER:
                     self._entities[raw.id] = consolidated
-                yield prop, consolidated
-
-            if len(self._inverted[id]) > self.MAX_BUFFER:
-                log.debug(
-                    f"Adjacency list for {id} is greater than buffer limit "
-                    f"({len(self._inverted[id])} entries)",
-                )
+            yield prop, consolidated
+        if len(links) <= self.MAX_BUFFER:
+            self._inverted[id] = links
 
     def entities(
         self,
