@@ -16,6 +16,7 @@ from zavod.entity import Entity
 from zavod.extract import zyte_api
 from zavod.extract.llm import run_typed_text_prompt
 from zavod.stateful.review import (
+    Review,
     TextSourceValue,
     assert_all_accepted,
     review_extraction,
@@ -186,8 +187,8 @@ def extract_related_parties(
     entity: Entity,
     name: str,
     source_url: str | None,
-) -> tuple[RelatedParties, str | None] | None:
-    """Request review of a cell naming related parties; return it once accepted."""
+) -> Review[RelatedParties]:
+    """Request review of a cell naming related parties."""
     source_value = TextSourceValue(
         key_parts=name,
         label="Entity / Individual Name column",
@@ -209,9 +210,7 @@ def extract_related_parties(
         crawler_version=CRAWLER_VERSION,
     )
     review.link_entity(context, entity)
-    if not review.accepted:
-        return None
-    return review.extracted_data, review.origin
+    return review
 
 
 def crawl_related_parties(
@@ -356,15 +355,14 @@ def crawl_item(context: Context, input_dict: dict[str, str | None]) -> None:
 
     debarreds: list[Entity] | None = None
     if RELATION_MARKER.search(name) is not None:
-        related = extract_related_parties(
+        review = extract_related_parties(
             context, entity, name, input_dict.get("source_url")
         )
-        if related is None:
+        if not review.accepted:
             # Not emitted until a reviewer accepts how the cell splits.
             return
-        parties, origin = related
         debarreds = crawl_related_parties(
-            context, entity, name, pan_type, parties, origin
+            context, entity, name, pan_type, review.extracted_data, review.origin
         )
     if debarreds is None:
         # The cell names one party, but can still carry another name of it, or
