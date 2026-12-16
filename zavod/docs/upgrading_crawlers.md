@@ -7,7 +7,7 @@ changed and says how to recognise a crawler written before it.
 
 A `position` lookup option no longer carries `topics`; they come from categorisation.
 QIDs are passed only when the crawler emits at most three positions. Presiding offices are
-modelled only when they add something the membership lacks. PEP crawlers take term dates
+modeled only when they add something the membership lacks. PEP crawlers take term dates
 only from the source. See
 [several positions](peps/index.md#several-positions-in-one-crawler),
 [Wikidata QIDs](peps/index.md#creating-positions) and

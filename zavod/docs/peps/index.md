@@ -252,9 +252,9 @@ national legislature.
 
 A crawler can cover more than one position: the chambers of a bicameral parliament, or
 a roster plus its presiding offices. Model the broadest position that makes each person a
-PEP, such as membership of the parliament. A Speaker usually keeps their seat, so the
-membership already covers them; add a presiding office only when it brings a person or
-data the roster lacks.
+PEP, such as membership of the parliament or of each of its chambers. A Speaker usually
+keeps their seat, so the membership already covers them; add a presiding office only when
+it brings a person or data the roster lacks.
 
 Each position can be defined in the crawler or in the dataset YAML, depending on whether
 the source names it:
@@ -303,13 +303,14 @@ and the previous term's members would still appear as current office holders.
   heading, file name, caption or profile line, not from literals in the crawler: those
   silently mislabel the next term's members. Where several parts of the source describe
   the current term, cross-check them so that a site that is mid-transition fails the run.
-  A frozen single-term snapshot (`frequency: never`) is exempt.
+  A frozen single-term snapshot (`frequency: never`) needs no cross-check.
 - Where the source offers no way to discover its terms, pin the current term (its id,
   page URL or file name) and raise an error when the source shows a different one, so
   that a maintainer updates the crawler. This costs a manual fix after every election,
   but never produces false data.
-- Where the source gives no term dates, see [Undated terms](#undated-terms). Leave the
-  sitting term's end open.
+- Leave the sitting term's end open, even where the source gives a scheduled end: early
+  elections and dissolutions change it. Where the source gives no term dates, see
+  [Undated terms](#undated-terms).
 
 ### Bounding the crawl
 

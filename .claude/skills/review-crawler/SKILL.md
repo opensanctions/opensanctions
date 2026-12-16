@@ -48,7 +48,8 @@ ZAVOD_META_RESOURCE_PATH=<worktree>/meta OPENSANCTIONS_DATA_PATH=<scratchpad>/da
 
 If the crawl can't run locally, for example because the source needs Zyte geolocation or
 takes too long, say so. For a dataset already in production, read its latest artifacts
-instead (`python -m contrib.maintenance.diagnose <name>`). Otherwise, ask the user to run it.
+instead (`python -m contrib.maintenance.diagnose <name>`); they show the code on `main`, so
+they can't confirm a miss in the PR's changes. Otherwise, ask the user to run it.
 
 ## 2. Run the merge checklist
 
