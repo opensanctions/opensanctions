@@ -48,7 +48,7 @@ def main(dataset_paths: list[Path]) -> None:
     configure_logging(level=logging.INFO)
 
     dataset = _load_datasets(dataset_paths)
-    store = get_store(Manifest.get_transient(dataset), Linker[Entity]({}))
+    store = get_store(Manifest.get_transient(dataset), Linker[Entity]())
     view = store.default_view()
 
     with make_session() as session:

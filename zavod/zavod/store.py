@@ -4,7 +4,7 @@ from tempfile import TemporaryDirectory
 from followthemoney.exc import InvalidData
 from followthemoney import Statement
 from nomenklatura import duck
-from nomenklatura.resolver import Linker, NativeLinker
+from nomenklatura.resolver import Linker
 from nomenklatura.store import Store
 from nomenklatura.store.redb import RedbStore, build_from_relation
 from nomenklatura.store.base import View as BaseView
@@ -85,7 +85,6 @@ class RedbLakeStore(RedbStore[Dataset, Entity], ManifestStore):
         self._work = TemporaryDirectory(dir=dataset_state_path(manifest.scope.name))
         root = Path(self._work.name)
         path = root / "entities.redb"
-        pool = linker.pool if isinstance(linker, NativeLinker) else None
         try:
             with duck.connect(
                 root / "input.duckdb", memory_mb=settings.STORE_DUCKDB_MEMORY
@@ -97,7 +96,7 @@ class RedbLakeStore(RedbStore[Dataset, Entity], ManifestStore):
                 if grouped:
                     conn.execute("SET preserve_insertion_order = true")
                 build_from_relation(
-                    path, conn, relation, pool=pool, grouped_by_entity=grouped
+                    path, conn, relation, pool=linker.pool, grouped_by_entity=grouped
                 )
             super().__init__(manifest.scope, linker, path)
             self.entity_class = Entity

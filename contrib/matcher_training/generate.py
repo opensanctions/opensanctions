@@ -231,7 +231,7 @@ def generate(scope: str, outdir: Path) -> dict[str, Any]:
     datasets = [d for d in datasets if not d.is_collection]
     dataset = get_multi_dataset(get_catalog(), [d.name for d in datasets])
 
-    store = get_store(Manifest.get_transient(dataset), Linker({}))
+    store = get_store(Manifest.get_transient(dataset), Linker())
     view = store.view(dataset, external=True)
 
     with make_session() as session:
