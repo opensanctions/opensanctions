@@ -46,6 +46,50 @@ The Hive tables go to `spark-warehouse/` and their metadata to `metastore_db/`, 
 the repository root.
 
 
+### Run on a GCE VM
+
+These notes are for an agent that runs the job once on a Compute Engine Spot VM. They
+list only what is specific to this job and this project.
+
+- **VM:** `c3-standard-88`, Spot with `--instance-termination-action=STOP`, Ubuntu 24.04.
+  Copy the project, zone, service account, subnet and network tag from the workspace VM
+  in `tf/etl` of the operations repository, and use scope `cloud-platform`. The
+  workspace service account can read the source bucket and write to the internal-data
+  bucket.
+- **Disk:** a 1 TB `pd-ssd` data disk, mounted at `/data`, with the repository on it. A
+  persistent disk keeps the data if GCP stops the VM. The disk use goes up to about
+  340 GB: about 150 GB of source zips, about 60 GB of `archive_records`, and Spark
+  shuffle files that grow by more than 300 MB/s in the last stage.
+- **SSH:** the firewall opens only the workspace's SSH port, which is also in `tf/etl`.
+  Add a startup script that makes sshd listen on that port. On Ubuntu 24.04, sshd uses
+  `ssh.socket`, so run `systemctl daemon-reload && systemctl restart ssh.socket` after
+  you add the port.
+- **Packages:** `openjdk-21-jdk-headless libicu-dev python3-dev pkg-config
+  build-essential`, then `uv sync --no-binary-package pyicu` in `contrib/egrul`. Before
+  you install, replace `security.ubuntu.com` with the regional GCE mirror that the
+  image already uses, in `/etc/apt/sources.list.d/ubuntu.sources`. Downloads from
+  `security.ubuntu.com` are very slow from GCE.
+- **Run** from the repository root, in tmux:
+
+      export JAVA_HOME=/usr/lib/jvm/java-21-openjdk-amd64
+      export LOCAL_BUCKET_CACHE_DIR=/data/egrul-cache
+      contrib/egrul/run.sh -c spark.driver.memory=200g -c spark.local.dir=/data/spark-tmp
+
+- **Expected:** on a `c3-standard-44` with a 100 GB heap, a run of 2,543 archives
+  (December 2026) took about 1 h 25 min. The parse took about 65 min, at about 1.1 MB
+  of zip per vCPU per second, and the SQL stages about 20 min. Memory use stayed below
+  60 GB. The parse is CPU-bound, so on a `c3-standard-88` it should take about half as
+  long. If GCP stops the VM, start it and run the job again: the parse continues after
+  the last finished batch.
+- **Publish:** copy `$LOCAL_BUCKET_CACHE_DIR/ru_egrul/processed/current_<last archive
+  date>` with the command in [Copy finished data to internal-data
+  bucket](#copy-finished-data-to-internal-data-bucket), to
+  `processed_<YYYY-MM-DD>`. Then set `PROCESSED_EGRUL_PREFIX` in
+  `datasets/ru/egrul/crawler.py` to the new folder.
+- **Clean up:** delete the VM and its disk. The disk costs money also while the VM is
+  stopped.
+
+
 ## How current state is assembled
 
 A yearly FULL archive lists every company; a daily archive lists only the companies that
