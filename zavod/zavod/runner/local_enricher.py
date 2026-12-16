@@ -1,4 +1,5 @@
 import logging
+from contextlib import closing
 from collections.abc import Generator, Iterator
 from followthemoney import registry, model
 from followthemoney.helpers import check_person_cutoff
@@ -35,14 +36,9 @@ class LocalEnricher(BaseEnricher[Dataset]):
     """
     Uses a local index to look up entities in a given dataset.
 
-    The blocking index selects candidates for each subject entity, returning a
-    ranked list already trimmed inside its matching query: at most
-    `index_options.max_candidates` (default 75) candidates per subject, each
-    scoring at least `index_options.min_score_ratio` (default 0.1) of that
-    subject's best candidate. Every candidate in the list is then scored by the
-    matching algorithm, so those two options directly set the matcher CPU cost
-    per subject. Shared IDs and confirmed aliases are retrieved separately,
-    even when no terms match. The cutoff and limit apply only to discovery.
+    Discovery scores a bounded shortlist with the configured matcher.
+    Shared IDs and confirmed aliases are retrieved separately, even when
+    no terms match. The cutoff and limit apply only to discovery.
 
     Args:
         `config`: a dictionary of configuration options.
@@ -50,9 +46,8 @@ class LocalEnricher(BaseEnricher[Dataset]):
           `cutoff`: `float` - (default 0.5) the minimum score required to be a match.
           `limit`: `int` - (default 10) the maximum number of top scoring matches
             to return.
-          `algorithm`: `str` (default logic-v1) - the name of the algorithm
+          `algorithm`: `str` (default er-unstable) - the name of the algorithm
               to use for matching.
-          `index_options`: `dict` - options to pass to the index.
 
     """
 
@@ -61,18 +56,6 @@ class LocalEnricher(BaseEnricher[Dataset]):
         assert dataset.model.full_dataset is not None, (
             "LocalEnricher requires a target dataset name as `full_dataset`"
         )
-        target_dataset = get_catalog().require(dataset.model.full_dataset)
-        target_linker = get_dataset_linker(target_dataset)
-        self.target_store = get_store(
-            Manifest.get_transient(target_dataset), target_linker
-        )
-        self.target_view = self.target_store.view(target_dataset)
-        index_path = dataset_state_path(target_dataset.name) / "enrich-index"
-        self._index = Index(
-            self.target_view, index_path, config.get("index_options", {})
-        )
-        self._index.build()
-
         algo_name = config.get("algorithm", EntityResolveRegression.NAME)
         _algorithm = get_algorithm(algo_name)
         if _algorithm is None:
@@ -82,9 +65,25 @@ class LocalEnricher(BaseEnricher[Dataset]):
         self._cutoff = float(config.get("cutoff", 0.5))
         self._limit = int(config.get("limit", 10))
 
+        target_dataset = get_catalog().require(dataset.model.full_dataset)
+        target_linker = get_dataset_linker(target_dataset)
+        self.target_store = get_store(
+            Manifest.get_transient(target_dataset), target_linker
+        )
+        try:
+            self.target_view = self.target_store.view(target_dataset)
+            index_path = dataset_state_path(target_dataset.name) / "enrich-index"
+            self._index = Index(self.target_view, index_path)
+            self._index.build()
+        except BaseException:
+            self.target_store.close()
+            raise
+
     def close(self) -> None:
-        self.target_store.close()
-        self._index.close()
+        try:
+            self._index.close()
+        finally:
+            self.target_store.close()
 
     def candidates(
         self, subjects: Iterator[Entity]
@@ -92,7 +91,7 @@ class LocalEnricher(BaseEnricher[Dataset]):
         entity_generator = (
             e for e in subjects if self._filter_entity(e) and not is_analyzer_stub(e)
         )
-        yield from self._index.match_entities(entity_generator, include_empty=True)
+        yield from self._index.match_entities(entity_generator)
 
     def direct_matches(
         self, ids: list[str], linker: LiveLinker[Entity] | None
@@ -124,6 +123,7 @@ class LocalEnricher(BaseEnricher[Dataset]):
         linker: LiveLinker[Entity] | None = None,
         *,
         direct: list[Entity] | None = None,
+        targets: dict[str, Entity | None] | None = None,
     ) -> Generator[Entity, None, None]:
         """Keep confirmed targets outside the discovery limit and score cutoff."""
         assert entity.id is not None
@@ -145,8 +145,15 @@ class LocalEnricher(BaseEnricher[Dataset]):
                 keys.pop(key, None)
 
         scores: list[tuple[float, Entity]] = []
+        if targets is None:
+            targets = {}
         for batch in batched(keys, 128):
-            for match in self.target_view.get_entities_aligned(list(batch)):
+            missing = [key for key in batch if key not in targets]
+            if missing:
+                found = self.target_view.get_entities_aligned(missing)
+                targets.update(zip(missing, found, strict=True))
+            for key in batch:
+                match = targets[key]
                 if (
                     match is None
                     or match.id is None
@@ -261,7 +268,14 @@ def enrich(context: Context) -> None:
 
     config = dict(context.dataset.config)
     topic_gated: bool = bool(config.get("topic_gated", False))
-    enricher = LocalEnricher(context.dataset, context.cache, config)
+    with closing(LocalEnricher(context.dataset, context.cache, config)) as enricher:
+        _enrich(context, scope, enricher, topic_gated)
+
+
+def _enrich(
+    context: Context, scope: Dataset, enricher: LocalEnricher, topic_gated: bool
+) -> None:
+    """Match subjects while the target index is open."""
     # The same resolved set gates expansion context (check_publishability) and
     # filters which subject entities are matched and expanded at all
     # (BaseEnricher._filter_entity). That coupling guarantees the confirmed match
@@ -283,11 +297,9 @@ def enrich(context: Context) -> None:
     # When topic-gated, read the subject store including external statements so
     # the analyzer's topic patches on ingested-but-untagged neighbours are
     # visible.
-    subject_view = subject_store.view(scope, external=topic_gated)
-
-    reset_caches()
-
     try:
+        subject_view = subject_store.view(scope, external=topic_gated)
+        reset_caches()
         context.log.info("Matching candidates...")
         schemata = list(model.matchable_schemata())
         if len(enricher._filter_schemata):
@@ -296,6 +308,9 @@ def enrich(context: Context) -> None:
         candidates = enricher.candidates(entities)
         entity_idx = 0
         for batch in batched(candidates, 128):
+            # The target snapshot is immutable. Reuse shared candidates only
+            # within this batch, retaining at most 128 x 50 discovery records.
+            targets: dict[str, Entity | None] = {}
             direct = enricher.direct_matches([key.id for key, _ in batch], linker)
             # Subjects with neither direct hits nor tokens need no second assembly.
             active = [
@@ -319,6 +334,7 @@ def enrich(context: Context) -> None:
                         candidate_set,
                         linker,
                         direct=direct[entity_id.id],
+                        targets=targets,
                     ):
                         save_match(
                             context,
@@ -335,5 +351,4 @@ def enrich(context: Context) -> None:
                     )
         context.log.info("Enrichment process complete.")
     finally:
-        enricher.close()
         subject_store.close()

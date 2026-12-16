@@ -76,10 +76,6 @@ inputs:
 
 config:
   topic_gated: true
-  index_options:
-    max_candidates: 100
-    # Term weights need more memory the more DuckDB threads there are.
-    memory: 12000
   limit: 100
   algorithm: regression-v1
   topics:

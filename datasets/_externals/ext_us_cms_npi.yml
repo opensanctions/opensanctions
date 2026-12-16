@@ -69,9 +69,6 @@ inputs:
   - debarment
 
 config:
-  index_options:
-    max_candidates: 50
-    memory: 4000
   topics:
     - debarment
     - reg.action

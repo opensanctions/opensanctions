@@ -415,3 +415,53 @@ def test_confirmed_without_tokens(vcontext: Context):
             assert [e.id for e in results] == ["osv-john-doe"]
     finally:
         enricher.close()
+
+
+def test_empty_shortlist_reaches_direct_lookup(vcontext: Context):
+    """The runner must still see eligible subjects with no discovery tokens."""
+    crawl_dataset(vcontext.dataset, Version.new())
+    enricher = load_enricher(vcontext, DATASET_DATA, "testdataset1")
+    try:
+        entity = Entity.from_data(
+            vcontext.dataset,
+            {
+                "schema": "Person",
+                "id": "test-subject",
+                "properties": {"topics": ["sanction"]},
+            },
+        )
+        vcontext.resolver.decide(entity.id, "osv-john-doe", Judgement.POSITIVE)
+        groups = list(enricher.candidates(iter([entity])))
+        assert groups == [(Identifier.get(entity.id), [])]
+        matches = list(
+            enricher.match_candidates(entity, groups[0][1], vcontext.resolver.linker)
+        )
+        assert [match.id for match in matches] == ["osv-john-doe"]
+    finally:
+        enricher.close()
+
+
+def test_targets_reused_without_sharing_decisions(vcontext: Context):
+    crawl_dataset(vcontext.dataset, Version.new())
+    enricher = load_enricher(vcontext, DATASET_DATA, "testdataset1")
+    try:
+        target_id = "osv-umbrella-corp"
+        candidates = [(Identifier.get(target_id), 1.0)]
+        targets: dict[str, Entity | None] = {}
+        first = Entity.from_data(vcontext.dataset, UMBRELLA_CORP)
+        second = Entity.from_data(vcontext.dataset, dict(UMBRELLA_CORP, id="second"))
+        vcontext.resolver.decide(second.id, target_id, Judgement.NEGATIVE)
+        hits = list(
+            enricher.match_candidates(
+                first, candidates, vcontext.resolver.linker, targets=targets
+            )
+        )
+        assert hits == [targets[target_id]]
+        assert not list(
+            enricher.match_candidates(
+                second, candidates, vcontext.resolver.linker, targets=targets
+            )
+        )
+        assert targets[target_id] is hits[0]
+    finally:
+        enricher.close()

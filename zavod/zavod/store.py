@@ -91,7 +91,14 @@ class RedbLakeStore(RedbStore[Dataset, Entity], ManifestStore):
                 root / "input.duckdb", memory_mb=settings.STORE_DUCKDB_MEMORY
             ) as conn:
                 relation = manifest_statements_view(conn, manifest)
-                build_from_relation(path, conn, relation, pool=pool)
+                # Each lake artifact is ordered by entity_id. A multi-file
+                # scan can interleave sources and still needs a global sort.
+                grouped = len(manifest.datasets) == 1
+                if grouped:
+                    conn.execute("SET preserve_insertion_order = true")
+                build_from_relation(
+                    path, conn, relation, pool=pool, grouped_by_entity=grouped
+                )
             super().__init__(manifest.scope, linker, path)
             self.entity_class = Entity
         except BaseException:
