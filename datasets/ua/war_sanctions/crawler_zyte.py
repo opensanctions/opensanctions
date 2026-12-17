@@ -371,7 +371,8 @@ def crawl_entity_page(
     entity.add_cast("Company", "bikCode", pop_text(pairs, "БІК"))
     entity.add("licenseNumber", pop_text(pairs, "Банківська ліцензія"))
     entity.add("country", pop_text(pairs, "Country"))
-    entity.add("address", pop_text(pairs, "Address"))
+    # Some cells list several addresses, separated by "; ".
+    entity.add("address", h.multi_split(pop_text(pairs, "Address"), [";"]))
     if topic is not None:
         entity.add("topics", topic)
     entity.add("sourceUrl", url)
