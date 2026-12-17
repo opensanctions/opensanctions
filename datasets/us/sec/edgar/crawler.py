@@ -439,21 +439,8 @@ LINE_TAGS = {"p", "div", "br", "li", "h1", "h2", "h3", "h4", "h5", "h6"}
 # Zero-width space, non-joiner, joiner, word joiner and BOM, plus the space that
 # joins split segments.
 INVISIBLE = "\u200b\u200c\u200d\u2060\ufeff "
-# rigour's alias markers ("dba", "f/k/a", "trading as"). A bare "former" also starts
-# names like "Former Holdings Inc.".
-NAME_MARKERS = {p.lower() for p in name_split_phrases()} - {"former"}
-# Dotted and closed-up forms that rigour's list lacks.
-NAME_MARKERS |= {"d.b.a.", "f.k.a.", "fka"}
-# The markers of a former name; the others mark a name in use.
-FORMER_MARKERS = {
-    "earlier known as",
-    "f.k.a.",
-    "f/k/a",
-    "fka",
-    "formerly",
-    "formerly known as",
-    "previously known as",
-}
+NAME_MARKERS = name_split_phrases()
+FORMER_MARKERS = set(name_split_phrases("former"))
 NAME_MARK = re.compile(
     r"^\(?\s*("
     + "|".join(re.escape(m) for m in sorted(NAME_MARKERS, key=len, reverse=True))
