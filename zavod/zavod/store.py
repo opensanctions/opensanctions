@@ -2,6 +2,7 @@ from followthemoney.exc import InvalidData
 from followthemoney import Statement
 from nomenklatura import duck
 from nomenklatura.resolver import Linker
+from nomenklatura.store.base import Store as BaseStore
 from nomenklatura.store.base import View as BaseView
 from nomenklatura.store.duckdb_batch import DuckDBBatchStore
 
@@ -14,6 +15,7 @@ from zavod.runtime.lake import manifest_statements_view
 from zavod.runtime.manifest import Manifest
 
 log = get_logger(__name__)
+Store = BaseStore[Dataset, Entity]
 View = BaseView[Dataset, Entity]
 
 
