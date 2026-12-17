@@ -300,10 +300,10 @@ def build_statements_parquet(dataset: Dataset, version: Version) -> None:
                     SELECT * FROM raw_deduped
                 ),
                 previous AS (
-                    SELECT id, min(first_seen) AS first_seen
+                    -- Both the build and legacy pack conversion deduplicate by id.
+                    SELECT id, first_seen
                     FROM ({previous_sql})
                     WHERE NOT external
-                    GROUP BY id
                 )
                 SELECT
                     raw.id,

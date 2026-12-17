@@ -184,6 +184,12 @@ def test_first_seen_carried_over(
         / STATEMENTS_PARQUET
     )
     archived.unlink()
+    # Legacy packs can contain duplicate statements. Conversion must collapse
+    # them before the join so each new statement still has at most one match.
+    pack = archived.with_name(STATEMENTS_FILE)
+    body = pack.read_bytes().partition(b"\n")[2]
+    with pack.open("ab") as fh:
+        fh.write(body)
     parquet_path.unlink()
     build_statements_parquet(testdataset1, second_version)
     assert sorted(rows) == sorted(_seen_rows(testdataset1, second_version))
