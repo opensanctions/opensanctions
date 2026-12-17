@@ -1174,3 +1174,38 @@ def test_a_judgment_that_does_not_name_the_designee_warns(
             "check that it annuls this designation",
         )
     ]
+
+
+def test_a_suspension_carries_the_entry_as_it_stands_that_evening(
+    stack: Path, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    # As 2015/1948 suspends entries that 2015/1949 renames the same day: the
+    # SUS carries the renamed entry, whose name the suspending act never prints.
+    fetched(
+        tmp_path,
+        monkeypatch,
+        "32099R0002",
+        "2099-02-01",
+        "The measures insofar as they apply to the persons in Annex IV shall be "
+        "suspended. Annex IV: Bob Jones.",
+    )
+    suspension = make_row("SUS", BOB, "2099-02-01", recordId="2", name="Robert Jones")
+    write_oplog(stack / "32099R0002.csv", [suspension])
+    renamed = make_row(
+        "MOD",
+        BOB,
+        "2099-02-01",
+        recordId="2",
+        name="Robert Jones",
+        birthDate="2.2.1960",
+        listingDate="1.1.2099",
+        reason="Listed.",
+    )
+    write_oplog(stack / "32099R0003.csv", [renamed])
+    assert [i for i in against_act("32099R0002") if i.level == "error"] == []
+    assert errors() == []
+
+    suspension["name"] = "Bobby Jones"
+    write_oplog(stack / "32099R0002.csv", [suspension])
+    found = [i.message for i in against_act("32099R0002") if i.level == "error"]
+    assert found == ["name not in the act: 'Bobby Jones'"]

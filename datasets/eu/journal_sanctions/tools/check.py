@@ -390,6 +390,7 @@ def check_against_act(framework: str, celex: str, issues: list[Issue]) -> None:
     # A MOD or DEL reproduces its target's row; values carried over from the
     # target need not be printed in this act.
     targets = replay(framework, before=celex).live
+    end_of_day: dict[str, State] = {}
     published = published_on(meta)
     if published is None:
         raise ValueError(f"CELLAR gives {celex} no publication date")
@@ -400,10 +401,14 @@ def check_against_act(framework: str, celex: str, issues: list[Issue]) -> None:
         where = f"{celex}:{line}"
         key = (row["id"], row["programKey"], row["measure"])
         target = targets.get(key)
-        if row["op"] in SUSPENSION_OPS and target is None:
-            # A SUS may suspend an entry another act lists the same day.
-            same_day = replay(framework, as_of=row["effectiveDate"])
-            target = same_day.live.get(key) or same_day.lapsed.get(key)
+        if row["op"] in SUSPENSION_OPS:
+            # A SUS or RES applies after the other ops of its day, which may
+            # list or amend the entry it targets.
+            effective = row["effectiveDate"]
+            if effective not in end_of_day:
+                end_of_day[effective] = replay(framework, as_of=effective)
+            state = end_of_day[effective]
+            target = state.live.get(key) or state.lapsed.get(key)
         carried = target.row if target is not None and row["op"] != "ADD" else None
         if row["publishedDate"] != published:
             issues.append(
