@@ -88,7 +88,9 @@ lookups:
       - match: "HÜSEYİN YAYMAN"
         birth_place: Hatay
         birth_date: "1969-01-10"
-      - match: "1996 yılında İstanbul’da doğan Rümeysa Kadak, Marmara Üniversitesi Öğretmenlik bölümünden onur derecesiyle mezun oldu. Ardından SOAS Londra Üniversitesi’nde Küresel Diplomasi alanında yüksek lisansını tamamladı. 2024 yılında Oxford Üniversitesi’nin yöneticilere özel işletme yüksek lisans programından burslu ve program tarihinin en genç öğrencisi olarak mezun oldu. Eğitim sürecinde Yale Üniversitesi ve Berkeley Üniversitesi’nde “Yöneticilik ve Davranış Bilimi” üzerine değişim programlarına katıldı."
+      # from source: https://www.tbmm.gov.tr/milletvekili/milletvekilidetay?DonemId=134155f0-c3d6-4d24-893b-f3a2ef695ae7&Id=f72877c2-dd1c-037b-e050-007f01005610
+      # The source previously gave the surname as "Kadak"; it now reads "KADAK KUMAŞ" (2026-12).
+      - match: "1996 yılında İstanbul’da doğan Rümeysa KADAK KUMAŞ, Marmara Üniversitesi Öğretmenlik bölümünden onur derecesiyle mezun oldu. Ardından SOAS Londra Üniversitesi’nde Küresel Diplomasi alanında yüksek lisansını tamamladı. 2024 yılında Oxford Üniversitesi’nin yöneticilere özel işletme yüksek lisans programından burslu ve program tarihinin en genç öğrencisi olarak mezun oldu. Eğitim sürecinde Yale Üniversitesi ve Berkeley Üniversitesi’nde “Yöneticilik ve Davranış Bilimi” üzerine değişim programlarına katıldı."
         birth_place: İstanbul
         birth_date: "1996"
       - match: "1993, İzmir Konak doğumludur."
