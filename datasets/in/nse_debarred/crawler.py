@@ -30,22 +30,14 @@ OTHER_DEBARRMENT_URL = (
 )
 
 # Pre-filter for cells that may name a role holder together with a firm, trust or
-# company. Broad on purpose: a cell that turns out to name one party is a quick
-# review. "Prop" is matched as a word ("Prop:", "Prop."), not as a prefix of
-# "Properties", and "MD" (managing director) in capitals only, not as part of names
-# like "Majumdar" or "Md." (Mohammed).
-RELATION_MARKER = re.compile(
+# company, or carry an address ("Address:", "Add:") with folio and PAN details.
+# Broad on purpose: a cell that turns out to name one party is a quick review.
+# "Prop" is matched as a word ("Prop:", "Prop."), not as a prefix of "Properties",
+# and "MD" (managing director) in capitals only, not as part of names like
+# "Majumdar" or "Md." (Mohammed).
+EXTRACTION_MARKER = re.compile(
     r"\bprop\b|proprietor|owner|trust|company|representative|partner|director|chair"
-    r"|(?-i:\bMD\b)",
-    re.IGNORECASE,
-)
-# Where an address starts in a name cell, e.g. "(Address :", "( Address:",
-# ", Address :", "(Address) :", "(Address -", "[Address at", "(having its address
-# at", "[Add:". A cell can list several addresses, each behind its own marker. "Add"
-# needs a colon, so names like "Add-Shop E-Retail Limited" stay whole.
-ADDRESS_MARKER = re.compile(
-    r"\s*[,;(\[]?\s*(?:having\s+(?:its\s+)?)?"
-    r"(?:\baddress\)?\s*(?::|-|\bat\b)|\badd\s*:)\s*",
+    r"|(?-i:\bMD\b)|address|\badd\s*:|rta folio",
     re.IGNORECASE,
 )
 # The 4th character of a PAN is the holder type, e.g. P = individual, T = trust.
@@ -130,6 +122,12 @@ relation_field = Field(
         "is kept as one unsplit name."
     )
 )
+name_field = Field(
+    description=(
+        "The cell as written, without its addresses, folio numbers and PAN, and "
+        "the punctuation or brackets around them."
+    )
+)
 holder_names_field = Field(
     description=(
         "The proprietor, partner or director, or each trustee, as a separate name. "
@@ -152,26 +150,44 @@ organisation_names_field = Field(
         "trust)."
     )
 )
+addresses_field = Field(
+    description=(
+        "Each address given in the cell, without the 'Address:' label, the brackets "
+        "around it, or the folio number and PAN that follow it."
+    )
+)
+pan_field = Field(
+    description=(
+        "The PAN given in the cell (e.g. 'PAN : ABCDE1234F'), or empty if the cell "
+        "gives none or only a placeholder like '--'."
+    )
+)
 
 
 class RelatedParties(BaseModel):
     relation: Literal["proprietor", "trustee", "partner", "director", "none"] = (
         relation_field
     )
+    name: str = name_field
     holder_names: list[str] = holder_names_field
     role: str | None = role_field
     organisation_names: list[str] = organisation_names_field
+    addresses: list[str] = addresses_field
+    pan: str | None = pan_field
 
 
 PROMPT = f"""
 Extract the parties named in the supplied `Entity / Individual Name` cell of the NSE
-debarment list.
+debarment list, and the addresses and PAN given with them.
 
 Fields:
 - relation: {relation_field.description}
+- name: {name_field.description}
 - holder_names: {holder_names_field.description}
 - role: {role_field.description}
 - organisation_names: {organisation_names_field.description}
+- addresses: {addresses_field.description}
+- pan: {pan_field.description}
 
 Rules:
 - Preserve the spelling, capitalization, initials, and honorifics of each name exactly
@@ -179,7 +195,8 @@ Rules:
 - Remove only the prose expressing the relationship (e.g. "Proprietor of", "and its
   Trustee, viz.", "represented by", "Partner -", "Managing Director") and punctuation
   or brackets used solely to enclose that prose.
-- Leave addresses and relatives' names (e.g. "W/o. ...") out of all names.
+- Leave addresses, folio numbers, PANs and relatives' names (e.g. "W/o. ...") out
+  of all names.
 """
 
 
@@ -306,24 +323,6 @@ def crawl_related_parties(
     return holder_entities
 
 
-def split_addresses(cell: str) -> tuple[str, list[str]]:
-    """Split a name cell into the name and the addresses that follow it."""
-    name, *parts = ADDRESS_MARKER.split(cell)
-    addresses: list[str] = []
-    for part in parts:
-        # Folio and PAN details trail some addresses.
-        address = part.split(", RTA Folio No")[0].strip(" ,")
-        # Drop closing brackets left over from the bracket the address opened in.
-        while address and address[-1] in ")]":
-            opener = "(" if address[-1] == ")" else "["
-            if address.count(opener) >= address.count(address[-1]):
-                break
-            address = address[:-1].rstrip(" ,")
-        if address:
-            addresses.append(address)
-    return name.strip(" ,;"), addresses
-
-
 def add_months(day: date, months: int) -> date:
     """Add calendar months to a date, clamping to the end of a shorter month."""
     month_index = day.month - 1 + months
@@ -382,20 +381,25 @@ def crawl_item(context: Context, input_dict: dict[str, str | None]) -> None:
     entity = context.make("LegalEntity")
     entity.id = context.make_id(name, pan)
 
-    name, addresses = split_addresses(name)
-
     tax_number = pan if pan and "not provided" not in pan.lower() else None
 
     debarreds: list[Entity] | None = None
-    if RELATION_MARKER.search(name) is not None:
+    if EXTRACTION_MARKER.search(name) is not None:
         review = extract_related_parties(
             context, entity, name, input_dict.get("source_url")
         )
         if not review.accepted:
             # Not emitted until a reviewer accepts how the cell splits.
             return
+        parties = review.extracted_data
+        entity.add("address", parties.addresses, origin=review.origin)
+        # The cell's PAN repeats the PAN column where both are given.
+        if tax_number is None:
+            tax_number = parties.pan
+        # Without addresses, folio numbers and PAN, for an unsplit cell below.
+        name = parties.name
         debarreds = crawl_related_parties(
-            context, entity, name, tax_number, review.extracted_data, review.origin
+            context, entity, name, tax_number, parties, review.origin
         )
     if debarreds is None:
         # The cell names one party, but can still carry another name of it, or
@@ -407,7 +411,6 @@ def crawl_item(context: Context, input_dict: dict[str, str | None]) -> None:
     period = input_dict.pop("period")
     is_revoked = period is not None and "revok" in period.lower()
 
-    entity.add("address", addresses)
     din_cin: str = input_dict.pop("din_cin", None) or ""
     if din_cin and "-" not in din_cin:
         entity.add("description", din_cin)
