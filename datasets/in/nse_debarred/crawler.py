@@ -232,96 +232,101 @@ def extract_name_cell(
     return review
 
 
-def crawl_relation(
-    context: Context,
-    row: Entity,
-    cell: str,
-    pan: str | None,
-    extraction: NameCellExtraction,
-    origin: str | None,
-) -> list[Entity] | None:
-    """Emit the organisations of a relation in a name cell and the links to them.
+class Debarment(NamedTuple):
+    """The debarment order of a row, which applies to every debarred party."""
 
-    The row entity becomes the first role holder. Returns the entities to flag per
-    RELATION_RULES, or None when the extraction doesn't fit the row, so the cell is
-    kept unsplit.
-    """
+    circular_no: str | None
+    order_date: str | None
+    order_particulars: str
+    period: str | None
+    urls: list[str | None]
+
+
+def emit_debarred(context: Context, entity: Entity, debarment: Debarment) -> None:
+    """Emit a debarred party with its sanction."""
+    entity.add("jurisdiction", "in")
+    sanction = h.make_sanction(context, entity, key=debarment.circular_no)
+    h.apply_date(sanction, "date", debarment.order_date)
+    sanction.add("description", debarment.order_particulars)
+    sanction.add("duration", debarment.period)
+    sanction.add("sourceUrl", debarment.urls)
+    apply_period(context, sanction, debarment.period)
+    # The risk topic applies only while the debarment is in force. A revocation
+    # always ends it, even when its date is missing or didn't parse.
+    is_revoked = debarment.period is not None and "revok" in debarment.period.lower()
+    if not is_revoked and h.is_active(sanction):
+        entity.add("topics", "debarment")
+    context.emit(entity)
+    context.emit(sanction)
+
+
+def relation_rule(
+    context: Context, cell: str, extraction: NameCellExtraction
+) -> RelationRule | None:
+    """The rule for the relation in a name cell, or None to keep the cell unsplit."""
     if extraction.relation == "none":
         return None
-    rule = RELATION_RULES[extraction.relation]
     holders = extraction.holder_names
     orgs = extraction.organisation_names
-
-    # The names must have the shape of the relation: trustees come in groups, every
-    # other cell names one role holder; trustees act for at most one trust. A
-    # proprietor may trade under several firms, or the cell may not name the firm at
-    # all.
+    # The names must have the shape of the relation: every relation names at least
+    # one role holder; trustees come in groups, every other cell names one role
+    # holder; trustees act for at most one trust. A proprietor may trade under
+    # several firms, or the cell may not name the firm at all.
     is_trustee = extraction.relation == "trustee"
-    holder_count_fits = is_trustee or len(holders) == 1
+    holder_count_fits = len(holders) >= 1 and (is_trustee or len(holders) == 1)
     org_count_fits = not is_trustee or len(orgs) <= 1
-    names_fit_relation = holder_count_fits and org_count_fits
-
-    # Every relation names at least one role holder; without one there is nothing to
-    # split.
-    if not holders or not names_fit_relation:
+    if not holder_count_fits or not org_count_fits:
         context.log.warning(
             "Name cell extraction doesn't fit the relation",
-            entity_id=row.id,
             cell=cell,
             relation=extraction.relation,
             holders=holders,
             organisations=orgs,
         )
         return None
+    return RELATION_RULES[extraction.relation]
 
-    holder_entities: list[Entity] = []
-    org_entities: list[Entity] = []
-    row.add_schema(rule.holder_schema)
-    row.add("name", holders[0], origin=origin)
-    holder_entities.append(row)
-    for holder_name in holders[1:]:
+
+def crawl_other_parties(
+    context: Context,
+    primary: Entity,
+    rule: RelationRule,
+    extraction: NameCellExtraction,
+    organisation_pan: str | None,
+    origin: str | None,
+    debarment: Debarment,
+) -> None:
+    """Emit the other role holders and the organisations of a name cell's relation.
+
+    The primary entity is the first role holder. All role holders are debarred, and
+    the organisations as well where the relation's rule flags them.
+    """
+    holders = [primary]
+    for holder_name in extraction.holder_names[1:]:
         holder = context.make(rule.holder_schema)
-        holder.id = context.make_id(row.id, holder_name)
+        holder.id = context.make_id(primary.id, holder_name)
         holder.add("name", holder_name, origin=origin)
-        holder_entities.append(holder)
-    for org_name in orgs:
-        org = context.make(rule.organisation_schema)
-        org.id = context.make_id(row.id, org_name)
-        org.add("name", org_name, origin=origin)
-        org_entities.append(org)
+        emit_debarred(context, holder, debarment)
+        holders.append(holder)
 
-    for holder in holder_entities:
-        for org in org_entities:
+    for org_name in extraction.organisation_names:
+        org = context.make(rule.organisation_schema)
+        org.id = context.make_id(primary.id, org_name)
+        org.add("name", org_name, origin=origin)
+        org.add("taxNumber", organisation_pan)
+        if rule.flag_organisations:
+            emit_debarred(context, org, debarment)
+        else:
+            org.add("jurisdiction", "in")
+            context.emit(org)
+
+        for holder in holders:
             link = context.make(rule.link_schema)
             link.id = context.make_id(extraction.relation, holder.id, org.id)
             link.add(rule.holder_prop, holder, origin=origin)
             link.add(rule.organisation_prop, org, origin=origin)
             link.add("role", extraction.role, origin=origin)
             context.emit(link)
-
-    # An individual's PAN (P) belongs to a role holder, any other type to an
-    # organisation. We use it only if the cell names exactly one party of that kind,
-    # so we don't assign it to the wrong one.
-    if pan is not None:
-        pan_match = PAN_PATTERN.fullmatch(pan.strip())
-        is_individual = pan_match is not None and pan_match.group(1) == "P"
-        candidates = holder_entities if is_individual else org_entities
-        if pan_match is not None and len(candidates) == 1:
-            candidates[0].add("taxNumber", pan)
-        else:
-            context.log.info(
-                "PAN fits no single party of the cell, dropping it",
-                entity_id=row.id,
-                cell=cell,
-                pan=pan,
-            )
-
-    if rule.flag_organisations:
-        return [*holder_entities, *org_entities]
-    for org in org_entities:
-        org.add("jurisdiction", "in")
-        context.emit(org)
-    return holder_entities
 
 
 def add_months(day: date, months: int) -> date:
@@ -374,71 +379,88 @@ def load_sheet(workbook: Any, possible_names: list[str]) -> Any:
 
 
 def crawl_item(context: Context, input_dict: dict[str, str | None]) -> None:
-    name = input_dict.pop("entity_individual_name")
-    pan = input_dict.pop("pan", "")
-    if name is None:
+    cell = input_dict.pop("entity_individual_name")
+    if cell is None:
         return
-
-    entity = context.make("LegalEntity")
-    entity.id = context.make_id(name, pan)
-
+    pan = input_dict.pop("pan", "")
+    source_url = input_dict.pop("source_url")
+    order_particulars = input_dict.pop("order_particulars")
+    assert order_particulars is not None
+    debarment = Debarment(
+        circular_no=input_dict.pop("nse_circular_no_for_debarment"),
+        order_date=input_dict.pop("order_date"),
+        order_particulars=order_particulars,
+        period=input_dict.pop("period"),
+        urls=[source_url, input_dict.pop("nse_circular_no_for_debarment_url", None)],
+    )
+    din_cin: str = input_dict.pop("din_cin", None) or ""
     tax_number = pan if pan and "not provided" not in pan.lower() else None
 
-    debarreds: list[Entity] | None = None
-    if EXTRACTION_MARKER.search(name) is not None:
-        review = extract_name_cell(context, entity, name, input_dict.get("source_url"))
+    # The primary entity carries the row's ID, PAN, DIN/CIN and addresses: the
+    # cell's only party, or the first role holder of a relation.
+    primary = context.make("LegalEntity")
+    primary.id = context.make_id(cell, pan)
+
+    # Whether the cell names one party or a relation between several.
+    name = cell
+    extraction: NameCellExtraction | None = None
+    origin: str | None = None
+    rule: RelationRule | None = None
+    if EXTRACTION_MARKER.search(cell) is not None:
+        review = extract_name_cell(context, primary, cell, source_url)
         if not review.accepted:
             # Not emitted until a reviewer accepts how the cell splits.
             return
         extraction = review.extracted_data
-        entity.add("address", extraction.addresses, origin=review.origin)
+        origin = review.origin
+        # Without addresses, folio numbers and PAN.
+        name = extraction.name
         # The cell's PAN repeats the PAN column where both are given.
         if tax_number is None:
             tax_number = extraction.pan
-        # Without addresses, folio numbers and PAN, for an unsplit cell below.
-        name = extraction.name
-        debarreds = crawl_relation(
-            context, entity, name, tax_number, extraction, review.origin
-        )
-    if debarreds is None:
+        rule = relation_rule(context, cell, extraction)
+
+    organisation_pan: str | None = None
+    if extraction is None or rule is None:
         # The cell names one party, but can still carry another name of it, or
         # wording about a role or relative (see names in the yml).
-        h.apply_reviewed_name_string(context, entity, string=name)
-        entity.add("taxNumber", tax_number)
-        debarreds = [entity]
+        h.apply_reviewed_name_string(context, primary, string=name)
+        primary.add("taxNumber", tax_number)
+    else:
+        primary.add_schema(rule.holder_schema)
+        primary.add("name", extraction.holder_names[0], origin=origin)
+        # An individual's PAN (P) belongs to a role holder, any other type to an
+        # organisation. We use it only if the cell names exactly one party of that
+        # kind, so we don't assign it to the wrong one.
+        pan_match = PAN_PATTERN.fullmatch(tax_number.strip()) if tax_number else None
+        is_individual = pan_match is not None and pan_match.group(1) == "P"
+        if is_individual and len(extraction.holder_names) == 1:
+            primary.add("taxNumber", tax_number)
+        elif (
+            pan_match is not None
+            and not is_individual
+            and len(extraction.organisation_names) == 1
+        ):
+            organisation_pan = tax_number
+        elif tax_number is not None:
+            context.log.info(
+                "PAN fits no single party of the cell, dropping it",
+                entity_id=primary.id,
+                cell=cell,
+                pan=tax_number,
+            )
 
-    period = input_dict.pop("period")
-    is_revoked = period is not None and "revok" in period.lower()
-
-    din_cin: str = input_dict.pop("din_cin", None) or ""
+    if extraction is not None:
+        primary.add("address", extraction.addresses, origin=origin)
     if din_cin and "-" not in din_cin:
-        entity.add("description", din_cin)
-        entity.add("registrationNumber", din_cin.split(" "))
+        primary.add("description", din_cin)
+        primary.add("registrationNumber", din_cin.split(" "))
+    emit_debarred(context, primary, debarment)
 
-    nse_circular_no = input_dict.pop("nse_circular_no_for_debarment")
-    order_date = input_dict.pop("order_date")
-    order_particulars = input_dict.pop("order_particulars")
-    assert order_particulars is not None
-    urls = [
-        input_dict.pop("source_url"),
-        input_dict.pop("nse_circular_no_for_debarment_url", None),
-    ]
-
-    for debarred in debarreds:
-        debarred.add("jurisdiction", "in")
-        sanction = h.make_sanction(context, debarred, key=nse_circular_no)
-        h.apply_date(sanction, "date", order_date)
-        sanction.add("description", "Order Particulars: " + order_particulars)
-        sanction.add("duration", period)
-        sanction.add("sourceUrl", urls)
-        apply_period(context, sanction, period)
-        # The risk topic applies only while the debarment is in force. A revocation
-        # always ends it, even when its date is missing or didn't parse.
-        if not is_revoked and h.is_active(sanction):
-            debarred.add("topics", "debarment")
-
-        context.emit(debarred)
-        context.emit(sanction)
+    if extraction is not None and rule is not None:
+        crawl_other_parties(
+            context, primary, rule, extraction, organisation_pan, origin, debarment
+        )
 
     # There is some random data in the 17 and 18 columns
     context.audit_data(
