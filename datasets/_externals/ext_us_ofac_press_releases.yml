@@ -39,7 +39,7 @@ publisher:
   url: https://ofac.treasury.gov/
   official: true
 tags:
-  - publisher.west
+  - publisher.mnfu
 url: https://ofac.treasury.gov/press-releases
 
 inputs:

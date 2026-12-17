@@ -44,7 +44,7 @@ url: https://www.mof.go.jp/policy/international_policy/gaitame_kawase/gaitame/ec
 tags:
   - list.sanction
   - sector.financial
-  - publisher.west
+  - publisher.mnfu
 data:
   url: https://www.mof.go.jp/policy/international_policy/gaitame_kawase/gaitame/economic_sanctions/list.html
   format: XLSX
