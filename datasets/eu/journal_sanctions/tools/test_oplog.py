@@ -218,9 +218,7 @@ def test_suspension_errors(stack: Path) -> None:
             make_row("SUS", BOB, "2099-02-01", recordId="2", name="Bob Jones"),
             make_row("RES", ALICE, "2099-02-01", recordId="1", name="Alice Smith"),
             make_row("SUS", "c" * 40, "2099-02-01", name="Carol Ltd"),
-            make_row(
-                "SUS", "e" * 40, "2099-02-01", name="Eve", reason="Not allowed."
-            ),
+            make_row("SUS", "e" * 40, "2099-02-01", name="Eve", reason="Not allowed."),
         ],
     )
     write_oplog(

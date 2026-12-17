@@ -351,8 +351,7 @@ def validate_framework(framework: str, online: bool = False) -> list[Issue]:
         errors = len(state.errors)
         apply(state, op)
         issues.extend(
-            Issue("error", op.where, e.split(": ", 1)[1])
-            for e in state.errors[errors:]
+            Issue("error", op.where, e.split(": ", 1)[1]) for e in state.errors[errors:]
         )
     if online:
         check_acts(framework, {celex for celex, _ in files}, issues)

@@ -156,7 +156,9 @@ def in_replay_order(files: list[tuple[str, list[Op]]]) -> Iterator[Op]:
             if op.row["op"] in SUSPENSION_OPS:
                 waiting.append(op)
                 continue
-            due = [w for w in waiting if w.row["effectiveDate"] < op.row["effectiveDate"]]
+            due = [
+                w for w in waiting if w.row["effectiveDate"] < op.row["effectiveDate"]
+            ]
             waiting = [w for w in waiting if w not in due]
             yield from due
             yield op
