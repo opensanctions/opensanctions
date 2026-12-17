@@ -1,0 +1,20 @@
+title: Lithuania National Asset Freeze (Russia and Belarus)
+key: LT-RUS
+url: https://www.e-tar.lt/portal/lt/legalAct/46fe7672cc6911f1baf5938282b7b257
+summary: >
+  Under Article 3¹ of the Law on Restrictive Measures in view of Military Aggression
+  against Ukraine (XIV-1888), the Government of Lithuania approves a list of natural or
+  legal persons of the Russian Federation and Belarus, and of persons related to them,
+  whose funds and economic resources in Lithuania are frozen. Persons are listed for
+  supporting Russia's war against Ukraine, undermining or threatening Ukraine's
+  territorial integrity, sovereignty, independence, stability or security, hybrid
+  activity against Lithuania, supporting serious human rights violations or repression
+  in Russia or Belarus or threatening democracy or the rule of law, or being related to
+  such persons.
+issuer: lt_lt
+dataset: lt_restrictive_measures
+aliases:
+  - Law on Restrictive Measures in view of Military Aggression against Ukraine
+  - Ribojamųjų priemonių dėl karinės agresijos prieš Ukrainą nustatymo įstatymas
+measures:
+  - Asset freeze

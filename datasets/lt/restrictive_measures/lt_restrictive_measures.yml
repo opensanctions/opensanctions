@@ -1,0 +1,127 @@
+# e-tar.lt is behind a Cloudflare challenge, so all documents are fetched through Zyte.
+#
+# "Consolidated version" warning: Resolution 770 was amended. Check on the act page that
+# the annex the crawler reads (/rs/lasupplement/…) is still the list in force. The amended
+# Law XIV-1888 serves its consolidated text from /rs/actualedition/… links on its page.
+title: Lithuania National Asset Freezes (Restrictive Measures Law)
+entry_point: crawler.py
+prefix: lt-rm
+coverage:
+  country: lt
+  frequency: daily
+  start: 2026-12-17
+load_statements: true
+ci_test: false
+summary: >-
+  Russian and Belarusian persons and related persons under a Lithuanian asset freeze
+description: |
+  Persons whose funds and economic resources in Lithuania are frozen under Article 3¹ of
+  Law No. XIV-1888 on Restrictive Measures in Response to Military Aggression against
+  Ukraine (Ribojamųjų priemonių dėl karinės agresijos prieš Ukrainą nustatymo įstatymas).
+  The article covers citizens of Russia or Belarus, persons residing there, legal
+  persons established there, organisations without legal personality and their
+  branches, and persons related to any of them. Funds and economic resources may not be
+  made available to listed persons, directly or indirectly.
+
+  The Government approves the list on a draft submitted by the Minister of Foreign
+  Affairs; this dataset follows the list approved by Resolution No. 770 of 14 October
+  2026. Under Article 4 of the law, the measure applies if analogous EU restrictive
+  measures are not applied or are only partly applied, and until 31 December 2027.
+url: https://www.e-tar.lt/portal/lt/legalAct/46fe7672cc6911f1baf5938282b7b257
+publisher:
+  name: Lietuvos Respublikos Vyriausybė
+  name_en: Government of the Republic of Lithuania
+  description: |
+    The Government approves the asset-freeze list by resolution under Article 3¹(4) of
+    Law No. XIV-1888.
+  url: https://lrv.lt/
+  country: lt
+  official: true
+data:
+  url: https://www.e-tar.lt/portal/lt/legalAct/46fe7672cc6911f1baf5938282b7b257
+  format: DOCX
+  lang: lit
+tags:
+  - list.sanction
+  - publisher.west
+  - target.ru
+  - target.by
+
+dates:
+  formats: ["%Y m. %m %d d."]
+  months:
+    "01": sausio
+    "02": vasario
+    "03": kovo
+    "04": balandžio
+    "05": gegužės
+    "06": birželio
+    "07": liepos
+    "08": rugpjūčio
+    "09": rugsėjo
+    "10": spalio
+    "11": lapkričio
+    "12": gruodžio
+
+assertions:
+  min:
+    schema_entities:
+      Person: 2
+  max:
+    schema_entities:
+      Person: 50
+
+lookups:
+  type.gender:
+    normalize: true
+    options:
+      - match: vyras
+        value: male
+      - match: moteris
+        value: female
+  # The resolution's expiry clause; an unmatched clause warns and drops the end date.
+  expiry:
+    normalize: true
+    options:
+      - match: 2. Nustatyti, kad šis nutarimas netenka galios 2027 m. gruodžio 31 d.
+        value: "2027-12-31"
+  # Annex table headings, mapped to the column names the crawler reads.
+  columns:
+    normalize: true
+    options:
+      - match: Eilės Nr.
+        value: sequence
+      - match: Rusijos Federacijos ir Baltarusijos Respublikos fizinius ar juridinius asmenis ir susijusius asmenis identifikuojanti informacija
+        value: identity
+      - match: Įtraukimo į sąrašą priežastys
+        value: reason
+      - match: Įtraukimo data
+        value: listing_date
+  # Text before the first colon of each identity paragraph, mapped to a property.
+  identifying_label:
+    normalize: true
+    options:
+      - match:
+          - (rusų k.
+          - (uzbekų k.
+        value: alias
+      - match: Gimimo data
+        value: birthDate
+      - match: Gimimo vieta
+        value: birthPlace
+      - match: Pasas
+        value: passport
+      - match: Lytis
+        value: gender
+      - match: Pareigos
+        value: position
+  # Free-text passport descriptions, mapped to number, country, dates and citizenship.
+  passport:
+    normalize: true
+    options:
+      - match: Rusijos Federacijos piliečio paso Nr. 55 314316, galioja nuo 2019-12-06 iki 2029-12-06.
+        number: "55 314316"
+        country: ru
+        citizenship: ru
+        start_date: "2019-12-06"
+        end_date: "2029-12-06"
