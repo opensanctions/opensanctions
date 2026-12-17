@@ -25,7 +25,10 @@ REGULATIONS_DIR = DATASET_DIR / "data" / "regulations"
 # today's entity ID once the crawler adds the dataset prefix.
 ID_KEY_PREFIX = "eu_journal_sanctions"
 
-OPS = ("ADD", "MOD", "DEL")
+OPS = ("ADD", "MOD", "DEL", "SUS", "RES")
+# Ops that suspend a designation's measure or end its suspension. They
+# apply after the other ops of their effectiveDate (FORMAT.md, Operations).
+SUSPENSION_OPS = ("SUS", "RES")
 # The designee categories FORMAT.md lists. crawler.py keeps the same set.
 SCHEMATA = ("Person", "Vessel", "Company", "Organization", "Asset", "LegalEntity")
 
@@ -96,8 +99,8 @@ MULTI_COLUMNS = tuple(c for c in ENTITY_COLUMNS if c != "name") + (
     "reason",
 )
 
-# The only cells a DEL row may fill: enough to target the entry and to
-# cross-check it against the live state.
+# The only cells a DEL, SUS or RES row may fill: enough to target the entry
+# and to cross-check it against the live state.
 DEL_COLUMNS = (
     "op",
     "id",

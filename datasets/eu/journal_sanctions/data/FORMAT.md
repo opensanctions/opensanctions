@@ -2,7 +2,8 @@
 
 The CSV files under `regulations/` transcribe EU legal acts as operations on a
 framework act's list of designations. Each file transcribes one act; each row
-adds, modifies, or deletes one designation in one legal context. Replaying a
+adds, modifies, deletes, suspends or resumes one designation in one legal
+context. Replaying a
 framework's files in order yields its list at any date, and dates each
 designation by the acts that listed, changed, and removed it.
 
@@ -80,6 +81,13 @@ op,id,publishedDate,effectiveDate,recordId,programKey,annex,measure,listingDate,
 - `DEL` — a removed designation. Only `op`, `id`, the two dates, `recordId`,
   `programKey`, `annex`, `measure`, `schema` and `name` are filled, carried
   from the live entry.
+- `SUS` — a suspended designation: the act keeps the entry listed but
+  suspends its `measure` for it (for example "the measures referred to in
+  Article 2(1) and (2), insofar as they apply to the persons listed in
+  Annex IV, shall be suspended"). It fills what a `DEL` fills. The
+  designation stays suspended through later `MOD`s until a `RES` or `DEL`.
+- `RES` — the end of a suspension: the act lifts it and the measure applies
+  again. It fills what a `DEL` fills.
 
 An act that replaces a whole annex is a `MOD` for every entry it lists, a
 `DEL` for each live entry it leaves out, and an `ADD` for each new one.
@@ -89,8 +97,12 @@ designee listed in a second annex is a separate designation with its own
 `id`, unless the act transfers the entry.
 
 Replay applies files in `(effectiveDate, publishedDate, CELEX)` order and rows
-in file order. A designation's key is `(id, programKey, measure)`: an `ADD`
-of a live key and a `MOD` or `DEL` of a missing one are invalid. A view as of
+in file order, except that `SUS` and `RES` rows apply after every other row
+of their `effectiveDate`: an act can suspend an entry that another act lists
+the same day. A designation's key is `(id, programKey, measure)`: an `ADD`
+of a live key, a `MOD`, `DEL` or `SUS` of a missing one, a `SUS` of a
+suspended one and a `RES` of one that is not suspended are invalid. A
+relisting starts unsuspended. A view as of
 a date applies every op with an `effectiveDate` on or before it and treats a
 designation whose `endDate` lies before that date as lapsed.
 
@@ -98,7 +110,7 @@ designation whose `endDate` lies before that date as lapsed.
 
 | Column | Content |
 | --- | --- |
-| `op` | `ADD`, `MOD`, or `DEL`. |
+| `op` | `ADD`, `MOD`, `DEL`, `SUS`, or `RES`. |
 | `id` | The designation's ID, a bare lowercase 40-hex hash, repeated verbatim by every op on it. A new designation's is `make_entity_id(framework, recordId, name, key_prefix="eu_journal_sanctions")` over the printed number and the name as first listed. An id that predates the op-log is kept as published, so an id need not equal the hash. |
 | `publishedDate` | The act's Official Journal publication date, ISO `YYYY-MM-DD`; the same on every row of a file. |
 | `effectiveDate` | The date the provision making this op enters into force or applies, ISO; a corrigendum's is its publication date. |
