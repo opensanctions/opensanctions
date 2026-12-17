@@ -393,7 +393,12 @@ def crawl_item(context: Context, input_dict: dict[str, str | None]) -> None:
         period=input_dict.pop("period"),
         urls=[source_url, input_dict.pop("nse_circular_no_for_debarment_url", None)],
     )
-    din_cin: str = input_dict.pop("din_cin", None) or ""
+    # A director's DIN (8 digits) or a company's CIN (21 characters). The sheet
+    # stores DINs as numbers, which drops their leading zeros, and some CINs carry a
+    # stray space. See type.identifier in the yml for the ones beyond repair.
+    din_cin = (input_dict.pop("din_cin", None) or "").replace(" ", "")
+    if din_cin.isdigit():
+        din_cin = din_cin.zfill(8)
     tax_number = pan if pan and "not provided" not in pan.lower() else None
 
     # The primary entity carries the row's ID, PAN, DIN/CIN and addresses: the
@@ -452,9 +457,8 @@ def crawl_item(context: Context, input_dict: dict[str, str | None]) -> None:
 
     if extraction is not None:
         primary.add("address", extraction.addresses, origin=origin)
-    if din_cin and "-" not in din_cin:
-        primary.add("description", din_cin)
-        primary.add("registrationNumber", din_cin.split(" "))
+    if din_cin not in ("", "-"):
+        primary.add("registrationNumber", din_cin)
     emit_debarred(context, primary, debarment)
 
     if extraction is not None and rule is not None:

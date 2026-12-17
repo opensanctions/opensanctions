@@ -214,6 +214,14 @@ lookups:
     options:
       - match: NA
         value: null
+      # DIN / CIN column: a letter O for a zero in this CIN.
+      - match: L72200TG1997PLCO28374
+        value: L72200TG1997PLC028374
+      # DIN / CIN column: a CIN missing a digit, and a number too long for a DIN.
+      - match:
+          - U1542PN1999PLC013656
+          - "12002531232"
+        value: null
   type.text:
     options:
       - match: "NA"
