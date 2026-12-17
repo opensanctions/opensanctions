@@ -33,13 +33,11 @@ from zavod.archive import (
 
 log = get_logger(__name__)
 
-# Fields can be up to PROP_VALUE_MAX (30 MB), far beyond duckdb's default
-# maximum line size.
-PACK_MAX_LINE = 33554432
-# DuckDB's csv reader defaults its buffer to 16 times the maximum line size,
-# 512 MiB here, and holds two buffers at once for packs larger than one. Two
-# lines' worth is enough to read any line.
-PACK_BUFFER_SIZE = 2 * PACK_MAX_LINE
+# Allow 1 MiB per encoded statement, including original_value and CSV escaping.
+PACK_MAX_LINE = 1024 * 1024
+# DuckDB can hold several buffers at once. Four lines per buffer keeps
+# parallel scans efficient while using less memory than the 16-line default.
+PACK_BUFFER_SIZE = 4 * PACK_MAX_LINE
 # The minimum memory limit of the lake's utility connections, in MB: their sorts
 # spill to disk beyond it, so a small job can convert a 1.5 GB pack. Larger
 # packs need more, about 1,000 MB for 6.6 GB, which they get from the store's
