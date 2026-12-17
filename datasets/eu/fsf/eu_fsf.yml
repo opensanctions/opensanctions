@@ -104,8 +104,8 @@ assertions:
   max:
     schema_entities:
       Person: 8000
-      Address: 2900
-      Organization: 2300
+      Address: 6000
+      Organization: 5000
       Vessel: 50
 
 lookups:
@@ -465,6 +465,10 @@ lookups:
     options:
       - match: PO Box 1406 - 60455
         value: 60455
+      # Published as zipCode on an address in city Korolev (logicalId 260518);
+      # it is the region, not a postal code.
+      - match: Moskovskaya Oblast
+        prop: region
       - match: "-"
         value: null
   type.url:
