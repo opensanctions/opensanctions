@@ -8,6 +8,7 @@ from rigour.mime.types import HTML
 from zavod import Context
 from zavod import helpers as h
 from zavod.extract import zyte_api
+from zavod.extract.names.clean import LangText
 from zavod.stateful.review import assert_all_accepted
 from zavod.util import Element
 
@@ -26,6 +27,10 @@ def parse_docx(path: Path) -> Element:
     with zipfile.ZipFile(path) as docx:
         doc = etree.fromstring(docx.read("word/document.xml"))
     h.remove_namespace(doc)
+    # Article numbers such as 3¹ are a digit plus a superscript run; without this
+    # they would read as 31.
+    for t in h.xpath_elements(doc, ".//r[rPr/vertAlign/@val='superscript']/t"):
+        t.text = (t.text or "").translate(str.maketrans("0123456789", "⁰¹²³⁴⁵⁶⁷⁸⁹"))
     return doc
 
 
@@ -38,23 +43,26 @@ def crawl_row(
     context: Context, row: dict[str | None, Element], end_date: str | None
 ) -> None:
     raw_name, *details = paragraphs(row["identity"])
+    aliases: list[str | LangText] = []
     props: dict[str, list[str]] = {}
     for detail in details:
         # "Gimimo data: <date>" or "(rusų k.: <name>)"
         label, _, value = detail.partition(":")
-        prop = context.lookup_value("identifying_label", label, warn_unmatched=True)
-        if prop is not None:
-            value = value.strip()
-            props.setdefault(prop, []).append(
-                value.removesuffix(")") if label.startswith("(") else value
-            )
+        res = context.lookup("identifying_label", label, warn_unmatched=True)
+        if res is None or res.value is None:
+            continue
+        value = value.strip()
+        if res.value == "alias":
+            aliases.append(LangText(text=value.removesuffix(")"), lang=res.lang))
+        else:
+            props.setdefault(res.value, []).append(value)
 
     birth_dates = props.pop("birthDate", [])
     # The list covers natural and legal persons; only a birth date tells them apart.
     entity = context.make("Person" if birth_dates else "LegalEntity")
     entity.id = context.make_id(raw_name, *birth_dates)
     h.apply_reviewed_names(
-        context, entity, original=h.Names(name=raw_name, alias=props.pop("alias", []))
+        context, entity, original=h.Names(name=raw_name, alias=aliases)
     )
     h.apply_dates(entity, "birthDate", birth_dates)
     for passport in props.pop("passport", []):

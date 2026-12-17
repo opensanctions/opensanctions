@@ -1,8 +1,9 @@
 # e-tar.lt is behind a Cloudflare challenge, so all documents are fetched through Zyte.
 #
-# "Consolidated version" warning: Resolution 770 was amended. Check on the act page that
-# the annex the crawler reads (/rs/lasupplement/…) is still the list in force. The amended
-# Law XIV-1888 serves its consolidated text from /rs/actualedition/… links on its page.
+# If the "consolidated version" warning fires, Resolution 770 has been amended: check on
+# the act page that the annex the crawler reads (/rs/lasupplement/…) is still the list in
+# force. The amended Law XIV-1888 serves its consolidated text from /rs/actualedition/…
+# links on its page.
 title: Lithuania National Asset Freezes (Restrictive Measures Law)
 entry_point: crawler.py
 prefix: lt-rm
@@ -15,18 +16,12 @@ ci_test: false
 summary: >-
   Russian and Belarusian persons and related persons under a Lithuanian asset freeze
 description: |
-  Persons whose funds and economic resources in Lithuania are frozen under Article 3¹ of
-  Law No. XIV-1888 on Restrictive Measures in Response to Military Aggression against
-  Ukraine (Ribojamųjų priemonių dėl karinės agresijos prieš Ukrainą nustatymo įstatymas).
-  The article covers citizens of Russia or Belarus, persons residing there, legal
-  persons established there, organisations without legal personality and their
-  branches, and persons related to any of them. Funds and economic resources may not be
-  made available to listed persons, directly or indirectly.
-
-  The Government approves the list on a draft submitted by the Minister of Foreign
-  Affairs; this dataset follows the list approved by Resolution No. 770 of 14 October
-  2026. Under Article 4 of the law, the measure applies if analogous EU restrictive
-  measures are not applied or are only partly applied, and until 31 December 2027.
+  Persons on the list approved by the Government of Lithuania under Article 3¹ of Law
+  No. XIV-1888 (Ribojamųjų priemonių dėl karinės agresijos prieš Ukrainą nustatymo
+  įstatymas), whose funds and economic resources in Lithuania are frozen. This dataset
+  follows the list approved by Resolution No. 770 of 14 October 2026. Under Article 4 of
+  the law, the measure applies if analogous EU restrictive measures are not applied or
+  are only partly applied, and until 31 December 2027.
 url: https://www.e-tar.lt/portal/lt/legalAct/46fe7672cc6911f1baf5938282b7b257
 publisher:
   name: Lietuvos Respublikos Vyriausybė
@@ -101,10 +96,12 @@ lookups:
   identifying_label:
     normalize: true
     options:
-      - match:
-          - (rusų k.
-          - (uzbekų k.
+      - match: (rusų k.
         value: alias
+        lang: rus
+      - match: (uzbekų k.
+        value: alias
+        lang: uzb
       - match: Gimimo data
         value: birthDate
       - match: Gimimo vieta
