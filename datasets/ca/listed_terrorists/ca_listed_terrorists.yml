@@ -28,7 +28,7 @@ description: |
 url: https://www.publicsafety.gc.ca/cnt/ntnl-scrt/cntr-trrrsm/lstd-ntts/crrnt-lstd-ntts-en.aspx
 tags:
   - list.sanction
-  - publisher.west
+  - publisher.mnfu
   - risk.terror
 publisher:
   name: "Public Safety Canada"
