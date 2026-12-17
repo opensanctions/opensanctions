@@ -254,6 +254,7 @@ def emit_debarred(context: Context, entity: Entity, debarment: Debarment) -> Non
     sanction.add("duration", debarment.period)
     sanction.add("sourceUrl", debarment.urls)
     apply_period(context, sanction, debarment.period)
+    h.finalize_sanction(context, sanction)
     # The risk topic applies only while the debarment is in force. A revocation
     # always ends it, even when its date is missing or didn't parse.
     is_revoked = debarment.period is not None and "revok" in debarment.period.lower()
