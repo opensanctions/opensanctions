@@ -41,7 +41,7 @@ EXTRACTION_MARKER = re.compile(
     re.IGNORECASE,
 )
 # The 4th character of a PAN is the holder type, e.g. P = individual, T = trust.
-PAN_PATTERN = re.compile(r"[A-Z]{3}([A-Z])[A-Z]\d{4}[A-Z]")
+PAN_PATTERN = re.compile(r"[A-Z]{5}\d{4}[A-Z]")
 LLM_MODEL_VERSION = "openai:gpt-5.4"
 # Bump when NameCellExtraction changes incompatibly, to reset existing reviews.
 CRAWLER_VERSION = 2
@@ -369,6 +369,15 @@ def apply_period(context: Context, sanction: Entity, period: str | None) -> None
     h.apply_date(sanction, "endDate", end_date)
 
 
+def clean_pan(value: str | None) -> str | None:
+    """A well-formed PAN, or None for placeholders ("PAN Not Provided", "NA"),
+    truncated PANs or other IDs put in the PAN column."""
+    if value is None:
+        return None
+    pan = value.strip().upper()
+    return pan if PAN_PATTERN.fullmatch(pan) is not None else None
+
+
 def load_sheet(workbook: Any, possible_names: list[str]) -> Any:
     for name in possible_names:
         try:
@@ -399,7 +408,7 @@ def crawl_item(context: Context, input_dict: dict[str, str | None]) -> None:
     din_cin = (input_dict.pop("din_cin", None) or "").replace(" ", "")
     if din_cin.isdigit():
         din_cin = din_cin.zfill(8)
-    tax_number = pan if pan and "not provided" not in pan.lower() else None
+    tax_number = clean_pan(pan)
 
     # The primary entity carries the row's ID, PAN, DIN/CIN and addresses: the
     # cell's only party, or the first role holder of a relation.
@@ -422,7 +431,7 @@ def crawl_item(context: Context, input_dict: dict[str, str | None]) -> None:
         name = extraction.name
         # The cell's PAN repeats the PAN column where both are given.
         if tax_number is None:
-            tax_number = extraction.pan
+            tax_number = clean_pan(extraction.pan)
         rule = relation_rule(context, cell, extraction)
 
     organisation_pan: str | None = None
@@ -437,12 +446,11 @@ def crawl_item(context: Context, input_dict: dict[str, str | None]) -> None:
         # An individual's PAN (P) belongs to a role holder, any other type to an
         # organisation. We use it only if the cell names exactly one party of that
         # kind, so we don't assign it to the wrong one.
-        pan_match = PAN_PATTERN.fullmatch(tax_number.strip()) if tax_number else None
-        is_individual = pan_match is not None and pan_match.group(1) == "P"
+        is_individual = tax_number is not None and tax_number[3] == "P"
         if is_individual and len(extraction.holder_names) == 1:
             primary.add("taxNumber", tax_number)
         elif (
-            pan_match is not None
+            tax_number is not None
             and not is_individual
             and len(extraction.organisation_names) == 1
         ):
@@ -466,7 +474,6 @@ def crawl_item(context: Context, input_dict: dict[str, str | None]) -> None:
             context, primary, rule, extraction, organisation_pan, origin, debarment
         )
 
-    # There is some random data in the 17 and 18 columns
     context.audit_data(
         input_dict,
         ignore=[
