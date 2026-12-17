@@ -1,6 +1,8 @@
+import calendar
 import re
 import shutil
 import zipfile
+from datetime import date
 from pathlib import Path
 from typing import Any, Literal, NamedTuple
 from collections.abc import Iterator
@@ -322,6 +324,46 @@ def split_addresses(cell: str) -> tuple[str, list[str]]:
     return name.strip(" ,;"), addresses
 
 
+def add_months(day: date, months: int) -> date:
+    """Add calendar months to a date, clamping to the end of a shorter month."""
+    month_index = day.month - 1 + months
+    year, month = day.year + month_index // 12, month_index % 12 + 1
+    return date(year, month, min(day.day, calendar.monthrange(year, month)[1]))
+
+
+def apply_period(context: Context, sanction: Entity, period: str | None) -> None:
+    """Set the end date of a debarment from the period column."""
+    if period is None:
+        return
+    text = period.strip().lower()
+    # A revocation ("revok" also matches misspellings like "REVOKDE") or "Debarred
+    # till <date>" gives the end date (see dates in the yml).
+    if "revok" in text or text.startswith("debarred till"):
+        # No debarment on the list predates 1990, and debarments can end in the future.
+        h.apply_date(sanction, "endDate", period, two_digit_year_base=1990)
+        return
+    # Open-ended. "Debarred on <date>" gives the start, a day before the order.
+    if text.startswith(("till further order", "debarred on")):
+        return
+    # A fixed term from the order date: "3 Years", "1 Years 6 Months", or in the
+    # SEBI sheet a bare number of months, e.g. 48 or 120.
+    match = re.fullmatch(
+        r"(?:(\d+) years?)? ?(?:(\d+) months?)?(?: \(debarrment completed\))?", text
+    )
+    if text.isdigit():
+        months = int(text)
+    elif match is not None and (match.group(1) or match.group(2)):
+        months = int(match.group(1) or 0) * 12 + int(match.group(2) or 0)
+    else:
+        context.log.warning("Unknown debarment period", period=period)
+        return
+    order_date = sanction.first("date")
+    assert order_date is not None, period
+    # Raises on a partial date, which would make the end date meaningless.
+    end_date = add_months(date.fromisoformat(order_date), months)
+    h.apply_date(sanction, "endDate", end_date)
+
+
 def load_sheet(workbook: Any, possible_names: list[str]) -> Any:
     for name in possible_names:
         try:
@@ -363,7 +405,7 @@ def crawl_item(context: Context, input_dict: dict[str, str | None]) -> None:
         debarreds = [entity]
 
     period = input_dict.pop("period")
-    is_revoked = period is not None and "revoked" in period.lower()
+    is_revoked = period is not None and "revok" in period.lower()
 
     entity.add("address", addresses)
     din_cin: str = input_dict.pop("din_cin", None) or ""
@@ -387,18 +429,10 @@ def crawl_item(context: Context, input_dict: dict[str, str | None]) -> None:
         sanction.add("description", "Order Particulars: " + order_particulars)
         sanction.add("duration", period)
         sanction.add("sourceUrl", urls)
-        if is_revoked:
-            h.apply_date(
-                sanction,
-                "endDate",
-                period,
-                # No debarment on the list predates 1990, and debarments can end
-                # in the future.
-                two_digit_year_base=1990,
-            )
+        apply_period(context, sanction, period)
         # The risk topic applies only while the debarment is in force. A revocation
-        # whose date didn't parse would read as open-ended, so it counts as ended.
-        if h.is_active(sanction) and not (is_revoked and not sanction.has("endDate")):
+        # always ends it, even when its date is missing or didn't parse.
+        if not is_revoked and h.is_active(sanction):
             debarred.add("topics", "debarment")
 
         context.emit(debarred)
