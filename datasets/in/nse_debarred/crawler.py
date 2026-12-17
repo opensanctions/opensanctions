@@ -43,7 +43,7 @@ EXTRACTION_MARKER = re.compile(
 # The 4th character of a PAN is the holder type, e.g. P = individual, T = trust.
 PAN_PATTERN = re.compile(r"[A-Z]{3}([A-Z])[A-Z]\d{4}[A-Z]")
 LLM_MODEL_VERSION = "openai:gpt-5.4"
-# Bump when RelatedParties changes incompatibly, to reset existing reviews.
+# Bump when NameCellExtraction changes incompatibly, to reset existing reviews.
 CRAWLER_VERSION = 2
 
 
@@ -107,7 +107,8 @@ RELATION_RULES = {
 
 relation_field = Field(
     description=(
-        "How the parties named in the cell relate, as written in the cell:\n"
+        "How the people and organisations named in the cell relate, as written in "
+        "the cell:\n"
         "- proprietor: an individual and the sole proprietorship firm(s) they own, "
         "if named. The proprietor and all firms are flagged.\n"
         "- trustee: one or more trustees (or a trust's representatives) and the "
@@ -164,7 +165,7 @@ pan_field = Field(
 )
 
 
-class RelatedParties(BaseModel):
+class NameCellExtraction(BaseModel):
     relation: Literal["proprietor", "trustee", "partner", "director", "none"] = (
         relation_field
     )
@@ -177,8 +178,8 @@ class RelatedParties(BaseModel):
 
 
 PROMPT = f"""
-Extract the parties named in the supplied `Entity / Individual Name` cell of the NSE
-debarment list, and the addresses and PAN given with them.
+Extract the people and organisations named in the supplied `Entity / Individual
+Name` cell of the NSE debarment list, and the addresses and PAN given with them.
 
 Fields:
 - relation: {relation_field.description}
@@ -200,13 +201,13 @@ Rules:
 """
 
 
-def extract_related_parties(
+def extract_name_cell(
     context: Context,
     entity: Entity,
     name: str,
     source_url: str | None,
-) -> Review[RelatedParties]:
-    """Request review of a cell naming related parties."""
+) -> Review[NameCellExtraction]:
+    """Request review of what a name cell holds: names, relation, addresses, PAN."""
     source_value = TextSourceValue(
         key_parts=name,
         label="Entity / Individual Name column",
@@ -217,7 +218,7 @@ def extract_related_parties(
         context,
         prompt=PROMPT,
         string=source_value.value_string,
-        response_type=RelatedParties,
+        response_type=NameCellExtraction,
         model=LLM_MODEL_VERSION,
     )
     review = review_extraction(
@@ -231,31 +232,31 @@ def extract_related_parties(
     return review
 
 
-def crawl_related_parties(
+def crawl_relation(
     context: Context,
     row: Entity,
     cell: str,
     pan: str | None,
-    parties: RelatedParties,
+    extraction: NameCellExtraction,
     origin: str | None,
 ) -> list[Entity] | None:
-    """Emit the organisations of a related-parties cell and the links to them.
+    """Emit the organisations of a relation in a name cell and the links to them.
 
-    The row entity becomes the first role holder. Returns the parties to flag per
+    The row entity becomes the first role holder. Returns the entities to flag per
     RELATION_RULES, or None when the extraction doesn't fit the row, so the cell is
     kept unsplit.
     """
-    if parties.relation == "none":
+    if extraction.relation == "none":
         return None
-    rule = RELATION_RULES[parties.relation]
-    holders = parties.holder_names
-    orgs = parties.organisation_names
+    rule = RELATION_RULES[extraction.relation]
+    holders = extraction.holder_names
+    orgs = extraction.organisation_names
 
     # The names must have the shape of the relation: trustees come in groups, every
     # other cell names one role holder; trustees act for at most one trust. A
     # proprietor may trade under several firms, or the cell may not name the firm at
     # all.
-    is_trustee = parties.relation == "trustee"
+    is_trustee = extraction.relation == "trustee"
     holder_count_fits = is_trustee or len(holders) == 1
     org_count_fits = not is_trustee or len(orgs) <= 1
     names_fit_relation = holder_count_fits and org_count_fits
@@ -264,10 +265,10 @@ def crawl_related_parties(
     # split.
     if not holders or not names_fit_relation:
         context.log.warning(
-            "Related-parties extraction doesn't fit the row",
+            "Name cell extraction doesn't fit the relation",
             entity_id=row.id,
             cell=cell,
-            relation=parties.relation,
+            relation=extraction.relation,
             holders=holders,
             organisations=orgs,
         )
@@ -292,10 +293,10 @@ def crawl_related_parties(
     for holder in holder_entities:
         for org in org_entities:
             link = context.make(rule.link_schema)
-            link.id = context.make_id(parties.relation, holder.id, org.id)
+            link.id = context.make_id(extraction.relation, holder.id, org.id)
             link.add(rule.holder_prop, holder, origin=origin)
             link.add(rule.organisation_prop, org, origin=origin)
-            link.add("role", parties.role, origin=origin)
+            link.add("role", extraction.role, origin=origin)
             context.emit(link)
 
     # An individual's PAN (P) belongs to a role holder, any other type to an
@@ -385,21 +386,19 @@ def crawl_item(context: Context, input_dict: dict[str, str | None]) -> None:
 
     debarreds: list[Entity] | None = None
     if EXTRACTION_MARKER.search(name) is not None:
-        review = extract_related_parties(
-            context, entity, name, input_dict.get("source_url")
-        )
+        review = extract_name_cell(context, entity, name, input_dict.get("source_url"))
         if not review.accepted:
             # Not emitted until a reviewer accepts how the cell splits.
             return
-        parties = review.extracted_data
-        entity.add("address", parties.addresses, origin=review.origin)
+        extraction = review.extracted_data
+        entity.add("address", extraction.addresses, origin=review.origin)
         # The cell's PAN repeats the PAN column where both are given.
         if tax_number is None:
-            tax_number = parties.pan
+            tax_number = extraction.pan
         # Without addresses, folio numbers and PAN, for an unsplit cell below.
-        name = parties.name
-        debarreds = crawl_related_parties(
-            context, entity, name, tax_number, parties, review.origin
+        name = extraction.name
+        debarreds = crawl_relation(
+            context, entity, name, tax_number, extraction, review.origin
         )
     if debarreds is None:
         # The cell names one party, but can still carry another name of it, or
