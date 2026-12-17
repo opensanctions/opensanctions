@@ -6,6 +6,7 @@ from rigour.mime.types import CSV
 from zavod import Context
 from zavod import helpers as h
 from zavod.entity import Entity
+from zavod.extract import zyte_api
 from zavod.stateful.review import assert_all_accepted
 
 
@@ -113,7 +114,9 @@ def crawl_row(
 
 
 def crawl(context: Context) -> None:
-    path = context.fetch_resource("source.csv", context.data_url)
+    _, _, _, path = zyte_api.fetch_resource(
+        context, "source.csv", context.data_url, geolocation="BE"
+    )
     context.export_resource(path, CSV, title=context.SOURCE_TITLE)
     with open(path, encoding="utf-8-sig") as fh:
         reader = DictReader(fh, delimiter=";")
