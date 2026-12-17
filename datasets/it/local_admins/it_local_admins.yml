@@ -27,7 +27,9 @@
 #   older than the after-office period.
 # - The provincial snapshots include the metropolitan cities (since 2015); a province code
 #   is treated as a metropolitan city in a snapshot that lists a "Sindaco metropolitano"
-#   for it.
+#   for it. A metropolitan city run by a commissioner at the end of a year has no such
+#   row, so its snapshot rows fall back to the provincia tier (Palermo, Catania and
+#   Messina in 2024).
 title: Italy Local and Regional Administrators
 prefix: it-locadm
 entry_point: crawler.py
@@ -173,23 +175,32 @@ lookups:
   # Keyed on "<tier>: <DESCRIZIONE_CARICA or INCARICO>", where the tier is regione,
   # metro, provincia or comune. `name` is the English position name, with `{area}`
   # replaced by the jurisdiction. `appointed` marks offices whose holders were not
-  # elected, so the election date of the council is not attached to them. Options
+  # elected, so the election date of the council is not attached to them.
+  # `citizenship` marks offices reserved to Italian citizens, whose holders get
+  # citizenship as well as country; EU citizens can hold the others. Options
   # without a `name` are roles that are not positions in their own right; the holder
   # also has a row for their seat.
   position:
     normalize: true
     lowercase: true
     options:
-      # Regions
+      # Regions. Eligibility for the council, and so for the presidency and the
+      # elective vice presidency, requires being an elector, i.e. an Italian citizen:
+      # L. 154/1981 art. 1 (kept for regional councillors by D.Lgs. 267/2000), L.
+      # 108/1968 art. 4, d.P.R. 223/1967 art. 1. Whether external (non-elective)
+      # assessori and vice presidents must be electors depends on each region's
+      # statute, so those offices get no citizenship.
       - match: "regione: Presidente della regione"
         name: "President of the Region of {area}"
         topics: [gov.state, gov.executive]
+        citizenship: true
       - match:
           - "regione: Vicepresidente della regione"
           - "regione: Vicepresidente della regione di origine elettiva"
           - "regione: Vicepresidente Reggente della regione di origine elettiva"
         name: "Vice President of the Region of {area}"
         topics: [gov.state, gov.executive]
+        citizenship: true
       - match:
           - "regione: Vicepresidente della regione non di origine elettiva"
           - "regione: Vicepresidente Reggente della regione non di origine elettiva"
@@ -213,12 +224,15 @@ lookups:
           - "regione: Consigliere supplente"
         name: "Member of the Regional Council of {area}"
         topics: [gov.state, gov.legislative]
+        citizenship: true
       - match: "regione: Presidente del consiglio"
         name: "President of the Regional Council of {area}"
         topics: [gov.state, gov.legislative]
+        citizenship: true
       - match: "regione: Vicepresidente del consiglio"
         name: "Vice President of the Regional Council of {area}"
         topics: [gov.state, gov.legislative]
+        citizenship: true
       - match:
           - "regione: Segretario del consiglio"
           - "regione: Questore"
@@ -228,6 +242,9 @@ lookups:
       - match: "metro: Sindaco metropolitano"
         name: "Metropolitan Mayor of {area}"
         topics: [gov.muni, gov.executive]
+        # Ex officio mayor of the capoluogo (L. 56/2014 art. 1(19)); mayors must be
+        # Italian (D.Lgs. 197/1996 art. 1(5)).
+        citizenship: true
       - match: "metro: Vicesindaco metropolitano"
         name: "Deputy Metropolitan Mayor of {area}"
         topics: [gov.muni, gov.executive]
@@ -241,6 +258,12 @@ lookups:
       - match: "provincia: Presidente della provincia"
         name: "President of the Province of {area}"
         topics: [gov.muni, gov.executive]
+        # Must be a mayor of the province (L. 56/2014 art. 1(58)-(60)); mayors must be
+        # Italian (D.Lgs. 197/1996 art. 1(5)). The presidents of the autonomous
+        # provinces of Trento and Bolzano must be electors (Trento: L.P. 2/2003 art.
+        # 14). Their councillors must be too, but share the "Consigliere" office with
+        # all provincial councillors, so they get no citizenship.
+        citizenship: true
       - match:
           - "provincia: Vicepresidente della provincia"
           - "provincia: Vicepresidente della provincia di origine elettiva"
@@ -293,6 +316,9 @@ lookups:
       - match: "comune: Sindaco"
         name: "Mayor of {area}"
         topics: [gov.muni, gov.executive]
+        # Reserved to Italian citizens: D.Lgs. 267/2000 art. 55 + D.Lgs. 197/1996
+        # art. 1(5) (EU citizens eligible only as councillor).
+        citizenship: true
       - match:
           - "comune: Vicesindaco"
           - "comune: Vicesindaco elettivo"
@@ -306,6 +332,9 @@ lookups:
           - "comune: Delega funzioni da parte del Sindaco - Vicesindaco Supplente"
         name: "Deputy Mayor of {area}"
         topics: [gov.muni, gov.executive]
+        # EU citizens excluded "dalla carica di vice sindaco": D.Lgs. 197/1996
+        # art. 1(5).
+        citizenship: true
       - match:
           - "comune: Vicesindaco non di origine elettiva"
           - "comune: Vicesindaco Reggente non di origine elettiva"
@@ -313,6 +342,9 @@ lookups:
         name: "Deputy Mayor of {area}"
         topics: [gov.muni, gov.executive]
         appointed: true
+        # EU citizens excluded "dalla carica di vice sindaco": D.Lgs. 197/1996
+        # art. 1(5).
+        citizenship: true
       - match:
           - "comune: Assessore"
           - "comune: Assessore anziano"

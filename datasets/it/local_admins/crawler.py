@@ -1,5 +1,6 @@
 import csv
 import hashlib
+import io
 import re
 from collections.abc import Iterator
 from dataclasses import dataclass, field
@@ -57,9 +58,10 @@ class State:
     source_dates: list[str] = field(default_factory=list)
     # Mandates not emitted yet.
     mandates: dict[bytes, Mandate] = field(default_factory=dict)
-    # (person, position) keys listed without a start date in the current files, which
-    # give no dates for presiding and deputy roles.
-    held_now: set[bytes] = field(default_factory=set)
+    # (person, position) keys of the open mandates in the current files, with the
+    # earliest start date (ISO) they give, or None if one is listed without a start
+    # date: the current files give no dates for presiding and deputy roles.
+    held_now: dict[bytes, str | None] = field(default_factory=dict)
 
 
 def tenure_key(*parts: str | None) -> bytes:
@@ -73,30 +75,34 @@ def iso_date(value: str) -> str:
 
 
 def read_rows(context: Context, path: Path, titles: int) -> Iterator[dict[str, str]]:
-    # Files that quote every field (the current files, snapshots from 2023 on) are
-    # UTF-8; older snapshots are unquoted and Windows-1252.
+    # The current files and snapshots from 2023 on are UTF-8; older snapshots are
+    # Windows-1252, whose accented letters are not valid UTF-8.
     with open(path, "rb") as fh:
-        encoding = "utf-8" if fh.read(1) == b'"' else "cp1252"
+        data = fh.read()
+    try:
+        text = data.decode("utf-8")
+    except UnicodeDecodeError:
+        text = data.decode("cp1252")
     # newline="": ammcom.csv mixes CR and LF line endings.
-    with open(path, newline="", encoding=encoding) as fh:
-        reader = csv.reader(fh, delimiter=";")
-        for _ in range(titles):
-            next(reader)
-        header: list[str] = []
-        for col in next(reader):
-            res = context.lookup("columns", col)
-            assert res is not None and res.value is not None, col
-            header.append(res.value)
-        for cells in reader:
-            assert len(cells) == len(header), (path.name, cells)
-            yield dict(zip(header, cells))
+    reader = csv.reader(io.StringIO(text, newline=""), delimiter=";")
+    for _ in range(titles):
+        next(reader)
+    header: list[str] = []
+    for col in next(reader):
+        res = context.lookup("columns", col)
+        assert res is not None and res.value is not None, col
+        header.append(res.value)
+    for cells in reader:
+        assert len(cells) == len(header), (path.name, cells)
+        yield dict(zip(header, cells))
 
 
 def get_position(
     context: Context, state: State, tier: str, area: str, office: str
-) -> tuple[Entity, PositionCategorisation, bool] | None:
-    """The PEP position for an office in a jurisdiction, and whether its holders are
-    appointed rather than elected. None for roles that are not PEP positions."""
+) -> tuple[Entity, PositionCategorisation, bool, bool] | None:
+    """The PEP position for an office in a jurisdiction, whether its holders are
+    appointed rather than elected, and whether the office is reserved to Italian
+    citizens. None for roles that are not PEP positions."""
     key = f"{tier}: {office}"
     if key not in state.offices:
         state.offices[key] = context.lookup("position", key, warn_unmatched=True)
@@ -118,7 +124,7 @@ def get_position(
         state.positions[(name, area)] = cached
     if not cached[1].is_pep:
         return None
-    return cached[0], cached[1], res.appointed is True
+    return cached[0], cached[1], res.appointed is True, res.citizenship is True
 
 
 def crawl_row(
@@ -166,28 +172,37 @@ def crawl_row(
     assignment_start = row.pop("assignment_start", "") or None
     assignment_end = row.pop("assignment_end", "") or None
 
-    # (position, categorisation, start date, end date, election date)
+    # (position, categorisation, start date, end date, election date, citizenship)
     tenures: list[
-        tuple[Entity, PositionCategorisation, str | None, str | None, str | None]
+        tuple[Entity, PositionCategorisation, str | None, str | None, str | None, bool]
     ] = []
     found = get_position(context, state, tier, area, office)
     if found is not None:
-        position, categorisation, appointed = found
+        position, categorisation, appointed, citizenship = found
         election = None if appointed else election_date
-        tenures.append((position, categorisation, start_date, end_date, election))
+        tenures.append(
+            (position, categorisation, start_date, end_date, election, citizenship)
+        )
     if assignment != "":
         found = get_position(context, state, tier, area, assignment)
         # "Vicesindaco elettivo" is given as both the office and the assignment.
         if found is not None and found[0].id not in [t[0].id for t in tenures]:
-            position, categorisation, _ = found
+            position, categorisation, _, citizenship = found
             tenures.append(
-                (position, categorisation, assignment_start, assignment_end, None)
+                (
+                    position,
+                    categorisation,
+                    assignment_start,
+                    assignment_end,
+                    None,
+                    citizenship,
+                )
             )
 
     if not emit:
         # Sources are read newest first, so the first one to list a mandate is the
         # newest, and so is the first to list it as open.
-        for position, _, start, end, _ in tenures:
+        for position, _, start, end, _, _ in tenures:
             key = tenure_key(person_id, position.id, start)
             mandate = state.mandates.get(key)
             if mandate is None:
@@ -195,8 +210,17 @@ def crawl_row(
             if end is None:
                 if mandate.open is None:
                     mandate.open = source
-                if source == 0 and start is None:
-                    state.held_now.add(tenure_key(person_id, position.id))
+                if source == 0:
+                    held_key = tenure_key(person_id, position.id)
+                    held_start = None if start is None else iso_date(start)
+                    if held_key not in state.held_now:
+                        state.held_now[held_key] = held_start
+                    else:
+                        earliest = state.held_now[held_key]
+                        if earliest is not None and (
+                            held_start is None or held_start < earliest
+                        ):
+                            state.held_now[held_key] = held_start
             elif mandate.end_date is None or iso_date(end) > iso_date(mandate.end_date):
                 mandate.end_date = end
         return
@@ -209,9 +233,10 @@ def crawl_row(
             str | None,
             str | None,
             OccupancyStatus | None,
+            bool,
         ]
     ] = []
-    for position, categorisation, start, _, election in tenures:
+    for position, categorisation, start, _, election, citizenship in tenures:
         mandate = state.mandates.pop(tenure_key(person_id, position.id, start), None)
         if mandate is None:
             # Emitted from a newer source or an earlier row.
@@ -227,10 +252,34 @@ def crawl_row(
         ):
             end = None
         status: OccupancyStatus | None = None
+        if (
+            end is not None
+            and mandate.seen > 0
+            and iso_date(end) > state.source_dates[0]
+        ):
+            # The current files are the complete roster, so a mandate they do not list
+            # cannot still be held, whatever end date a snapshot gives.
+            context.log.warning(
+                "Mandate missing from the current files ends after them",
+                person=person_id,
+                position=position.id,
+                start=start,
+                end=end,
+            )
+            status = OccupancyStatus.ENDED
         if end is None and mandate.seen > 0:
-            if tenure_key(person_id, position.id) in state.held_now:
-                # Most likely the open mandate the current files list undated.
-                continue
+            held_key = tenure_key(person_id, position.id)
+            if held_key in state.held_now:
+                current_start = state.held_now[held_key]
+                # The open mandate the current files list, undated or with another
+                # start date (a re-election the current files do not record yet, or
+                # a correction). An earlier term ended before the current one began.
+                if (
+                    current_start is None
+                    or start is None
+                    or iso_date(start) >= current_start
+                ):
+                    continue
             # The current files are the complete roster, so an open mandate they do
             # not list has ended, at some point before the next source omitting it.
             # An explicit status skips make_occupancy's after-office check, so apply
@@ -241,7 +290,9 @@ def crawl_row(
             if state.source_dates[mandate.seen - 1] < cutoff:
                 continue
             status = OccupancyStatus.ENDED
-        pending.append((position, categorisation, start, end, election, status))
+        pending.append(
+            (position, categorisation, start, end, election, status, citizenship)
+        )
 
     gender = row.pop("gender")
     # Only in snapshots up to 2022.
@@ -280,6 +331,9 @@ def crawl_row(
     if len(pending) == 0:
         return
 
+    # Newest wins: the person's properties come only from rows that emit a mandate not
+    # emitted from a newer source, so details from older rows of the same person are
+    # dropped.
     person = context.make("Person")
     person.id = person_id
     h.apply_name(person, first_name=first_name, last_name=last_name)
@@ -299,11 +353,12 @@ def crawl_row(
         ).strip()
         res = context.lookup("political", party)
         person.add("political", party if res is None else res.value)
-    # Not citizenship: EU citizens can sit on municipal councils and executives.
+    # Citizenship only for the offices reserved to Italian citizens (`citizenship` in
+    # the `position` lookup): EU citizens can sit on municipal councils and executives.
     person.add("country", "it")
 
     emitted = False
-    for position, categorisation, start, end, election, status in pending:
+    for position, categorisation, start, end, election, status, citizenship in pending:
         occupancy = h.make_occupancy(
             context,
             person,
@@ -321,6 +376,8 @@ def crawl_row(
         if position.id not in state.emitted_positions:
             state.emitted_positions.add(position.id)
             context.emit(position)
+        if citizenship:
+            person.add("citizenship", "it")
         emitted = True
     if emitted:
         context.emit(person)
@@ -432,10 +489,13 @@ def crawl(context: Context) -> None:
     for emit in (False, True):
         for source, (files, metro) in enumerate(sources):
             for tier, path in files.items():
+                rows = 0
                 # The current files start with a title and an update date.
                 for row in read_rows(context, path, titles=2 if source == 0 else 0):
+                    rows += 1
                     if tier == "provincia" and row["province_code"] in metro:
                         row_tier = "metro"
                     else:
                         row_tier = tier
                     crawl_row(context, state, row_tier, row, source, emit)
+                assert source == 0 or rows > 0, path.name
