@@ -212,7 +212,10 @@ lookups:
         value: null
   type.identifier:
     options:
-      - match: NA
+      - match:
+          - NA
+          # Circular number column: no circular.
+          - "-"
         value: null
       # DIN / CIN column: a letter O for a zero in this CIN.
       - match: L72200TG1997PLCO28374

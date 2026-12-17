@@ -246,6 +246,9 @@ def emit_debarred(context: Context, entity: Entity, debarment: Debarment) -> Non
     """Emit a debarred party with its sanction."""
     entity.add("jurisdiction", "in")
     sanction = h.make_sanction(context, entity, key=debarment.circular_no)
+    # One order can be announced in several circulars, e.g. "NSE/INVG/66593;NSE/INVG/75492".
+    for circular_no in h.multi_split(debarment.circular_no, [";"]):
+        sanction.add("authorityId", circular_no)
     h.apply_date(sanction, "date", debarment.order_date)
     sanction.add("description", debarment.order_particulars)
     sanction.add("duration", debarment.period)
