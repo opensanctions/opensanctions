@@ -395,7 +395,7 @@ def crawl_item(context: Context, input_dict: dict[str, str | None]) -> None:
     cell = input_dict.pop("entity_individual_name")
     if cell is None:
         return
-    pan = input_dict.pop("pan", "")
+    pan = input_dict.pop("pan")
     source_url = input_dict.pop("source_url")
     order_particulars = input_dict.pop("order_particulars")
     assert order_particulars is not None
@@ -409,7 +409,7 @@ def crawl_item(context: Context, input_dict: dict[str, str | None]) -> None:
     # A director's DIN (8 digits) or a company's CIN (21 characters). The sheet
     # stores DINs as numbers, which drops their leading zeros, and some CINs carry a
     # stray space. See type.identifier in the yml for the ones beyond repair.
-    din_cin = (input_dict.pop("din_cin", None) or "").replace(" ", "")
+    din_cin = (input_dict.pop("din_cin") or "").replace(" ", "")
     if din_cin.isdigit():
         din_cin = din_cin.zfill(8)
     tax_number = clean_pan(pan)

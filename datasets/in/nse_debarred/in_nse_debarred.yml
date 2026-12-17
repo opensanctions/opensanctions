@@ -92,8 +92,9 @@ dates:
     - "DEBARMENT REVOKED VIDE SEBI ORDER DATED %d-%b-%y"
     - "REVOKED ON %d.%m.%Y IN CASE OF HIND AGRO OILS LTD"
 
-# Names of cells without relation wording go to name-cleaning review when they
-# carry another name of the entity or wording about a role or relative.
+# Names of single-party cells, whether kept whole or left after an extraction
+# found no relation, go to name-cleaning review when they carry another name of
+# the entity or wording about a role or relative.
 names:
   schema_rules:
     LegalEntity:
@@ -125,11 +126,13 @@ assertions:
   min:
     schema_entities:
       LegalEntity: 13500
+      Sanction: 14500
     country_entities:
       in: 13500
   max:
     schema_entities:
       LegalEntity: 18000
+      Sanction: 20000
 
 lookups:
   type.name:
