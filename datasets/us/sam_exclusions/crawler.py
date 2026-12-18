@@ -21,6 +21,8 @@ from zipfile import ZipFile
 from urllib.parse import urljoin
 from rigour.mime.types import ZIP
 from rigour.text import is_nullword
+from followthemoney import model
+from followthemoney.exc import InvalidData
 
 from zavod import Context
 from zavod import helpers as h
@@ -211,29 +213,31 @@ def crawl(context: Context) -> None:
         entity = context.make(schema)
         entity.id = entity_id
 
-        # Basically if the name is something like "Pete's sport and kickball",
+        # Rows that share an id are merged into one entity, which fails on schemata
+        # without a common schema (e.g. Person and Company). To resolve a mismatch,
         # run the crawler, unzip source.zip, check for rows where the same name can be
         # constructed from the various name columns, and check if the Classification
         # column differs for two rows that would generate the same id. Choose the
         # most appropriate schema and map the id to that schema in lookups.
-        # Often a company is under both Firm and Special Designated Entity.
         # Prefer putting a sole trader like "John Smith d.b.a. John's business ltd"
         # under Company.
-        if (
-            not override_schema
-            and entity.id in schemata
-            and not entity.schema.is_a(schemata[entity.id])
-        ):
-            context.log.warning(
-                "Schema mismatch",
-                entity_id=entity.id,
-                name=row.get("Name"),
-                schema=entity.schema.name,
-                prev_schema=schemata[entity.id],
-                row=row_number,
-            )
-            continue
-        schemata[entity.id] = entity.schema.name
+        prev_schema = schemata.get(entity.id)
+        if prev_schema is not None and not override_schema:
+            try:
+                common_schema = model.common_schema(entity.schema, prev_schema)
+            except InvalidData:
+                context.log.warning(
+                    "Schema mismatch",
+                    entity_id=entity.id,
+                    name=row.get("Name"),
+                    schema=entity.schema.name,
+                    prev_schema=prev_schema,
+                    row=row_number,
+                )
+                continue
+            schemata[entity.id] = common_schema.name
+        else:
+            schemata[entity.id] = entity.schema.name
 
         # All exclusions in this dataset are debarments from US federal programs
         # This previously used to tag entities as sanctioned when they are on US
