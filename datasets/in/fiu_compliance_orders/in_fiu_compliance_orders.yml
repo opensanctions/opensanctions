@@ -1,6 +1,6 @@
 title: India FIU-IND Compliance Orders
 entry_point: crawler.py
-prefix: in-fiu
+prefix: in-fiu-co
 coverage:
   frequency: weekly
   start: "2026-12-18"
@@ -58,8 +58,8 @@ assertions:
       Company: 200
 
 lookups:
-  # Rows (by description) linking another order's PDF; the crawler drops the link.
+  # Rows (by description) linking another order's PDF; null drops the link.
   wrong_pdf_links:
     options:
       - match: "Sri Rama Co-operative Bank Ltd Order-in-Original No.1/Dir/FIU-IND/2021"
-        value: Binance_Order_10_2024.pdf
+        value: null

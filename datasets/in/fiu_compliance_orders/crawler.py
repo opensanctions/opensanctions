@@ -57,8 +57,9 @@ def crawl_row(context: Context, row: dict[str, _Element]) -> None:
         # A few orders have no date in the index or in their PDF.
         context.log.info("Order without date", description=description)
 
-    if context.lookup_value("wrong_pdf_links", description) is not None:
-        pdf_url = None
+    pdf_url_fix = context.lookup("wrong_pdf_links", description)
+    if pdf_url_fix is not None:
+        pdf_url = pdf_url_fix.value
 
     source_value = TextSourceValue(
         key_parts=description,
