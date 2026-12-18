@@ -5,6 +5,7 @@ from types import ModuleType
 from typing import Any, cast
 from collections.abc import Callable
 from importlib import import_module, invalidate_caches
+from importlib.machinery import ModuleSpec
 from importlib.util import module_from_spec, spec_from_file_location
 
 from zavod.meta import Dataset
@@ -33,7 +34,13 @@ def load_entry_point(dataset: Dataset, method: str = "crawl") -> Callable[[Any],
             if dataset.base_path is not None:
                 file_path = dataset.base_path.joinpath(file_path)
             if file_path.is_file():
-                name = f"_dataset_mod_{file_path.stem}"
+                # Loading the file as a submodule of a package for its folder
+                # lets it import sibling files with relative imports.
+                package_name = f"_dataset_pkg_{dataset.name}"
+                package_spec = ModuleSpec(package_name, None, is_package=True)
+                package_spec.submodule_search_locations = [str(file_path.parent)]
+                sys.modules[package_name] = module_from_spec(package_spec)
+                name = f"{package_name}.{file_path.stem}"
                 spec = spec_from_file_location(name, file_path)
                 if spec is not None and spec.loader is not None:
                     module = module_from_spec(spec)
