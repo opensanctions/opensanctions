@@ -74,10 +74,12 @@ assertions:
       Company: 6000
 
 lookups:
-  # Email cells with two addresses on separate lines, which the crawler's joining of
-  # wrapped lines glues into one invalid value.
   type.email:
     options:
+      - match: "-NA-"
+        value: null
+      # Email cells with two addresses on separate lines, which the crawler's joining
+      # of wrapped lines glues into one invalid value.
       - match: legal@vittambharat.comsumit@dagroupindia.com
         values: [legal@vittambharat.com, sumit@dagroupindia.com]
       - match: wonderfinance2025@gmail.comashok123patni@gmail.com
