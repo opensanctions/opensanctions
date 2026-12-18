@@ -17,18 +17,6 @@ DOCX_MIME_TYPE = (
 )
 
 
-def fetch_docx(context: Context, filename: str, url: str) -> Path:
-    # fetch_resource reuses a file of the same name, so always download afresh.
-    context.get_resource_path(filename).unlink(missing_ok=True)
-    _, _, _, path = zyte_api.fetch_resource(
-        context,
-        filename,
-        urljoin(context.data_url, url),
-        expected_media_type=DOCX_MIME_TYPE,
-    )
-    return path
-
-
 def monitor(context: Context) -> None:
     _, _, _, page_html = zyte_api.fetch_text(
         context, context.data_url, expected_media_type=HTML
@@ -41,8 +29,18 @@ def monitor(context: Context) -> None:
         page,
         "//a[contains(@href, '/rs/lasupplement/')][not(contains(@href, 'format'))]/@href",
     )
-    resolution = fetch_docx(context, "resolution.docx", resolution_url)
-    annex = fetch_docx(context, "source.docx", annex_url)
+    _, _, _, resolution = zyte_api.fetch_resource(
+        context,
+        "resolution.docx",
+        urljoin(context.data_url, resolution_url),
+        expected_media_type=DOCX_MIME_TYPE,
+    )
+    _, _, _, annex = zyte_api.fetch_resource(
+        context,
+        "source.docx",
+        urljoin(context.data_url, annex_url),
+        expected_media_type=DOCX_MIME_TYPE,
+    )
     context.export_resource(annex, DOCX_MIME_TYPE, title=context.SOURCE_TITLE)
 
     unchanged = [
