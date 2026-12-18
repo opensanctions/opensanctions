@@ -81,10 +81,10 @@ def test_no_publisher_tag_for_peps():
 
 def test_hand_set_tags_kept_first_without_duplicates():
     ds = make_dataset(
-        tags=["list.sanction", "publisher.us", "publisher.west"],
+        tags=["list.sanction", "publisher.us", "publisher.mnfu"],
         publisher={"country": "us", "official": True},
     )
-    assert derive_tags(ds) == ["list.sanction", "publisher.us", "publisher.west"]
+    assert derive_tags(ds) == ["list.sanction", "publisher.us", "publisher.mnfu"]
 
 
 def test_collection_gets_no_derived_tags():
