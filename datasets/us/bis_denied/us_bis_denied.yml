@@ -6,6 +6,7 @@ coverage:
   frequency: daily
   start: "2015-12-05"
 load_statements: true
+ci_test: false  # GPT key not available in CI
 summary: >
   The Bureau of Industry and Security publishes this list of entities which
   are relevant with regards to export controls.
