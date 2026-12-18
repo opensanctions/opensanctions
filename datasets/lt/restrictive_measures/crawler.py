@@ -12,14 +12,19 @@ from zavod.extract.names.clean import LangText
 from zavod.stateful.review import assert_all_accepted
 
 # rigour.mime.types.DOCX is truncated ("...wordprocessing"), so it never matches.
-DOCX = "application/vnd.openxmlformats-officedocument.wordprocessingml.document"
+DOCX_MIME_TYPE = (
+    "application/vnd.openxmlformats-officedocument.wordprocessingml.document"
+)
 
 
 def fetch_docx(context: Context, filename: str, url: str) -> Path:
     # fetch_resource reuses a file of the same name, so always download afresh.
     context.get_resource_path(filename).unlink(missing_ok=True)
     _, _, _, path = zyte_api.fetch_resource(
-        context, filename, urljoin(context.data_url, url), expected_media_type=DOCX
+        context,
+        filename,
+        urljoin(context.data_url, url),
+        expected_media_type=DOCX_MIME_TYPE,
     )
     return path
 
@@ -38,7 +43,7 @@ def monitor(context: Context) -> None:
     )
     resolution = fetch_docx(context, "resolution.docx", resolution_url)
     annex = fetch_docx(context, "source.docx", annex_url)
-    context.export_resource(annex, DOCX, title=context.SOURCE_TITLE)
+    context.export_resource(annex, DOCX_MIME_TYPE, title=context.SOURCE_TITLE)
 
     unchanged = [
         # Status, validity dates, chronology, consolidated versions and amendment
