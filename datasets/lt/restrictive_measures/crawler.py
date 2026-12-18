@@ -43,23 +43,21 @@ def monitor(context: Context) -> None:
     )
     context.export_resource(annex, DOCX_MIME_TYPE, title=context.SOURCE_TITLE)
 
-    unchanged = [
-        # Status, validity dates, chronology, consolidated versions and amendment
-        # drafts. The side panel (amendments, suspension) loads by AJAX, so a court
-        # suspension is not detected.
-        h.assert_dom_hash(
-            h.xpath_element(page, "//table[contains(@class, 'legalActHeaderTable')]"),
-            "4a553b7bbcbfeb5a95f46b0ee86fffeb2001431a",
-            text_only=True,
-        ),
-        h.assert_file_hash(resolution, "b42538d60b2cb009342ef48249d869e56e37b203"),
-        h.assert_file_hash(annex, "b16e2652ad984430d37f0f4befcd707e99c75723"),
-    ]
-    if not all(unchanged):
-        context.log.warning(
-            "Resolution 770 or its annex changed: update freezes.csv, "
-            "see the runbook in the YAML"
-        )
+    # Status, validity dates, chronology, consolidated versions and amendment
+    # drafts. The side panel (amendments, suspension) loads by AJAX, so a court
+    # suspension is not detected.
+    h.assert_dom_hash(
+        h.xpath_element(page, "//table[contains(@class, 'legalActHeaderTable')]"),
+        "4a553b7bbcbfeb5a95f46b0ee86fffeb2001431a",
+        raise_exc=True,
+        text_only=True,
+    )
+    h.assert_file_hash(
+        resolution, "b42538d60b2cb009342ef48249d869e56e37b203", raise_exc=True
+    )
+    h.assert_file_hash(
+        annex, "b16e2652ad984430d37f0f4befcd707e99c75723", raise_exc=True
+    )
 
 
 def crawl_passport(context: Context, entity: Entity, passport: str) -> None:
@@ -126,7 +124,7 @@ def crawl(context: Context) -> None:
         monitor(context)
     except Exception as exc:
         context.log.warning(
-            "Could not check the source on e-tar.lt, see the runbook in the YAML",
+            "Source check on e-tar.lt failed, see the runbook in the YAML",
             error=repr(exc),
         )
 

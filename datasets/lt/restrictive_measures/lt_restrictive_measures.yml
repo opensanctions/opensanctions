@@ -5,12 +5,14 @@
 # header table and both files. The side panel loads by AJAX and isn't checked, so a court
 # suspension is not detected.
 #
-# "changed" warning: open the act page in a browser and read what changed (status,
+# "Source check failed" warning with an "Expected hash" AssertionError: the act page or
+# a file changed. Open the act page in a browser and read what changed (status,
 # chronology, consolidated versions, amendment drafts). For an amendment or a new annex,
 # update freezes.csv from the new text; for a removal, set end_date. A court suspension
 # can't be expressed in freezes.csv yet: raise it with the team. Update the expected
-# hashes in crawler.py in the same PR.
-# "Could not check the source": e-tar.lt or Zyte failed; freezes.csv is still published.
+# hashes in crawler.py in the same PR. The check stops at the first changed hash, so
+# check all three hashes. Any other error: e-tar.lt or Zyte failed. In both cases,
+# freezes.csv is still published.
 title: Lithuania National Asset Freezes (Restrictive Measures Law)
 entry_point: crawler.py
 prefix: lt-rm
