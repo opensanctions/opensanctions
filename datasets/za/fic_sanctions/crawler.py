@@ -4,6 +4,7 @@ from followthemoney.types import registry
 
 from zavod import Context
 from zavod import helpers as h
+from zavod.extract import zyte_api
 from zavod.stateful.review import assert_all_accepted
 
 
@@ -146,11 +147,15 @@ def crawl_row(context: Context, data: dict[str, str], key: str, checksum: str) -
 
 
 def crawl(context: Context) -> None:
-    path = context.fetch_resource(
+    _, _, _, path = zyte_api.fetch_resource(
+        context,
         "source.xml",
         context.data_url,
+        expected_media_type="application/xml",
+        geolocation="ZA",
         method="POST",
-        data={"fileType": "xml"},
+        body=b"fileType=xml",
+        headers={"Content-Type": "application/x-www-form-urlencoded"},
     )
     context.export_resource(path, "text/xml", title=context.SOURCE_TITLE)
     doc = context.parse_resource_xml(path)
