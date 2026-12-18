@@ -8,7 +8,8 @@ deploy:
   # Other datasets share this directory: only changes to this dataset's files start a run.
   run_on_change_files:
     - wanted.yml
-  memory: "1500Mi"
+  memory: "1920Mi"
+  memory_limit: "1920Mi"
 summary: >
   All wanted individuals from national or international lists of wanted persons.
 description: |
