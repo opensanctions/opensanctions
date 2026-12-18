@@ -168,7 +168,7 @@ The `deploy` section configures the Kubernetes job that runs the crawler in prod
 
 ### Continuous Integration
 
-- `ci_test` - boolean, default `true`. If true, the crawler is run when its python or yaml is modified in CI. Set to false for extremely slow crawlers, or those that require credentials, and then take extra care when modifying them.
+- `ci_test` - boolean, default `true`. If true, the crawler is run when its python or yaml is modified in CI. Set to false for extremely slow crawlers, those that make many Zyte requests, or those that require credentials, and then take extra care when modifying them.
 
 ### Exports
 
