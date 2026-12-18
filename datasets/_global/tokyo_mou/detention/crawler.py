@@ -98,8 +98,10 @@ def crawl_row(
 
     end_date = row.pop("Date of release", None)
     for br in reasons_cell.xpath(".//br"):
-        br.tail = br.tail + "\n" if br.tail else "\n"
-    reason = reasons_cell.text_content().split("\n")
+        br.tail = "\n" + (br.tail or "")
+    reason = [
+        line.strip() for line in reasons_cell.text_content().split("\n") if line.strip()
+    ]
     # key is type-ignored to avoid a re-key
     sanction = h.make_sanction(
         context,
