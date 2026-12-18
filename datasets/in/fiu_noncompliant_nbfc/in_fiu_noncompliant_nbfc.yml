@@ -72,3 +72,27 @@ assertions:
   max:
     schema_entities:
       Company: 6000
+
+lookups:
+  # Email cells with two addresses on separate lines, which the crawler's joining of
+  # wrapped lines glues into one invalid value.
+  type.email:
+    options:
+      - match: legal@vittambharat.comsumit@dagroupindia.com
+        values: [legal@vittambharat.com, sumit@dagroupindia.com]
+      - match: wonderfinance2025@gmail.comashok123patni@gmail.com
+        values: [wonderfinance2025@gmail.com, ashok123patni@gmail.com]
+      - match: glowstonefinance@gmail.comabhinav@glowstone.co.in
+        values: [glowstonefinance@gmail.com, abhinav@glowstone.co.in]
+      - match: spokharna@pinnacleindustries.comspokharna@pilcap.in
+        values: [spokharna@pinnacleindustries.com, spokharna@pilcap.in]
+      - match: sreeram@quibusfinvest.comsecretarial@quibusfinvest.com
+        values: [sreeram@quibusfinvest.com, secretarial@quibusfinvest.com]
+      - match: info@rmdcapital.inmadan@rmdcapital.in
+        values: [info@rmdcapital.in, madan@rmdcapital.in]
+      - match: suresh31378@yahoo.comsrinivas_sbmotors@yahoo.co.in
+        values: [suresh31378@yahoo.com, srinivas_sbmotors@yahoo.co.in]
+      - match: finance@shuhari.financesusan.rahul@shuhari.finance
+        values: [finance@shuhari.finance, susan.rahul@shuhari.finance]
+      - match: trusturecapital@gmail.comapurohit591@gmail.com
+        values: [trusturecapital@gmail.com, apurohit591@gmail.com]

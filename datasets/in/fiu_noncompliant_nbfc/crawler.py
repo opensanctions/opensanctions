@@ -20,27 +20,23 @@ HEADER = [
 REGULAR_BRACKETS = {"p", "p.", "pvt", "pvt.", "private", "india", "i"}
 
 
-def parse_emails(context: Context, cell: str) -> list[str]:
-    """Rejoin addresses that the PDF wraps across lines, as in "...@GMAIL.C\\nOM"
-    or "cro@\\ntnpowerfinance.com", and split cells that hold several."""
-    emails: list[str] = []
-    prefix = ""
-    for token in re.split(r"[\s,;]+", cell):
-        if token == "" or token == "-NA-":
-            continue
-        if "@" in token and not token.startswith("@"):
-            emails.append(prefix + token)
-            prefix = ""
-        elif len(emails) > 0 and prefix == "":
-            emails[-1] += token
-        else:
-            prefix += token
-    if prefix != "":
-        context.log.warning("Unparsed email fragment", cell=cell, fragment=prefix)
-    return emails
-
-
-def crawl_row(context: Context, row: list[str], pdf_url: str, as_of: str) -> None:
+def crawl_row(
+    context: Context, cells: list[str | None], pdf_url: str, as_of: str
+) -> None:
+    if len(cells) != 7:
+        context.log.warning("Unexpected table width", row=cells)
+        return
+    # The PDF wraps long emails across lines, as in "...@GMAIL.C\nOM".
+    cells[6] = (cells[6] or "").replace("\n", "")
+    row = [re.sub(r"\s+", " ", c or "").strip() for c in cells]
+    if row == HEADER:
+        return
+    # Intro paragraphs, sub-table titles and blank rows share the table grid with
+    # the data rows, but have no CIN.
+    if not row[0].isdigit():
+        if row[3] != "":
+            context.log.warning("Row without serial number", row=row)
+        return
     _, name, _, cin, _, address, email = row
     name = name.rstrip(" ,")
     brackets = re.findall(r"\(([^()]*)\)?", name)
@@ -59,7 +55,9 @@ def crawl_row(context: Context, row: list[str], pdf_url: str, as_of: str) -> Non
     )
     entity.add("registrationNumber", cin)
     entity.add("address", address)
-    entity.add("email", parse_emails(context, email))
+    for value in re.split(r"[\s,;]+", email):
+        if value != "-NA-":
+            entity.add("email", value)
     entity.add("country", "in")
     entity.add("topics", "reg.warn")
 
@@ -93,21 +91,13 @@ def crawl(context: Context) -> None:
     path: Path = context.fetch_resource(pdf_url.rsplit("/", 1)[-1], pdf_url)
 
     with pdfplumber.open(path) as pdf:
-        for page in pdf.pages:
-            for table in page.extract_tables():
-                for cells in table:
-                    row = [re.sub(r"\s+", " ", c or "").strip() for c in cells]
-                    if row == HEADER:
-                        continue
-                    if len(row) != 7:
-                        context.log.warning("Unexpected table width", row=row)
-                        continue
-                    # Intro paragraphs, sub-table titles and blank rows share
-                    # the table grid with the data rows, but have no CIN.
-                    if not row[0].isdigit():
-                        if row[3] != "":
-                            context.log.warning("Row without serial number", row=row)
-                        continue
-                    crawl_row(context, row, pdf_url, as_of)
+        rows = [
+            row
+            for page in pdf.pages
+            for table in page.extract_tables()
+            for row in table
+        ]
+    for cells in rows:
+        crawl_row(context, cells, pdf_url, as_of)
 
     assert_all_accepted(context, raise_on_unaccepted=False)
