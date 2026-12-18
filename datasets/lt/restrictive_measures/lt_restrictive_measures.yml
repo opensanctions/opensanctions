@@ -1,0 +1,97 @@
+# The list is curated in freezes.csv from the annex to Resolution 770 (whitespace and
+# formatting normalised; type, entry_into_force, end_date and source_url are added). Each
+# run fetches through Zyte (e-tar.lt is behind a Cloudflare challenge) the resolution's
+# act page, the resolution and the annex, exports the annex and hashes the act page's
+# header table and both files. The side panel loads by AJAX and isn't checked, so a court
+# suspension is not detected.
+#
+# "Source check failed" warning with an "Expected hash" AssertionError: the act page or
+# a file changed. Open the act page in a browser and read what changed (status,
+# chronology, consolidated versions, amendment drafts). For an amendment or a new annex,
+# update freezes.csv from the new text; for a removal, set end_date. A court suspension
+# can't be expressed in freezes.csv yet: raise it with the team. Update the expected
+# hashes in crawler.py in the same PR. The check stops at the first changed hash, so
+# check all three hashes. Any other error: e-tar.lt or Zyte failed. In both cases,
+# freezes.csv is still published.
+title: Lithuania National Asset Freezes (Restrictive Measures Law)
+entry_point: crawler.py
+prefix: lt-rm
+coverage:
+  country: lt
+  frequency: daily
+  schedule: "0 */6 * * *"
+  start: 2026-12-17
+load_statements: true
+ci_test: false
+summary: >-
+  Natural or legal persons of Russia or Belarus, and related persons, under a Lithuanian
+  asset freeze
+description: |
+  Persons on the list approved by the Government of Lithuania under Article 3¹ of Law
+  No. XIV-1888 (Ribojamųjų priemonių dėl karinės agresijos prieš Ukrainą nustatymo
+  įstatymas), whose funds and economic resources in Lithuania are frozen. This dataset
+  follows the list approved by Resolution No. 770 of 14 October 2026. Under Article 4 of
+  the law, the measure applies if analogous EU restrictive measures are not applied or
+  are only partly applied, and until 31 December 2027.
+url: https://www.e-tar.lt/portal/lt/legalAct/46fe7672cc6911f1baf5938282b7b257
+publisher:
+  name: Lietuvos Respublikos Vyriausybė
+  name_en: Government of the Republic of Lithuania
+  description: |
+    The Government approves the asset-freeze list by resolution under Article 3¹(4) of
+    Law No. XIV-1888.
+  url: https://lrv.lt/
+  country: lt
+  official: true
+data:
+  url: https://www.e-tar.lt/portal/lt/legalAct/46fe7672cc6911f1baf5938282b7b257
+  format: DOCX
+  lang: lit
+tags:
+  - list.sanction
+  - publisher.west
+  - target.ru
+  - target.by
+
+dates:
+  formats: ["%Y m. %m %d d."]
+  months:
+    "01": sausio
+    "02": vasario
+    "03": kovo
+    "04": balandžio
+    "05": gegužės
+    "06": birželio
+    "07": liepos
+    "08": rugpjūčio
+    "09": rugsėjo
+    "10": spalio
+    "11": lapkričio
+    "12": gruodžio
+
+assertions:
+  min:
+    schema_entities:
+      Person: 2
+  max:
+    schema_entities:
+      Person: 50
+
+lookups:
+  type.gender:
+    normalize: true
+    options:
+      - match: vyras
+        value: male
+      - match: moteris
+        value: female
+  # Free-text passport descriptions, mapped to number, country, dates and citizenship.
+  passport:
+    normalize: true
+    options:
+      - match: Rusijos Federacijos piliečio paso Nr. 55 314316, galioja nuo 2019-12-06 iki 2029-12-06.
+        number: "55 314316"
+        country: ru
+        citizenship: ru
+        start_date: "2019-12-06"
+        end_date: "2029-12-06"
