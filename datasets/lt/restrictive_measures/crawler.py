@@ -29,10 +29,10 @@ def monitor(context: Context) -> None:
         context, context.data_url, expected_media_type=HTML
     )
     page = html.fromstring(page_html)
-    (resolution_url,) = h.xpath_strings(
+    resolution_url = h.xpath_string(
         page, "//a[contains(@href, '/rs/legalact/')][contains(@href, 'DOCX')]/@href"
     )
-    (annex_url,) = h.xpath_strings(
+    annex_url = h.xpath_string(
         page,
         "//a[contains(@href, '/rs/lasupplement/')][not(contains(@href, 'format'))]/@href",
     )
