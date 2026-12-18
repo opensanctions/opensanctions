@@ -170,6 +170,13 @@ def crawl_designation(context: Context, rows: list[dict[str, str]]) -> None:
             person.add("title", title)
         if company is not None:
             company.add("taxNumber", fein)
+        # DTE_CHANGE_LAST is not the designation's modifiedAt: it is a record
+        # timestamp the source bumps in batches. Half the list shares ten
+        # dates, 377 rows on 2026-09-29 alone, and 666 designations that ended
+        # in 2015 or earlier are dated 2026. The checksum above covers the
+        # column, so a real amendment that moves it still dates the Sanction.
+        # IND_CHGD marks only 23 rows and does not track it either.
+        # ProviderName repeats the name columns, with its own typos.
         context.audit_data(row, ignore=["IND_CHGD", "DTE_CHANGE_LAST", "ProviderName"])
 
     for entity in (person, company):
