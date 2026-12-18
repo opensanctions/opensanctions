@@ -7,8 +7,7 @@ coverage:
 load_statements: true
 ci_test: false
 summary: >
-  Non-banking financial companies that have not registered with the Financial
-  Intelligence Unit of India as required under the Prevention of Money Laundering Act.
+  Financial companies not registered with FIU-IND as India's money laundering law requires
 description: |
   Non-banking financial companies (NBFCs) are reporting entities under the Prevention
   of Money Laundering Act, 2002 (PMLA) and must register on FIU-IND's FINnet 2.0 portal
@@ -46,8 +45,8 @@ names:
   schema_rules:
     Company:
       # Source names carry notes on former names, MCA names, conversions and
-      # transfers between RBI regional offices.
-      reject_chars: ",[]"
+      # transfers between RBI regional offices, and an unexplained "*" marker.
+      reject_chars: ",[]*"
       reject_strings:
         - "formerly"
         - "formerely"
