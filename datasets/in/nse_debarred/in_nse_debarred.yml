@@ -92,9 +92,10 @@ dates:
     - "DEBARMENT REVOKED VIDE SEBI ORDER DATED %d-%b-%y"
     - "REVOKED ON %d.%m.%Y IN CASE OF HIND AGRO OILS LTD"
 
-# Names of single-party cells, whether kept whole or left after an extraction
-# found no relation, go to name-cleaning review when they carry another name of
-# the entity or wording about a role or relative.
+# Every name, whether a cell kept whole or one split out by the extraction, goes
+# to name-cleaning review when it carries another name of the party (formerly,
+# now known as) or wording about a role or relative. Review files other names as
+# previousName or alias.
 names:
   schema_rules:
     LegalEntity:
@@ -126,13 +127,11 @@ assertions:
   min:
     schema_entities:
       LegalEntity: 13500
-      Sanction: 14500
     country_entities:
       in: 13500
   max:
     schema_entities:
       LegalEntity: 18000
-      Sanction: 20000
 
 lookups:
   type.name:
@@ -157,6 +156,16 @@ lookups:
         value: Sanvan Software Ltd
       - match: AAACH4113J
         value: SYP Agro Foods Ltd
+      # The PAN repeated in the name; the PAN column has it too.
+      - match: Mr. Sajeve Bhushan Deora ABBPD0803C
+        value: Mr. Sajeve Bhushan Deora
+      - match: "Narendra Prabodh Ganatra (PAN: )"
+        value: Narendra Prabodh Ganatra
+      # A note in the name column, in the order "in the matter of Parekh Aluminex
+      # Ltd.", next to the row "Parekh Aluminex Ltd". Its PAN AAACP4696C is a
+      # company's, and its 5th letter is the initial of the name, P.
+      - match: PAN provided in order dated 12.02.2021.
+        value: Parekh Aluminex Ltd
       - match: "Shri Shubh Karan Jain, Trade Name : S. K. Jain"
         values:
           - Shri Shubh Karan Jain

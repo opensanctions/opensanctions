@@ -11,6 +11,9 @@
 #   in person. Where SEBI also debarred the company, the source lists it in a row
 #   of its own (e.g. "S. G. Global Exports Ltd.(SGGEL)").
 # - Relatives named to identify a person (S/o, W/o, D/o) aren't emitted.
+# - A firm with people in brackets, e.g. "Alka Diamond (Gopal Verma)", doesn't say
+#   how they relate. The source lists them together as the debarred party, so we
+#   can't tell one apart and debar both.
 
 import calendar
 import re
@@ -23,6 +26,7 @@ from collections.abc import Iterator
 
 import xlrd
 
+from normality import squash_spaces
 from pydantic import BaseModel, Field
 from rigour.mime.types import XLSX, XLS
 import openpyxl
@@ -51,7 +55,10 @@ OTHER_DEBARRMENT_URL = (
 # "Majumdar" or "Md." (Mohammed).
 EXTRACTION_MARKER = re.compile(
     r"\bprop\b|proprietor|owner|trust|company|representative|partner|director|chair"
-    r"|(?-i:\bMD\b)|address|\badd\s*:|rta folio",
+    r"|(?-i:\bMD\b)|address|\badd\s*:|rta folio"
+    # A bracket opening with two capitalised words, e.g. a person after a firm in
+    # "Alka Diamond (Gopal Verma)".
+    r"|\(\s*(?-i:[A-Z][a-z]+\.?\s+[A-Z])",
     re.IGNORECASE,
 )
 # The 4th character of a PAN is the holder type, e.g. P = individual, T = trust.
@@ -117,6 +124,14 @@ RELATION_RULES = {
         organisation_prop="organization",
         organisation_schema="Company",
     ),
+    "unspecified": RelationRule(
+        flag_organisations=True,
+        holder_schema="LegalEntity",
+        link_schema="UnknownLink",
+        holder_prop="subject",
+        organisation_prop="object",
+        organisation_schema="LegalEntity",
+    ),
 }
 
 relation_field = Field(
@@ -132,21 +147,18 @@ relation_field = Field(
         "- director: a director or chairman (incl. managing director or MD, "
         "whole-time or executive director) and their company. Only the director "
         "is flagged.\n"
+        "- unspecified: an organisation followed by one or more people in "
+        "brackets, without wording that says how they relate, e.g. 'Alka Diamond "
+        "(Gopal Verma)'. The organisation and all people are flagged.\n"
         "- none: the cell names a single party, or any other relationship (e.g. "
-        "a company's proprietary account, unnamed directors or partners). The cell "
-        "is kept as one unsplit name."
-    )
-)
-name_field = Field(
-    description=(
-        "The cell as written, without its addresses, folio numbers and PAN, and "
-        "the punctuation or brackets around them."
+        "a company's proprietary account, unnamed directors or partners)."
     )
 )
 holder_names_field = Field(
     description=(
-        "The proprietor, partner or director, or each trustee, as a separate name. "
-        "Empty when relation is none."
+        "The proprietor, partner or director, or each trustee or bracketed person, "
+        "as a separate name. "
+        "When relation is none, the one party the cell names."
     )
 )
 role_field = Field(
@@ -180,10 +192,9 @@ pan_field = Field(
 
 
 class NameCellExtraction(BaseModel):
-    relation: Literal["proprietor", "trustee", "partner", "director", "none"] = (
-        relation_field
-    )
-    name: str = name_field
+    relation: Literal[
+        "proprietor", "trustee", "partner", "director", "unspecified", "none"
+    ] = relation_field
     holder_names: list[str] = holder_names_field
     role: str | None = role_field
     organisation_names: list[str] = organisation_names_field
@@ -197,7 +208,6 @@ Name` cell of the NSE debarment list, and the addresses and PAN given with them.
 
 Fields:
 - relation: {relation_field.description}
-- name: {name_field.description}
 - holder_names: {holder_names_field.description}
 - role: {role_field.description}
 - organisation_names: {organisation_names_field.description}
@@ -212,6 +222,9 @@ Rules:
   or brackets used solely to enclose that prose.
 - Leave addresses, folio numbers, PANs and relatives' names (e.g. "W/o. ...") out
   of all names.
+- Keep the other names of one party (e.g. "formerly ...", "now known as ...",
+  "erstwhile ...", an abbreviation) together with its name, wording included, as
+  one name. They are not separate parties.
 """
 
 
@@ -278,22 +291,25 @@ def emit_debarred(context: Context, entity: Entity, debarment: Debarment) -> Non
     context.emit(sanction)
 
 
-def relation_rule(
-    context: Context, cell: str, extraction: NameCellExtraction
-) -> RelationRule | None:
-    """The rule for the relation in a name cell, or None to keep the cell unsplit."""
-    if extraction.relation == "none":
-        return None
+def fits_relation(context: Context, cell: str, extraction: NameCellExtraction) -> bool:
+    """Whether the names of a name cell extraction have the shape of its relation.
+
+    A cell without a relation names one party and no organisation; trustees come
+    in groups and act for at most one trust; people in brackets follow one
+    organisation; every other relation names one role holder. A proprietor may trade under several firms, or the cell may not name
+    the firm at all.
+    """
     holders = extraction.holder_names
     orgs = extraction.organisation_names
-    # The names must have the shape of the relation: every relation names at least
-    # one role holder; trustees come in groups, every other cell names one role
-    # holder; trustees act for at most one trust. A proprietor may trade under
-    # several firms, or the cell may not name the firm at all.
-    is_trustee = extraction.relation == "trustee"
-    holder_count_fits = len(holders) >= 1 and (is_trustee or len(holders) == 1)
-    org_count_fits = not is_trustee or len(orgs) <= 1
-    if not holder_count_fits or not org_count_fits:
+    if extraction.relation == "none":
+        fits = len(holders) == 1 and len(orgs) == 0
+    elif extraction.relation == "trustee":
+        fits = len(holders) >= 1 and len(orgs) <= 1
+    elif extraction.relation == "unspecified":
+        fits = len(holders) >= 1 and len(orgs) == 1
+    else:
+        fits = len(holders) == 1
+    if not fits:
         context.log.warning(
             "Name cell extraction doesn't fit the relation",
             cell=cell,
@@ -301,8 +317,7 @@ def relation_rule(
             holders=holders,
             organisations=orgs,
         )
-        return None
-    return RELATION_RULES[extraction.relation]
+    return fits
 
 
 def crawl_other_parties(
@@ -323,14 +338,14 @@ def crawl_other_parties(
     for holder_name in extraction.holder_names[1:]:
         holder = context.make(rule.holder_schema)
         holder.id = context.make_id(primary.id, holder_name)
-        holder.add("name", holder_name, origin=origin)
+        h.apply_reviewed_name_string(context, holder, string=holder_name)
         emit_debarred(context, holder, debarment)
         holders.append(holder)
 
     for org_name in extraction.organisation_names:
         org = context.make(rule.organisation_schema)
         org.id = context.make_id(primary.id, org_name)
-        org.add("name", org_name, origin=origin)
+        h.apply_reviewed_name_string(context, org, string=org_name)
         org.add("taxNumber", organisation_pan)
         if rule.flag_organisations:
             emit_debarred(context, org, debarment)
@@ -358,7 +373,7 @@ def apply_period(context: Context, sanction: Entity, period: str | None) -> None
     """Set the end date of a debarment from the period column."""
     if period is None:
         return
-    text = period.strip().lower()
+    text = squash_spaces(period).lower()
     # A revocation ("revok" also matches misspellings like "REVOKDE") or "Debarred
     # till <date>" gives the end date (see dates in the yml).
     if "revok" in text or text.startswith("debarred till"):
@@ -445,12 +460,16 @@ def crawl_item(context: Context, input_dict: dict[str, str | None]) -> None:
             return
         extraction = review.extracted_data
         origin = review.origin
-        # Without addresses, folio numbers and PAN.
-        name = extraction.name
         # The cell's PAN repeats the PAN column where both are given.
         if tax_number is None:
             tax_number = clean_pan(extraction.pan)
-        rule = relation_rule(context, cell, extraction)
+        # An extraction that doesn't fit its relation keeps the cell unsplit.
+        if fits_relation(context, cell, extraction):
+            if extraction.relation == "none":
+                # Without its addresses, folio numbers and PAN.
+                name = extraction.holder_names[0]
+            else:
+                rule = RELATION_RULES[extraction.relation]
 
     organisation_pan: str | None = None
     if extraction is None or rule is None:
@@ -460,7 +479,9 @@ def crawl_item(context: Context, input_dict: dict[str, str | None]) -> None:
         primary.add("taxNumber", tax_number)
     else:
         primary.add_schema(rule.holder_schema)
-        primary.add("name", extraction.holder_names[0], origin=origin)
+        h.apply_reviewed_name_string(
+            context, primary, string=extraction.holder_names[0]
+        )
         # An individual's PAN (P) belongs to a role holder, any other type to an
         # organisation. We use it only if the cell names exactly one party of that
         # kind, so we don't assign it to the wrong one.
