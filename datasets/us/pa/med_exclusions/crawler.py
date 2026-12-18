@@ -126,7 +126,15 @@ def crawl_designation(context: Context, rows: list[dict[str, str]]) -> None:
 
     person = None
     company = None
+    other = None
     if last_name:
+        suffixes = {row["NAM_SUFFIX_PROVR"] for row in rows if row["NAM_SUFFIX_PROVR"]}
+        if len(suffixes) > 1:
+            context.log.warning(
+                "Rows of one designation disagree on the name suffix",
+                suffixes=sorted(suffixes),
+                key=key,
+            )
         person = context.make("Person")
         person.id = context.make_id(
             last_name, first["NAM_FIRST_PROVR"], first["NAM_MIDDLE_PROVR"]
@@ -136,16 +144,24 @@ def crawl_designation(context: Context, rows: list[dict[str, str]]) -> None:
             first_name=first["NAM_FIRST_PROVR"],
             middle_name=first["NAM_MIDDLE_PROVR"],
             last_name=last_name,
-            suffix=first["NAM_SUFFIX_PROVR"],
+            suffix=max(suffixes, default=None),
         )
-        person.add("topics", "debarment")
         person.add("country", "us")
     if business_name:
         company = context.make("Company")
         company.id = context.make_id(business_name)
         company.add("name", business_name)
-        company.add("topics", "debarment")
         company.add("country", "us")
+    if person is None and company is None:
+        # A handful of rows carry only the provider's display name. The source
+        # does not say whether they are a person or an organisation, so use the
+        # least specific matchable schema rather than guessing from the text.
+        provider_name = squash_spaces(first["ProviderName"])
+        assert provider_name, first
+        other = context.make("LegalEntity")
+        other.id = context.make_id(provider_name)
+        other.add("name", provider_name)
+        other.add("country", "us")
 
     # Everything else may differ between the rows of one designation.
     for row in rows:
@@ -159,7 +175,7 @@ def crawl_designation(context: Context, rows: list[dict[str, str]]) -> None:
         fein = row.pop("NBR_FEIN")
         county, state = parse_cao(context, row.pop("CAO"))
         address = h.make_address(context, region=county, state=state, country_code="us")
-        for entity in (person, company):
+        for entity in (person, company, other):
             if entity is None:
                 continue
             h.apply_address(context, entity, address)
@@ -168,8 +184,9 @@ def crawl_designation(context: Context, rows: list[dict[str, str]]) -> None:
             entity.add("idNumber", license_number)
         if person is not None:
             person.add("title", title)
-        if company is not None:
-            company.add("taxNumber", fein)
+        for entity in (company, other):
+            if entity is not None:
+                entity.add("taxNumber", fein)
         # DTE_CHANGE_LAST is not the designation's modifiedAt: it is a record
         # timestamp the source bumps in batches. Half the list shares ten
         # dates, 377 rows on 2026-09-29 alone, and 666 designations that ended
@@ -179,7 +196,7 @@ def crawl_designation(context: Context, rows: list[dict[str, str]]) -> None:
         # ProviderName repeats the name columns, with its own typos.
         context.audit_data(row, ignore=["IND_CHGD", "DTE_CHANGE_LAST", "ProviderName"])
 
-    for entity in (person, company):
+    for entity in (person, company, other):
         if entity is None:
             continue
         sanction = h.make_sanction(context, entity, key=key)
@@ -188,6 +205,9 @@ def crawl_designation(context: Context, rows: list[dict[str, str]]) -> None:
         h.apply_date(sanction, "endDate", end_date)
         h.apply_date(sanction, "listingDate", listing_date)
         h.finalize_sanction(context, sanction, key=key, checksum=checksum)
+        # A risk topic applies only while the preclusion is in force.
+        if h.is_active(sanction):
+            entity.add("topics", "debarment")
         context.emit(entity)
         context.emit(sanction)
 
@@ -199,14 +219,57 @@ def crawl_designation(context: Context, rows: list[dict[str, str]]) -> None:
         context.emit(link)
 
 
+def adopt_named_rows(context: Context, rows: list[dict[str, str]]) -> None:
+    """Give rows that arrive without the name columns the designation they belong to.
+
+    Most of them repeat a provider the source also files properly, adding only
+    an alias or a spelling of the county. Copying the designation of that row
+    merges them into it, instead of dropping them or inventing a second
+    entity. Rows left alone are emitted on their own by `crawl_designation`.
+    """
+    named: dict[str, list[dict[str, str]]] = {}
+    for row in rows:
+        if row["NAM_LAST_PROVR"] or row["NAM_BUSNS_MP"]:
+            provider = squash_spaces(row["ProviderName"]).lower()
+            named.setdefault(provider, []).append(row)
+
+    for row in rows:
+        if row["NAM_LAST_PROVR"] or row["NAM_BUSNS_MP"]:
+            continue
+        twins = named.get(squash_spaces(row["ProviderName"]).lower(), [])
+        if not twins:
+            continue
+        designations = {tuple(twin[column] for column in DESIGNATION) for twin in twins}
+        if len(designations) > 1:
+            context.log.warning(
+                "Row without names matches a provider designated several times",
+                provider=row["ProviderName"],
+            )
+            continue
+        twin = twins[0]
+        conflicts = {c: row[c] for c in DESIGNATION if row[c] and row[c] != twin[c]}
+        if conflicts:
+            context.log.warning(
+                "Row without names contradicts the provider it matches",
+                provider=row["ProviderName"],
+                conflicts=conflicts,
+            )
+            continue
+        for column in DESIGNATION:
+            row[column] = twin[column]
+
+
 def crawl(context: Context) -> None:
     path = context.fetch_resource("list.csv", context.data_url)
     context.export_resource(path, CSV, title=context.SOURCE_TITLE)
 
-    designations: dict[tuple[str, ...], list[dict[str, str]]] = {}
     with open(path) as fh:
-        for row in csv.DictReader(fh):
-            key = tuple(row[column] for column in DESIGNATION)
-            designations.setdefault(key, []).append(row)
-    for rows in designations.values():
-        crawl_designation(context, rows)
+        rows = list(csv.DictReader(fh))
+    adopt_named_rows(context, rows)
+
+    designations: dict[tuple[str, ...], list[dict[str, str]]] = {}
+    for row in rows:
+        key = tuple(row[column] for column in DESIGNATION)
+        designations.setdefault(key, []).append(row)
+    for group in designations.values():
+        crawl_designation(context, group)
