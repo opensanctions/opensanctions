@@ -1,7 +1,7 @@
 from datetime import datetime
 import re
 
-from lxml.html import HtmlElement, fragment_fromstring, tostring
+from lxml.html import HtmlElement
 
 from zavod import Context, helpers as h
 
@@ -97,12 +97,11 @@ def crawl_row(
         )
 
     end_date = row.pop("Date of release", None)
-    markup = tostring(reasons_cell, encoding="unicode")
     reason = [
-        fragment_fromstring(part, create_parent=True).text_content().strip()
-        for part in h.split_html_newline_tags(markup)
+        text.strip()
+        for text in h.xpath_strings(reasons_cell, ".//text()")
+        if text.strip()
     ]
-    reason = [r for r in reason if r]
     # key is type-ignored to avoid a re-key
     sanction = h.make_sanction(
         context,
