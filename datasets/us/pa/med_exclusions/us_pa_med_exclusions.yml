@@ -38,12 +38,18 @@ assertions:
     schema_entities:
       Company: 200
       Person: 4500
-      Sanction: 5000
+    # schema_entities counts Things only, and a Sanction is not one, so assert
+    # the Sanction count through a property every Sanction carries.
+    entities_with_prop:
+      Sanction:
+        entity: 5000
   max:
     schema_entities:
       Company: 400
       Person: 6000
-      Sanction: 8000
+    entities_with_prop:
+      Sanction:
+        entity: 8000
 
 lookups:
   # The CAO ("County Assistance Office") column names the Pennsylvania county
