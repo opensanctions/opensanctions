@@ -83,3 +83,4 @@ Column headings are categorical input too. Some non-English tabular crawlers map
 - Looping over a possibly-empty selection with no count guard, so the crawler silently emits nothing.
 - Conversely, a hand-rolled guard on the crawl's *total* record count (`if not seen: raise ...`), which duplicates the metadata `assertions` block and needs editing every time the source grows. Guard selections, assert totals in the YAML.
 - Packing out-of-scope facts into `notes` or `description` strings to "handle" them. Out of scope means left alone, not smuggled into free text.
+- Rebuilding free text from parsed parts, such as `f"{label}: {value}"` in `notes` or `biography`. Capture the paragraph as the source publishes it, before it is split.
