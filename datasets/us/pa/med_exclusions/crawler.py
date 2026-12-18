@@ -35,6 +35,20 @@ OUT_OF_AREA = re.compile(
 )
 
 
+# The columns that identify one designation: the provider, and the dates and
+# status of the preclusion.
+DESIGNATION = (
+    "NAM_LAST_PROVR",
+    "NAM_FIRST_PROVR",
+    "NAM_MIDDLE_PROVR",
+    "NAM_BUSNS_MP",
+    "BeginDate",
+    "EndDate",
+    "ListDate",
+    "Status",
+)
+
+
 def parse_state(token: str) -> str | None:
     """Resolve a US state written as a code or a name to its two-letter code."""
     token = token.strip(" .")
@@ -85,89 +99,90 @@ def parse_cao(context: Context, value: str) -> tuple[str | None, str | None]:
     return county, state
 
 
-def crawl_item(row: dict[str, str], context: Context) -> None:
-    start_date = row.pop("BeginDate")
-    end_date = row.pop("EndDate")
-    status = row.pop("Status")
-    listing_date = row.pop("ListDate")
-    license_number = row.pop("LicenseNumber")
-    alias = row.pop("NAM_PROVR_ALT")
-    npi = row.pop("IDN_NPI")
-    title = row.pop("NAM_TITLE_PROVR")
+def crawl_designation(context: Context, rows: list[dict[str, str]]) -> None:
+    """Emit the entities and Sanctions for one designation.
 
-    county, state = parse_cao(context, row.pop("CAO"))
-    address = h.make_address(context, region=county, state=state, country_code="us")
+    A provider precluded under several licence numbers files one row per
+    licence, and a provider precluded more than once files one row per
+    preclusion, so a designation is one or more rows.
+    """
+    # Hash every row of the designation, in an order that does not depend on
+    # the source's, and before any of them is popped: finalize_sanction dates
+    # the last change at the source from it.
+    checksum = h.record_hash(sorted(rows, key=lambda row: sorted(row.items())))
+    # The source issues no designation ID, so key on what defines one. A
+    # correction to any of these fields starts a new designation, which is the
+    # best this source allows.
+    key = "|".join(rows[0][column] for column in DESIGNATION)
+
+    # Identical across the rows of a designation, by construction.
+    first = rows[0]
+    last_name = first["NAM_LAST_PROVR"]
+    business_name = first["NAM_BUSNS_MP"]
+    status = first["Status"]
+    start_date = first["BeginDate"]
+    end_date = first["EndDate"]
+    listing_date = first["ListDate"]
 
     person = None
     company = None
-
-    if last_name := row.pop("NAM_LAST_PROVR"):
-        first_name = row.pop("NAM_FIRST_PROVR")
-        middle_name = row.pop("NAM_MIDDLE_PROVR")
-        suffix = row.pop("NAM_SUFFIX_PROVR")
+    if last_name:
         person = context.make("Person")
-        person.id = context.make_id(last_name, first_name, middle_name)
+        person.id = context.make_id(
+            last_name, first["NAM_FIRST_PROVR"], first["NAM_MIDDLE_PROVR"]
+        )
         h.apply_name(
             person,
-            first_name=first_name,
-            middle_name=middle_name,
+            first_name=first["NAM_FIRST_PROVR"],
+            middle_name=first["NAM_MIDDLE_PROVR"],
             last_name=last_name,
-            suffix=suffix,
+            suffix=first["NAM_SUFFIX_PROVR"],
         )
-        h.apply_address(context, person, address)
-
-        if alias:
-            person.add("alias", alias)
-
-        person.add("npiCode", npi)
-        person.add("title", title)
         person.add("topics", "debarment")
-        if license_number:
-            person.add("idNumber", license_number)
         person.add("country", "us")
-
-        sanction = h.make_sanction(context, person)
-        sanction.add("status", status)
-        h.apply_date(sanction, "startDate", start_date)
-
-        if end_date:
-            h.apply_date(sanction, "endDate", end_date)
-
-        if listing_date:
-            h.apply_date(sanction, "listingDate", listing_date)
-
-        context.emit(person)
-        context.emit(sanction)
-
-    if business_name := row.pop("NAM_BUSNS_MP"):
+    if business_name:
         company = context.make("Company")
         company.id = context.make_id(business_name)
         company.add("name", business_name)
         company.add("topics", "debarment")
-        company.add("taxNumber", row.pop("NBR_FEIN"))
-        company.add("npiCode", npi)
         company.add("country", "us")
 
-        h.apply_address(context, company, address)
+    # Everything else may differ between the rows of one designation.
+    for row in rows:
+        for column in DESIGNATION:
+            row.pop(column)
+        row.pop("NAM_SUFFIX_PROVR")
+        license_number = row.pop("LicenseNumber")
+        alias = row.pop("NAM_PROVR_ALT")
+        npi = row.pop("IDN_NPI")
+        title = row.pop("NAM_TITLE_PROVR")
+        fein = row.pop("NBR_FEIN")
+        county, state = parse_cao(context, row.pop("CAO"))
+        address = h.make_address(context, region=county, state=state, country_code="us")
+        for entity in (person, company):
+            if entity is None:
+                continue
+            h.apply_address(context, entity, address)
+            entity.add("alias", alias)
+            entity.add("npiCode", npi)
+            entity.add("idNumber", license_number)
+        if person is not None:
+            person.add("title", title)
+        if company is not None:
+            company.add("taxNumber", fein)
+        context.audit_data(row, ignore=["IND_CHGD", "DTE_CHANGE_LAST", "ProviderName"])
 
-        if alias:
-            company.add("alias", alias)
-
-        if license_number:
-            company.add("idNumber", license_number)
-
-        company_sanction = h.make_sanction(context, company)
-        company_sanction.add("status", status)
-        h.apply_date(company_sanction, "startDate", start_date)
-
-        if end_date:
-            h.apply_date(company_sanction, "endDate", end_date)
-
-        if listing_date:
-            h.apply_date(company_sanction, "listingDate", listing_date)
-
-        context.emit(company)
-        context.emit(company_sanction)
+    for entity in (person, company):
+        if entity is None:
+            continue
+        sanction = h.make_sanction(context, entity, key=key)
+        sanction.add("status", status)
+        h.apply_date(sanction, "startDate", start_date)
+        h.apply_date(sanction, "endDate", end_date)
+        h.apply_date(sanction, "listingDate", listing_date)
+        h.finalize_sanction(context, sanction, key=key, checksum=checksum)
+        context.emit(entity)
+        context.emit(sanction)
 
     if person is not None and company is not None:
         link = context.make("UnknownLink")
@@ -176,13 +191,15 @@ def crawl_item(row: dict[str, str], context: Context) -> None:
         link.add("subject", person)
         context.emit(link)
 
-    context.audit_data(row, ignore=["IND_CHGD", "DTE_CHANGE_LAST", "ProviderName"])
-
 
 def crawl(context: Context) -> None:
     path = context.fetch_resource("list.csv", context.data_url)
     context.export_resource(path, CSV, title=context.SOURCE_TITLE)
 
+    designations: dict[tuple[str, ...], list[dict[str, str]]] = {}
     with open(path) as fh:
-        for item in csv.DictReader(fh):
-            crawl_item(item, context)
+        for row in csv.DictReader(fh):
+            key = tuple(row[column] for column in DESIGNATION)
+            designations.setdefault(key, []).append(row)
+    for rows in designations.values():
+        crawl_designation(context, rows)

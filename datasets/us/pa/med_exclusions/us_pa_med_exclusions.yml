@@ -38,10 +38,12 @@ assertions:
     schema_entities:
       Company: 200
       Person: 4500
+      Sanction: 5000
   max:
     schema_entities:
       Company: 400
       Person: 6000
+      Sanction: 8000
 
 lookups:
   # The CAO ("County Assistance Office") column names the Pennsylvania county
