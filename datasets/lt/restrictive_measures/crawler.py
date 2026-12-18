@@ -5,7 +5,7 @@ from urllib.parse import urljoin
 from lxml import html
 from rigour.mime.types import HTML
 
-from zavod import Context
+from zavod import Context, Entity
 from zavod import helpers as h
 from zavod.extract import zyte_api
 from zavod.extract.names.clean import LangText
@@ -59,6 +59,25 @@ def monitor(context: Context) -> None:
         )
 
 
+def crawl_passport(context: Context, entity: Entity, passport: str) -> None:
+    res = context.lookup("passport", passport, warn_unmatched=True)
+    if res is None:
+        return
+    entity.add("citizenship", res.citizenship)
+    doc = h.make_identification(
+        context,
+        entity,
+        number=res.number,
+        country=res.country,
+        start_date=res.start_date,
+        end_date=res.end_date,
+        summary=passport,
+        passport=True,
+    )
+    if doc is not None:
+        context.emit(doc)
+
+
 def crawl_row(context: Context, row: dict[str, str]) -> None:
     name = row.pop("name")
     birth_date = row.pop("birth_date")
@@ -79,21 +98,7 @@ def crawl_row(context: Context, row: dict[str, str]) -> None:
     entity.add("position", row.pop("position"))
     passport = row.pop("passport")
     if passport != "":
-        res = context.lookup("passport", passport, warn_unmatched=True)
-        if res is not None:
-            entity.add("citizenship", res.citizenship)
-            doc = h.make_identification(
-                context,
-                entity,
-                number=res.number,
-                country=res.country,
-                start_date=res.start_date,
-                end_date=res.end_date,
-                summary=passport,
-                passport=True,
-            )
-            if doc is not None:
-                context.emit(doc)
+        crawl_passport(context, entity, passport)
 
     sanction = h.make_sanction(context, entity, program_key="LT-RUS")
     sanction.set("sourceUrl", row.pop("source_url"))
