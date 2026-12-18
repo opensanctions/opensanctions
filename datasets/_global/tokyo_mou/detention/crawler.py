@@ -97,9 +97,11 @@ def crawl_row(
         )
 
     end_date = row.pop("Date of release", None)
-    for br in reasons_cell.xpath(".//br"):
-        br.tail = br.tail + "\n" if br.tail else "\n"
-    reason = reasons_cell.text_content().split("\n")
+    reason = [
+        text.strip()
+        for text in h.xpath_strings(reasons_cell, ".//text()")
+        if text.strip()
+    ]
     # key is type-ignored to avoid a re-key
     sanction = h.make_sanction(
         context,
