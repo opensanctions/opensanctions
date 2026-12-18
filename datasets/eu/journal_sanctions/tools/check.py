@@ -28,6 +28,7 @@ from .common import (
     MULTI_COLUMNS,
     OPLOG_COLUMNS,
     OPS,
+    SUSPENSION_OPS,
     REGULATIONS_DIR,
     SCHEMATA,
     cell_values,
@@ -39,7 +40,7 @@ from .common import (
     split_multi,
 )
 from .match import haystack, loosen, missing_values, name_score, row_forms, squeeze
-from .replay import Op, State, apply, load_ops, replay
+from .replay import Op, State, apply, in_replay_order, load_ops, replay
 
 ID_RE = re.compile(r"^[0-9a-f]{40}$")
 ISO_RE = re.compile(r"^\d{4}-\d{2}-\d{2}$")
@@ -142,10 +143,12 @@ def check_row(op: Op, issues: list[Issue]) -> None:
         value = row[column]
         if value != "" and not (ISO_PARTIAL_RE.match(value) or parse_date(value)):
             error(f"{column} has an unknown shape: {value!r}")
-    if row["op"] == "DEL":
+    if row["op"] in ("DEL",) + SUSPENSION_OPS:
         filled = [c for c in OPLOG_COLUMNS if row[c] != "" and c not in DEL_COLUMNS]
         if filled:
-            error(f"DEL rows fill only the key and cross-check columns: {filled}")
+            error(
+                f"{row['op']} rows fill only the key and cross-check columns: {filled}"
+            )
         return
     for column in REQUIRED:
         if row[column] == "":
@@ -323,31 +326,33 @@ def validate_framework(framework: str, online: bool = False) -> list[Issue]:
             for where in blank
         ]
     state = State()
-    slots: dict[tuple[str, str], dict[str, str]] = {}
+    # A SUS or RES applies after the other ops of its day, so it is ordered
+    # against them; two of either kind on the same dates are not.
+    slots: dict[tuple[str, str, bool], dict[str, str]] = {}
     for celex, ops in files:
         check_file(celex, ops, issues)
-        for op in ops:
-            check_row(op, issues)
-            slot = slots.setdefault(
-                (op.row["effectiveDate"], op.row["publishedDate"]), {}
-            )
-            other = slot.get(op.row["id"])
-            if other is not None and other != celex:
-                issues.append(
-                    Issue(
-                        "error",
-                        op.where,
-                        f"{other} touches the same id on the same dates; order undefined",
-                    )
+    for op in in_replay_order(files):
+        check_row(op, issues)
+        suspension = op.row["op"] in SUSPENSION_OPS
+        slot = slots.setdefault(
+            (op.row["effectiveDate"], op.row["publishedDate"], suspension), {}
+        )
+        other = slot.get(op.row["id"])
+        if other is not None and other != op.celex:
+            issues.append(
+                Issue(
+                    "error",
+                    op.where,
+                    f"{other} touches the same id on the same dates; order undefined",
                 )
-            slot[op.row["id"]] = celex
-            check_op_against_state(op, state, issues)
-            errors = len(state.errors)
-            apply(state, op)
-            issues.extend(
-                Issue("error", op.where, e.split(": ", 1)[1])
-                for e in state.errors[errors:]
             )
+        slot[op.row["id"]] = op.celex
+        check_op_against_state(op, state, issues)
+        errors = len(state.errors)
+        apply(state, op)
+        issues.extend(
+            Issue("error", op.where, e.split(": ", 1)[1]) for e in state.errors[errors:]
+        )
     if online:
         check_acts(framework, {celex for celex, _ in files}, issues)
     return issues
@@ -384,6 +389,7 @@ def check_against_act(framework: str, celex: str, issues: list[Issue]) -> None:
     # A MOD or DEL reproduces its target's row; values carried over from the
     # target need not be printed in this act.
     targets = replay(framework, before=celex).live
+    end_of_day: dict[str, State] = {}
     published = published_on(meta)
     if published is None:
         raise ValueError(f"CELLAR gives {celex} no publication date")
@@ -392,7 +398,16 @@ def check_against_act(framework: str, celex: str, issues: list[Issue]) -> None:
     in_force = meta["entry_into_force"] or [published]
     for line, row in enumerate(read_oplog(path), start=2):
         where = f"{celex}:{line}"
-        target = targets.get((row["id"], row["programKey"], row["measure"]))
+        key = (row["id"], row["programKey"], row["measure"])
+        target = targets.get(key)
+        if row["op"] in SUSPENSION_OPS:
+            # A SUS or RES applies after the other ops of its day, which may
+            # list or amend the entry it targets.
+            effective = row["effectiveDate"]
+            if effective not in end_of_day:
+                end_of_day[effective] = replay(framework, as_of=effective)
+            state = end_of_day[effective]
+            target = state.live.get(key) or state.lapsed.get(key)
         carried = target.row if target is not None and row["op"] != "ADD" else None
         if row["publishedDate"] != published:
             issues.append(

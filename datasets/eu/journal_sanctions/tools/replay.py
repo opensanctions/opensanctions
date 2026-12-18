@@ -1,14 +1,17 @@
 """Replay a framework's op-log files into the state of its designations.
 
 Files apply in `(effectiveDate, publishedDate, celex)` order, rows in file
-order. The result holds every designation that is live, and every one that
-was deleted, under its key `(id, programKey, measure)`, together with the
-dates the crawler derives: first listing, entry into force, last change.
+order, except that a SUS or RES row waits until the other rows of its
+effectiveDate have applied. The result holds every designation that is live,
+and every one that was deleted, under its key `(id, programKey, measure)`,
+together with the dates the crawler derives: first listing, entry into force,
+last change, and the suspension of a live one.
 """
 
 import csv
 import json
 import sys
+from collections.abc import Iterator
 from dataclasses import dataclass, field
 
 import click
@@ -16,6 +19,7 @@ import click
 from .act import OUT_DIR
 from .common import (
     ENTITY_COLUMNS,
+    SUSPENSION_OPS,
     parse_date,
     read_oplog,
     regime_files,
@@ -33,6 +37,8 @@ class Entry:
     listed_effective: str
     modified: str | None = None
     celexes: list[str] = field(default_factory=list)
+    # The act whose SUS suspends the designation's measure, while it does.
+    suspended_by: str | None = None
 
 
 @dataclass
@@ -105,21 +111,58 @@ def apply(state: State, op: Op) -> None:
         entry.row = dict(row)
         entry.modified = row["publishedDate"]
         entry.celexes.append(op.celex)
-    elif row["op"] == "DEL":
+    elif row["op"] in ("DEL",) + SUSPENSION_OPS:
         entry = state.live.get(key)
         if entry is None:
-            state.errors.append(f"{op.where}: DEL of missing {key}")
+            state.errors.append(f"{op.where}: {row['op']} of missing {key}")
             return
         for column in ("name", "schema"):
             if row[column] != entry.row[column]:
                 state.errors.append(
-                    f"{op.where}: DEL {column} {row[column]!r} does not match "
-                    f"the live {entry.row[column]!r}"
+                    f"{op.where}: {row['op']} {column} {row[column]!r} does not "
+                    f"match the live {entry.row[column]!r}"
                 )
         entry.celexes.append(op.celex)
-        state.deleted[key] = state.live.pop(key)
+        if row["op"] == "SUS":
+            if entry.suspended_by is not None:
+                state.errors.append(
+                    f"{op.where}: SUS of {key}, suspended by {entry.suspended_by}"
+                )
+                return
+            entry.suspended_by = op.celex
+        elif row["op"] == "RES":
+            if entry.suspended_by is None:
+                state.errors.append(f"{op.where}: RES of unsuspended {key}")
+                return
+            entry.suspended_by = None
+        else:
+            # A relisting starts a new period, so it starts unsuspended.
+            entry.suspended_by = None
+            state.deleted[key] = state.live.pop(key)
     else:
         state.errors.append(f"{op.where}: unknown op {row['op']!r}")
+
+
+def in_replay_order(files: list[tuple[str, list[Op]]]) -> Iterator[Op]:
+    """Yield the ops of files already in replay order, each SUS and RES after
+    the other ops of its effectiveDate.
+
+    An act can suspend an entry that another act lists on the same day, and the
+    suspending act may sort first.
+    """
+    waiting: list[Op] = []
+    for _, ops in files:
+        for op in ops:
+            if op.row["op"] in SUSPENSION_OPS:
+                waiting.append(op)
+                continue
+            due = [
+                w for w in waiting if w.row["effectiveDate"] < op.row["effectiveDate"]
+            ]
+            waiting = [w for w in waiting if w not in due]
+            yield from due
+            yield op
+    yield from waiting
 
 
 def file_position(celex: str, ops: list[Op]) -> tuple[str, str, str]:
@@ -169,16 +212,18 @@ def replay(
     if before is not None and before not in {celex for celex, ops in files if ops}:
         stop = act_position(before)
     state = State()
+    included: list[tuple[str, list[Op]]] = []
     for celex, ops in files:
         if celex == before and stop is None:
             break
         if stop is not None and file_position(celex, ops) >= stop:
             break
-        for op in ops:
-            late = as_of is not None and op.row["effectiveDate"] > as_of
-            if late and celex not in fold:
-                continue
-            apply(state, op)
+        included.append((celex, ops))
+    for op in in_replay_order(included):
+        late = as_of is not None and op.row["effectiveDate"] > as_of
+        if late and op.celex not in fold:
+            continue
+        apply(state, op)
     if as_of is not None:
         for key, entry in list(state.live.items()):
             end = parse_date(entry.row["endDate"])

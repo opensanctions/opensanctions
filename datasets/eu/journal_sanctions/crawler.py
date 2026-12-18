@@ -57,9 +57,12 @@ REQUIRED = (
     "annex",
     "measure",
 )
-# The only columns a DEL fills.
+# Ops that suspend a designation's measure or lift the suspension.
+SUSPENSION_OPS = frozenset({"SUS", "RES"})
+# The only columns a DEL, SUS or RES fills.
 DEL_COLUMNS = frozenset(REQUIRED) | {"recordId", "schema", "name"}
-# Values a DEL carries from the live entry, compared to catch a mismatched id.
+# Values a DEL, SUS or RES carries from the live entry, compared to catch a
+# mismatched id.
 DEL_CARRIED = ("recordId", "annex", "schema", "name")
 SCHEMATA = frozenset(
     {"Person", "Vessel", "Company", "Organization", "Asset", "LegalEntity"}
@@ -99,20 +102,32 @@ class Op:
         return (self.row["id"], self.row["programKey"], self.row["measure"])
 
     @property
-    def order(self) -> tuple[str, str, str, int]:
-        """Replay order: (effectiveDate, publishedDate, CELEX), then file order."""
+    def order(self) -> tuple[str, bool, str, str, int]:
+        """Replay order: (effectiveDate, publishedDate, CELEX), then file order.
+
+        A SUS or RES applies after the other ops of its effectiveDate, so an
+        act can suspend an entry that another act lists the same day.
+        """
         row = self.row
-        return (row["effectiveDate"], row["publishedDate"], self.celex, self.index)
+        suspension = row["op"] in SUSPENSION_OPS
+        return (
+            row["effectiveDate"],
+            suspension,
+            row["publishedDate"],
+            self.celex,
+            self.index,
+        )
 
 
 @dataclass
 class Designation:
     """A live designation: its current row, the ADD that opened its listing
-    period and when it was last modified."""
+    period, when it was last modified, and the SUS suspending its measure."""
 
     row: dict[str, str]
     added: Op
     modified_at: str | None = None
+    suspended: Op | None = None
 
 
 def split_cell(value: str) -> list[str]:
@@ -147,7 +162,7 @@ def check_row(framework: str, celex: str, row: dict[str, str]) -> None:
         if row[column] == "":
             raise ValueError(f"Missing {column}")
     op = row["op"]
-    if op not in ("ADD", "MOD", "DEL"):
+    if op not in ("ADD", "MOD", "DEL", "SUS", "RES"):
         raise ValueError(f"Unknown op: {op!r}")
     if op != "ADD" and celex == framework:
         raise ValueError(f"The framework act's own file has a {op}")
@@ -162,10 +177,10 @@ def check_row(framework: str, celex: str, row: dict[str, str]) -> None:
         raise ValueError(
             f"Measure {row['measure']!r} is not one of {row['programKey']}'s"
         )
-    if op == "DEL":
+    if op == "DEL" or op in SUSPENSION_OPS:
         filled = {column for column, value in row.items() if value != ""}
         if filled - DEL_COLUMNS:
-            raise ValueError(f"DEL fills {sorted(filled - DEL_COLUMNS)}")
+            raise ValueError(f"{op} fills {sorted(filled - DEL_COLUMNS)}")
         return
     if row["schema"] not in SCHEMATA:
         raise ValueError(f"Unknown schema: {row['schema']!r}")
@@ -211,7 +226,8 @@ def replay(context: Context, ops: list[Op]) -> dict[Key, Designation]:
     """Apply a framework's ops in replay order and return what is live today.
 
     Ops that take effect after today are pending and not applied. A designation
-    whose printed endDate has passed has lapsed and is left out.
+    whose printed endDate has passed has lapsed and is left out. A suspended
+    one stays live, carrying the SUS that suspends it.
     """
     live: dict[Key, Designation] = {}
     for op in sorted(ops, key=lambda op: op.order):
@@ -236,13 +252,24 @@ def replay(context: Context, ops: list[Op]) -> dict[Key, Designation]:
         mismatched = [c for c in DEL_CARRIED if row[c] != current.row[c]]
         if mismatched:
             context.log.warning(
-                "DEL row differs from the live entry it deletes; check its id against the act",
+                "Row differs from the live entry it targets; check its id against the act",
                 celex=op.celex,
+                op=row["op"],
                 id=row["id"],
                 columns=mismatched,
-                deleted={c: row[c] for c in mismatched},
+                targeted={c: row[c] for c in mismatched},
                 live={c: current.row[c] for c in mismatched},
             )
+        if row["op"] == "SUS":
+            if current.suspended is not None:
+                raise ValueError(f"{op.celex}: SUS of suspended designation {op.key}")
+            current.suspended = op
+            continue
+        if row["op"] == "RES":
+            if current.suspended is None:
+                raise ValueError(f"{op.celex}: RES of unsuspended designation {op.key}")
+            current.suspended = None
+            continue
         del live[op.key]
     return {key: d for key, d in live.items() if not is_lapsed(context, d.row)}
 
@@ -357,7 +384,9 @@ def fit_schema(
     return True
 
 
-def emit_wallets(context: Context, entity: Entity, values: list[str]) -> None:
+def emit_wallets(
+    context: Context, entity: Entity, values: list[str], topic: str
+) -> None:
     """Emit a CryptoWallet held by the designee for each printed address."""
     for value in values:
         match = WALLET_RE.match(value)
@@ -370,7 +399,7 @@ def emit_wallets(context: Context, entity: Entity, values: list[str]) -> None:
         else:
             wallet.add("currency", h.extract_cryptos(address).get(address))
         wallet.add("holder", entity.id)
-        wallet.add("topics", "sanction")
+        wallet.add("topics", topic)
         context.emit(wallet)
 
 
@@ -387,7 +416,13 @@ def crawl_designee(context: Context, designations: list[Designation]) -> int:
         raise ValueError(f"Designations of {rows[0]['id']} differ in schema")
     entity = context.make(schemata.pop())
     entity.id = context.make_slug(rows[0]["id"])
-    entity.add("topics", "sanction")
+    # A designee whose every measure is suspended stays listed but is not
+    # sanctioned for now: the EU can lift the suspension without relisting.
+    if all(designation.suspended is not None for designation in designations):
+        topic = "reg.warn"
+    else:
+        topic = "sanction"
+    entity.add("topics", topic)
 
     # Values from every live designation, each once, in the order printed.
     values: dict[str, dict[str, None]] = {column: {} for column in DESIGNEE_COLUMNS}
@@ -429,7 +464,7 @@ def crawl_designee(context: Context, designations: list[Designation]) -> int:
             entity.add("notes", list(column_values))
             continue
         if column == "cryptoWallet":
-            emit_wallets(context, entity, list(column_values))
+            emit_wallets(context, entity, list(column_values), topic)
             continue
         prop = PROPERTIES.get(column, column)
         if not fit_schema(context, entity, column, prop, list(column_values)):
@@ -465,6 +500,11 @@ def crawl_designee(context: Context, designations: list[Designation]) -> int:
             h.apply_date(sanction, "endDate", row["endDate"])
         if designation.modified_at is not None:
             sanction.add("modifiedAt", designation.modified_at)
+        suspension = designation.suspended
+        if suspension is not None:
+            sanction.add("status", "Suspended")
+            sanction.add("modifiedAt", suspension.row["publishedDate"])
+            sanction.add("sourceUrl", eur_lex_url(suspension.celex))
         # The framework act, whose consolidated text carries the listing; the
         # acts that listed and amended it are the op-log's provenance.
         source_url = eur_lex_url(designation.added.framework)

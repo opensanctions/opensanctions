@@ -144,6 +144,113 @@ def test_replay_errors(stack: Path) -> None:
     assert any("does not match the live" in e for e in found)
 
 
+def test_suspension_survives_a_mod_and_ends_with_res(stack: Path) -> None:
+    write_oplog(
+        stack / "32099R0002.csv",
+        [make_row("SUS", BOB, "2099-02-01", recordId="2", name="Bob Jones")],
+    )
+    write_oplog(
+        stack / "32099R0003.csv",
+        [
+            make_row(
+                "MOD",
+                BOB,
+                "2099-03-01",
+                recordId="2",
+                name="Bob JONES",
+                birthDate="2.2.1960",
+                listingDate="1.1.2099",
+                reason="Listed.",
+            ),
+        ],
+    )
+    state = replay(FRAMEWORK)
+    assert state.errors == []
+    bob = next(e for e in state.live.values() if e.row["id"] == BOB)
+    assert bob.suspended_by == "32099R0002"
+    alice = next(e for e in state.live.values() if e.row["id"] == ALICE)
+    assert alice.suspended_by is None
+    assert replay(FRAMEWORK, as_of="2099-01-15").live[bob_key()].suspended_by is None
+    assert errors() == []
+
+    write_oplog(
+        stack / "32099R0004.csv",
+        [make_row("RES", BOB, "2099-04-01", recordId="2", name="Bob JONES")],
+    )
+    assert replay(FRAMEWORK).live[bob_key()].suspended_by is None
+    assert errors() == []
+
+
+def bob_key() -> tuple[str, str, str]:
+    return (BOB, "EU-UKR", "Asset freeze")
+
+
+def test_a_suspension_applies_after_a_same_day_listing(stack: Path) -> None:
+    # The suspending act sorts first, as 2026/2828 does before 2026/2829.
+    carol = "c" * 40
+    write_oplog(
+        stack / "32099R0002.csv",
+        [make_row("SUS", carol, "2099-02-01", recordId="3", name="Carol Ltd")],
+    )
+    write_oplog(
+        stack / "32099R0003.csv",
+        [
+            make_row(
+                "ADD",
+                carol,
+                "2099-02-01",
+                recordId="3",
+                name="Carol Ltd",
+                reason="Listed.",
+            ),
+        ],
+    )
+    state = replay(FRAMEWORK)
+    assert state.errors == []
+    assert state.live[(carol, "EU-UKR", "Asset freeze")].suspended_by == "32099R0002"
+    assert errors() == []
+
+
+def test_suspension_errors(stack: Path) -> None:
+    write_oplog(
+        stack / "32099R0002.csv",
+        [
+            make_row("SUS", BOB, "2099-02-01", recordId="2", name="Bob Jones"),
+            make_row("RES", ALICE, "2099-02-01", recordId="1", name="Alice Smith"),
+            make_row("SUS", "c" * 40, "2099-02-01", name="Carol Ltd"),
+            make_row("SUS", "e" * 40, "2099-02-01", name="Eve", reason="Not allowed."),
+        ],
+    )
+    write_oplog(
+        stack / "32099R0003.csv",
+        [make_row("SUS", BOB, "2099-03-01", recordId="2", name="Bob Jones")],
+    )
+    found = errors()
+    assert any("RES of unsuspended" in e for e in found)
+    assert any("SUS of missing" in e for e in found)
+    assert any("SUS rows fill only" in e for e in found)
+    assert any("suspended by 32099R0002" in e for e in found)
+
+
+def test_a_relisting_starts_unsuspended(stack: Path) -> None:
+    write_oplog(
+        stack / "32099R0002.csv",
+        [make_row("SUS", BOB, "2099-02-01", recordId="2", name="Bob Jones")],
+    )
+    write_oplog(
+        stack / "32099R0003.csv",
+        [
+            make_row("DEL", BOB, "2099-03-01", recordId="2", name="Bob Jones"),
+        ],
+    )
+    write_oplog(
+        stack / "32099R0004.csv",
+        [make_row("ADD", BOB, "2099-04-01", recordId="5", name="Bob Jones")],
+    )
+    assert replay(FRAMEWORK).live[bob_key()].suspended_by is None
+    assert errors() == []
+
+
 def test_a_relisting_may_change_the_schema(stack: Path) -> None:
     write_oplog(
         stack / "32099R0002.csv",
@@ -1065,3 +1172,38 @@ def test_a_judgment_that_does_not_name_the_designee_warns(
             "check that it annuls this designation",
         )
     ]
+
+
+def test_a_suspension_carries_the_entry_as_it_stands_that_evening(
+    stack: Path, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    # As 2015/1948 suspends entries that 2015/1949 renames the same day: the
+    # SUS carries the renamed entry, whose name the suspending act never prints.
+    fetched(
+        tmp_path,
+        monkeypatch,
+        "32099R0002",
+        "2099-02-01",
+        "The measures insofar as they apply to the persons in Annex IV shall be "
+        "suspended. Annex IV: Bob Jones.",
+    )
+    suspension = make_row("SUS", BOB, "2099-02-01", recordId="2", name="Robert Jones")
+    write_oplog(stack / "32099R0002.csv", [suspension])
+    renamed = make_row(
+        "MOD",
+        BOB,
+        "2099-02-01",
+        recordId="2",
+        name="Robert Jones",
+        birthDate="2.2.1960",
+        listingDate="1.1.2099",
+        reason="Listed.",
+    )
+    write_oplog(stack / "32099R0003.csv", [renamed])
+    assert [i for i in against_act("32099R0002") if i.level == "error"] == []
+    assert errors() == []
+
+    suspension["name"] = "Bobby Jones"
+    write_oplog(stack / "32099R0002.csv", [suspension])
+    found = [i.message for i in against_act("32099R0002") if i.level == "error"]
+    assert found == ["name not in the act: 'Bobby Jones'"]
