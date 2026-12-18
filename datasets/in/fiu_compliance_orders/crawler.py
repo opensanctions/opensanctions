@@ -44,14 +44,8 @@ def crawl_row(context: Context, row: dict[str, _Element], pdf_urls: set[str]) ->
 
     if date is not None:
         date = re.sub(r"(?<=\d)(st|nd|rd|th)\b", "", date)
-        if not h.within_max_age(context, date):
-            return
     else:
-        # A few orders have no date in the index or in their PDF; the order
-        # number's year is the closest the source gets.
-        year = order_no.rsplit("/", 1)[-1]
-        if not h.within_max_age(context, year):
-            return
+        # A few orders have no date in the index or in their PDF.
         context.log.info("Order without date", order_no=order_no, name=name)
 
     if pdf_url in pdf_urls:

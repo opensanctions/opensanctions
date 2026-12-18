@@ -20,7 +20,7 @@ description: |
   financial companies, stock brokers, payment providers and virtual digital asset service
   providers.
 
-  This dataset includes orders from the last five years.
+  This dataset includes all orders FIU-IND has published, from 2013 onwards.
 tags:
   - list.enforcement
   - sector.financial
@@ -62,7 +62,7 @@ names:
 assertions:
   min:
     schema_entities:
-      Company: 45
+      Company: 100
   max:
     schema_entities:
-      Company: 100
+      Company: 200
