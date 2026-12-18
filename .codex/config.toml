@@ -1,2 +1,0 @@
-# Reuse the repository's Claude instruction files when no AGENTS.md is present.
-project_doc_fallback_filenames = ["CLAUDE.md"]
