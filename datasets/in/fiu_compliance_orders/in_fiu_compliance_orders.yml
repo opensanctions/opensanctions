@@ -1,0 +1,68 @@
+title: India FIU-IND Compliance Orders
+entry_point: crawler.py
+prefix: in-fiu
+coverage:
+  frequency: weekly
+  start: "2026-12-18"
+load_statements: true
+ci_test: false
+summary: >
+  Orders by the Financial Intelligence Unit of India against reporting entities that
+  failed their obligations under the Prevention of Money Laundering Act.
+description: |
+  The Director of FIU-IND issues orders under Section 13 of the Prevention of Money
+  Laundering Act, 2002 (PMLA) against reporting entities that fail to meet their
+  obligations under the Act and its rules, such as filing suspicious and cash transaction
+  reports or maintaining an internal mechanism to detect them. Orders range from warnings
+  and directions to monetary penalties.
+
+  Reporting entities include banks, co-operative banks and credit societies, non-banking
+  financial companies, stock brokers, payment providers and virtual digital asset service
+  providers.
+
+  This dataset includes orders from the last five years.
+tags:
+  - list.enforcement
+  - sector.financial
+  - risk.misconduct
+publisher:
+  name: Financial Intelligence Unit - India
+  acronym: FIU-IND
+  description: |
+    FIU-IND is the central national agency of India responsible for receiving,
+    processing, analysing and disseminating information relating to suspect financial
+    transactions. It reports to the Economic Intelligence Council headed by the Finance
+    Minister and supervises reporting entities' compliance with the PMLA.
+  url: https://fiuindia.gov.in
+  official: true
+  country: "in"
+url: https://fiuindia.gov.in/files/Compliance_Orders/orders.html
+data:
+  url: https://fiuindia.gov.in/files/Compliance_Orders/orders.html
+  format: HTML
+  lang: eng
+
+dates:
+  formats:
+    - "%B %d %Y"
+    - "%B %d, %Y"
+    - "%B %d,%Y"
+    - "%B%d, %Y"
+    - "%B %d ,%Y"
+
+names:
+  schema_rules:
+    Company:
+      # Source names carry suffixes such as "(reporting entity)", "Ltd. reg"
+      # or a trailing town ("Ltd., Wai", "Ltd. Amravati").
+      reject_chars: "(),"
+      reject_strings:
+        - "ltd. "
+
+assertions:
+  min:
+    schema_entities:
+      Company: 45
+  max:
+    schema_entities:
+      Company: 100
