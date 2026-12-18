@@ -1,0 +1,75 @@
+title: India FIU-IND Non-Compliant NBFCs
+entry_point: crawler.py
+prefix: in-fiu-nbfc
+coverage:
+  frequency: weekly
+  start: "2026-12-18"
+load_statements: true
+ci_test: false
+summary: >
+  Non-banking financial companies that have not registered with the Financial
+  Intelligence Unit of India as required under the Prevention of Money Laundering Act.
+description: |
+  Non-banking financial companies (NBFCs) are reporting entities under the Prevention
+  of Money Laundering Act, 2002 (PMLA) and must register on FIU-IND's FINnet 2.0 portal
+  before they can file reports such as suspicious transaction reports. FIU-IND publishes
+  the NBFCs registered with the Reserve Bank of India that have not completed this
+  registration, and considers them non-compliant with the PMLA and its rules.
+
+  FIU-IND reviews the list quarterly, and each list supersedes the previous ones. An
+  NBFC that registers after a list is issued may be removed at the next review.
+tags:
+  - list.watch
+  - sector.financial
+  - risk.misconduct
+publisher:
+  name: Financial Intelligence Unit - India
+  acronym: FIU-IND
+  description: |
+    FIU-IND is the central national agency of India responsible for receiving,
+    processing, analysing and disseminating information relating to suspect financial
+    transactions. It reports to the Economic Intelligence Council headed by the Finance
+    Minister and supervises reporting entities' compliance with the PMLA.
+  url: https://fiuindia.gov.in
+  official: true
+  country: "in"
+url: https://fiuindia.gov.in/index.html
+data:
+  url: https://fiuindia.gov.in/index.html
+  format: PDF
+  lang: eng
+
+dates:
+  formats: ["%d %B %Y"]
+
+names:
+  schema_rules:
+    Company:
+      # Source names carry notes on former names, MCA names, conversions and
+      # transfers between RBI regional offices.
+      reject_chars: ",[]"
+      reject_strings:
+        - "formerly"
+        - "formerely"
+        - "earlier"
+        - "previously"
+        - "prev."
+        - "old name"
+        - "name as per"
+        - "known as"
+        - "converted"
+        - "w.e.f"
+        - "wef "
+        - "trf."
+        - "transfer"
+        - "change of status"
+        - "cancel"
+        - "new-loan"
+
+assertions:
+  min:
+    schema_entities:
+      Company: 2500
+  max:
+    schema_entities:
+      Company: 6000
