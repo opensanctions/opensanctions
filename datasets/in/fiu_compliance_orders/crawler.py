@@ -43,7 +43,7 @@ Instructions for specific fields:
 """
 
 
-def crawl_row(context: Context, row: dict[str, _Element], pdf_urls: set[str]) -> None:
+def crawl_row(context: Context, row: dict[str, _Element]) -> None:
     pdf_url: str | None = h.xpath_string(row.pop("document"), ".//a/@href")
     str_row = h.cells_to_str(row)
     description = str_row.pop("description")
@@ -57,16 +57,8 @@ def crawl_row(context: Context, row: dict[str, _Element], pdf_urls: set[str]) ->
         # A few orders have no date in the index or in their PDF.
         context.log.info("Order without date", description=description)
 
-    if pdf_url in pdf_urls:
-        # The index has linked one order's PDF from another order's row.
-        context.log.warning(
-            "PDF already linked from another order",
-            description=description,
-            pdf_url=pdf_url,
-        )
+    if context.lookup_value("wrong_pdf_links", description) is not None:
         pdf_url = None
-    elif pdf_url is not None:
-        pdf_urls.add(pdf_url)
 
     source_value = TextSourceValue(
         key_parts=description,
@@ -89,6 +81,7 @@ def crawl_row(context: Context, row: dict[str, _Element], pdf_urls: set[str]) ->
     order = review.extracted_data
 
     entity = context.make("Company")
+    # The description is the only raw value naming the entity; repeats are left to dedupe.
     entity.id = context.make_id(description)
     entity.add("name", order.name, origin=review.origin)
     entity.add("alias", order.aliases, origin=review.origin)
@@ -112,14 +105,15 @@ def crawl_row(context: Context, row: dict[str, _Element], pdf_urls: set[str]) ->
 
 def crawl(context: Context) -> None:
     doc = context.fetch_html(context.data_url, cache_days=1, absolute_links=True)
-    pdf_urls: set[str] = set()
-    for table in h.xpath_elements(doc, ".//div[@id='orders']//table"):
+    tables = h.xpath_elements(doc, ".//div[@id='orders']//table")
+    assert len(tables) > 0, "No order tables found"
+    for table in tables:
         # The 2025 table holds an empty <tr></tr>.
         for empty_row in h.xpath_elements(table, ".//tr[not(*)]"):
             parent = empty_row.getparent()
             assert parent is not None
             parent.remove(empty_row)
         for row in h.parse_html_table(table):
-            crawl_row(context, row, pdf_urls)
+            crawl_row(context, row)
 
     assert_all_accepted(context, raise_on_unaccepted=False)

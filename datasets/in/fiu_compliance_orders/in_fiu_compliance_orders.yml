@@ -7,8 +7,7 @@ coverage:
 load_statements: true
 ci_test: false
 summary: >
-  Orders by the Financial Intelligence Unit of India against reporting entities that
-  failed their obligations under the Prevention of Money Laundering Act.
+  Section 13 PMLA orders against reporting entities, from warnings to penalties
 description: |
   The Director of FIU-IND issues orders under Section 13 of the Prevention of Money
   Laundering Act, 2002 (PMLA) against reporting entities that fail to meet their
@@ -57,3 +56,10 @@ assertions:
   max:
     schema_entities:
       Company: 200
+
+lookups:
+  # Rows (by description) linking another order's PDF; the crawler drops the link.
+  wrong_pdf_links:
+    options:
+      - match: "Sri Rama Co-operative Bank Ltd Order-in-Original No.1/Dir/FIU-IND/2021"
+        value: Binance_Order_10_2024.pdf
