@@ -1,3 +1,17 @@
+# Each row's "Entity / Individual Name" cell is one debarment, but the cell often
+# names more than the debarred party: "Manish Shah (Proprietor of Aneel A & Co)",
+# "Mr. Ashwani Khera, director of SGGEL", "X S/o Y". Emitting each name in the
+# cell as a debarred entity would flag parties the order didn't debar. So we
+# extract the relation between the names, debar only the parties the
+# relation makes liable (RELATION_RULES), and link the rest:
+# - Role holders (proprietors, trustees, partners, directors) are debarred.
+# - A sole proprietorship has no legal personality apart from its proprietor,
+#   so the firm is debarred with them. So is a trust acting through its trustees.
+# - A partnership firm or a company is not: a director or partner is debarred
+#   in person. Where SEBI also debarred the company, the source lists it in a row
+#   of its own (e.g. "S. G. Global Exports Ltd.(SGGEL)").
+# - Relatives named to identify a person (S/o, W/o, D/o) aren't emitted.
+
 import calendar
 import re
 import shutil
