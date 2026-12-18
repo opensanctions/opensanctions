@@ -50,15 +50,6 @@ dates:
     - "%B%d, %Y"
     - "%B %d ,%Y"
 
-names:
-  schema_rules:
-    Company:
-      # Source names carry suffixes such as "(reporting entity)", "Ltd. reg"
-      # or a trailing town ("Ltd., Wai", "Ltd. Amravati").
-      reject_chars: "(),"
-      reject_strings:
-        - "ltd. "
-
 assertions:
   min:
     schema_entities:

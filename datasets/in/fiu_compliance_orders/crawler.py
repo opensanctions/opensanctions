@@ -1,27 +1,46 @@
 import re
 
 from lxml.etree import _Element
+from pydantic import BaseModel, Field
 
 from zavod import Context, helpers as h
-from zavod.stateful.review import assert_all_accepted
+from zavod.extract.llm import DEFAULT_MODEL, run_typed_text_prompt
+from zavod.stateful.review import (
+    TextSourceValue,
+    assert_all_accepted,
+    review_extraction,
+)
 
-# "<Name>, Order-in-Original No. 13/DIR/FIU-IND/2022" (separator and hyphens vary,
-# sometimes with "u/s Section 13" before or after the order number), or
-# "Order in original No. 11/DIR/FIU-IND/2026 in the matter of Kraken u/s Section 13".
-ORDER_IN_ORIGINAL = r"Order[\s-]+in[\s-]+original\s+No\.?\s*"
-SECTION = r"\s+u/s\s+Section\s+13"
-DESCRIPTION_RES = [
-    re.compile(
-        rf"^(?P<name>.+?)(?:{SECTION})?[\s,.-]*{ORDER_IN_ORIGINAL}"
-        rf"(?P<order>.+?)(?:{SECTION})?[\s.]*$",
-        re.IGNORECASE,
-    ),
-    re.compile(
-        rf"^{ORDER_IN_ORIGINAL}(?P<order>\S+)\s+in\s+the\s+matter\s+of\s+"
-        rf"(?P<name>.+?)(?:{SECTION})?$",
-        re.IGNORECASE,
-    ),
-]
+
+class Order(BaseModel):
+    name: str = Field(
+        description=(
+            "The reporting entity the order is against, as written, without notes "
+            "such as '(reporting entity)', 'reg.', '(under liquidation)', 'M/s' or a "
+            "town after the name."
+        )
+    )
+    aliases: list[str] = Field(
+        default_factory=list,
+        description="Other names given for the entity, such as a brand in brackets.",
+    )
+    order_number: str = Field(
+        description="The order number as written, e.g. '13/DIR/FIU-IND/2022'."
+    )
+
+
+FIELD_INSTRUCTIONS = "\n".join(
+    f"  - {name}: {field.description}" for name, field in Order.model_fields.items()
+)
+PROMPT = f"""
+Extract the reporting entity and the order number from this description of an order
+issued by the Financial Intelligence Unit of India (FIU-IND) under Section 13 of the
+Prevention of Money Laundering Act. Only use what the description says.
+
+Instructions for specific fields:
+
+{FIELD_INSTRUCTIONS}
+"""
 
 
 def crawl_row(context: Context, row: dict[str, _Element], pdf_urls: set[str]) -> None:
@@ -32,40 +51,51 @@ def crawl_row(context: Context, row: dict[str, _Element], pdf_urls: set[str]) ->
     if description is None:
         context.log.warning("Order without description", row=str_row)
         return
-
-    match = DESCRIPTION_RES[0].match(description) or DESCRIPTION_RES[1].match(
-        description
-    )
-    if match is None:
-        context.log.warning("Cannot parse order description", description=description)
-        return
-    name = match.group("name").strip(" ,.-")
-    order_no = re.sub(r"\s+", "", match.group("order"))
-
     if date is not None:
         date = re.sub(r"(?<=\d)(st|nd|rd|th)\b", "", date)
     else:
         # A few orders have no date in the index or in their PDF.
-        context.log.info("Order without date", order_no=order_no, name=name)
+        context.log.info("Order without date", description=description)
 
     if pdf_url in pdf_urls:
         # The index has linked one order's PDF from another order's row.
         context.log.warning(
             "PDF already linked from another order",
-            order_no=order_no,
+            description=description,
             pdf_url=pdf_url,
         )
         pdf_url = None
     elif pdf_url is not None:
         pdf_urls.add(pdf_url)
 
+    source_value = TextSourceValue(
+        key_parts=description,
+        label="Order description",
+        text=description,
+        url=pdf_url,
+    )
+    extraction = run_typed_text_prompt(
+        context, prompt=PROMPT, string=description, response_type=Order
+    )
+    review = review_extraction(
+        context,
+        source_value=source_value,
+        original_extraction=extraction,
+        origin=DEFAULT_MODEL,
+    )
+    if not review.accepted:
+        # The crawl warns about outstanding reviews once every order is read.
+        return
+    order = review.extracted_data
+
     entity = context.make("Company")
-    entity.id = context.make_id(name)
-    h.apply_reviewed_name_string(context, entity, string=name, llm_cleaning=True)
+    entity.id = context.make_id(description)
+    entity.add("name", order.name, origin=review.origin)
+    entity.add("alias", order.aliases, origin=review.origin)
     entity.add("topics", "reg.action")
 
-    sanction = h.make_sanction(context, entity, key=order_no)
-    sanction.add("authorityId", order_no)
+    sanction = h.make_sanction(context, entity)
+    sanction.add("authorityId", order.order_number, origin=review.origin)
     sanction.add("sourceUrl", pdf_url)
     h.apply_date(sanction, "listingDate", date)
 
