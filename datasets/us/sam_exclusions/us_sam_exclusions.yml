@@ -153,6 +153,29 @@ lookups:
           - us-fed-excl-monteray-sellers-deandre-mcgee-89106-las-vegas
           - us-fed-excl-roberts-physical-and-aquatic-therapy-llc-06475-old-saybrook
           - us-fed-excl-family-dermatology-p-c-30047-lilburn
+          # Listed as Firm by HHS and as Special Entity Designation by OPM.
+          - us-fed-excl-3707-oregon-llc-99577-eagle-river
+          - us-fed-excl-amerihealth-solutions-corp-33166-miami
+          - us-fed-excl-cadh-multiservices-inc-33020-hollywood
+          - us-fed-excl-centennial-med-supply-llc-80222-denver
+          - us-fed-excl-comfor-care-hospice-inc-91203-glendale
+          - us-fed-excl-delicate-care-hospice-inc-91203-glendale
+          - us-fed-excl-diagnostic-health-services-inc-77070-houston
+          - us-fed-excl-enginuit-design-ltd-45432-dayton
+          - us-fed-excl-family-fellowship-services-llc-89014-henderson
+          - us-fed-excl-gralos-medical-center-corp-33144-miami
+          - us-fed-excl-jim-jim-rentals-inc-11967-shirley
+          - us-fed-excl-jobeca-services-inc-33312-davie
+          - us-fed-excl-lifeline-medical-supply-inc-33308-fort-lauderdale
+          - us-fed-excl-magnolia-health-llc-75206-dallas
+          - us-fed-excl-main-street-dme-inc-30144-kennesaw
+          - us-fed-excl-nel-group-inc-33015-hialeah
+          - us-fed-excl-oglethorpe-inc-33602-tampa
+          - us-fed-excl-pain-management-institute-llc-32726-eustis
+          - us-fed-excl-sunshine-care-partners-inc-74133-tulsa
+          - us-fed-excl-sunshine-senior-solutions-llc-33483-delray-beach
+          - us-fed-excl-true-choice-hospice-inc-91607-valley-village
+          - us-fed-excl-west-lake-rx-llc-78227-san-antonio
         value: Company
       - match:
           - usgsa-04e83176f163c3fe722f6b64d07f2e20867b84a9
