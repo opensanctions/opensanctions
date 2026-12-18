@@ -38,45 +38,243 @@ assertions:
     schema_entities:
       Company: 200
       Person: 4500
+    # schema_entities counts Things only, and a Sanction is not one, so assert
+    # the Sanction count through a property every Sanction carries.
+    entities_with_prop:
+      Sanction:
+        entity: 5000
   max:
     schema_entities:
       Company: 400
       Person: 6000
+    entities_with_prop:
+      Sanction:
+        entity: 8000
 
 lookups:
-  # The CAO column only carries a Pennsylvania county, or an out-of-state marker
-  # with a state code. Records with an empty CAO fall back to the bare state code
-  # "PA", and the out-of-state markers without parentheses leave a bare state code
-  # too. These are real places, so they are allow-listed here rather than dropped.
+  # The CAO ("County Assistance Office") column names the Pennsylvania county
+  # administering the case, or marks the provider as living outside the state.
+  # The crawler resolves clean county names and the "Out of State (XX)" markers
+  # itself; listed here is what it cannot: counties misspelled at data entry,
+  # cells naming two counties, states written out in full, and junk.
+  cao:
+    options:
+      - match:
+          - Alleghey
+          - Alleghney
+          - Allengheny
+        county: Allegheny
+        state: PA
+      - match: Crawfored
+        county: Crawford
+        state: PA
+      - match:
+          - Dealware
+          - Delawre
+        county: Delaware
+        state: PA
+      - match: Huntington
+        county: Huntingdon
+        state: PA
+      - match:
+          - Lackawana
+          - Lackwanna
+        county: Lackawanna
+        state: PA
+      - match: Luzern
+        county: Luzerne
+        state: PA
+      - match:
+          - McKeon
+          - MeKean
+        county: McKean
+        state: PA
+      - match: Montroe
+        county: Monroe
+        state: PA
+      - match:
+          - Northhampton
+          - Nothampton
+        county: Northampton
+        state: PA
+      - match:
+          - PHILAELPHIA
+          - Phila
+          - Philadelhpia
+          - Philadelphia (PA)
+          - Philadelphiaq
+          - Philadelplhia
+          - Philadephia
+          - Phildadelphia
+        county: Philadelphia
+        state: PA
+      - match: Schuykill
+        county: Schuylkill
+        state: PA
+      - match:
+          - Vegango
+          - Vnango
+        county: Venango
+        state: PA
+      - match:
+          - Wesmoreland
+          - Wesrmoreland
+        county: Westmoreland
+        state: PA
+      # Two counties administered the case, so the provider's own county is
+      # ambiguous. Keep the state and drop the county.
+      - match:
+          - Bucks / Philadelphia
+          - Columbia & Luzerne
+          - Dauphin/Franklin
+          - Fayette/Bradford
+          - Lawrence/Beaver
+          - Lehigh/Bucks
+          - Lehigh/Phila
+          - Mifflin & Centre
+          - Mont. & Phila.
+          - Montg/Delaware
+          - Phila & Dauphin
+        county: null
+        state: PA
+      # A Pennsylvania office administering an out-of-state provider: the county
+      # is the office's, not the provider's.
+      - match: Cumberland/OOS (TN)
+        county: null
+        state: TN
+      # States named without an "Out of State" marker.
+      - match: Florida
+        county: null
+        state: FL
+      - match:
+          - New Jersey
+          - State of New Jersey
+        county: null
+        state: NJ
+      - match: New York
+        county: null
+        state: NY
+      - match: State of California
+        county: null
+        state: CA
+      - match: Virginia
+        county: null
+        state: VA
+      # Garbled out-of-area markers the regex strips but cannot resolve.
+      - match: Out of State WVA
+        county: null
+        state: WV
+      - match: Out-of-Country Puert
+        county: null
+        state: PR
+      # No location at all: an NPI pasted into the column, or an explicit blank.
+      - match:
+          - "1336232297"
+          - "1437362878"
+          - Unknown
+        county: null
+        state: null
+  # When only the state is known the rendered address is a bare two-letter
+  # code, which trips the "looks too short for an address" smell check. These
+  # are deliberate, so allow-list the codes that occur.
   type.address:
     options:
-      - match: PA
-        value: PA
-      - match: NJ
-        value: NJ
+      - match: AL
+        value: AL
+      - match: AZ
+        value: AZ
+      - match: CA
+        value: CA
+      - match: CO
+        value: CO
+      - match: CT
+        value: CT
+      - match: DC
+        value: DC
       - match: DE
         value: DE
       - match: FL
         value: FL
       - match: GA
         value: GA
+      - match: HI
+        value: HI
+      - match: IA
+        value: IA
       - match: IL
         value: IL
+      - match: IN
+        value: IN
+      - match: KS
+        value: KS
+      - match: KY
+        value: KY
+      - match: LA
+        value: LA
+      - match: MA
+        value: MA
       - match: MD
         value: MD
+      - match: ME
+        value: ME
+      - match: MI
+        value: MI
+      - match: MN
+        value: MN
       - match: MO
         value: MO
+      - match: MS
+        value: MS
+      - match: MT
+        value: MT
+      - match: NC
+        value: NC
+      - match: ND
+        value: ND
+      - match: NE
+        value: NE
+      - match: NH
+        value: NH
+      - match: NJ
+        value: NJ
+      - match: NM
+        value: NM
+      - match: NV
+        value: NV
       - match: NY
         value: NY
+      - match: OH
+        value: OH
+      - match: OK
+        value: OK
+      - match: OR
+        value: OR
+      - match: PA
+        value: PA
+      - match: PR
+        value: PR
+      - match: RI
+        value: RI
+      - match: SC
+        value: SC
+      - match: SD
+        value: SD
+      - match: TN
+        value: TN
       - match: TX
         value: TX
+      - match: UT
+        value: UT
+      - match: VA
+        value: VA
+      - match: WA
+        value: WA
+      - match: WI
+        value: WI
       - match: WV
         value: WV
-      # From "Out of State WVA" and "Out of State -MO".
-      - match: WVA
-        value: WVA
-      - match: -MO
-        value: -MO
+      - match: WY
+        value: WY
   type.identifier:
     options:
       - match:
