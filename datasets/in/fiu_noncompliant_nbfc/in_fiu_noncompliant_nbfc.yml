@@ -5,7 +5,6 @@ coverage:
   frequency: weekly
   start: "2026-12-18"
 load_statements: true
-ci_test: false
 summary: >
   Financial companies not registered with FIU-IND as India's money laundering law requires
 description: |
