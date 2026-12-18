@@ -1,11 +1,16 @@
-# The list is curated in freezes.csv, one verbatim row per person in the annex to
-# Resolution 770. The crawler fetches the act page, the resolution and the annex through
-# Zyte (e-tar.lt is behind a Cloudflare challenge) to export the annex and hash all three.
+# The list is curated in freezes.csv from the annex to Resolution 770 (whitespace and
+# formatting normalised; type, entry_into_force, end_date and source_url are added). Each
+# run fetches through Zyte (e-tar.lt is behind a Cloudflare challenge) the resolution's
+# act page, the resolution and the annex, exports the annex and hashes the act page's
+# header table and both files. The side panel loads by AJAX and isn't checked, so a court
+# suspension is not detected.
 #
-# "changed" warning: on the act page, check the status, consolidated versions, amendments,
-# annulment and court suspension; read the new resolution or annex text. Add or correct
-# rows in freezes.csv; for a removal, set end_date instead of deleting the row. Update the
-# expected hashes in crawler.py in the same PR.
+# "changed" warning: open the act page in a browser and read what changed (status,
+# chronology, consolidated versions, amendment drafts). For an amendment or a new annex,
+# update freezes.csv from the new text; for a removal, set end_date. A court suspension
+# can't be expressed in freezes.csv yet: raise it with the team. Update the expected
+# hashes in crawler.py in the same PR.
+# "Could not check the source": e-tar.lt or Zyte failed; freezes.csv is still published.
 title: Lithuania National Asset Freezes (Restrictive Measures Law)
 entry_point: crawler.py
 prefix: lt-rm
@@ -17,7 +22,8 @@ coverage:
 load_statements: true
 ci_test: false
 summary: >-
-  Russian and Belarusian persons and related persons under a Lithuanian asset freeze
+  Natural or legal persons of Russia or Belarus, and related persons, under a Lithuanian
+  asset freeze
 description: |
   Persons on the list approved by the Government of Lithuania under Article 3¹ of Law
   No. XIV-1888 (Ribojamųjų priemonių dėl karinės agresijos prieš Ukrainą nustatymo

@@ -16,10 +16,47 @@ DOCX = "application/vnd.openxmlformats-officedocument.wordprocessingml.document"
 
 
 def fetch_docx(context: Context, filename: str, url: str) -> Path:
+    # fetch_resource reuses a file of the same name, so always download afresh.
+    context.get_resource_path(filename).unlink(missing_ok=True)
     _, _, _, path = zyte_api.fetch_resource(
         context, filename, urljoin(context.data_url, url), expected_media_type=DOCX
     )
     return path
+
+
+def monitor(context: Context) -> None:
+    _, _, _, page_html = zyte_api.fetch_text(
+        context, context.data_url, expected_media_type=HTML
+    )
+    page = html.fromstring(page_html)
+    (resolution_url,) = h.xpath_strings(
+        page, "//a[contains(@href, '/rs/legalact/')][contains(@href, 'DOCX')]/@href"
+    )
+    (annex_url,) = h.xpath_strings(
+        page,
+        "//a[contains(@href, '/rs/lasupplement/')][not(contains(@href, 'format'))]/@href",
+    )
+    resolution = fetch_docx(context, "resolution.docx", resolution_url)
+    annex = fetch_docx(context, "source.docx", annex_url)
+    context.export_resource(annex, DOCX, title=context.SOURCE_TITLE)
+
+    unchanged = [
+        # Status, validity dates, chronology, consolidated versions and amendment
+        # drafts. The side panel (amendments, suspension) loads by AJAX, so a court
+        # suspension is not detected.
+        h.assert_dom_hash(
+            h.xpath_element(page, "//table[contains(@class, 'legalActHeaderTable')]"),
+            "4a553b7bbcbfeb5a95f46b0ee86fffeb2001431a",
+            text_only=True,
+        ),
+        h.assert_file_hash(resolution, "b42538d60b2cb009342ef48249d869e56e37b203"),
+        h.assert_file_hash(annex, "b16e2652ad984430d37f0f4befcd707e99c75723"),
+    ]
+    if not all(unchanged):
+        context.log.warning(
+            "Resolution 770 or its annex changed: update freezes.csv, "
+            "see the runbook in the YAML"
+        )
 
 
 def crawl_row(context: Context, row: dict[str, str]) -> None:
@@ -63,6 +100,7 @@ def crawl_row(context: Context, row: dict[str, str]) -> None:
     sanction.add("reason", row.pop("reasons_for_listing"))
     sanction.add("provisions", "Asset freeze")
     h.apply_date(sanction, "listingDate", row.pop("listing_date"))
+    h.apply_date(sanction, "startDate", row.pop("entry_into_force"))
     h.apply_date(sanction, "endDate", row.pop("end_date"))
     h.finalize_sanction(context, sanction)
 
@@ -74,41 +112,14 @@ def crawl_row(context: Context, row: dict[str, str]) -> None:
 
 
 def crawl(context: Context) -> None:
-    _, _, _, page_html = zyte_api.fetch_text(
-        context, context.data_url, expected_media_type=HTML
-    )
-    page = html.fromstring(page_html)
-    (resolution_url,) = h.xpath_strings(
-        page, "//a[contains(@href, '/rs/legalact/')][contains(@href, 'DOCX')]/@href"
-    )
-    (annex_url,) = h.xpath_strings(
-        page,
-        "//a[contains(@href, '/rs/lasupplement/')][not(contains(@href, 'format'))]/@href",
-    )
-    resolution = fetch_docx(context, "resolution.docx", resolution_url)
-    annex = fetch_docx(context, "source.docx", annex_url)
-    context.export_resource(annex, DOCX, title=context.SOURCE_TITLE)
-
-    unchanged = [
-        # Status, validity dates, consolidated versions and amendment drafts.
-        h.assert_dom_hash(
-            h.xpath_element(page, "//table[contains(@class, 'legalActHeaderTable')]"),
-            "4a553b7bbcbfeb5a95f46b0ee86fffeb2001431a",
-            text_only=True,
-        ),
-        # Annexes, amendments, annulment, court suspension and related documents.
-        h.assert_dom_hash(
-            h.xpath_element(page, "//div[@id='mainForm:accordionRight']"),
-            "570254b3ab47e15bf4b2b06bfdde9dc704f91863",
-            text_only=True,
-        ),
-        h.assert_file_hash(resolution, "b42538d60b2cb009342ef48249d869e56e37b203"),
-        h.assert_file_hash(annex, "b16e2652ad984430d37f0f4befcd707e99c75723"),
-    ]
-    if not all(unchanged):
+    # A failed check must not stop the list being published: status and topics
+    # still follow the dates in freezes.csv.
+    try:
+        monitor(context)
+    except Exception as exc:
         context.log.warning(
-            "Resolution 770 or its annex changed: update freezes.csv, "
-            "see the runbook in the YAML"
+            "Could not check the source on e-tar.lt, see the runbook in the YAML",
+            error=repr(exc),
         )
 
     with open(Path(__file__).parent / "freezes.csv", encoding="utf-8") as fh:
