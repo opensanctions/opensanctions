@@ -1,8 +1,8 @@
-import zipfile
+import csv
 from pathlib import Path
 from urllib.parse import urljoin
 
-from lxml import etree, html
+from lxml import html
 from rigour.mime.types import HTML
 
 from zavod import Context
@@ -10,7 +10,6 @@ from zavod import helpers as h
 from zavod.extract import zyte_api
 from zavod.extract.names.clean import LangText
 from zavod.stateful.review import assert_all_accepted
-from zavod.util import Element
 
 # rigour.mime.types.DOCX is truncated ("...wordprocessing"), so it never matches.
 DOCX = "application/vnd.openxmlformats-officedocument.wordprocessingml.document"
@@ -23,49 +22,26 @@ def fetch_docx(context: Context, filename: str, url: str) -> Path:
     return path
 
 
-def parse_docx(path: Path) -> Element:
-    with zipfile.ZipFile(path) as docx:
-        doc = etree.fromstring(docx.read("word/document.xml"))
-    h.remove_namespace(doc)
-    # Article numbers such as 3¹ are a digit plus a superscript run; without this
-    # they would read as 31.
-    for t in h.xpath_elements(doc, ".//r[rPr/vertAlign/@val='superscript']/t"):
-        t.text = (t.text or "").translate(str.maketrans("0123456789", "⁰¹²³⁴⁵⁶⁷⁸⁹"))
-    return doc
-
-
-def paragraphs(el: Element) -> list[str]:
-    texts = [h.element_text(p) for p in h.xpath_elements(el, ".//p")]
-    return [text for text in texts if text != ""]
-
-
-def crawl_row(
-    context: Context, row: dict[str | None, Element], end_date: str | None
-) -> None:
-    raw_name, *details = paragraphs(row["identity"])
-    aliases: list[str | LangText] = []
-    props: dict[str, list[str]] = {}
-    for detail in details:
-        # "Gimimo data: <date>" or "(rusų k.: <name>)"
-        label, _, value = detail.partition(":")
-        res = context.lookup("identifying_label", label, warn_unmatched=True)
-        if res is None or res.value is None:
-            continue
-        value = value.strip()
-        if res.value == "alias":
-            aliases.append(LangText(text=value.removesuffix(")"), lang=res.lang))
-        else:
-            props.setdefault(res.value, []).append(value)
-
-    birth_dates = props.pop("birthDate", [])
-    # The list covers natural and legal persons; only a birth date tells them apart.
-    entity = context.make("Person" if birth_dates else "LegalEntity")
-    entity.id = context.make_id(raw_name, *birth_dates)
+def crawl_row(context: Context, row: dict[str, str]) -> None:
+    name = row.pop("name")
+    birth_date = row.pop("birth_date")
+    entity = context.make(row.pop("type"))
+    entity.id = context.make_id(name, birth_date)
+    aliases = [
+        LangText(text=row.pop(column), lang=lang)
+        for column, lang in (("name_russian", "rus"), ("name_uzbek", "uzb"))
+    ]
     h.apply_reviewed_names(
-        context, entity, original=h.Names(name=raw_name, alias=aliases)
+        context,
+        entity,
+        original=h.Names(name=name, alias=[a for a in aliases if a.text != ""]),
     )
-    h.apply_dates(entity, "birthDate", birth_dates)
-    for passport in props.pop("passport", []):
+    h.apply_date(entity, "birthDate", birth_date)
+    entity.add("birthPlace", row.pop("birth_place"))
+    entity.add("gender", row.pop("gender"))
+    entity.add("position", row.pop("position"))
+    passport = row.pop("passport")
+    if passport != "":
         res = context.lookup("passport", passport, warn_unmatched=True)
         if res is not None:
             entity.add("citizenship", res.citizenship)
@@ -81,20 +57,20 @@ def crawl_row(
             )
             if doc is not None:
                 context.emit(doc)
-    for prop, values in props.items():
-        entity.add(prop, values)
 
     sanction = h.make_sanction(context, entity, program_key="LT-RUS")
-    sanction.add("reason", "\n".join(paragraphs(row["reason"])))
+    sanction.set("sourceUrl", row.pop("source_url"))
+    sanction.add("reason", row.pop("reasons_for_listing"))
     sanction.add("provisions", "Asset freeze")
-    h.apply_date(sanction, "listingDate", h.element_text(row["listing_date"]))
-    h.apply_date(sanction, "endDate", end_date)
+    h.apply_date(sanction, "listingDate", row.pop("listing_date"))
+    h.apply_date(sanction, "endDate", row.pop("end_date"))
     h.finalize_sanction(context, sanction)
 
     if h.is_active(sanction):
         entity.add("topics", "sanction")
     context.emit(sanction)
     context.emit(entity)
+    context.audit_data(row)
 
 
 def crawl(context: Context) -> None:
@@ -102,18 +78,6 @@ def crawl(context: Context) -> None:
         context, context.data_url, expected_media_type=HTML
     )
     page = html.fromstring(page_html)
-    consolidated = h.element_text(
-        h.xpath_element(
-            page,
-            "//td[normalize-space(.)='Galiojanti suvestinė redakcija:']"
-            "/following-sibling::td[1]",
-        )
-    )
-    if consolidated != "Nėra":
-        context.log.warning(
-            "Resolution 770 has a consolidated version, see the runbook in the YAML",
-            consolidated=consolidated,
-        )
     (resolution_url,) = h.xpath_strings(
         page, "//a[contains(@href, '/rs/legalact/')][contains(@href, 'DOCX')]/@href"
     )
@@ -121,21 +85,34 @@ def crawl(context: Context) -> None:
         page,
         "//a[contains(@href, '/rs/lasupplement/')][not(contains(@href, 'format'))]/@href",
     )
+    resolution = fetch_docx(context, "resolution.docx", resolution_url)
+    annex = fetch_docx(context, "source.docx", annex_url)
+    context.export_resource(annex, DOCX, title=context.SOURCE_TITLE)
 
-    resolution = parse_docx(fetch_docx(context, "resolution.docx", resolution_url))
-    (expiry,) = [p for p in paragraphs(resolution) if "netenka galios" in p]
-    end_date = context.lookup_value("expiry", expiry, warn_unmatched=True)
-
-    path = fetch_docx(context, "source.docx", annex_url)
-    context.export_resource(path, DOCX, title=context.SOURCE_TITLE)
-    table = h.xpath_element(parse_docx(path), ".//tbl")
-    header, *rows = h.xpath_elements(table, "./tr")
-    columns = [
-        context.lookup_value("columns", h.element_text(tc), warn_unmatched=True)
-        for tc in h.xpath_elements(header, "./tc")
+    unchanged = [
+        # Status, validity dates, consolidated versions and amendment drafts.
+        h.assert_dom_hash(
+            h.xpath_element(page, "//table[contains(@class, 'legalActHeaderTable')]"),
+            "4a553b7bbcbfeb5a95f46b0ee86fffeb2001431a",
+            text_only=True,
+        ),
+        # Annexes, amendments, annulment, court suspension and related documents.
+        h.assert_dom_hash(
+            h.xpath_element(page, "//div[@id='mainForm:accordionRight']"),
+            "570254b3ab47e15bf4b2b06bfdde9dc704f91863",
+            text_only=True,
+        ),
+        h.assert_file_hash(resolution, "b42538d60b2cb009342ef48249d869e56e37b203"),
+        h.assert_file_hash(annex, "b16e2652ad984430d37f0f4befcd707e99c75723"),
     ]
-    for row in rows:
-        cells = h.xpath_elements(row, "./tc")
-        crawl_row(context, dict(zip(columns, cells, strict=True)), end_date)
+    if not all(unchanged):
+        context.log.warning(
+            "Resolution 770 or its annex changed: update freezes.csv, "
+            "see the runbook in the YAML"
+        )
+
+    with open(Path(__file__).parent / "freezes.csv", encoding="utf-8") as fh:
+        for row in csv.DictReader(fh):
+            crawl_row(context, row)
 
     assert_all_accepted(context, raise_on_unaccepted=False)

@@ -1,15 +1,18 @@
-# e-tar.lt is behind a Cloudflare challenge, so all documents are fetched through Zyte.
+# The list is curated in freezes.csv, one verbatim row per person in the annex to
+# Resolution 770. The crawler fetches the act page, the resolution and the annex through
+# Zyte (e-tar.lt is behind a Cloudflare challenge) to export the annex and hash all three.
 #
-# If the "consolidated version" warning fires, Resolution 770 has been amended: check on
-# the act page that the annex the crawler reads (/rs/lasupplement/…) is still the list in
-# force. The amended Law XIV-1888 serves its consolidated text from /rs/actualedition/…
-# links on its page.
+# "changed" warning: on the act page, check the status, consolidated versions, amendments,
+# annulment and court suspension; read the new resolution or annex text. Add or correct
+# rows in freezes.csv; for a removal, set end_date instead of deleting the row. Update the
+# expected hashes in crawler.py in the same PR.
 title: Lithuania National Asset Freezes (Restrictive Measures Law)
 entry_point: crawler.py
 prefix: lt-rm
 coverage:
   country: lt
   frequency: daily
+  schedule: "0 */6 * * *"
   start: 2026-12-17
 load_statements: true
 ci_test: false
@@ -74,44 +77,6 @@ lookups:
         value: male
       - match: moteris
         value: female
-  # The resolution's expiry clause; an unmatched clause warns and drops the end date.
-  expiry:
-    normalize: true
-    options:
-      - match: 2. Nustatyti, kad šis nutarimas netenka galios 2027 m. gruodžio 31 d.
-        value: "2027-12-31"
-  # Annex table headings, mapped to the column names the crawler reads.
-  columns:
-    normalize: true
-    options:
-      - match: Eilės Nr.
-        value: sequence
-      - match: Rusijos Federacijos ir Baltarusijos Respublikos fizinius ar juridinius asmenis ir susijusius asmenis identifikuojanti informacija
-        value: identity
-      - match: Įtraukimo į sąrašą priežastys
-        value: reason
-      - match: Įtraukimo data
-        value: listing_date
-  # Text before the first colon of each identity paragraph, mapped to a property.
-  identifying_label:
-    normalize: true
-    options:
-      - match: (rusų k.
-        value: alias
-        lang: rus
-      - match: (uzbekų k.
-        value: alias
-        lang: uzb
-      - match: Gimimo data
-        value: birthDate
-      - match: Gimimo vieta
-        value: birthPlace
-      - match: Pasas
-        value: passport
-      - match: Lytis
-        value: gender
-      - match: Pareigos
-        value: position
   # Free-text passport descriptions, mapped to number, country, dates and citizenship.
   passport:
     normalize: true
