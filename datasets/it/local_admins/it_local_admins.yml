@@ -77,7 +77,7 @@ publisher:
   country: it
   official: true
 data:
-  url: https://dait.interno.gov.it/elezioni/open-data?f%5B0%5D=node%3Afield_argomento%3A180
+  url: https://dait.interno.gov.it/elezioni/open-data/amministratori-locali-e-regionali-in-carica
   format: CSV
   lang: ita
 dates:

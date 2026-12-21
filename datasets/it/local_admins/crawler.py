@@ -368,8 +368,7 @@ def crawl_row(
 def incumbent_files(context: Context) -> tuple[dict[str, Path], str]:
     """The current files, listing today's office-holders, by tier, and the latest date
     they were updated. The year-end snapshots are fetched by `snapshot_files`."""
-    assert context.dataset.url is not None
-    doc = context.fetch_html(context.dataset.url, absolute_links=True)
+    doc = context.fetch_html(context.data_url, absolute_links=True)
     links = {
         link.rsplit("/", 1)[-1]: link
         for link in h.xpath_strings(doc, ".//a[contains(@href, '/documenti/')]/@href")
@@ -398,7 +397,10 @@ def discover_snapshots(context: Context) -> dict[int, str]:
     pages: dict[int, str] = {}
     for page in range(10):
         doc = context.fetch_html(
-            context.data_url, params={"page": page}, absolute_links=True
+            # The open-data listing the registry page sits under.
+            context.data_url.rsplit("/", 1)[0],
+            params={"f[0]": "node:field_argomento:180", "page": page},
+            absolute_links=True,
         )
         found = 0
         for link in h.xpath_strings(doc, ".//a/@href"):
