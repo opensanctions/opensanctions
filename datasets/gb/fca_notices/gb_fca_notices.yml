@@ -28,7 +28,6 @@ publisher:
   country: gb
   official: true
 tags:
-  - publisher.mnfu
   - sector.financial
   - list.watch
   - risk.unlicensed

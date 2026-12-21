@@ -150,7 +150,7 @@ Some tags are added automatically when the dataset is loaded, so don't set them 
 
 Coalition tags that aren't derived from the publisher country, such as `publisher.mnfu`, are still set by hand.
 
-`publisher.mnfu` marks the sanctions screening coalition. Unlike the derived tags, it doesn't go on every official dataset from a member. Set it only on official, active, primary `list.sanction` and `list.export` datasets published by the EU, an EEA member state, Switzerland, the UK, the US, Canada, Australia, New Zealand, Monaco or Japan. The name refers to the Multinational Force Ukraine coalition, but this country set is fixed here and doesn't follow that coalition's membership.
+`publisher.mnfu` marks the sanctions screening coalition. Unlike the derived tags, it doesn't go on every official dataset from a member. Set it only on official, active, primary `list.sanction`, `list.export`, `list.enforcement` and `list.debarment` datasets published by the EU, an EEA member state, Switzerland, the UK, the US, Canada, Australia, New Zealand, Monaco or Japan. The name refers to the Multinational Force Ukraine coalition, but this country set is fixed here and doesn't follow that coalition's membership.
 
 ### Deployment
 

@@ -38,8 +38,6 @@ publisher:
   country: us
   url: https://ofac.treasury.gov/
   official: true
-tags:
-  - publisher.mnfu
 url: https://ofac.treasury.gov/press-releases
 
 inputs:

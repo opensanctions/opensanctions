@@ -32,6 +32,7 @@ tags:
   - list.debarment
   - sector.health
   - risk.misconduct
+  - publisher.mnfu
 publisher:
   name: Department of Health and Human Services Office of Inspector General
   acronym: OIG

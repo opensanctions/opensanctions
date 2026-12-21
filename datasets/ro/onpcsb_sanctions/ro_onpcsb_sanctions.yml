@@ -50,7 +50,6 @@ data:
   format: csv
 tags:
   - list.sanction
-  - publisher.mnfu
   - risk.terror
 
 dates:
