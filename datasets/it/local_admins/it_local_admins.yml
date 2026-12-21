@@ -2,7 +2,8 @@
 #
 # - The current registry (`amministratori-locali-e-regionali-in-carica`) is published as
 #   one CSV per tier of government. Each starts with a title line and an "Aggiornato al
-#   dd/mm/yyyy" line before the header; the crawler warns when that date gets old.
+#   dd/mm/yyyy" line before the header. The latest of these dates is the reference date
+#   of the current files when reconciling them with the year-end snapshots.
 #   `sindaciincarica.csv`, `maggiororgano.csv` and the `provincia_di_*.csv` files are
 #   subsets of `ammcom.csv`, and `organistraordinariincarica.csv` repeats the commissioner
 #   rows of `ammcom.csv` without adding fields, so none of them is crawled.
@@ -61,7 +62,7 @@ description: |
 url: https://dait.interno.gov.it/elezioni/open-data/amministratori-locali-e-regionali-in-carica
 tags:
   - list.pep
-  - list.pep.bulk
+  - list.pep.bulk  # subnational office holders are left out from broad PEP cross-referencing
 publisher:
   name: Ministero dell'Interno – Dipartimento per gli Affari Interni e Territoriali
   name_en: Ministry of the Interior – Department for Internal and Territorial Affairs
