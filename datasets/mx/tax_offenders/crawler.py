@@ -64,7 +64,7 @@ def crawl_item(context: Context, input_dict: dict[str, Any]) -> None:
     start_date = input_dict.pop("start_date")
     sanction = h.make_sanction(context, entity, key=f"{reason}-{start_date}")
     sanction.add("reason", reason)
-    if input_dict.get("start_date"):
+    if start_date:
         h.apply_date(sanction, "startDate", start_date)
     if input_dict.get("listing_date"):
         h.apply_date(sanction, "listingDate", input_dict.pop("listing_date"))
