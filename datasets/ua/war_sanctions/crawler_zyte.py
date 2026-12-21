@@ -336,9 +336,7 @@ def crawl_entity_page(
     Shared by ships-company (descended inline from vessels) and every */companies-style
     listing section. Keyed `ua-ws-entity-<url_id>` to match the retiring API crawler.
     """
-    doc = fetch_html(
-        context, url, UNBLOCK, html_source="httpResponseBody", cache_days=CACHE_DAYS
-    )
+    doc = fetch_html(context, url, UNBLOCK, cache_days=CACHE_DAYS)
     pairs = entity_label_map(doc)
 
     # Read the Rostec holding chain before the entity is made: it decides the schema. An
@@ -505,9 +503,7 @@ def crawl_vessel_captains(
 
 
 def crawl_vessel_page(context: Context, url: str) -> None:
-    doc = fetch_html(
-        context, url, UNBLOCK, html_source="httpResponseBody", cache_days=CACHE_DAYS
-    )
+    doc = fetch_html(context, url, UNBLOCK, cache_days=CACHE_DAYS)
     pairs = label_map(doc)
 
     imo = pop_text(pairs, "IMO")
@@ -615,7 +611,7 @@ def crawl_vessel_page(context: Context, url: str) -> None:
 
 def fetch_listing(context: Context, path: str, page: int) -> Element:
     url = f"{context.data_url}/{path}?page={page}&per-page={LISTING_PER_PAGE}"
-    return fetch_html(context, url, UNBLOCK, html_source="httpResponseBody")
+    return fetch_html(context, url, UNBLOCK)
 
 
 def listing_max_page(doc: Element) -> int:
@@ -714,9 +710,7 @@ def crawl_person_page(
     The Name cell lists every script form (uk / ru / latin) as <br>-separated lines, so a
     single /en fetch yields all name variants — no per-language fetch needed.
     """
-    doc = fetch_html(
-        context, url, UNBLOCK, html_source="httpResponseBody", cache_days=CACHE_DAYS
-    )
+    doc = fetch_html(context, url, UNBLOCK, cache_days=CACHE_DAYS)
     pairs = person_label_map(doc)
 
     def take_lines(label: str) -> list[str]:

@@ -4,7 +4,7 @@ from zavod.entity import Entity
 from zavod.stateful.positions import PositionCategorisation, categorise
 
 # The two member listings that together make up the Legislative Assembly.
-MEMBER_SECTIONS = ("peoples-representatives", "nobles-representatives")
+MEMBER_SECTIONS = ("peoples-representatives-1", "nobles-representatives-1")
 
 
 def crawl_section(
