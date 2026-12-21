@@ -51,8 +51,9 @@ def crawl_individual(row: dict[str, str | None], context: Context) -> None:
 
 def crawl_organization(row: dict[str, str | None], context: Context) -> None:
     entity = context.make("Company")
-    entity.id = context.make_id(row.get("organization_name"))
-    names = REGEX_DBA.split(row.pop("organization_name") or "")
+    organization_name = row.pop("organization_name")
+    entity.id = context.make_id(organization_name)
+    names = REGEX_DBA.split(organization_name or "")
     aliases = names[1:]
     names = names[0].split("Owner:")
     entity.add("name", names[0])
@@ -65,7 +66,7 @@ def crawl_organization(row: dict[str, str | None], context: Context) -> None:
 
     for owner_name in names[1:]:
         owner = context.make("LegalEntity")
-        owner.id = context.make_id(row.get("organization_name"), owner_name)
+        owner.id = context.make_id(organization_name, owner_name)
         owner.add("name", owner_name.strip())
         owner.add("country", "us")
 
