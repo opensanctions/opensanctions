@@ -30,6 +30,7 @@ from .common import (
     OPS,
     REGULATIONS_DIR,
     SCHEMATA,
+    STATUSES,
     cell_values,
     is_judgment,
     parse_date,
@@ -138,6 +139,8 @@ def check_row(op: Op, issues: list[Issue]) -> None:
         warn(
             f"effectiveDate {effective} is not within a day of publication; check the final article"
         )
+    if row["status"] != "" and row["status"] not in STATUSES:
+        error(f"unknown status {row['status']!r}; one of {', '.join(STATUSES)}")
     for column in ("listingDate", "endDate"):
         value = row[column]
         if value != "" and not (ISO_PARTIAL_RE.match(value) or parse_date(value)):

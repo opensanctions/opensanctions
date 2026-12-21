@@ -1065,3 +1065,48 @@ def test_a_judgment_that_does_not_name_the_designee_warns(
             "check that it annuls this designation",
         )
     ]
+
+
+def test_status_is_set_carried_and_lifted_by_mods(stack: Path) -> None:
+    listed = {"recordId": "2", "name": "Bob Jones", "birthDate": "2.2.1960"}
+    listed.update(listingDate="1.1.2099", reason="Listed.")
+    write_oplog(
+        stack / "32099R0002.csv",
+        [make_row("MOD", BOB, "2099-02-01", status="Suspended", **listed)],
+    )
+    write_oplog(
+        stack / "32099R0003.csv",
+        [make_row("MOD", BOB, "2099-03-01", status="Suspended", **listed)],
+    )
+    assert errors() == []
+    bob = replay(FRAMEWORK).live[(BOB, "EU-UKR", "Asset freeze")]
+    assert bob.row["status"] == "Suspended"
+    write_oplog(
+        stack / "32099R0003.csv", [make_row("MOD", BOB, "2099-03-01", **listed)]
+    )
+    assert replay(FRAMEWORK).live[(BOB, "EU-UKR", "Asset freeze")].row["status"] == ""
+
+
+def test_status_takes_only_known_values(stack: Path) -> None:
+    write_oplog(
+        stack / "32099R0002.csv",
+        [
+            make_row("ADD", "c" * 40, "2099-02-01", name="Carol", status="Paused"),
+            make_row(
+                "DEL",
+                BOB,
+                "2099-02-01",
+                recordId="2",
+                name="Bob Jones",
+                status="Suspended",
+            ),
+        ],
+    )
+    found = errors()
+    assert any("unknown status 'Paused'" in e for e in found)
+    assert any("DEL rows fill only" in e and "status" in e for e in found)
+
+
+def test_status_is_not_looked_up_in_the_act() -> None:
+    row = encode_row({"name": "Carol Ltd", "status": "Suspended"})
+    assert missing_values(row, haystack("1. Carol Ltd")) == []
