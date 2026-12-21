@@ -23,6 +23,7 @@ description: |
 tags:
   - list.debarment
   - risk.misconduct
+  - publisher.mnfu
 publisher:
   name: European Commission
   acronym: EC

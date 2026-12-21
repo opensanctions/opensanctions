@@ -43,7 +43,7 @@ tags:
   - list.sanction
   - sector.financial
   - sector.securities
-  - publisher.west
+  - publisher.mnfu
 
 assertions:
   min:

@@ -17,6 +17,7 @@ tags:
   - sector.banking
   - list.enforcement
   - risk.misconduct
+  - publisher.mnfu
 publisher:
   name: Financial Crimes Enforcement Network
   acronym: FinCEN

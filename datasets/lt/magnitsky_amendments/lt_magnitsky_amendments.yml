@@ -33,7 +33,7 @@ http:
 tags:
   - list.sanction
   - risk.klepto
-  - publisher.west
+  - publisher.mnfu
 
 assertions:
   min:

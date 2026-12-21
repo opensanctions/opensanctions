@@ -41,6 +41,7 @@ description: |
 tags:
   - list.debarment
   - risk.misconduct
+  - publisher.mnfu
 publisher:
   name: The Insolvency Service
   acronym: CoH

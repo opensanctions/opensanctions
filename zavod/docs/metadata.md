@@ -105,7 +105,7 @@ Each tag begins with a prefix naming the dimension it describes:
 
 - `list.*` - the type of list (e.g. `list.sanction`, `list.pep`, `list.debarment`, `list.export`).
 - `sector.*` - the industry the dataset covers (e.g. `sector.financial`, `sector.maritime`, `sector.health`).
-- `publisher.*` - the publisher's country, and the blocs or coalitions it belongs to (e.g. `publisher.fr`, `publisher.europe`, `publisher.west`).
+- `publisher.*` - the publisher's country, and the blocs or coalitions it belongs to (e.g. `publisher.fr`, `publisher.europe`, `publisher.mnfu`).
 - `target.*` - the countries it is aimed at (e.g. `target.ru`, `target.kp`).
 - `risk.*` - the risk theme its subjects are associated with (e.g. `risk.klepto`, `risk.slavery`).
 
@@ -148,7 +148,9 @@ Some tags are added automatically when the dataset is loaded, so don't set them 
 - `publisher.<country>` from `publisher.country`, when the publisher is `official: true`, the country isn't `zz`, and the dataset isn't tagged `list.pep`.
 - `publisher.<bloc>` for each bloc the publisher country belongs to, under the same conditions. The blocs are defined in `PUBLISHER_BLOCS` in `zavod/meta/tags.py`.
 
-Coalition tags that aren't derived from the publisher country, such as `publisher.west`, are still set by hand.
+Coalition tags that aren't derived from the publisher country, such as `publisher.mnfu`, are still set by hand.
+
+`publisher.mnfu` marks the sanctions screening coalition. Unlike the derived tags, it doesn't go on every official dataset from a member. Set it only on official, active, primary `list.sanction`, `list.export`, `list.enforcement` and `list.debarment` datasets published by the EU, an EEA member state, Switzerland, the UK, the US, Canada, Australia, New Zealand, Monaco or Japan. The name refers to the Multinational Force Ukraine coalition, but this country set is fixed here and doesn't follow that coalition's membership.
 
 ### Deployment
 
