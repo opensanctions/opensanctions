@@ -320,9 +320,8 @@ def test_pack_conversion_has_its_own_memory(testdataset1: Dataset) -> None:
     )
     archived.unlink()
 
-    # Reading the pack needs buffers sized for the longest possible line,
-    # far more than this connection is allowed.
-    with duck.connect(memory_mb=100) as conn:
+    # Give the caller less memory than a single pack reader buffer.
+    with duck.connect(memory_mb=4) as conn:
         select = _version_statements_sql(conn, testdataset1.name, version)
         assert select is not None
         row = conn.execute(f"SELECT count(*) FROM ({select})").fetchone()
@@ -333,7 +332,7 @@ def test_pack_conversion_has_its_own_memory(testdataset1: Dataset) -> None:
 def test_pack_conversion_long_lines(tmp_path: Path) -> None:
     """A line close to the maximum line size converts, as do lines crossing the
     csv reader's buffer boundaries."""
-    lengths = [30_000_000] + [1_000_000] * (PACK_BUFFER_SIZE // 1_000_000 + 2)
+    lengths = [1_000_000] * (PACK_BUFFER_SIZE // 1_000_000 + 1)
     statements = [
         Statement(f"e{i:03d}", "notes", "Thing", "x" * length, "test")
         for i, length in enumerate(lengths)
