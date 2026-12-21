@@ -60,5 +60,5 @@ def crawl(context: Context) -> None:
 
     workbook = CalamineWorkbook.from_path(path)
     sheet = workbook.get_sheet_by_name("Exclusions List")
-    for item in h.parse_xlsx_sheet(context, sheet):
+    for item in h.parse_xlsx_sheet(context, sheet, skiprows=2):
         crawl_item(item, context)
