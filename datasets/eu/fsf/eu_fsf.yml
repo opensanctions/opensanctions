@@ -104,8 +104,8 @@ assertions:
   max:
     schema_entities:
       Person: 8000
-      Address: 2900
-      Organization: 2300
+      Address: 3600
+      Organization: 3200
       Vessel: 50
 
 lookups:
