@@ -64,7 +64,7 @@ The path is authoritative: rows carry no CELEX columns. Files are UTF-8,
 comma-delimited, and start with this exact header:
 
 ```csv
-op,id,publishedDate,effectiveDate,recordId,programKey,annex,measure,listingDate,endDate,schema,name,alias,weakAlias,previousName,country,nationality,jurisdiction,birthDate,birthPlace,position,passportNumber,gender,appearance,fatherName,motherName,incorporationDate,legalForm,sector,registrationNumber,taxNumber,idNumber,innCode,ogrnCode,kppCode,okpoCode,leiCode,swiftBic,ticker,cryptoWallet,imoNumber,mmsi,flag,vesselType,address,phone,email,website,notes,related,extra,reason
+op,id,publishedDate,effectiveDate,recordId,programKey,annex,measure,listingDate,endDate,status,schema,name,alias,weakAlias,previousName,country,nationality,jurisdiction,birthDate,birthPlace,position,passportNumber,gender,appearance,fatherName,motherName,incorporationDate,legalForm,sector,registrationNumber,taxNumber,idNumber,innCode,ogrnCode,kppCode,okpoCode,leiCode,swiftBic,ticker,cryptoWallet,imoNumber,mmsi,flag,vesselType,address,phone,email,website,notes,related,extra,reason
 ```
 
 ## Operations
@@ -80,6 +80,13 @@ op,id,publishedDate,effectiveDate,recordId,programKey,annex,measure,listingDate,
 - `DEL` — a removed designation. Only `op`, `id`, the two dates, `recordId`,
   `programKey`, `annex`, `measure`, `schema` and `name` are filled, carried
   from the live entry.
+
+An act that suspends a live designation is a `MOD` setting `status`; later
+`MOD`s carry it over, and a `MOD` with an empty `status` lifts the
+suspension. Where the suspending act takes effect on the same day as the act
+that lists the entry, and replay applies it first, the listing `ADD` carries
+`status`, as the law stands after it, and the suspending act's file stays
+header-only.
 
 An act that replaces a whole annex is a `MOD` for every entry it lists, a
 `DEL` for each live entry it leaves out, and an `ADD` for each new one.
@@ -108,6 +115,7 @@ designation whose `endDate` lies before that date as lapsed.
 | `measure` | A measure from the `Measure` vocabulary in `zavod/zavod/stateful/programs.py` that the program lists. A designation under several programs or measures has one row per legal context, sharing its `id`. |
 | `listingDate` | The printed listing date of the designation — for UN-mirror lists the printed date of UN designation — or empty. |
 | `endDate` | The printed end of a time-limited designation; a renewal is a `MOD` with the new date. |
+| `status` | The designation's legal status where there is something to say, else empty. `Suspended`: an act keeps the entry listed but suspends its `measure` for it. |
 | `reason` | Why the designee is listed and on what legal basis: the statement of reasons, a narrative summary of reasons, the provisions it is listed under. One value per separately printed passage; the paragraphs of one passage join with spaces. |
 
 `programKey`, `annex` and `measure` are required on every row.

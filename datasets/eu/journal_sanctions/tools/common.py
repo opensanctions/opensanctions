@@ -26,6 +26,9 @@ REGULATIONS_DIR = DATASET_DIR / "data" / "regulations"
 ID_KEY_PREFIX = "eu_journal_sanctions"
 
 OPS = ("ADD", "MOD", "DEL")
+# The values FORMAT.md allows in `status`; empty when there is nothing to say.
+# crawler.py keeps the same set.
+STATUSES = ("Suspended",)
 # The designee categories FORMAT.md lists. crawler.py keeps the same set.
 SCHEMATA = ("Person", "Vessel", "Company", "Organization", "Asset", "LegalEntity")
 
@@ -42,6 +45,7 @@ METADATA_COLUMNS = (
     "measure",
     "listingDate",
     "endDate",
+    "status",
     "schema",
 )
 ENTITY_COLUMNS = (
