@@ -27,11 +27,9 @@ CURRENT_FILES = {
     "ammcom.csv": "comune",
 }
 SNAPSHOT_TIERS = {"regioni": "regione", "province": "provincia", "comuni": "comune"}
-# The ministry publishes year-end snapshots back to 1986. A fact about the past: a
-# shorter range means the listing has changed shape.
+# The ministry publishes year-end snapshots back to 1986.
+# A shorter range means the listing has changed shape.
 FIRST_SNAPSHOT_YEAR = 1986
-# The current files are refreshed every few months.
-MAX_CURRENT_AGE_DAYS = 180
 
 
 @dataclass(slots=True)
@@ -53,7 +51,6 @@ class State:
         default_factory=dict
     )
     offices: dict[str, Result | None] = field(default_factory=dict)
-    emitted_positions: set[str] = field(default_factory=set)
     # The reference date (ISO) of each source, newest first.
     source_dates: list[str] = field(default_factory=list)
     # Mandates not emitted yet.
@@ -66,12 +63,6 @@ class State:
 
 def tenure_key(*parts: str | None) -> bytes:
     return hashlib.sha1("|".join(p or "" for p in parts).encode("utf-8")).digest()
-
-
-def iso_date(value: str) -> str:
-    match = re.fullmatch(r"(\d\d)/(\d\d)/(\d{4})", value)
-    assert match is not None, value
-    return f"{match.group(3)}-{match.group(2)}-{match.group(1)}"
 
 
 def read_rows(context: Context, path: Path, titles: int) -> Iterator[dict[str, str]]:
@@ -137,16 +128,11 @@ def crawl_row(
 ) -> None:
     """Read one row from the given source. With `emit=False`, record what the row says
     about its mandates; otherwise emit the person and every mandate not emitted yet."""
-    region_code = row.pop("region_code")
     if tier == "regione":
-        codes = [region_code]
         area = row.pop("region").title()
     elif tier in ("provincia", "metro"):
-        codes = [region_code, row.pop("province_code")]
         area = row.pop("province").title()
-        row.pop("province_abbr")
     else:
-        codes = [region_code, row.pop("province_code"), row.pop("municipality_code")]
         # Several municipalities share a name, so the province code disambiguates.
         area = f"{row.pop('municipality').title()} ({row.pop('province_abbr')})"
 
@@ -154,29 +140,34 @@ def crawl_row(
     first_name = row.pop("first_name")
     birth_date = row.pop("birth_date")
     birth_place = row.pop("birth_place")
-    if birth_date != "":
-        person_id = context.make_id(last_name, first_name, birth_date, birth_place)
-    else:
-        # Commissioners come without a birth date (or birthplace): scope their ID to
-        # the jurisdiction rather than risk merging namesakes.
-        person_id = context.make_id(last_name, first_name, birth_place, *codes)
+    # Commissioners come without a birth date or birthplace, so their ID rests on the
+    # name alone: they are prefecture officials who serve one municipality after
+    # another, and a jurisdiction-scoped ID would split each of them.
+    person_id = context.make_id(last_name, first_name, birth_date, birth_place)
 
-    election_date = row.pop("election_date") or None
-    office = row.pop("office")
-    start_date = row.pop("start_date") or None
-    # Not in the current files.
-    end_date = row.pop("end_date", "") or None
     # Since 2023, a presiding or deputy role is given on the row of the holder's seat;
     # before, it had a row of its own.
     assignment = row.pop("assignment", "")
-    assignment_start = row.pop("assignment_start", "") or None
-    assignment_end = row.pop("assignment_end", "") or None
+    # As ISO, so that mandates compare their dates as strings. The current files have
+    # no end dates.
+    start_date, end_date, assignment_start, assignment_end = (
+        None
+        if value == ""
+        else h.extract_date(context.dataset, value, fallback_to_original=False)[0]
+        for value in (
+            row.pop("start_date"),
+            row.pop("end_date", ""),
+            row.pop("assignment_start", ""),
+            row.pop("assignment_end", ""),
+        )
+    )
 
     # (position, categorisation, start date, end date, election date, citizenship)
     tenures: list[
         tuple[Entity, PositionCategorisation, str | None, str | None, str | None, bool]
     ] = []
-    found = get_position(context, state, tier, area, office)
+    election_date = row.pop("election_date") or None
+    found = get_position(context, state, tier, area, row.pop("office"))
     if found is not None:
         position, categorisation, appointed, citizenship = found
         election = None if appointed else election_date
@@ -212,7 +203,7 @@ def crawl_row(
                     mandate.open = source
                 if source == 0:
                     held_key = tenure_key(person_id, position.id)
-                    held_start = None if start is None else iso_date(start)
+                    held_start = start
                     if held_key not in state.held_now:
                         state.held_now[held_key] = held_start
                     else:
@@ -221,7 +212,7 @@ def crawl_row(
                             held_start is None or held_start < earliest
                         ):
                             state.held_now[held_key] = held_start
-            elif mandate.end_date is None or iso_date(end) > iso_date(mandate.end_date):
+            elif mandate.end_date is None or end > mandate.end_date:
                 mandate.end_date = end
         return
 
@@ -248,15 +239,11 @@ def crawl_row(
         if (
             end is not None
             and mandate.open is not None
-            and state.source_dates[mandate.open] > iso_date(end)
+            and state.source_dates[mandate.open] > end
         ):
             end = None
         status: OccupancyStatus | None = None
-        if (
-            end is not None
-            and mandate.seen > 0
-            and iso_date(end) > state.source_dates[0]
-        ):
+        if end is not None and mandate.seen > 0 and end > state.source_dates[0]:
             # The current files are the complete roster, so a mandate they do not list
             # cannot still be held, whatever end date a snapshot gives.
             context.log.warning(
@@ -274,11 +261,7 @@ def crawl_row(
                 # The open mandate the current files list, undated or with another
                 # start date (a re-election the current files do not record yet, or
                 # a correction). An earlier term ended before the current one began.
-                if (
-                    current_start is None
-                    or start is None
-                    or iso_date(start) >= current_start
-                ):
+                if current_start is None or start is None or start >= current_start:
                     continue
             # The current files are the complete roster, so an open mandate they do
             # not list has ended, at some point before the next source omitting it.
@@ -294,40 +277,6 @@ def crawl_row(
             (position, categorisation, start, end, election, status, citizenship)
         )
 
-    gender = row.pop("gender")
-    # Only in snapshots up to 2022.
-    academic_title = row.pop("academic_title", None)
-    education = row.pop("education")
-    profession = row.pop("profession")
-    lists = row.pop("lists")
-    context.audit_data(
-        row,
-        ignore=[
-            "istat_code",
-            "population",
-            "electoral_system",
-            # ORDINARIA, SCIOGLIMENTO (council dissolved), SOSPENSIONE,
-            # REINTEGRAZIONE (council reinstated, after which earlier DATA_CESSAZIONE
-            # values no longer hold), ...: the state of the administration as a
-            # whole. A member's own end shows in DATA_CESSAZIONE.
-            "administration_status",
-            "head_election_date",
-            "runoff_date",
-            "seats",
-            "seats_filled",
-            "assessor_seats",
-            "office_level",
-            # Reggente/Supplente: acting for an absent mayor or president. The
-            # holder's own office is captured from the assignment.
-            "function",
-            "function_start",
-            "function_end",
-            # Names of the region and province on municipal and provincial rows;
-            # the position is named after the jurisdiction's own name.
-            "region",
-            "province",
-        ],
-    )
     if len(pending) == 0:
         return
 
@@ -339,11 +288,12 @@ def crawl_row(
     h.apply_name(person, first_name=first_name, last_name=last_name)
     h.apply_date(person, "birthDate", birth_date)
     person.add("birthPlace", birth_place)
-    person.add("gender", gender)
-    person.add("title", academic_title)
-    person.add("education", education)
-    person.add("profession", profession)
-    for party in lists.split("|"):
+    person.add("gender", row.pop("gender"))
+    # Only in snapshots up to 2022.
+    person.add("title", row.pop("academic_title", None))
+    person.add("education", row.pop("education"))
+    person.add("profession", row.pop("profession"))
+    for party in row.pop("lists").split("|"):
         # Snapshots up to 2022 prefix lists with their kind, typos included; later
         # ones do not.
         party = re.sub(
@@ -372,19 +322,52 @@ def crawl_row(
         if occupancy is None:
             continue
         context.emit(occupancy)
-        assert position.id is not None
-        if position.id not in state.emitted_positions:
-            state.emitted_positions.add(position.id)
-            context.emit(position)
+        context.emit(position)
         if citizenship:
             person.add("citizenship", "it")
         emitted = True
     if emitted:
         context.emit(person)
 
+    context.audit_data(
+        row,
+        ignore=[
+            "istat_code",
+            "population",
+            "electoral_system",
+            # ORDINARIA, SCIOGLIMENTO (council dissolved), SOSPENSIONE,
+            # REINTEGRAZIONE (council reinstated, after which earlier DATA_CESSAZIONE
+            # values no longer hold), ...: the state of the administration as a
+            # whole. A member's own end shows in DATA_CESSAZIONE.
+            "administration_status",
+            "head_election_date",
+            "runoff_date",
+            "seats",
+            "seats_filled",
+            "assessor_seats",
+            "office_level",
+            # Reggente/Supplente: acting for an absent mayor or president. The
+            # holder's own office is captured from the assignment.
+            "function",
+            "function_start",
+            "function_end",
+            # Names of the region and province on municipal and provincial rows;
+            # the position is named after the jurisdiction's own name.
+            "region",
+            "province",
+            # The jurisdiction's codes; its position is named after the jurisdiction.
+            "region_code",
+            "province_code",
+            "municipality_code",
+            # Used only to tell apart municipalities that share a name.
+            "province_abbr",
+        ],
+    )
 
-def fetch_current(context: Context) -> tuple[dict[str, Path], str]:
-    """The current files, by tier, and the latest date they were updated."""
+
+def incumbent_files(context: Context) -> tuple[dict[str, Path], str]:
+    """The current files, listing today's office-holders, by tier, and the latest date
+    they were updated. The year-end snapshots are fetched by `snapshot_files`."""
     assert context.dataset.url is not None
     doc = context.fetch_html(context.dataset.url, absolute_links=True)
     links = {
@@ -402,14 +385,11 @@ def fetch_current(context: Context) -> tuple[dict[str, Path], str]:
             fh.readline()
             match = re.fullmatch(r'"Aggiornato al (\d\d/\d\d/\d{4})"\s*', fh.readline())
         assert match is not None, file_name
-        if not h.within_max_age(context, match.group(1), MAX_CURRENT_AGE_DAYS):
-            context.log.warning(
-                "Current file has not been updated recently",
-                file=file_name,
-                updated=match.group(1),
-            )
         paths[tier] = path
-        updated.append(iso_date(match.group(1)))
+        (iso,) = h.extract_date(
+            context.dataset, match.group(1), fallback_to_original=False
+        )
+        updated.append(iso)
     return paths, max(updated)
 
 
@@ -471,7 +451,7 @@ def snapshot_files(
 
 def crawl(context: Context) -> None:
     state = State()
-    current, updated = fetch_current(context)
+    current, updated = incumbent_files(context)
     state.source_dates.append(updated)
     sources: list[tuple[dict[str, Path], set[str]]] = [(current, set())]
 
