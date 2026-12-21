@@ -20,20 +20,17 @@ PROGRAM_KEY = "US-BIS-DPL"
 REGEX_FR_CITATION = re.compile(r"(\d+)\s*F\.?\s?R\.?\s*(\d+)")
 LLM_MODEL = "openai:gpt-6.1-terra"
 PROMPT = """
-This entry has the shape `{name}, {street}, {city}, {state}, {country}, {postal code}`.
-Some parts can be missing. The name can contain commas, e.g. `ACME TRADING, INC.` or
-`JOHN DOE, JR.`. Return the 0-based character index where the name ends and the
-address starts. Return -1 if the entry has no address.
+Extract the name, the address and any other information from this entry. Copy each
+part verbatim: do not change, correct, reorder or drop any characters inside a part.
+The name can contain commas, e.g. `ACME TRADING, INC.` or `JOHN DOE, JR.`.
+Inmate and register numbers are other information, not part of the name or the address.
 """
-
-
-class SplitIndex(BaseModel):
-    split_index: int
 
 
 class NameAddress(BaseModel):
     name: str
     address: str | None = None
+    other_information: str | None = None
 
 
 def split_first_comma(name_and_address: str) -> tuple[str, str | None]:
@@ -47,21 +44,15 @@ def review_name_address(context: Context, name_and_address: str) -> Review[NameA
     source_value = TextSourceValue(
         key_parts=name_and_address, label="Name and address", text=name_and_address
     )
-    prompt_result = run_typed_text_prompt(
-        context, PROMPT, source_value.value_string, SplitIndex, model=LLM_MODEL
-    )
-    split_index = prompt_result.split_index
-    if split_index == -1:
-        split_index = len(name_and_address)
-    split = NameAddress(
-        name=name_and_address[:split_index].strip(" ,"),
-        address=name_and_address[split_index:].strip(" ,") or None,
+    extraction = run_typed_text_prompt(
+        context, PROMPT, source_value.value_string, NameAddress, model=LLM_MODEL
     )
     return review_extraction(
         context,
         source_value=source_value,
-        original_extraction=split,
+        original_extraction=extraction,
         origin=LLM_MODEL,
+        crawler_version=2,
         default_accepted=True,
     )
 
@@ -80,6 +71,7 @@ def parse_row(context: Context, row: dict[str, str | None]) -> None:
     context.rekey(legacy_id, entity.id)
     entity.add("name", review.extracted_data.name, origin=review.origin)
     entity.add("notes", row.pop("type_of_denial"))
+    entity.add("notes", review.extracted_data.other_information, origin=review.origin)
     address_entity = h.make_address(context, full=review.extracted_data.address)
     h.copy_address(entity, address_entity)
 
