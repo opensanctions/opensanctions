@@ -45,6 +45,10 @@ for name in h.multi_split(names, SPLITS):
     entity.add(name)
   ```
 
+### Don't read a field again after popping it
+
+Once a field is popped, read its value from the variable, never from the row: `row.get()` of a popped field returns `None` without an error. When a value is used more than once, pop it once into a variable.
+
 ### Emit an entity after everything that writes to it
 
 `context.emit()` writes out the entity's statements as they are at that moment. Values added afterwards are silently lost unless the entity is emitted again. Some helpers write to the entity you pass in, not only to the one they return:
