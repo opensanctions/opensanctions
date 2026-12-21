@@ -381,6 +381,8 @@ lookups:
           - Entity Code
           - Codigo Alfanumerico Armonizado del Transportista (CAAT)
           - Standard Carrier Alpha Code (SCAC)
+          # UK financial regulator firm number (e.g. HAVIN BANK LIMITED, 204481)
+          - Financial Identity Code
         prop: registrationNumber
       - match:
           - Russian State Individual Business Registration Number Pattern (OGRNIP)
