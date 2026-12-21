@@ -8,7 +8,8 @@ deploy:
   # Other datasets share this directory: only changes to this dataset's files start a run.
   run_on_change_files:
     - special_interest.yml
-  memory: "1500Mi"
+  memory: "2080Mi"
+  memory_limit: "2080Mi"
 summary: >
   Topical datasets from civil society organizations, investigative journalists,
   and other sources that track individuals and entities of special interest.
