@@ -55,6 +55,10 @@ lookups:
     options:
       - match: NM
         value: US
+  type.address:
+    options:
+      - match: LU
+        value: LU
   type.date:
     options:
       - match: "3035-04-07"
