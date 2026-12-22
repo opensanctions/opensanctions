@@ -1,0 +1,67 @@
+kontrol is OpenSanctions' database of the data sources it publishes or might publish: which sources exist, which customers asked for them, and where each one stands. The data manager, product manager and customer success use it, often through an agent session working alongside them.
+
+Every request needs a personal API token as a bearer token, and every write is attributed to the token's user. A token is suspended while its user hasn't signed in to the web UI for over three days; signing in again revives it. Bodies are JSON, and every non-2xx response is `{"error": "..."}`. Source, signal and event ids are integers; companies are identified by their HubSpot company id, a string of digits.
+
+## Model
+
+- **Source**: a data source OpenSanctions tracks, published or not. Everything else links to a source. A source has a name, a status and a stub flag.
+- **Dataset**: an entry in the OpenSanctions or KYB catalog, identified by its name (e.g. `us_ofac_sdn`). Linked to one source.
+- **Issue**: a planning issue in the GitHub repository `opensanctions/crawler-planning`, identified by its number. Linked to one source.
+- **Signal**: a customer's request for a source: the HubSpot company id, an optional note, an optional URL of where they asked (a HubSpot ticket, an email thread, a meeting note), and `requested_on`, the date they asked. Take `requested_on` from the request itself; `created_at` is only when the signal was entered here.
+- **Territory**: a jurisdiction that publishes a source, by territory code. The sync links the publisher countries of a source's datasets; other sources need their territories added by hand, or territory filters miss them.
+- **Alias**: a name for a source used outside OpenSanctions data, such as on a customer's or vendor's list, so that the next lookup with that wording finds the source. Hostnames of the source's own publisher or data make good aliases. The customer's own hostnames, country names, generic words and descriptive prose never do: they make unrelated sources match.
+- **Search text**: what lookups, free-text listing and similar sources match against. It is rebuilt automatically from the source name, its datasets' names, titles, publisher names and acronyms, its issue titles, hostnames from dataset and publisher URLs and issue text, and its aliases. Change it by renaming the source or adding an alias.
+
+### Stubs
+
+The sync creates a source for every catalog dataset that has none. Such a source is a **stub** until someone checks that it doesn't duplicate an existing source, typically one created from a planning issue before the dataset was published. Merging another source into it, moving a dataset or issue onto it, or confirming it clears the flag; signals never change it.
+
+### Tombstones
+
+Merging moves every link of the merged sources onto the surviving source and leaves them behind as **tombstones** pointing at it. Tombstones never appear in lists, lookups or similar sources. Any source id, in a path or a body, may be a tombstone's id and then acts on its survivor; only the merge endpoint rejects tombstones.
+
+### Status
+
+Each source has one status, derived from its links whenever they change; the first rule that matches wins:
+
+1. **live**: at least one linked dataset is not deprecated.
+2. **deprecated**: all linked datasets are deprecated.
+3. **pending**: no dataset, and at least one open issue.
+4. **closed**: no dataset, and all issues are closed. A closed issue is a decision, not a launch; its labels say why (out of scope, blocked, duplicate, ...).
+5. **untracked**: no dataset and no issue.
+
+Triage lives in GitHub: the labels and open/closed state of the linked issues are authoritative, and kontrol only mirrors them.
+
+## Workflows
+
+### Request intake
+
+A customer sends a list of sources they want, often a spreadsheet. Work through it with the human:
+
+1. Find the company with `GET /api/companies/lookup`, and see what it already asked for with `GET /api/customers/{id}`.
+2. Resolve each item with `GET /api/datasets/{name}` or `GET /api/issues/{number}` if it names a dataset or planning issue, otherwise with `GET /api/sources/lookup`. Check promising hits for duplicates with `GET /api/sources/{id}/similar`.
+3. Pick the source with the human. One item can span several sources, and one source can cover several items. Create a source with `POST /api/sources` only when nothing fits, then add its territories.
+4. Record each request with `POST /api/signals`.
+5. Where the customer's wording differs from the source's names, add it with `POST /api/sources/{id}/aliases`.
+
+Before working through a ticket or email, check `GET /api/signals?url=...`: any result means it was worked through before.
+
+### Catalog linking
+
+After a sync, work through `GET /api/sources?stub=true`. Check each stub's `GET /api/sources/{id}/similar`. If one is the same publication, merge them with `POST /api/sources/{id}/merge`, letting the source with the better name survive, usually the existing one. Otherwise confirm the stub with `POST /api/sources/{id}/confirm`.
+
+### Splitting and correcting
+
+To split a source that covers several publications, create a new one with `POST /api/sources` and move what belongs to it: datasets with `PUT /api/datasets/{name}/source`, issues with `PUT /api/issues/{number}/source`, signals with `PATCH /api/signals/{id}`. The same endpoints fix any wrong link. Delete a signal recorded by mistake with `DELETE /api/signals/{id}`, rename an unclear source with `PATCH /api/sources/{id}`, and remove a wrong alias or territory with its `DELETE` endpoint.
+
+### Prioritisation
+
+`GET /api/sources?status=untracked` lists the sources without a planning issue, most requested first; once an issue is filed in GitHub, move it onto the source with `PUT /api/issues/{number}/source`. `status=pending` lists the sources with open issues.
+
+## Rules
+
+- The human makes every matching decision: which source a request means, merges, confirms and splits. Propose candidates; do not decide alone.
+- Record signals only for real customer requests, not replies to mailings, removal requests, vendor pitches or internal ideas.
+- Never put customer names into GitHub, including issues and comments an agent writes; refer to demand in general terms.
+- Prefer existing sources: a duplicate source splits the demand.
+- The API never writes to GitHub or HubSpot. Planning issues are created and changed in GitHub; the next sync picks them up.

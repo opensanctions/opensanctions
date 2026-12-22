@@ -1,0 +1,109 @@
+# kontrol
+
+Management interface for the OpenSanctions data pipeline. Today it covers dataset inclusion planning: which sources
+exist or are wanted, which customers asked for them, and where each one stands.
+
+## Setup
+
+```sh
+npm install
+createdb kontrol            # local default KONTROL_DATABASE_URL is postgresql://localhost/kontrol
+npm run migrate
+npm run create-user -- you@example.org   # prints the user's API token
+```
+
+Signed-in users also find their token on the Account page (`/account`, via the avatar).
+
+## Run
+
+```sh
+KONTROL_DEV_USER=you@example.org npm run dev
+```
+
+Environment, all read in `lib/settings.ts`:
+
+- `KONTROL_DATABASE_URL`: PostgreSQL connection string (default `postgresql://localhost/kontrol`).
+- `GITHUB_TOKEN` (optional): raises the GitHub rate limit for reading `opensanctions/crawler-planning`; the
+  sync reads it anonymously otherwise.
+- `KONTROL_IAP_AUDIENCE`: the IAP backend service audience (`/projects/<number>/global/backendServices/<id>`) the UI
+  checks the `x-goog-iap-jwt-assertion` header against.
+- `KONTROL_DEV_USER` (development only): email of the user the UI acts as when there is no IAP header.
+- `HUBSPOT_API_KEY` (optional): HubSpot private app token, needed for company lookup and for signals on companies that aren't cached yet.
+- `HUBSPOT_PORTAL_ID` (optional): id of the HubSpot portal; customer pages link to the company's HubSpot record
+  when it is set.
+
+## Tests
+
+```sh
+npm test
+```
+
+The tests run operations against a real PostgreSQL: each run creates a database on the server named by
+`KONTROL_TEST_DATABASE_URL` (default `postgresql://localhost/postgres`), migrates it from empty and drops it at the
+end. Calls to the catalogs, GitHub, HubSpot and the territory list are stubbed.
+
+## Deployment
+
+UI paths are meant to sit behind Google IAP, with `/api/` routed to a backend without IAP, where requests need a
+bearer token. `npm run migrate` runs before a new version is rolled out, and `npm run sync` hourly.
+
+## API spec
+
+All `/api/*` routes require `Authorization: Bearer <api_token>`. A token stops working while its user hasn't
+signed in to the UI for over three days, so leaving the IAP group retires it; signing in again revives it. The OpenAPI 3.1 spec is served at
+`GET /api/openapi`; its endpoint descriptions come from `lib/openapi.ts` and the zod schemas in `lib/schemas.ts`,
+and its introduction from `openapi.md`. `npm run check-openapi` fails if a route is missing from the spec or the
+spec lists an operation without a route.
+
+## Styles
+
+The UI uses Bootstrap compiled from Sass, themed with the OpenSanctions Tools design system. Every value lives as a
+named token or mixin in `styles/variables.scss`; modules and `style` props only reference them. `npm run
+check-styles` fails on literal colours, lengths and font weights anywhere else; a line ending in
+`// literal: <reason>` is an accepted exception.
+
+## Sync
+
+```sh
+curl -X POST -H "Authorization: Bearer $TOKEN" http://localhost:3000/api/sync
+# or, without the server:
+npm run sync
+```
+
+This mirrors the source datasets of the OpenSanctions and KYB catalogs and all
+crawler-planning issues into the database. Every dataset or issue without a
+source gets a new source, attributed to the `system@gosplan` user; sources
+created for datasets are stubs. Existing links are never changed. Finally, every source's status is recomputed.
+
+## Sources API
+
+- `GET /api/sources?status=&label=&territory=&q=&stub=&sort=`: list sources, most requested first, with `limit` and
+  `offset`; repeat `label` or `territory` to match any of several; `sort` is `name`, `signals`, `published` or
+  `updated`, with `-` for descending.
+- `GET /api/sources/{id}`: one source with everything linked to it and its history.
+- `GET /api/sources/lookup?q=...`: fuzzy search over each source's search text.
+- `GET /api/sources/{id}/similar`: other sources with similar search text, as merge candidates.
+- `POST /api/sources/{id}/aliases` with `{"alias": "..."}`: add an externally seen name to a source.
+- `DELETE /api/sources/{id}/aliases?alias=...`: remove an alias.
+- `POST /api/sources/{id}/territories` with `{"code": "de"}`, `DELETE /api/sources/{id}/territories/{code}`: link or
+  unlink a territory; the publisher country of a linked dataset can't be unlinked.
+- `POST /api/sources/{id}/merge` with `{"sources": [ids]}`: merge sources into this one, leaving tombstones.
+- `POST /api/sources/{id}/confirm`: mark a stub as a source in its own right.
+- `POST /api/sources` with `{"name": "..."}`: create a source.
+- `PATCH /api/sources/{id}` with `{"name": "..."}`: rename a source.
+- `GET /api/datasets/{name}`, `GET /api/issues/{number}`: a dataset or issue with the source it is linked to.
+- `PUT /api/datasets/{name}/source`, `PUT /api/issues/{number}/source` with `{"source": id}`: move a dataset or
+  issue to another source; the target stops being a stub.
+
+- `GET /api/companies/lookup?q=...`: search HubSpot companies by name; results are cached.
+- `POST /api/signals` with `{"source": id, "company": "<hubspot id>", "note"?: "...", "url"?: "...", "requested_on"?:
+  "YYYY-MM-DD"}`: record that a customer asked for a source (`requested_on` defaults to today; `url` is where they
+  asked, e.g. a HubSpot ticket).
+- `PATCH /api/signals/{id}` with any of `source`, `company`, `note`, `url` (null clears either), `requested_on`:
+  correct a signal.
+- `DELETE /api/signals/{id}`: remove a signal.
+- `GET /api/signals?url=&company=&since=`: list signals, newest request first, with `limit` and `offset`.
+- `GET /api/customers`: every company with signals, and its signals, from cached company details.
+- `GET /api/customers/{id}`: one company's signals, with each source's datasets and issues.
+
+A split is a new source plus moves and signal corrections. Endpoints given the id of a merged-away source act on the source it was merged into.

@@ -1,0 +1,53 @@
+@import "./variables.scss";
+
+.body {
+  padding: $sp-16;
+}
+
+.frame {
+  @include table-frame;
+
+  td {
+    vertical-align: top;
+  }
+}
+
+.num {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+
+.sub {
+  font-size: $font-size-sm;
+  color: $fg-muted;
+}
+
+.wrap {
+  min-width: px-to-rem($column-side);
+  white-space: normal !important;
+}
+
+.empty {
+  padding: $sp-32;
+  text-align: center;
+  color: $fg-muted;
+}
+
+.customer {
+  white-space: nowrap;
+}
+
+.signalLink {
+  margin-left: $sp-2;
+  color: $fg-muted;
+
+  &:hover {
+    color: $accent-hover;
+  }
+}
+
+.icon {
+  width: px-to-rem($chip-icon-size);
+  height: px-to-rem($chip-icon-size);
+  vertical-align: -1px;
+}

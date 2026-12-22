@@ -1,0 +1,24 @@
+import { sql } from 'kysely'
+import { afterAll, afterEach, beforeEach, inject, vi } from 'vitest'
+
+// Settings are read when `lib/settings.ts` is first imported, which is after this file runs.
+process.env.KONTROL_DATABASE_URL = inject('databaseUrl')
+delete process.env.HUBSPOT_API_KEY
+delete process.env.HUBSPOT_PORTAL_ID
+delete process.env.GITHUB_TOKEN
+
+const { getDb } = await import('../lib/db.ts')
+
+beforeEach(async () => {
+  await sql`TRUNCATE users, sources, datasets, issues, signals, companies, territories, aliases, events RESTART IDENTITY CASCADE`.execute(
+    getDb(),
+  )
+})
+
+afterEach(() => {
+  vi.unstubAllGlobals()
+})
+
+afterAll(async () => {
+  await getDb().destroy()
+})

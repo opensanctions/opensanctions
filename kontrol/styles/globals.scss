@@ -1,0 +1,85 @@
+@font-face {
+  font-family: "Mona Sans";
+  src: url("https://assets.opensanctions.org/fonts/Mona-Sans.woff2") format("woff2");
+  font-weight: 200 900; // literal: the variable font's weight axis
+  font-style: normal;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: "Monaspace Argon";
+  src: url("https://assets.opensanctions.org/fonts/MonaspaceArgon.var.woff2") format("woff2");
+  font-weight: 200 800; // literal: the variable font's weight axis
+  font-style: normal;
+  font-display: swap;
+}
+
+@import "./variables.scss";
+@import "bootstrap/scss/bootstrap";
+
+html {
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+code,
+kbd,
+.font-monospace {
+  @include code-font;
+}
+
+// The default (non-primary) button: white with a control border, never a grey fill.
+.btn-outline-secondary {
+  --bs-btn-color: #{$fg};
+  --bs-btn-border-color: #{$border-strong};
+  --bs-btn-hover-color: #{$fg};
+  --bs-btn-hover-bg: #{$bg-muted};
+  --bs-btn-hover-border-color: #{$border-strong};
+  --bs-btn-active-color: #{$fg};
+  --bs-btn-active-bg: #{$bg-inset};
+  --bs-btn-active-border-color: #{$border-strong};
+  --bs-btn-disabled-color: #{$fg-subtle};
+  --bs-btn-disabled-bg: #{$bg-muted};
+  --bs-btn-disabled-border-color: #{$border-strong};
+}
+
+.badge {
+  color: $fg-muted;
+  background-color: $bg-inset;
+}
+
+// Text on a badge filled with a data-driven colour (GitHub labels); pick the
+// one that contrasts with the fill.
+.badge-on-light {
+  color: $fg;
+}
+
+.badge-on-dark {
+  color: $on-accent;
+}
+
+@each $status, $text, $fill in $status-colors {
+  .status-#{$status} {
+    color: $text;
+    font-weight: $font-weight-semibold;
+  }
+
+  .badge.status-#{$status} {
+    background-color: $fill;
+  }
+
+  tr.row-#{$status} {
+    --bs-table-bg: #{$fill};
+  }
+}
+
+.icon {
+  width: $icon-size;
+  height: $icon-size;
+  margin-left: $sp-4;
+  vertical-align: -0.125em; // literal: optical baseline of Bootstrap Icons
+}
+
+.table {
+  font-variant-numeric: tabular-nums;
+}

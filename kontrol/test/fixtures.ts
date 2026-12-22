@@ -1,0 +1,118 @@
+import { vi } from 'vitest'
+import type { User } from '../lib/db.ts'
+import { getDb } from '../lib/db.ts'
+import { ensureUser } from '../lib/users.ts'
+
+export const db = getDb
+
+/** A user to act as. */
+export function makeUser(email = 'ada@example.org'): Promise<User> {
+  return ensureUser(getDb(), email)
+}
+
+/** Insert a catalog dataset as the sync would have mirrored it, linked to a source or not. */
+export async function makeDataset(
+  name: string,
+  fields: { source_id?: number; deprecated?: boolean; publisher_country?: string; title?: string } = {},
+): Promise<void> {
+  await getDb()
+    .insertInto('datasets')
+    .values({
+      name,
+      title: fields.title ?? `Title of ${name}`,
+      publisher_name: null,
+      publisher_country: fields.publisher_country ?? null,
+      publisher_url: null,
+      publisher_acronym: null,
+      url: null,
+      deprecated: fields.deprecated ?? false,
+      published_on: null,
+      last_seen_at: new Date(),
+      source_id: fields.source_id ?? null,
+      linked_by: null,
+      linked_at: null,
+    })
+    .execute()
+}
+
+/** Insert a planning issue as the sync would have mirrored it, linked to a source or not. */
+export async function makeIssue(
+  number: number,
+  fields: { source_id?: number; state?: 'open' | 'closed'; title?: string } = {},
+): Promise<void> {
+  const now = new Date()
+  await getDb()
+    .insertInto('issues')
+    .values({
+      number,
+      title: fields.title ?? `Issue ${number}`,
+      state: fields.state ?? 'open',
+      labels: [],
+      body: null,
+      github_created_at: now,
+      github_updated_at: now,
+      closed_at: null,
+      last_seen_at: now,
+      source_id: fields.source_id ?? null,
+      linked_by: null,
+      linked_at: null,
+    })
+    .execute()
+}
+
+/** Cache a company, so that signals for it never call HubSpot. */
+export async function makeCompany(id = '1001', name = 'Example Bank'): Promise<string> {
+  await getDb().insertInto('companies').values({ hubspot_id: id, name, domain: null, fetched_at: new Date() }).execute()
+  return id
+}
+
+/** Read a source's row. */
+export function readSource(id: number) {
+  return getDb().selectFrom('sources').selectAll().where('id', '=', id).executeTakeFirstOrThrow()
+}
+
+/** The kinds of the events recorded on a source, oldest first. */
+export async function eventKinds(sourceId: number): Promise<string[]> {
+  const rows = await getDb().selectFrom('events').select('kind').where('source_id', '=', sourceId).orderBy('id').execute()
+  return rows.map((r) => r.kind)
+}
+
+/**
+ * Answer `fetch` from a map of URL prefix to JSON body; any other URL fails the test.
+ *
+ * The catalogs, GitHub, HubSpot and the territory list are the only things mocked.
+ */
+export function stubFetch(routes: Record<string, unknown>): void {
+  vi.stubGlobal('fetch', async (input: RequestInfo | URL) => {
+    const url = String(input)
+    const match = Object.keys(routes).find((prefix) => url.startsWith(prefix))
+    if (!match) throw new Error(`No fetch stub for ${url}`)
+    return Response.json(routes[match])
+  })
+}
+
+export const CATALOG_URL = 'https://data.opensanctions.org/datasets/latest/'
+export const ISSUES_URL = 'https://api.github.com/repos/opensanctions/crawler-planning/issues'
+export const TERRITORIES_URL = 'https://data.opensanctions.org/meta/territories.json'
+
+/** Insert a stub source, as the sync makes for a dataset nobody has looked at. */
+export async function makeStub(name: string, user: User): Promise<number> {
+  const { id } = await getDb()
+    .insertInto('sources')
+    .values({ name, stub: true, created_by: user.id })
+    .returning('id')
+    .executeTakeFirstOrThrow()
+  return id
+}
+
+/** Make the territory list known, so territories can be linked. */
+export function stubTerritories(): void {
+  stubFetch({
+    [TERRITORIES_URL]: { territories: [{ code: 'de', name: 'Germany' }, { code: 'fr', name: 'France' }] },
+  })
+}
+
+/** A signal body as the API parses it. */
+export function signalInput(source: number, company: string) {
+  return { source, company, note: null, url: null, requested_on: null }
+}

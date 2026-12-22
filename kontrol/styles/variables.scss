@@ -1,0 +1,463 @@
+// ── Design tokens — OpenSanctions Tools ─────────────────────────────────────
+// The tools edition of the opensanctions.org design system: the
+// site's colour ramps and typefaces, re-pointed at a dense, data-first UI
+// (13px body, 28px controls and rows, 40px bars, 4px spacing grid). Bootstrap 5
+// is the base system; this file re-points its variables, then adds tool-own
+// tokens and mixins. Every SCSS module imports it.
+//
+// File layout (the order is load-bearing — see the import boundary below):
+//   1. Colour ramps — the raw material
+//   2. Tools tokens — named in px exactly as in the Tools tokens.json
+//   3. Bootstrap overrides, derived from the tokens
+//   4. Bootstrap variables + mixins import
+//   5. kontrol layout tokens and mixins
+//
+// Modules use only the tokens and mixins defined here; `npm run check-styles`
+// rejects literal values anywhere else.
+
+// ── Colour system ────────────────────────────────────────────────────────────
+// The ramps below are the ONLY place a hex may appear. Modules reference the
+// semantic tokens ($bg-muted, $fg-muted, $border, $accent, …) by intent, never
+// the ramps.
+
+$blue-50: #EFF4FF;
+$blue-100: #D1E0FF;
+$blue-200: #B2CCFF;
+$blue-300: #84ADFF;
+$blue-400: #528BFF;
+$blue-500: #2970FF;
+$blue-600: #155EEF;
+$blue-700: #004EEB;
+$blue-800: #0040C1;
+$blue-900: #00359E;
+$blue: $blue-700;
+
+$gray-50: #fafafa;
+$gray-100: #f5f5f5;
+$gray-200: #e5e5e5;
+$gray-300: #d4d4d4;
+$gray-400: #a1a1a1;
+$gray-500: #737373;
+$gray-600: #525252;
+$gray-700: #404040;
+$gray-800: #262626;
+$gray-900: #171717;
+$gray: $gray-600;
+$gray-dark: $gray-800;
+$white: #fff;
+
+$green-50: #f0fdf4;
+$green-100: #dcfce7;
+$green-200: #b9f8cf;
+$green-300: #7bf1a8;
+$green-400: #05df72;
+$green-500: #00c950;
+$green-600: #00a63e;
+$green-700: #008236;
+$green-800: #016630;
+$green-900: #0d542b;
+$green: $green-500;
+
+$cyan-50: #ECFDFF;
+$cyan-100: #CFF9FE;
+$cyan-200: #A5F0FC;
+$cyan-300: #67E3F9;
+$cyan-400: #22CCEE;
+$cyan-500: #06AED4;
+$cyan-600: #088AB2;
+$cyan-700: #0E7090;
+$cyan-800: #155B75;
+$cyan-900: #164C63;
+$cyan: $cyan-500;
+
+$red-50: #fef2f2;
+$red-100: #ffe2e2;
+$red-200: #ffc9c9;
+$red-300: #ffa2a2;
+$red-400: #ff6467;
+$red-500: #fb2c36;
+$red-600: #e7000b;
+$red-700: #c10007;
+$red-800: #9f0712;
+$red-900: #82181a;
+$red: $red-500;
+
+// Deliberately Tailwind's AMBER ramp, not its yellow — it fills every slot
+// where Bootstrap expects "yellow" ($warning, marks).
+$yellow-50: #fffbeb;
+$yellow-100: #fef3c6;
+$yellow-200: #fee685;
+$yellow-300: #ffd230;
+$yellow-400: #ffb900;
+$yellow-500: #fe9a00;
+$yellow-600: #e17100;
+$yellow-700: #bb4d00;
+$yellow-800: #973c00;
+$yellow-900: #7b3306;
+$yellow: $yellow-500;
+
+
+// ── Bootstrap overrides ──────────────────────────────────────────────────────
+// Any variable Bootstrap knows about MUST be assigned before the variables
+// import: assignments made after it miss whatever Bootstrap derives from them
+// at import time (button and input heights, table padding, …).
+@import "bootstrap/scss/functions";
+
+// Tokens are written in px, as in the Tools tokens.json; everything handed to
+// Bootstrap or a module goes through px-to-rem so the UI still scales with the
+// user's root font size.
+$rem-base: 16px;
+
+@function px-to-rem($px) {
+  @return divide($px, $rem-base) * 1rem;
+}
+
+// ── Tools tokens: surfaces, text, accent ────────────────────────────────────
+// Never stack more than two grounds. Status is a word first; colour only marks
+// the exception.
+$bg: $white;              // working surface: tables, panels, inputs
+$bg-muted: $gray-50;      // structure: side nav, headers, footers, row hover
+$bg-inset: $gray-100;     // sunken: counters, kbd, pressed buttons
+$bg-selected: $blue-50;   // the selected row or item
+$border: $gray-200;       // the one hairline for every divider
+$border-strong: $gray-300; // controls only; below 3:1, so controls carry a label too
+$fg: $gray-900;           // content and values
+$fg-muted: $gray-600;     // labels, secondary lines
+$fg-subtle: $gray-500;    // counts, timestamps, placeholders (on $bg/$bg-muted)
+$accent: $blue-700;       // links, selected text, active underline
+$accent-hover: $blue-900;
+$accent-fill: $blue-700;  // primary button, current side-nav item, avatar
+$accent-fill-hover: $blue-800;
+$accent-subtle: $blue-50; // current app-bar link
+$on-accent: $white;       // text on $accent-fill
+$focus: $blue-500;
+
+// ── Tools tokens: type ──────────────────────────────────────────────────────
+// 13/20 body at 450: a notch lighter than the website's 500, which crowds the
+// counters at this size. Nothing in a tool is larger than the title.
+$type-title-size: 20px;      // one per view
+$type-title-line: 28px;
+$type-title-weight: 650;
+$type-heading-size: 16px;    // sections, dialogs
+$type-heading-line: 24px;
+$type-subheading-size: 14px; // panel headers, tool name
+$type-subheading-line: 20px;
+$type-subheading-weight: 600;
+$type-body-size: 13px;
+$type-body-line: 20px;
+$type-body-weight: 450;
+$type-small-size: 12px;      // secondary lines, column headers, badges
+$type-small-line: 16px;
+$type-mono-size: 12px;       // IDs, dataset names, timestamps in tables
+$type-mono-line: 18px;
+$type-mono-sm-size: 11px;    // counts in nav, kbd, provenance
+$type-mono-sm-line: 16px;
+$weight-medium: 500;         // nav links, badges
+$weight-strong: 600;         // emphasis, labels, buttons
+
+// ── Tools tokens: spacing ───────────────────────────────────────────────────
+// The 4px grid: sp-4 inside controls, sp-8 between controls and as cell
+// padding, sp-12 panel padding, sp-16 page gutter, sp-24 between sections,
+// sp-32 only in empty states.
+$sp-2: px-to-rem(2px);
+$sp-4: px-to-rem(4px);
+$sp-6: px-to-rem(6px);
+$sp-8: px-to-rem(8px);
+$sp-12: px-to-rem(12px);
+$sp-16: px-to-rem(16px);
+$sp-24: px-to-rem(24px);
+$sp-32: px-to-rem(32px);
+
+// ── Tools tokens: fixed heights and widths ──────────────────────────────────
+// These set the density; every padding below is derived from them.
+$control-sm: 24px;        // small buttons and inputs in rows and toolbars
+$control-md: 28px;        // default button, input, select, nav link
+$control-lg: 32px;        // the one main search of a view
+$row-dense: 24px;         // logs, statements
+$row-compact: 28px;       // default table row and side-nav item
+$row-comfortable: 36px;   // rows with two lines or inline controls
+$bar-height: 40px;        // AppBar and Toolbar
+$panel-header: 36px;      // panel and dialog headers
+$badge-height: 20px;
+$sidebar-width: 232px;
+
+// ── Tools tokens: radii and shadows ─────────────────────────────────────────
+// Nothing casts a shadow at rest; shadows are for menus and dialogs.
+$radius-xs: px-to-rem(2px);  // marks, kbd
+$radius-sm: px-to-rem(4px);  // controls, nav items
+$radius-md: px-to-rem(6px);  // panels, tables, menus, notices
+$radius-lg: px-to-rem(8px);  // dialogs only
+$radius-pill: 50rem;         // badges, counters, avatar
+$shadow-sm: 0 1px 2px rgba($gray-900, 0.06);    // a scrolled sticky header
+$shadow-md: 0 8px 16px rgba($gray-900, 0.12);   // menus, popovers
+$shadow-lg: 0 16px 48px rgba($gray-900, 0.175); // dialogs
+
+// ── Fonts ────────────────────────────────────────────────────────────────────
+// Both faces are served from assets.opensanctions.org via @font-face in
+// globals.scss; nothing is bundled.
+$font-family-sans-serif: "Mona Sans", system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+$font-family-base: $font-family-sans-serif;
+$font-family-monospace: "Monaspace Argon", ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+
+// ── Colours ──────────────────────────────────────────────────────────────────
+// Status colours are the dark end of each ramp so they hold 4.5:1 as text.
+$primary: $accent-fill;
+$success: $green-700;
+$info: $cyan-800;
+$warning: $yellow-800;
+$danger: $red-800;
+$success-subtle: $green-50;
+$info-subtle: $cyan-50;
+$warning-subtle: $yellow-50;
+$danger-subtle: $red-50;
+$light: $bg-inset;
+$dark: $gray-800;
+
+$link-color: $accent;
+$link-hover-color: $accent-hover;
+$link-decoration: none;
+$link-hover-decoration: underline;
+$code-color: $red-800; // inline <code> in prose only; IDs in tables stay $fg
+$mark-bg: $yellow-100;  // search-hit highlight
+
+$body-bg: $bg;
+$body-color: $fg;
+$text-muted: $fg-muted;
+$body-secondary-color: $fg-muted;
+$body-tertiary-color: $fg-subtle;
+$border-color: $border;
+$input-border-color: $border-strong;
+$color-contrast-dark: $dark;
+
+$theme-colors: (
+  "primary":   $primary,
+  "secondary": $fg-muted,
+  "success":   $success,
+  "info":      $info,
+  "warning":   $warning,
+  "danger":    $danger,
+  "light":     $light,
+  "dark":      $dark
+);
+
+// ── Type ─────────────────────────────────────────────────────────────────────
+$font-size-base: px-to-rem($type-body-size);
+$line-height-base: divide($type-body-line, $type-body-size);
+$font-weight-base: $type-body-weight;
+$font-weight-medium: $weight-medium;
+$font-weight-semibold: $weight-strong;
+$font-size-sm: px-to-rem($type-small-size);
+$font-size-lg: px-to-rem($type-subheading-size);
+
+$h1-font-size: px-to-rem($type-title-size);
+$h2-font-size: px-to-rem($type-heading-size);
+$h3-font-size: px-to-rem($type-subheading-size);
+$h4-font-size: $font-size-base;
+$h5-font-size: $font-size-base;
+$h6-font-size: $font-size-base;
+$headings-font-weight: $type-title-weight;
+$headings-color: $fg;
+$headings-margin-bottom: $sp-8;
+
+// ── Spacing ──────────────────────────────────────────────────────────────────
+// Utility classes (p-2, gap-3, …) use the same scale as the $sp-* tokens.
+$spacer: $sp-16;
+$spacers: (
+  0: 0,
+  1: $sp-4,
+  2: $sp-8,
+  3: $sp-12,
+  4: $sp-16,
+  5: $sp-24,
+  6: $sp-32
+);
+
+// ── Density ──────────────────────────────────────────────────────────────────
+// Vertical padding is whatever is left of a fixed height after the line and
+// the borders: controls have a border on both sides, table rows one below.
+$border-width: 1px;
+
+@function fill-height($height, $line, $borders) {
+  @return px-to-rem(divide($height - $line - $borders * $border-width, 2));
+}
+
+$input-btn-padding-y: fill-height($control-md, $type-body-line, 2);
+$input-btn-padding-x: $sp-8;
+$input-btn-padding-y-sm: fill-height($control-sm, $type-small-size * $line-height-base, 2);
+$input-btn-padding-x-sm: $sp-6;
+$input-btn-font-size-sm: $font-size-sm;
+$input-btn-padding-y-lg: fill-height($control-lg, $type-body-line, 2);
+$input-btn-padding-x-lg: $sp-8;
+$input-btn-font-size-lg: $font-size-base;
+$btn-font-weight: $weight-strong;
+
+$table-cell-padding-y: fill-height($row-compact, $type-body-line, 1);
+$table-cell-padding-x: $sp-8;
+$table-cell-padding-y-sm: fill-height($row-dense, $type-body-line, 1);
+$table-cell-padding-x-sm: $sp-8;
+$table-th-font-weight: $weight-strong;
+
+$card-spacer-y: $sp-12;
+$card-spacer-x: $sp-12;
+$card-cap-padding-y: fill-height($panel-header, $type-body-line, 1);
+$card-cap-padding-x: $sp-12;
+$card-cap-bg: $bg-muted;
+
+// ── Radii, shadows, focus ────────────────────────────────────────────────────
+$border-radius: $radius-sm;
+$border-radius-sm: $radius-xs;
+$border-radius-lg: $radius-md;
+$border-radius-pill: $radius-pill;
+$card-border-radius: $radius-md;
+$modal-content-border-radius: $radius-lg;
+
+$box-shadow-sm: $shadow-sm;
+$box-shadow: $shadow-md;
+$box-shadow-lg: $shadow-lg;
+
+$focus-ring-width: 2px; // literal: the Tools focus ring is a fixed 2px outline
+$focus-ring-opacity: 1;
+$focus-ring-color: $focus;
+$input-focus-border-color: $focus;
+
+// ── Badges ───────────────────────────────────────────────────────────────────
+// Quiet grey pills (colour set in globals.scss); a coloured badge marks only
+// the exception, never a healthy state. Badges have line-height 1.
+$badge-font-size: px-to-rem($type-small-size);
+$badge-font-weight: $weight-medium;
+$badge-padding-y: px-to-rem(divide($badge-height - $type-small-size, 2));
+$badge-padding-x: $sp-6;
+$badge-border-radius: $radius-pill;
+
+// ── Tooltips ─────────────────────────────────────────────────────────────────
+// Wide enough to read a full note in a few lines rather than a narrow column.
+$tooltip-font-size: $font-size-sm;
+$tooltip-max-width: px-to-rem(360px);
+$tooltip-color: $white;
+$tooltip-bg: $gray-900;
+$tooltip-border-radius: $radius-md;
+$tooltip-opacity: 1;
+$tooltip-padding-y: $sp-6;
+$tooltip-padding-x: $sp-8;
+
+// ── Bootstrap import boundary ────────────────────────────────────────────────
+// No Bootstrap-known variable below this line.
+@import "bootstrap/scss/variables";
+@import "bootstrap/scss/mixins";
+
+// ── kontrol layout tokens ────────────────────────────────────────────────────
+$font-size-xs: px-to-rem($type-mono-sm-size); // counts, avatar initials
+$hairline: $border-width;      // gap between stacked nav items
+$mark-size: 20px;              // the OpenSanctions mark in the AppBar
+$avatar-size: $control-sm;
+$counter-size: 18px;           // round count badges in nav
+$search-width: 240px;          // the AppBar search
+$filter-width: 320px;          // a view's main search field
+$menu-width: 240px;            // dropdown menus of filter chips
+$menu-max-height: 280px;       // scrolling list inside a dropdown menu
+$chip-icon-size: 12px;         // the + in a filter chip
+$pill-icon-size: 10px;         // the × in a filter pill
+$cell-max-width: 360px;        // longest a single-line table cell gets
+$split-cell-max-width: 280px;  // the same, in the list column of a split view
+$column-main: 560px;           // split views: the wide main column …
+$column-side: 320px;           // … and its side column
+$column-list: 520px;           // list/detail views: the list …
+$column-detail: 440px;         // … and the detail pane
+$column-account: 720px;        // single-column pages such as Account
+
+// Each source status with its text colour and badge fill.
+$status-colors: (
+  (live, $success, $success-subtle),
+  (pending, $warning, $warning-subtle),
+  (untracked, $info, $info-subtle),
+  (closed, $fg-muted, $bg-inset),
+  (deprecated, $danger, $danger-subtle),
+);
+$icon-size: 1em;               // inline icons follow the text size
+
+// ── Mixins ───────────────────────────────────────────────────────────────────
+
+// The identity monospace for identifiers, dates, counts and kbd, with the
+// platform's default smoothing to keep the mono face crisp.
+@mixin code-font {
+  font-family: $font-family-monospace;
+  -webkit-font-smoothing: auto;
+  -moz-osx-font-smoothing: auto;
+  text-rendering: optimizeLegibility;
+  font-feature-settings: 'kern' 1;
+}
+
+// Small mono counts (nav counters, side-nav counts).
+@mixin count-font {
+  @include code-font;
+  font-size: $font-size-xs;
+  font-variant-numeric: tabular-nums;
+}
+
+// A horizontal strip of controls: toolbars, filter rows and footers.
+@mixin strip {
+  display: flex;
+  align-items: center;
+  gap: $sp-8;
+  padding: 0 $sp-12;
+}
+
+// The muted footer under a list or panel; pair with `strip`.
+@mixin strip-footer {
+  justify-content: space-between;
+  padding-top: $sp-8;
+  padding-bottom: $sp-8;
+  background: $bg-muted;
+  font-size: $font-size-sm;
+  color: $fg-muted;
+}
+
+// An unstyled list whose items are rows separated by the hairline.
+@mixin row-list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+
+  > li {
+    padding: $sp-6 $sp-12;
+    border-top: $border-width solid $border;
+
+    &:first-child {
+      border-top: 0;
+    }
+  }
+}
+
+// Column headers of a data table.
+@mixin table-head {
+  background: $bg-muted;
+  color: $fg-muted;
+  white-space: nowrap;
+}
+
+// A bordered, scrolling frame around a data table and its footer.
+@mixin table-frame {
+  border: $border-width solid $border;
+  border-radius: $radius-md;
+  overflow: auto;
+
+  th {
+    @include table-head;
+  }
+
+  td {
+    white-space: nowrap;
+  }
+
+  tbody tr:last-child td {
+    border-bottom: 0;
+  }
+}
+
+// A single-line cell that ellipsises instead of growing the table.
+@mixin clip($max-width: $cell-max-width) {
+  max-width: $max-width;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}

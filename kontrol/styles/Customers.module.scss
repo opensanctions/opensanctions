@@ -1,0 +1,191 @@
+@import "./variables.scss";
+
+.page {
+  display: flex;
+  flex-direction: column;
+  min-height: 100%;
+}
+
+.layout {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: stretch;
+  flex: 1;
+}
+
+.main {
+  flex: 999 1 px-to-rem($column-main);
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: $sp-12;
+  padding: $sp-16;
+}
+
+.aside {
+  flex: 1 1 px-to-rem($column-side);
+  min-width: 0;
+  padding: $sp-16;
+  background: $bg-muted;
+  border-left: $border-width solid $border;
+}
+
+.frame {
+  @include table-frame;
+}
+
+.foot {
+  @include strip;
+  @include strip-footer;
+  border-top: $border-width solid $border;
+}
+
+.num {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+
+.filters {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: $sp-8;
+}
+
+.summary {
+  margin-left: auto;
+  color: $fg-muted;
+  font-variant-numeric: tabular-nums;
+}
+
+.wrap {
+  white-space: normal !important;
+}
+
+.issues {
+  white-space: nowrap;
+}
+
+.closed {
+  color: $fg-muted;
+}
+
+.empty {
+  padding: $sp-32;
+  text-align: center;
+  color: $fg-muted;
+}
+
+.header {
+  font-weight: $headings-font-weight;
+}
+
+.form {
+  display: flex;
+  flex-direction: column;
+  gap: $sp-12;
+}
+
+.combo {
+  position: relative;
+}
+
+.menu {
+  top: 100%;
+  left: 0;
+  right: 0;
+  max-height: px-to-rem($menu-max-height);
+  overflow-y: auto;
+  padding: $sp-4;
+  box-shadow: $shadow-md;
+}
+
+.option {
+  display: flex;
+  align-items: center;
+  gap: $sp-8;
+  min-height: px-to-rem($row-compact);
+  padding: 0 $sp-8;
+  border-radius: $radius-sm;
+  cursor: pointer;
+
+  &:global(.active) {
+    color: $fg;
+    background: $bg-selected;
+  }
+}
+
+.optionName {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.optionMeta {
+  font-size: $font-size-sm;
+  color: $fg-subtle;
+  white-space: nowrap;
+}
+
+.none {
+  padding: $sp-6 $sp-8;
+  font-size: $font-size-sm;
+  color: $fg-muted;
+}
+
+.submit {
+  display: flex;
+  align-items: center;
+  gap: $sp-12;
+
+  :global(.btn) {
+    flex-shrink: 0;
+  }
+}
+
+.form :global(.form-text) kbd {
+  @include count-font;
+  padding: 0 $sp-4;
+  color: $fg;
+  background: $bg-inset;
+  border-radius: $radius-xs;
+}
+
+.actions {
+  position: sticky;
+  right: 0;
+  width: px-to-rem($control-md);
+  padding-top: 0 !important;
+  padding-bottom: 0 !important;
+  vertical-align: middle;
+  text-align: center;
+  background: var(--bs-table-bg);
+  box-shadow: inset $border-width 0 0 $border !important;
+}
+
+.delete {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: px-to-rem($control-sm);
+  height: px-to-rem($control-sm);
+  padding: 0;
+  color: $fg-muted;
+  border: 0;
+
+  &:hover {
+    color: $danger;
+    background: $danger-subtle;
+  }
+}
+
+.deleteIcon {
+  width: px-to-rem($chip-icon-size);
+  height: px-to-rem($chip-icon-size);
+}
+
+.optional {
+  color: $fg-subtle;
+  font-weight: $font-weight-base;
+}

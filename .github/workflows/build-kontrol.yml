@@ -1,0 +1,57 @@
+name: Build kontrol
+
+on:
+  workflow_dispatch: {}
+  push:
+    branches:
+      - main
+    paths:
+      - "kontrol/**"
+      - ".github/workflows/build-kontrol.yml"
+  pull_request:
+    paths:
+      - "kontrol/**"
+      - ".github/workflows/build-kontrol.yml"
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.ref != 'refs/heads/main' }}
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:15
+        env:
+          POSTGRES_PASSWORD: kontrol
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd="pg_isready -U postgres" --health-interval=5s --health-timeout=5s --health-retries=10
+    env:
+      # The tests create and drop their own database on this server.
+      KONTROL_TEST_DATABASE_URL: postgresql://postgres:kontrol@localhost:5432/postgres
+    defaults:
+      run:
+        working-directory: kontrol
+    steps:
+      - uses: actions/checkout@v7
+      # Matches the node:26-slim runtime image.
+      - uses: actions/setup-node@v7
+        with:
+          node-version: "26"
+          cache: "npm"
+          cache-dependency-path: kontrol/package-lock.json
+      - run: npm ci
+      - run: npm run lint
+      # PageProps and RouteContext are generated globals; a fresh checkout has no .next/types.
+      - run: npx next typegen
+      - run: npx tsc --noEmit
+      - run: npm test
+      - run: npm run check-openapi
+      - run: npm run check-styles
+      - run: npm run build

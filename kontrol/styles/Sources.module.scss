@@ -1,0 +1,201 @@
+@import "./variables.scss";
+
+.layout {
+  display: flex;
+  min-height: 100%;
+}
+
+.content {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+.filters {
+  @include strip;
+  flex-wrap: wrap;
+  min-height: px-to-rem($bar-height);
+  padding-top: $sp-6;
+  padding-bottom: $sp-6;
+  border-bottom: $border-width solid $border;
+
+  input[type="search"] {
+    width: px-to-rem($filter-width);
+    max-width: 100%;
+  }
+}
+
+// An add-filter chip: dashed until it carries a value.
+.chip {
+  display: inline-flex;
+  align-items: center;
+  gap: $sp-4;
+  height: px-to-rem($control-sm);
+  padding: 0 $sp-8;
+  font-size: $font-size-sm;
+  font-weight: $font-weight-medium;
+  color: $fg-muted;
+  background: $bg;
+  border: $border-width dashed $border-strong;
+  border-radius: $radius-pill;
+
+  &:hover,
+  &[aria-expanded="true"] {
+    color: $fg;
+    border-color: $fg-subtle;
+  }
+}
+
+.chipIcon {
+  width: px-to-rem($chip-icon-size);
+  height: px-to-rem($chip-icon-size);
+}
+
+.pill {
+  @extend .chip;
+  gap: $sp-2;
+  padding-right: $sp-2;
+  color: $fg;
+  border-style: solid;
+
+  strong {
+    font-weight: $font-weight-semibold;
+  }
+
+  a {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: px-to-rem($badge-height);
+    height: px-to-rem($badge-height);
+    border-radius: $radius-pill;
+    color: $fg-muted;
+
+    &:hover {
+      background: $bg-inset;
+      color: $fg;
+    }
+  }
+}
+
+.pillIcon {
+  width: px-to-rem($pill-icon-size);
+  height: px-to-rem($pill-icon-size);
+}
+
+.menu {
+  min-width: px-to-rem($menu-width);
+  padding: $sp-4;
+  box-shadow: $shadow-md;
+
+  input {
+    margin-bottom: $sp-4;
+  }
+}
+
+.groupLabel {
+  padding: $sp-4 $sp-8;
+  font-size: $font-size-sm;
+  font-weight: $font-weight-semibold;
+  color: $fg-muted;
+}
+
+.menuList {
+  max-height: px-to-rem($menu-max-height);
+  overflow-y: auto;
+}
+
+.menuItem {
+  display: flex;
+  align-items: center;
+  gap: $sp-8;
+  height: px-to-rem($row-compact);
+  padding: 0 $sp-8;
+  border-radius: $radius-sm;
+
+  &:hover,
+  &:focus {
+    background: $bg-selected;
+  }
+}
+
+.menuCode {
+  @include code-font;
+  min-width: px-to-rem($control-sm);
+}
+
+.menuCount {
+  margin-left: auto;
+  color: $fg-subtle;
+  font-variant-numeric: tabular-nums;
+}
+
+.empty {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: $sp-8;
+  padding: $sp-32;
+  text-align: center;
+  color: $fg-muted;
+
+  strong {
+    color: $fg;
+    font-weight: $headings-font-weight;
+  }
+}
+
+.body {
+  padding: $sp-16;
+}
+
+.frame {
+  @include table-frame;
+}
+
+.name {
+  @include clip;
+}
+
+.labels {
+  :global(.badge) {
+    margin-right: $sp-4;
+  }
+}
+
+.labelLink:hover {
+  text-decoration: none;
+  filter: brightness(0.92); // literal: the Tools hover darkening for clickable badges
+}
+
+.sortLink {
+  display: inline-flex;
+  align-items: center;
+  gap: $sp-4;
+  color: inherit;
+
+  &:hover {
+    color: $fg;
+    text-decoration: none;
+  }
+}
+
+.sortIcon {
+  width: px-to-rem($chip-icon-size);
+  height: px-to-rem($chip-icon-size);
+}
+
+.ascending {
+  transform: rotate(180deg); // literal: flips the down chevron to point up
+}
+
+.idle {
+  color: $fg-subtle;
+}
+
+.foot {
+  @include strip;
+  @include strip-footer;
+  border-top: $border-width solid $border;
+}

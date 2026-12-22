@@ -1,0 +1,107 @@
+'use server'
+
+import { revalidatePath } from 'next/cache'
+import { redirect } from 'next/navigation'
+import { z } from 'zod'
+
+import { act } from '@/lib/api'
+import { currentUser } from '@/lib/auth'
+import { getDb } from '@/lib/db'
+import { HubSpotNotConfiguredError, findCompanies, searchCachedCompanies } from '@/lib/hubspot'
+import { confirmSource, mergeSources } from '@/lib/merge'
+import { MergeBody, SignalBody, SignalChangesBody, parse } from '@/lib/schemas'
+import type { Company, SourceSummary } from '@/lib/schemas'
+import { createSignal, deleteSignal, listSignals, updateSignal } from '@/lib/signals'
+import { lookupSources } from '@/lib/sources'
+import { runSync } from '@/lib/sync'
+import type { SyncResult } from '@/lib/sync'
+
+export type SyncState = { result?: SyncResult; error?: string } | null
+
+const Id = z.int({ error: 'Unknown id' })
+
+/** Run the catalog and GitHub sync for the signed-in user and refresh every page. */
+export async function syncAction(): Promise<SyncState> {
+  if (!(await currentUser())) return { error: 'Not signed in' }
+  try {
+    const result = await runSync(getDb())
+    revalidatePath('/', 'layout')
+    return { result }
+  } catch (error) {
+    return { error: error instanceof Error ? error.message : 'Sync failed' }
+  }
+}
+
+/** Merge sources into a source as the signed-in user. */
+export async function mergeAction(id: number, body: z.input<typeof MergeBody>): Promise<{ error?: string }> {
+  const { error } = await act((user) => mergeSources(getDb(), parse(Id, id), parse(MergeBody, body).sources, user))
+  return { error }
+}
+
+function backToQueue(error?: string): never {
+  redirect(error ? `/unlinked?error=${encodeURIComponent(error)}` : '/unlinked')
+}
+
+/** Merge a stub into the source its dataset belongs to, then return to the catalog linking queue. */
+export async function linkStubAction(targetId: number, stubId: number): Promise<void> {
+  const { error } = await act((user) => mergeSources(getDb(), parse(Id, targetId), [parse(Id, stubId)], user))
+  backToQueue(error)
+}
+
+/** Confirm a stub as a source in its own right, then return to the catalog linking queue. */
+export async function confirmStubAction(stubId: number): Promise<void> {
+  const { error } = await act((user) => confirmSource(getDb(), parse(Id, stubId), user))
+  backToQueue(error)
+}
+
+const PICKER_LIMIT = 8
+
+/** Find sources for the Add signal form by free text. */
+export async function findSourcesAction(q: string): Promise<SourceSummary[]> {
+  if (!(await currentUser()) || !q.trim()) return []
+  return lookupSources(getDb(), q.trim(), PICKER_LIMIT)
+}
+
+export type CompanyResults = { companies: Company[]; warning?: string }
+
+/** Find companies for the Add signal form, falling back to cached ones when HubSpot can't be searched. */
+export async function findCompaniesAction(q: string): Promise<CompanyResults> {
+  const text = q.trim()
+  if (!(await currentUser()) || !text) return { companies: [] }
+  const db = getDb()
+  try {
+    return { companies: await findCompanies(db, text, PICKER_LIMIT) }
+  } catch (error) {
+    const companies = await searchCachedCompanies(db, text, PICKER_LIMIT)
+    if (error instanceof HubSpotNotConfiguredError) return { companies, warning: 'HubSpot is not configured' }
+    return { companies, warning: 'HubSpot search failed' }
+  }
+}
+
+/** Return when a company last asked for a source, so the form can flag a repeat request. */
+export async function lastRequestedAction(company: string, source: number): Promise<string | null> {
+  if (!(await currentUser())) return null
+  const page = await listSignals(getDb(), { company, source: parse(Id, source) }, 1, 0)
+  return page.signals[0]?.requested_on ?? null
+}
+
+/** Record a signal as the signed-in user and refresh every page. */
+export async function addSignalAction(body: z.input<typeof SignalBody>): Promise<{ company?: Company; error?: string }> {
+  const { result, error } = await act((user) => createSignal(getDb(), parse(SignalBody, body), user))
+  return { company: result?.company, error }
+}
+
+/** Correct a signal as the signed-in user and refresh every page. */
+export async function updateSignalAction(
+  id: number,
+  changes: z.input<typeof SignalChangesBody>,
+): Promise<{ error?: string }> {
+  const { error } = await act((user) => updateSignal(getDb(), parse(Id, id), parse(SignalChangesBody, changes), user))
+  return { error }
+}
+
+/** Delete a signal as the signed-in user and refresh every page. */
+export async function deleteSignalAction(id: number): Promise<{ error?: string }> {
+  const { error } = await act((user) => deleteSignal(getDb(), parse(Id, id), user))
+  return { error }
+}

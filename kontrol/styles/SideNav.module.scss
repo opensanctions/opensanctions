@@ -1,0 +1,50 @@
+@import "./variables.scss";
+
+.sidenav {
+  flex: none;
+  display: flex;
+  flex-direction: column;
+  gap: $hairline;
+  width: px-to-rem($sidebar-width);
+  padding: $sp-8;
+  background: $bg-muted;
+  border-right: $border-width solid $border;
+
+  a {
+    display: flex;
+    align-items: center;
+    gap: $sp-8;
+    height: px-to-rem($row-compact);
+    padding: 0 $sp-8;
+    border-radius: $radius-sm;
+    color: $fg;
+
+    &:hover {
+      background: $bg-inset;
+      text-decoration: none;
+    }
+
+    &[aria-current="page"] {
+      background: $accent-fill;
+      color: $on-accent;
+      font-weight: $font-weight-semibold;
+
+      .count {
+        color: $on-accent;
+      }
+    }
+  }
+}
+
+.label {
+  padding: $sp-4 $sp-8;
+  font-size: $font-size-sm;
+  font-weight: $font-weight-semibold;
+  color: $fg-muted;
+}
+
+.count {
+  margin-left: auto;
+  @include count-font;
+  color: $fg-subtle;
+}

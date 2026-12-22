@@ -1,0 +1,67 @@
+@import "./variables.scss";
+
+.cell {
+  display: flex;
+  align-items: center;
+  max-width: $cell-max-width;
+}
+
+.note {
+  @include clip(none);
+  min-width: 0;
+}
+
+.tooltip {
+  white-space: pre-line;
+  text-align: left;
+}
+
+.host {
+  color: $fg-subtle;
+}
+
+.link {
+  display: inline-flex;
+  flex: none;
+  margin-left: $sp-4;
+  color: $fg-muted;
+
+  &:hover {
+    color: $accent-hover;
+  }
+}
+
+.edit {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: px-to-rem($control-sm);
+  height: px-to-rem($control-sm);
+  flex: none;
+  margin-left: $sp-2;
+  padding: 0;
+  color: $fg-subtle;
+  border: 0;
+
+  &:hover {
+    color: $fg;
+    background: $bg-inset;
+  }
+}
+
+.icon {
+  width: px-to-rem($chip-icon-size);
+  height: px-to-rem($chip-icon-size);
+}
+
+.form {
+  display: flex;
+  flex-direction: column;
+  gap: $sp-6;
+}
+
+.actions {
+  display: flex;
+  align-items: center;
+  gap: $sp-8;
+}

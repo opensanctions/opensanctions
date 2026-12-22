@@ -1,0 +1,45 @@
+{
+  "name": "kontrol",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "next dev --turbopack",
+    "build": "next build",
+    "start": "next start",
+    "lint": "eslint",
+    "lint-fix": "eslint --fix",
+    "test": "vitest run",
+    "migrate": "node scripts/migrate.ts",
+    "sync": "node scripts/sync.ts",
+    "create-user": "node scripts/create-user.ts",
+    "check-openapi": "node scripts/check-openapi.ts",
+    "check-styles": "node scripts/check-styles.ts"
+  },
+  "dependencies": {
+    "bootstrap": "^5.3.9",
+    "kysely": "^0.29.9",
+    "next": "16.5.1",
+    "pg": "^8.23.1",
+    "react": "^19.3.1",
+    "react-bootstrap": "^2.10.10",
+    "react-dom": "^19.3.1",
+    "zod": "^4.6.7"
+  },
+  "devDependencies": {
+    "@testing-library/jest-dom": "^8.0.0",
+    "@testing-library/react": "^16.3.3",
+    "@types/node": "^26",
+    "@types/pg": "^8.23.1",
+    "@types/react": "^19",
+    "@types/react-dom": "^19",
+    "@vitejs/plugin-react": "^6.4.0",
+    "babel-plugin-react-compiler": "^1.0.0",
+    "eslint": "^10.15.0",
+    "eslint-config-next": "^16.4.6",
+    "jsdom": "^31.3.0",
+    "sass": "^1.108.2",
+    "typescript": "^6",
+    "vitest": "^5.1.2"
+  }
+}
