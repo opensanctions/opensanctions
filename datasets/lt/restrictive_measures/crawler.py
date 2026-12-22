@@ -9,7 +9,6 @@ from zavod import Context, Entity
 from zavod import helpers as h
 from zavod.extract import zyte_api
 from zavod.extract.names.clean import LangText
-from zavod.stateful.review import assert_all_accepted
 
 # rigour.mime.types.DOCX is truncated ("...wordprocessing"), so it never matches.
 DOCX_MIME_TYPE = (
@@ -132,4 +131,4 @@ def crawl(context: Context) -> None:
         for row in csv.DictReader(fh):
             crawl_row(context, row)
 
-    assert_all_accepted(context, raise_on_unaccepted=False)
+    h.assert_all_names_accepted(context, raise_on_unaccepted=False)
