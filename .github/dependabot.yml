@@ -28,6 +28,9 @@ updates:
       - dependency-name: "eslint"
         update-types:
           - "version-update:semver-major" # Remove once we safely upgrade to eslint 10
+      - dependency-name: "sass"
+        update-types:
+          - "version-update:semver-major" # Remove once bootstrap compiles with sass 2
 
   - package-ecosystem: "github-actions"
     directory: "/"
