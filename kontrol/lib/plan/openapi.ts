@@ -60,6 +60,7 @@ export const operations: Operation[] = [
     method: 'get',
     path: '/api/plan/sources',
     operationId: 'listSources',
+    permission: 'plan:read',
     tag: 'Sources',
     summary: 'List sources',
     description:
@@ -73,6 +74,7 @@ export const operations: Operation[] = [
     method: 'get',
     path: '/api/plan/sources/facets',
     operationId: 'getSourceFacets',
+    permission: 'plan:read',
     tag: 'Sources',
     summary: 'Count sources by status, label and territory',
     description:
@@ -84,6 +86,7 @@ export const operations: Operation[] = [
     method: 'get',
     path: '/api/plan/sources/{id}',
     operationId: 'getSource',
+    permission: 'plan:read',
     tag: 'Sources',
     summary: 'Get a source with everything linked to it',
     description:
@@ -96,6 +99,7 @@ export const operations: Operation[] = [
     method: 'post',
     path: '/api/plan/sync',
     operationId: 'sync',
+    permission: 'plan:write',
     tag: 'Sync',
     summary: 'Mirror the catalogs and planning issues',
     description:
@@ -113,6 +117,7 @@ export const operations: Operation[] = [
     method: 'get',
     path: '/api/plan/sources/lookup',
     operationId: 'lookupSources',
+    permission: 'plan:read',
     tag: 'Sources',
     summary: 'Look up sources by free text',
     description:
@@ -128,6 +133,7 @@ export const operations: Operation[] = [
     method: 'post',
     path: '/api/plan/sources',
     operationId: 'createSource',
+    permission: 'plan:write',
     tag: 'Sources',
     summary: 'Create a source',
     description:
@@ -140,6 +146,7 @@ export const operations: Operation[] = [
     method: 'patch',
     path: '/api/plan/sources/{id}',
     operationId: 'renameSource',
+    permission: 'plan:write',
     tag: 'Sources',
     summary: 'Rename a source',
     description:
@@ -157,6 +164,7 @@ export const operations: Operation[] = [
     method: 'get',
     path: '/api/plan/sources/{id}/similar',
     operationId: 'listSimilarSources',
+    permission: 'plan:read',
     tag: 'Sources',
     summary: 'List sources similar to a source',
     description:
@@ -171,6 +179,7 @@ export const operations: Operation[] = [
     method: 'post',
     path: '/api/plan/sources/{id}/aliases',
     operationId: 'addSourceAlias',
+    permission: 'plan:write',
     tag: 'Sources',
     summary: 'Add an alias to a source',
     description:
@@ -189,6 +198,7 @@ export const operations: Operation[] = [
     method: 'delete',
     path: '/api/plan/sources/{id}/aliases',
     operationId: 'removeSourceAlias',
+    permission: 'plan:write',
     tag: 'Sources',
     summary: 'Remove an alias from a source',
     description:
@@ -206,6 +216,7 @@ export const operations: Operation[] = [
     method: 'post',
     path: '/api/plan/sources/{id}/territories',
     operationId: 'addSourceTerritory',
+    permission: 'plan:write',
     tag: 'Sources',
     summary: 'Add a territory to a source',
     description:
@@ -224,6 +235,7 @@ export const operations: Operation[] = [
     method: 'delete',
     path: '/api/plan/sources/{id}/territories/{code}',
     operationId: 'removeSourceTerritory',
+    permission: 'plan:write',
     tag: 'Sources',
     summary: 'Remove a territory from a source',
     description:
@@ -240,6 +252,7 @@ export const operations: Operation[] = [
     method: 'post',
     path: '/api/plan/sources/{id}/merge',
     operationId: 'mergeSources',
+    permission: 'plan:write',
     tag: 'Sources',
     summary: 'Merge sources into a source',
     description:
@@ -261,6 +274,7 @@ export const operations: Operation[] = [
     method: 'post',
     path: '/api/plan/sources/{id}/confirm',
     operationId: 'confirmSource',
+    permission: 'plan:write',
     tag: 'Sources',
     summary: 'Confirm a stub as a source',
     description:
@@ -273,6 +287,7 @@ export const operations: Operation[] = [
     method: 'get',
     path: '/api/plan/datasets/{name}/source',
     operationId: 'getDatasetSource',
+    permission: 'plan:read',
     tag: 'Links',
     summary: "Get a dataset's source",
     description:
@@ -288,6 +303,7 @@ export const operations: Operation[] = [
     method: 'get',
     path: '/api/plan/datasets/unlinked',
     operationId: 'listUnlinkedDatasets',
+    permission: 'plan:read',
     tag: 'Links',
     summary: 'List datasets whose source is a stub',
     description:
@@ -300,6 +316,7 @@ export const operations: Operation[] = [
     method: 'get',
     path: '/api/plan/datasets/delivered',
     operationId: 'listDeliveredDatasets',
+    permission: 'plan:read',
     tag: 'Customers',
     summary: 'List recently published datasets that customers asked for',
     description:
@@ -315,6 +332,7 @@ export const operations: Operation[] = [
     method: 'get',
     path: '/api/plan/issues/{number}',
     operationId: 'getIssue',
+    permission: 'plan:read',
     tag: 'Links',
     summary: 'Get an issue and its source',
     description:
@@ -327,6 +345,7 @@ export const operations: Operation[] = [
     method: 'put',
     path: '/api/plan/datasets/{name}/source',
     operationId: 'moveDataset',
+    permission: 'plan:write',
     tag: 'Links',
     summary: 'Move a dataset to a source',
     description:
@@ -344,6 +363,7 @@ export const operations: Operation[] = [
     method: 'put',
     path: '/api/plan/issues/{number}/source',
     operationId: 'moveIssue',
+    permission: 'plan:write',
     tag: 'Links',
     summary: 'Move an issue to a source',
     description:
@@ -361,6 +381,7 @@ export const operations: Operation[] = [
     method: 'get',
     path: '/api/plan/companies/lookup',
     operationId: 'lookupCompanies',
+    permission: 'plan:write',
     tag: 'Customers',
     summary: 'Look up HubSpot companies',
     description:
@@ -379,6 +400,7 @@ export const operations: Operation[] = [
     method: 'get',
     path: '/api/plan/signals',
     operationId: 'listSignals',
+    permission: 'plan:read',
     tag: 'Customers',
     summary: 'List signals',
     description:
@@ -390,6 +412,7 @@ export const operations: Operation[] = [
     method: 'post',
     path: '/api/plan/signals',
     operationId: 'createSignal',
+    permission: 'plan:write',
     tag: 'Customers',
     summary: 'Record a customer request for a source',
     description:
@@ -407,6 +430,7 @@ export const operations: Operation[] = [
     method: 'patch',
     path: '/api/plan/signals/{id}',
     operationId: 'updateSignal',
+    permission: 'plan:write',
     tag: 'Customers',
     summary: 'Correct a recorded signal',
     description:
@@ -425,6 +449,7 @@ export const operations: Operation[] = [
     method: 'delete',
     path: '/api/plan/signals/{id}',
     operationId: 'deleteSignal',
+    permission: 'plan:write',
     tag: 'Customers',
     summary: 'Remove a recorded signal',
     description:
@@ -437,6 +462,7 @@ export const operations: Operation[] = [
     method: 'get',
     path: '/api/plan/customers',
     operationId: 'listCustomers',
+    permission: 'plan:read',
     tag: 'Customers',
     summary: 'List customers and their signals',
     description:
@@ -448,6 +474,7 @@ export const operations: Operation[] = [
     method: 'get',
     path: '/api/plan/customers/{id}',
     operationId: 'getCustomer',
+    permission: 'plan:read',
     tag: 'Customers',
     summary: 'Get one customer and what they asked for',
     description:

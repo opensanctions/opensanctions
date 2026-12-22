@@ -1,6 +1,8 @@
 import { readFileSync } from 'node:fs'
 import path from 'node:path'
 import { z } from 'zod'
+import { rolesGranting } from './authz.ts'
+import type { Permission } from './authz.ts'
 import { ErrorBody } from './schemas.ts'
 
 export type Method = 'get' | 'post' | 'put' | 'patch' | 'delete'
@@ -9,6 +11,8 @@ export interface Operation {
   method: Method
   path: string
   operationId: string
+  /** What the caller must hold; the route file names the same one, and a test holds the two together. */
+  permission: Permission
   tag: string
   summary: string
   description: string
@@ -88,12 +92,18 @@ function operationObject(op: Operation): JsonSchema {
       : { description }
   }
   responses['401'] = { $ref: '#/components/responses/Unauthorized' }
+  let requires = 'Open to every account.'
+  if (op.permission !== 'any') {
+    responses['403'] = { $ref: '#/components/responses/Forbidden' }
+    const [resource, action] = op.permission.split(':')
+    requires = `Requires ${action} on ${resource}: the role ${rolesGranting(op.permission).join(' or ')}.`
+  }
   const params = [...parameters('path', op.params), ...parameters('query', op.query)]
   return {
     operationId: op.operationId,
     tags: [op.tag],
     summary: op.summary,
-    description: op.description,
+    description: `${op.description}\n\n${requires}`,
     ...(params.length > 0 ? { parameters: params } : {}),
     ...(op.body
       ? { requestBody: { required: true, content: { 'application/json': { schema: schemaRef(op.body, 'input') } } } }
@@ -130,7 +140,11 @@ export function buildOpenApi(operations: Operation[], tags: Tag[]): JsonSchema {
       responses: {
         Unauthorized: {
           description:
-            "Missing or unknown API secret, a disabled account, or a user who hasn't signed in to the web UI for over three days.",
+            "Missing or unknown API secret, a disabled account, or a user who hasn't signed in to the web UI for over two weeks.",
+          content: { 'application/json': { schema: { $ref: '#/components/schemas/Error' } } },
+        },
+        Forbidden: {
+          description: "The account's roles do not grant what the operation requires.",
           content: { 'application/json': { schema: { $ref: '#/components/schemas/Error' } } },
         },
       },

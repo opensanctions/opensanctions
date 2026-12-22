@@ -4,4 +4,4 @@ import { getDb } from '@/lib/core/db'
 
 export const dynamic = 'force-dynamic'
 
-export const GET = endpoint(async (account) => Response.json(await describeMe(getDb(), account)))
+export const GET = endpoint('any', async (account) => Response.json(await describeMe(getDb(), account)))

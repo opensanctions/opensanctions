@@ -1,11 +1,9 @@
 'use server'
 
-import { revalidatePath } from 'next/cache'
 import { redirect } from 'next/navigation'
 import { z } from 'zod'
 
-import { act } from '@/lib/core/api'
-import { currentAccount } from '@/lib/core/auth'
+import { act, ask } from '@/lib/core/api'
 import { getDb } from '@/lib/core/db'
 import { HubSpotNotConfiguredError, findCompanies, searchCachedCompanies } from '@/lib/plan/hubspot'
 import { confirmSource, mergeSources } from '@/lib/plan/merge'
@@ -23,11 +21,8 @@ const Id = z.int({ error: 'Unknown id' })
 
 /** Run the catalog and GitHub sync for the signed-in account and refresh every page. */
 export async function syncAction(): Promise<SyncState> {
-  if (!(await currentAccount())) return { error: 'Not signed in' }
   try {
-    const result = await runSync(getDb())
-    revalidatePath('/', 'layout')
-    return { result }
+    return await act('plan:write', () => runSync(getDb()))
   } catch (error) {
     return { error: error instanceof Error ? error.message : 'Sync failed' }
   }
@@ -35,7 +30,7 @@ export async function syncAction(): Promise<SyncState> {
 
 /** Merge sources into a source as the signed-in account. */
 export async function mergeAction(id: number, body: z.input<typeof MergeBody>): Promise<{ error?: string }> {
-  const { error } = await act((account) => mergeSources(getDb(), parse(Id, id), parse(MergeBody, body).sources, account))
+  const { error } = await act('plan:write', (account) => mergeSources(getDb(), parse(Id, id), parse(MergeBody, body).sources, account))
   return { error }
 }
 
@@ -45,13 +40,13 @@ function backToQueue(error?: string): never {
 
 /** Merge a stub into the source its dataset belongs to, then return to the catalog linking queue. */
 export async function linkStubAction(targetId: number, stubId: number): Promise<void> {
-  const { error } = await act((account) => mergeSources(getDb(), parse(Id, targetId), [parse(Id, stubId)], account))
+  const { error } = await act('plan:write', (account) => mergeSources(getDb(), parse(Id, targetId), [parse(Id, stubId)], account))
   backToQueue(error)
 }
 
 /** Confirm a stub as a source in its own right, then return to the catalog linking queue. */
 export async function confirmStubAction(stubId: number): Promise<void> {
-  const { error } = await act((account) => confirmSource(getDb(), parse(Id, stubId), account))
+  const { error } = await act('plan:write', (account) => confirmSource(getDb(), parse(Id, stubId), account))
   backToQueue(error)
 }
 
@@ -59,8 +54,9 @@ const PICKER_LIMIT = 8
 
 /** Find sources for the Add signal form by free text. */
 export async function findSourcesAction(q: string): Promise<SourceSummary[]> {
-  if (!(await currentAccount()) || !q.trim()) return []
-  return lookupSources(getDb(), q.trim(), PICKER_LIMIT)
+  if (!q.trim()) return []
+  const { result } = await ask('plan:read', () => lookupSources(getDb(), q.trim(), PICKER_LIMIT))
+  return result ?? []
 }
 
 export type CompanyResults = { companies: Company[]; warning?: string }
@@ -68,27 +64,29 @@ export type CompanyResults = { companies: Company[]; warning?: string }
 /** Find companies for the Add signal form, falling back to cached ones when HubSpot can't be searched. */
 export async function findCompaniesAction(q: string): Promise<CompanyResults> {
   const text = q.trim()
-  if (!(await currentAccount()) || !text) return { companies: [] }
+  if (!text) return { companies: [] }
   const db = getDb()
-  try {
-    return { companies: await findCompanies(db, text, PICKER_LIMIT) }
-  } catch (error) {
-    const companies = await searchCachedCompanies(db, text, PICKER_LIMIT)
-    if (error instanceof HubSpotNotConfiguredError) return { companies, warning: 'HubSpot is not configured' }
-    return { companies, warning: 'HubSpot search failed' }
-  }
+  const { result, error } = await ask('plan:write', async (): Promise<CompanyResults> => {
+    try {
+      return { companies: await findCompanies(db, text, PICKER_LIMIT) }
+    } catch (error) {
+      const companies = await searchCachedCompanies(db, text, PICKER_LIMIT)
+      if (error instanceof HubSpotNotConfiguredError) return { companies, warning: 'HubSpot is not configured' }
+      return { companies, warning: 'HubSpot search failed' }
+    }
+  })
+  return result ?? { companies: [], warning: error }
 }
 
 /** Return when a company last asked for a source, so the form can flag a repeat request. */
 export async function lastRequestedAction(company: string, source: number): Promise<string | null> {
-  if (!(await currentAccount())) return null
-  const page = await listSignals(getDb(), { company, source: parse(Id, source) }, 1, 0)
-  return page.signals[0]?.requested_on ?? null
+  const { result } = await ask('plan:read', () => listSignals(getDb(), { company, source: parse(Id, source) }, 1, 0))
+  return result?.signals[0]?.requested_on ?? null
 }
 
 /** Record a signal as the signed-in account and refresh every page. */
 export async function addSignalAction(body: z.input<typeof SignalBody>): Promise<{ company?: Company; error?: string }> {
-  const { result, error } = await act((account) => createSignal(getDb(), parse(SignalBody, body), account))
+  const { result, error } = await act('plan:write', (account) => createSignal(getDb(), parse(SignalBody, body), account))
   return { company: result?.company, error }
 }
 
@@ -97,12 +95,12 @@ export async function updateSignalAction(
   id: number,
   changes: z.input<typeof SignalChangesBody>,
 ): Promise<{ error?: string }> {
-  const { error } = await act((account) => updateSignal(getDb(), parse(Id, id), parse(SignalChangesBody, changes), account))
+  const { error } = await act('plan:write', (account) => updateSignal(getDb(), parse(Id, id), parse(SignalChangesBody, changes), account))
   return { error }
 }
 
 /** Delete a signal as the signed-in account and refresh every page. */
 export async function deleteSignalAction(id: number): Promise<{ error?: string }> {
-  const { error } = await act((account) => deleteSignal(getDb(), parse(Id, id), account))
+  const { error } = await act('plan:write', (account) => deleteSignal(getDb(), parse(Id, id), account))
   return { error }
 }

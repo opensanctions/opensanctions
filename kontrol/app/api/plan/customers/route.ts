@@ -4,4 +4,4 @@ import { listCustomers } from '@/lib/plan/signals'
 
 export const dynamic = 'force-dynamic'
 
-export const GET = endpoint(async () => Response.json(await listCustomers(getDb())))
+export const GET = endpoint('plan:read', async () => Response.json(await listCustomers(getDb())))

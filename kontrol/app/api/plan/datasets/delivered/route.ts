@@ -6,7 +6,7 @@ import { deliveredDatasets } from '@/lib/plan/sources'
 
 export const dynamic = 'force-dynamic'
 
-export const GET = endpoint(async (_user, request) => {
+export const GET = endpoint('plan:read', async (_user, request) => {
   const query = parseQuery(request.nextUrl.searchParams, DeliveredQuery)
   return Response.json(await deliveredDatasets(getDb(), query.days))
 })

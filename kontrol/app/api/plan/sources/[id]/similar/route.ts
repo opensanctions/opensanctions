@@ -8,7 +8,7 @@ import { similarSources } from '@/lib/plan/sources'
 
 export const dynamic = 'force-dynamic'
 
-export const GET = endpoint(async (_user, request, ctx: RouteContext<'/api/plan/sources/[id]/similar'>) => {
+export const GET = endpoint('plan:read', async (_user, request, ctx: RouteContext<'/api/plan/sources/[id]/similar'>) => {
   const query = parseQuery(request.nextUrl.searchParams, LimitQuery)
   const db = getDb()
   const sourceId = await resolveSourceId(db, intParam((await ctx.params).id, 'Source'))

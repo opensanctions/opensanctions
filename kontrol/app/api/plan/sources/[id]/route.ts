@@ -9,7 +9,7 @@ import { getSourceView } from '@/lib/plan/sources'
 
 export const dynamic = 'force-dynamic'
 
-export const GET = endpoint(async (_user, _request, ctx: RouteContext<'/api/plan/sources/[id]'>) => {
+export const GET = endpoint('plan:read', async (_user, _request, ctx: RouteContext<'/api/plan/sources/[id]'>) => {
   const db = getDb()
   const sourceId = await resolveSourceId(db, intParam((await ctx.params).id, 'Source'))
   const view = sourceId === null ? null : await getSourceView(db, sourceId)
@@ -17,7 +17,7 @@ export const GET = endpoint(async (_user, _request, ctx: RouteContext<'/api/plan
   return Response.json(view)
 })
 
-export const PATCH = endpoint(async (account, request, ctx: RouteContext<'/api/plan/sources/[id]'>) => {
+export const PATCH = endpoint('plan:write', async (account, request, ctx: RouteContext<'/api/plan/sources/[id]'>) => {
   const body = await parseBody(request, NameBody)
   const id = intParam((await ctx.params).id, 'Source')
   return Response.json(await renameSource(getDb(), id, body.name, account))

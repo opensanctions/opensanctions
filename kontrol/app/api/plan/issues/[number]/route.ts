@@ -4,7 +4,7 @@ import { getIssue } from '@/lib/plan/links'
 
 export const dynamic = 'force-dynamic'
 
-export const GET = endpoint(async (_user, _request, ctx: RouteContext<'/api/plan/issues/[number]'>) => {
+export const GET = endpoint('plan:read', async (_user, _request, ctx: RouteContext<'/api/plan/issues/[number]'>) => {
   const number = intParam((await ctx.params).number, 'Issue')
   return Response.json(await getIssue(getDb(), number))
 })

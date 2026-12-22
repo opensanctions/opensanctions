@@ -6,7 +6,7 @@ import { addTerritory, listTerritories } from '@/lib/plan/territories'
 
 export const dynamic = 'force-dynamic'
 
-export const POST = endpoint(async (account, request, ctx: RouteContext<'/api/plan/sources/[id]/territories'>) => {
+export const POST = endpoint('plan:write', async (account, request, ctx: RouteContext<'/api/plan/sources/[id]/territories'>) => {
   const body = await parseBody(request, TerritoryBody)
   const id = intParam((await ctx.params).id, 'Source')
   const db = getDb()

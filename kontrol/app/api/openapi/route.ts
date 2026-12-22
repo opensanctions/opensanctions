@@ -4,4 +4,4 @@ import { operations, tags } from '@/lib/operations'
 
 export const dynamic = 'force-dynamic'
 
-export const GET = endpoint(async () => Response.json(buildOpenApi(operations, tags)))
+export const GET = endpoint('any', async () => Response.json(buildOpenApi(operations, tags)))

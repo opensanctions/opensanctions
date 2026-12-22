@@ -6,7 +6,7 @@ import { parseQuery } from '@/lib/core/schemas'
 
 export const dynamic = 'force-dynamic'
 
-export const GET = endpoint(async (_user, request) => {
+export const GET = endpoint('plan:write', async (_user, request) => {
   const query = parseQuery(request.nextUrl.searchParams, LookupQuery)
   return Response.json(await findCompanies(getDb(), query.q, query.limit))
 })

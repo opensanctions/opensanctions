@@ -12,8 +12,14 @@ function request(authorization: string | null): Request {
 test.each([
   { name: 'resolves its account', change: {}, header: (secret: string) => `Bearer ${secret}`, ok: true },
   {
-    name: 'is refused once its user has been idle',
-    change: { signed_in_at: new Date(Date.now() - 4 * DAY) },
+    name: 'still works when its user signed in within two weeks',
+    change: { signed_in_at: new Date(Date.now() - 13 * DAY) },
+    header: (secret: string) => `Bearer ${secret}`,
+    ok: true,
+  },
+  {
+    name: 'is refused once its user has been idle for over two weeks',
+    change: { signed_in_at: new Date(Date.now() - 15 * DAY) },
     header: (secret: string) => `Bearer ${secret}`,
     ok: false,
   },

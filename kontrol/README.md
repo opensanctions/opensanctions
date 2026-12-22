@@ -29,9 +29,27 @@ until they rotate it.
 
 ## Accounts
 
-Every caller is an account: a **user**, made on first sign-in as a `viewer`, or a **job**, made by an operator.
+Every caller is an account: a **user**, made on first sign-in as a `viewer`, or a **job**, made by an admin.
 An account holds roles and at most one API secret, which is stored only as its digest and shown once, when it is
 made. Users make or replace theirs on the Account page (`/account`, via the avatar) or with `POST /api/me/rotate`.
+
+What an account may do is the union of what its roles grant (`lib/core/authz.ts`), read on every request:
+
+| Role | Grants |
+| --- | --- |
+| `viewer` | read everything except accounts |
+| `plan-editor` | write planning: sources, links, signals, aliases, territories, merges, the sync, HubSpot company lookup |
+| `review-editor`, `positions-editor` | write reviews and positions, which kontrol does not hold yet |
+| `admin` | everything, including accounts |
+
+The editor roles only write, so most accounts hold `viewer` beside them. Every API route and server action names
+the permission it needs and refuses an account without it with a 403; a page the account may not read says so, and
+a control it may not use is shown disabled with the role it needs.
+
+Admins manage accounts on `/accounts` or through `/api/accounts`: create a job, change roles, disable or enable.
+An admin replaces a job's secret but can only revoke a user's, so nobody holds a secret that acts as someone else.
+A job cannot be an admin or replace its own secret, and the last enabled admin cannot be demoted or disabled.
+Accounts are never deleted: they are the authors of history.
 
 ```sh
 npm run account -- grant you@example.org viewer,admin   # nobody is an admin until an operator says so
@@ -91,7 +109,7 @@ image as `node scripts/migrate.ts` and `node scripts/sync.ts`, since it carries 
 ## API spec
 
 All `/api/*` routes require `Authorization: Bearer <secret>`. A user's secret stops working while they haven't
-signed in to the UI for over three days, so leaving the IAP group retires it; signing in again revives it. A job's
+signed in to the UI for over two weeks, so leaving the IAP group retires it; signing in again revives it. A job's
 secret works until the job is disabled. The OpenAPI 3.1 spec is served at
 `GET /api/openapi`; its endpoint descriptions come from each area's `openapi.ts` and zod schemas (`lib/plan/`, `lib/datasets/`),
 and its introduction from `openapi.md`. `npm run check-openapi` fails if a route is missing from the spec or the
@@ -139,7 +157,7 @@ created for datasets are stubs. Existing links are never changed. Finally, every
 - `PUT /api/plan/datasets/{name}/source`, `PUT /api/plan/issues/{number}/source` with `{"source": id}`: move a dataset or
   issue to another source; the target stops being a stub.
 
-- `GET /api/plan/companies/lookup?q=...`: search HubSpot companies by name; results are cached.
+- `GET /api/plan/companies/lookup?q=...`: search HubSpot companies by name; results are cached. Needs `plan-editor`.
 - `POST /api/plan/signals` with `{"source": id, "company": "<hubspot id>", "note"?: "...", "url"?: "...", "requested_on"?:
   "YYYY-MM-DD"}`: record that a customer asked for a source (`requested_on` defaults to today; `url` is where they
   asked, e.g. a HubSpot ticket).

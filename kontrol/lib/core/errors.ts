@@ -7,6 +7,10 @@ export class ApiError extends Error {
   readonly status: number = 400
 }
 
+export class ForbiddenError extends ApiError {
+  readonly status = 403
+}
+
 export class NotFoundError extends ApiError {
   readonly status = 404
 }

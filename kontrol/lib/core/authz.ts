@@ -1,0 +1,69 @@
+import type { Account } from './db.ts'
+import { ForbiddenError } from './errors.ts'
+
+export const RESOURCES = ['plan', 'dataset', 'review', 'position', 'account'] as const
+export type Resource = (typeof RESOURCES)[number]
+
+export const ACTIONS = ['read', 'write'] as const
+export type Action = (typeof ACTIONS)[number]
+
+/**
+ * What an operation asks of its caller: an action on a whole resource, or `any` for an operation every enabled
+ * account may call, whatever its roles.
+ */
+export type Permission = 'any' | `${Resource}:${Action}`
+
+export const ADMIN = 'admin'
+
+const everything = RESOURCES.flatMap((resource) => ACTIONS.map((action): Permission => `${resource}:${action}`))
+
+/**
+ * The roles and what each grants. Roles exist only here: an account names its roles, and they are read on every
+ * request, so a change takes effect at once.
+ *
+ * The editor roles only write, so that reading stays one role to grant or withhold.
+ */
+export const ROLES: Record<string, { grants: Permission[]; note: string }> = {
+  viewer: {
+    grants: ['plan:read', 'dataset:read', 'review:read', 'position:read'],
+    note: 'Reads everything except accounts.',
+  },
+  'plan-editor': {
+    grants: ['plan:write'],
+    note: 'Changes planning: sources, links, signals, aliases, territories and merges, and runs the sync.',
+  },
+  'review-editor': { grants: ['review:write'], note: 'Changes reviews. Nothing in kontrol uses this yet.' },
+  'positions-editor': { grants: ['position:write'], note: 'Changes positions. Nothing in kontrol uses this yet.' },
+  [ADMIN]: { grants: everything, note: 'Everything, including managing accounts.' },
+}
+
+export const ROLE_NAMES = Object.keys(ROLES)
+
+/** Return what an account may do: the union of what its roles grant. A role this code does not know grants nothing. */
+export function permissionsOf(account: Pick<Account, 'roles'>): Set<Permission> {
+  return new Set(account.roles.flatMap((role) => ROLES[role]?.grants ?? []))
+}
+
+/** Say whether an account holds a permission. */
+export function can(account: Pick<Account, 'roles'>, permission: Permission): boolean {
+  return permission === 'any' || permissionsOf(account).has(permission)
+}
+
+/** Name the roles that grant a permission, least powerful first, to tell someone what to ask for. */
+export function rolesGranting(permission: Permission): string[] {
+  return ROLE_NAMES.filter((role) => permission !== 'any' && ROLES[role].grants.includes(permission))
+}
+
+/** Say which role a locked control needs, e.g. "Needs the plan-editor role". */
+export function missingRole(permission: Permission): string {
+  return `Needs the ${rolesGranting(permission)[0]} role`
+}
+
+/** Refuse an account that lacks a permission, naming the role that would grant it. */
+export function require(account: Pick<Account, 'name' | 'roles'>, permission: Permission): void {
+  if (can(account, permission)) return
+  const [resource, action] = permission.split(':')
+  throw new ForbiddenError(
+    `Account ${account.name} may not ${action} ${resource}; that needs the role ${rolesGranting(permission)[0]}.`,
+  )
+}

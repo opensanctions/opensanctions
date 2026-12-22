@@ -4,4 +4,4 @@ import { runSync } from '@/lib/plan/sync'
 
 export const dynamic = 'force-dynamic'
 
-export const POST = endpoint(async () => Response.json(await runSync(getDb())))
+export const POST = endpoint('plan:write', async () => Response.json(await runSync(getDb())))

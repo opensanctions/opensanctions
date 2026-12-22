@@ -6,12 +6,12 @@ import { createSignal, listSignals } from '@/lib/plan/signals'
 
 export const dynamic = 'force-dynamic'
 
-export const GET = endpoint(async (_user, request) => {
+export const GET = endpoint('plan:read', async (_user, request) => {
   const { limit, offset, ...filter } = parseQuery(request.nextUrl.searchParams, SignalListQuery)
   return Response.json(await listSignals(getDb(), filter, limit, offset))
 })
 
-export const POST = endpoint(async (account, request) => {
+export const POST = endpoint('plan:write', async (account, request) => {
   const body = await parseBody(request, SignalBody)
   return Response.json(await createSignal(getDb(), body, account), { status: 201 })
 })

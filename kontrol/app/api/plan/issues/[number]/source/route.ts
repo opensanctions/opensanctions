@@ -6,7 +6,7 @@ import { parseBody } from '@/lib/core/schemas'
 
 export const dynamic = 'force-dynamic'
 
-export const PUT = endpoint(async (account, request, ctx: RouteContext<'/api/plan/issues/[number]/source'>) => {
+export const PUT = endpoint('plan:write', async (account, request, ctx: RouteContext<'/api/plan/issues/[number]/source'>) => {
   const body = await parseBody(request, MoveBody)
   const number = intParam((await ctx.params).number, 'Issue')
   return Response.json(await moveIssue(getDb(), number, body.source, account))

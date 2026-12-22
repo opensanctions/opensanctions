@@ -19,11 +19,11 @@ table, one plaintext token each, no roles) is migrated into it.
 | --- | --- | --- |
 | Made | on first IAP sign-in, by email; or ahead of it by an operator | by an admin or an operator |
 | UI | yes, through IAP | no |
-| API secret | optional, self-rotated on the account page | always, rotated by an admin |
+| API secret | optional, self-rotated on the account page; an admin can only revoke it | always, rotated by an admin, never by the job |
 | Ends | disabled by an admin; secret suspended when IAP sign-ins stop | disabled by an admin |
 
 - A secret is `kontrol_…`, shown once, stored as its SHA-256 digest.
-- A user's secret works only while they signed in through IAP within the last few
+- A user's secret works only while they signed in through IAP within the last 14
   days, so leaving the IAP group retires it without anyone acting. A job has no
   sign-in and is disabled by hand.
 - Accounts are disabled, never deleted: they are the authors of source history,
@@ -50,7 +50,7 @@ A permission is a whole resource and an action. Resources follow the areas of
 | `viewer` | read every resource except accounts | everyone IAP lets in |
 | `review-editor` | write reviews | developers |
 | `positions-editor` | write positions | developers, PEP researchers |
-| `plan-editor` | write plan: sources, links, signals, aliases, territories, merges, run the sync | customer support, product, data management |
+| `plan-editor` | write plan: sources, links, signals, aliases, territories, merges, run the sync, look up HubSpot companies | customer support, product, data management |
 | `admin` | everything, including accounts | few |
 
 - Roles exist only in code (`lib/core/authz.ts`), read from the account on every
@@ -60,9 +60,12 @@ A permission is a whole resource and an action. Resources follow the areas of
   role, so a page that composes areas shows all of itself to everyone.
 - `dataset` has no write role: only the sync writes it, as part of plan's sync.
 - A job account holds exactly the editor roles its work needs.
-- A new account is a `viewer`. The first account ever made becomes `admin`, so
-  someone can grant the rest. No change may leave kontrol without an enabled
-  admin.
+- A new account is a `viewer`. The first admin is made by an operator with
+  `npm run account`. No change may leave kontrol without an enabled admin. A job
+  never holds `admin`.
+- Roles are free: any non-empty set of known roles. A page whose area the account
+  cannot read says so; a control it cannot use is shown disabled with the role it
+  needs. Lockout is done by disabling, not by removing `viewer`.
 - Any account reads every account's id and name, so authors show by name; the
   rest of an account is admin's. Every account reads itself at `/api/me`.
 - Translation spends an OpenAI key and belongs to reading a review: it needs
@@ -84,18 +87,17 @@ they hold their roles; the old tools stay in use until then.
 ## Screens and tools
 
 - `/account`, behind the avatar: who am I, my roles, rotate my secret.
-- `/accounts`, for admins: list, create a job, change roles, disable, rotate.
+- `/accounts`, for admins: list, create a job, change roles, disable, rotate a
+  job's secret, revoke a user's.
   Built from EP's `AccountsTable`, `AccountActions`, `RoleFields`,
   `SecretDialog`, `MySecretButton`.
-- `scripts/create-account.ts` for operators: make an account ahead of its first
-  sign-in, with the roles it should start with.
+- `scripts/account.ts` for operators: make an account ahead of its first
+  sign-in, with the roles it should start with; users are not pre-created in the UI.
 - Local development acts as a named dev account when there is no IAP header.
 
 ## Open
 
-- Audit of account changes (who granted what): cadre logs them as events; here
-  nothing does yet. A small `account_event` table, or defer.
-- How many idle days suspend a user's secret (gosplan: three).
+- Audit of account changes (who granted what): deferred.
 - Test and prod have separate account sets; whether that is wanted or a nuisance.
 
 ## Verification

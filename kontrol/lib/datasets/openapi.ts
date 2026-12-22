@@ -10,6 +10,7 @@ export const operations: Operation[] = [
     method: 'get',
     path: '/api/datasets/{name}',
     operationId: 'getDataset',
+    permission: 'dataset:read',
     tag: 'Datasets',
     summary: 'Get a dataset',
     description:

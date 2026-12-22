@@ -1,4 +1,5 @@
 import { z } from 'zod'
+import { ROLE_NAMES } from './authz.ts'
 import { ApiError } from './errors.ts'
 
 const DEFAULT_LIMIT = 10
@@ -76,6 +77,9 @@ export const Me = z
     name: z.string().describe('How the account is named wherever an author is shown.'),
     email: z.string().nullable().describe('Users only.'),
     roles: z.array(z.string()),
+    permissions: z
+      .array(z.string())
+      .describe('What the roles add up to, each as `resource:action`, e.g. `plan:write`.'),
     has_secret: z.boolean().describe('Whether the account has an API secret.'),
   })
   .meta({ id: 'Me', description: 'The account making the request.' })
@@ -84,3 +88,37 @@ export type Me = z.infer<typeof Me>
 export const NewSecret = z
   .object({ secret: z.string().describe('The new API secret. It is shown only this once.') })
   .meta({ id: 'NewSecret' })
+
+const Roles = z
+  .array(z.enum(ROLE_NAMES, { error: `A role is one of ${ROLE_NAMES.join(', ')}` }), { error: 'Field roles must be a list' })
+  .min(1, 'An account needs at least one role')
+  .describe('The roles the account holds. A job cannot hold admin.')
+
+export const AccountView = z
+  .object({
+    id: z.int(),
+    kind: z.enum(['user', 'job']),
+    name: z.string(),
+    email: z.string().nullable().describe('Users only.'),
+    roles: z.array(z.string()),
+    disabled: z.boolean().describe('A disabled account is refused everywhere; it is never deleted.'),
+    signed_in_at: Timestamp.nullable().describe('When a user last opened the web UI; null for jobs.'),
+    created_at: Timestamp,
+    updated_at: Timestamp,
+    has_secret: z.boolean(),
+  })
+  .meta({ id: 'Account', description: 'An account as an admin sees it.' })
+export type AccountView = z.infer<typeof AccountView>
+
+export const JobCreated = AccountView.extend({
+  secret: z.string().describe("The job's API secret. It is shown only this once."),
+}).meta({ id: 'JobCreated' })
+
+export const NewJobBody = body({ name: requiredText('name').describe('Unique; must not look like an email.'), roles: Roles })
+
+export const AccountChangesBody = body({
+  roles: Roles.optional(),
+  disabled: z.boolean({ error: 'Field disabled must be true or false' }).optional(),
+})
+
+export const AccountIdParams = z.object({ id: z.int().describe('Account id.') })

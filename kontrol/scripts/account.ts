@@ -1,4 +1,4 @@
-import { createAccount, findAccount, rotateSecret, setRoles } from '../lib/core/accounts.ts'
+import { createAccount, findAccount, rotateSecret, updateAccount } from '../lib/core/accounts.ts'
 import { getDb } from '../lib/core/db.ts'
 
 const USAGE = `Usage:
@@ -6,7 +6,7 @@ const USAGE = `Usage:
   npm run account -- create --job <name> [roles]    make a job and print its secret
   npm run account -- grant <email|name> <roles>     replace an account's roles
   npm run account -- rotate <email|name>            print a new secret; the old one stops working
-Roles are comma-separated, e.g. viewer,plan-editor.`
+Roles are comma-separated, e.g. viewer,plan-editor. This is how the first admin is made: grant <email> viewer,admin.`
 
 function roles(value: string | undefined, fallback: string[]): string[] {
   const list = (value ?? '').split(',').map((r) => r.trim()).filter(Boolean)
@@ -23,7 +23,7 @@ try {
     const account = await createAccount(db, { kind: 'user', name: args[0], roles: roles(args[1], ['viewer']) })
     console.log(`${account.name}: ${account.roles.join(', ')}`)
   } else if (command === 'grant' && args[0] && args[1]) {
-    const account = await setRoles(db, (await findAccount(db, args[0])).id, roles(args[1], []))
+    const account = await updateAccount(db, (await findAccount(db, args[0])).id, { roles: roles(args[1], []) })
     console.log(`${account.name}: ${account.roles.join(', ')}`)
   } else if (command === 'rotate' && args[0]) {
     console.log(await rotateSecret(db, (await findAccount(db, args[0])).id))
