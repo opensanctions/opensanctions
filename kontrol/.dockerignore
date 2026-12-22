@@ -2,3 +2,6 @@ node_modules
 .next
 .env*
 *.tsbuildinfo
+test
+**/*.test.ts
+vitest.config.ts

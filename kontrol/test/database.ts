@@ -1,7 +1,4 @@
-import { promises as fs } from 'node:fs'
-import path from 'node:path'
 import { Kysely, PostgresDialect } from 'kysely'
-import { FileMigrationProvider, Migrator } from 'kysely/migration'
 import { Client, Pool } from 'pg'
 
 const SERVER_URL = process.env.KONTROL_TEST_DATABASE_URL || 'postgresql://localhost/postgres'
@@ -33,12 +30,4 @@ export function connect(url: string): Kysely<any> {
   return new Kysely({ dialect: new PostgresDialect({ pool: new Pool({ connectionString: url }) }) })
 }
 
-/** Run the migrations up to the named one, or all of them. */
-export async function migrate(db: Kysely<any>, upTo?: string): Promise<void> {
-  const migrator = new Migrator({
-    db,
-    provider: new FileMigrationProvider({ fs, path, migrationFolder: path.join(import.meta.dirname, '..', 'migrations') }),
-  })
-  const { error } = await (upTo ? migrator.migrateTo(upTo) : migrator.migrateToLatest())
-  if (error) throw error
-}
+export { migrate } from '../lib/core/migrate.ts'

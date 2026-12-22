@@ -12,6 +12,21 @@ npm run migrate
 npm run account -- create you@example.org viewer,plan-editor,admin
 ```
 
+### Starting from gosplan
+
+kontrol continues gosplan's database. `clone` copies a gosplan database into kontrol's and brings it up to kontrol's
+schema; gosplan's is only read.
+
+```sh
+npm run clone -- postgresql://…/gosplan postgresql://localhost/kontrol
+npm run clone -- postgresql://…/gosplan postgresql://localhost/kontrol --replace   # again, later
+```
+
+With `--replace`, everything in the kontrol database is replaced by gosplan's current state, so nothing may have been
+planned in kontrol in between. Accounts are the exception: those kontrol already had keep their roles, secrets and
+disabled flags, and people or jobs added in kontrol are kept. A gosplan API token keeps working as its owner's secret
+until they rotate it.
+
 ## Accounts
 
 Every caller is an account: a **user**, made on first sign-in as a `viewer`, or a **job**, made by an operator.
@@ -68,6 +83,9 @@ end. Calls to the catalogs, GitHub, HubSpot and the territory list are stubbed.
 
 UI paths are meant to sit behind Google IAP, with `/api/` routed to a backend without IAP, where requests need a
 bearer token. `npm run migrate` runs before a new version is rolled out, and `npm run sync` hourly.
+
+A push to `main` builds `ghcr.io/opensanctions/kontrol`. The image runs the app by default; the jobs run in the same
+image as `node scripts/migrate.ts` and `node scripts/sync.ts`, since it carries no npm.
 
 ## API spec
 

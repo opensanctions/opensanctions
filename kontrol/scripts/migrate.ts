@@ -1,24 +1,12 @@
-import { promises as fs } from 'node:fs'
-import path from 'node:path'
-import { FileMigrationProvider, Migrator } from 'kysely/migration'
 import { getDb } from '../lib/core/db.ts'
+import { migrate } from '../lib/core/migrate.ts'
 
 const db = getDb()
-const migrator = new Migrator({
-  db,
-  provider: new FileMigrationProvider({
-    fs,
-    path,
-    migrationFolder: path.join(import.meta.dirname, '..', 'migrations'),
-  }),
-})
-
-const { error, results } = await migrator.migrateToLatest()
-for (const result of results ?? []) {
-  console.log(`${result.status}: ${result.migrationName}`)
-}
-await db.destroy()
-if (error) {
+try {
+  for (const name of await migrate(db)) console.log(`Success: ${name}`)
+} catch (error) {
   console.error(error)
-  process.exit(1)
+  process.exitCode = 1
+} finally {
+  await db.destroy()
 }
