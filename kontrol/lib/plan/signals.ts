@@ -4,6 +4,7 @@ import type { z } from 'zod'
 import { DATASET_URL } from '../datasets/constants.ts'
 import { ISSUE_URL } from './constants.ts'
 import type { Database, SignalTable, Account } from '../core/db.ts'
+import { linkedDatasets } from './datasetLinks.ts'
 import { fetchCompany } from './hubspot.ts'
 import type { Company, Customer, CustomerDetail, Signal, SignalBody, SignalChangesBody, SignalPage } from './schemas.ts'
 import { recordEvents, sourceRefs } from './events.ts'
@@ -22,7 +23,7 @@ export interface SignalFilter {
 /** Return the cached company, fetching it from HubSpot if it isn't cached yet. */
 async function ensureCompany(db: Kysely<Database>, companyId: string): Promise<Company> {
   const cached = await db
-    .selectFrom('companies')
+    .selectFrom('plan_company')
     .select(['hubspot_id as id', 'name', 'domain'])
     .where('hubspot_id', '=', companyId)
     .executeTakeFirst()
@@ -34,27 +35,27 @@ async function ensureCompany(db: Kysely<Database>, companyId: string): Promise<C
 /** Select signals joined to their source, cached company and the accounts that recorded and last changed them. */
 export function selectSignals(db: Kysely<Database>) {
   return db
-    .selectFrom('signals')
-    .innerJoin('sources', 'sources.id', 'signals.source_id')
-    .innerJoin('account as creator', 'creator.id', 'signals.created_by')
-    .leftJoin('account as updater', 'updater.id', 'signals.updated_by')
-    .leftJoin('companies', 'companies.hubspot_id', 'signals.hubspot_company_id')
+    .selectFrom('plan_signal')
+    .innerJoin('plan_source', 'plan_source.id', 'plan_signal.source_id')
+    .innerJoin('account as creator', 'creator.id', 'plan_signal.created_by')
+    .leftJoin('account as updater', 'updater.id', 'plan_signal.updated_by')
+    .leftJoin('plan_company', 'plan_company.hubspot_id', 'plan_signal.hubspot_company_id')
     .select([
-      'signals.id',
-      'signals.hubspot_company_id',
-      'signals.note',
-      'signals.url',
-      'signals.requested_on',
-      'signals.created_at',
-      'signals.updated_at',
+      'plan_signal.id',
+      'plan_signal.hubspot_company_id',
+      'plan_signal.note',
+      'plan_signal.url',
+      'plan_signal.requested_on',
+      'plan_signal.created_at',
+      'plan_signal.updated_at',
       'creator.name as created_by',
       'updater.name as updated_by',
-      'companies.name as company_name',
-      'companies.domain as company_domain',
-      'sources.id as source_id',
-      'sources.name as source_name',
-      'sources.status as source_status',
-      'sources.stub as source_stub',
+      'plan_company.name as company_name',
+      'plan_company.domain as company_domain',
+      'plan_source.id as source_id',
+      'plan_source.name as source_name',
+      'plan_source.status as source_status',
+      'plan_source.stub as source_stub',
     ])
 }
 
@@ -82,7 +83,7 @@ async function toSignals(db: Kysely<Database>, rows: SignalRow[]): Promise<Signa
 
 /** Load a signal with its source, its cached company and the accounts that recorded and last changed it. */
 async function getSignal(db: Kysely<Database>, id: number): Promise<Signal> {
-  const row = await selectSignals(db).where('signals.id', '=', id).executeTakeFirst()
+  const row = await selectSignals(db).where('plan_signal.id', '=', id).executeTakeFirst()
   if (!row) throw new NotFoundError('Signal not found')
   const [signal] = await toSignals(db, [row])
   return signal
@@ -96,20 +97,20 @@ export async function listSignals(
   offset: number,
 ): Promise<SignalPage> {
   let query = selectSignals(db)
-  if (filter.url) query = query.where('signals.url', '=', filter.url)
-  if (filter.company) query = query.where('signals.hubspot_company_id', '=', filter.company)
+  if (filter.url) query = query.where('plan_signal.url', '=', filter.url)
+  if (filter.company) query = query.where('plan_signal.hubspot_company_id', '=', filter.company)
   if (filter.source !== undefined) {
     const sourceId = (await resolveSourceId(db, filter.source)) ?? filter.source
-    query = query.where('signals.source_id', '=', sourceId)
+    query = query.where('plan_signal.source_id', '=', sourceId)
   }
-  if (filter.since) query = query.where('signals.requested_on', '>=', filter.since)
+  if (filter.since) query = query.where('plan_signal.requested_on', '>=', filter.since)
   const { total } = await query
     .clearSelect()
     .select(sql<number>`count(*)::int`.as('total'))
     .executeTakeFirstOrThrow()
   const rows = await query
-    .orderBy('signals.requested_on', 'desc')
-    .orderBy('signals.id', 'desc')
+    .orderBy('plan_signal.requested_on', 'desc')
+    .orderBy('plan_signal.id', 'desc')
     .limit(limit)
     .offset(offset)
     .execute()
@@ -127,7 +128,7 @@ export async function createSignal(
     if (resolvedId === null) throw new NotFoundError('Source not found')
     const company = await ensureCompany(trx, input.company)
     const { id } = await trx
-      .insertInto('signals')
+      .insertInto('plan_signal')
       .values({
         source_id: resolvedId,
         hubspot_company_id: input.company,
@@ -160,7 +161,7 @@ export async function updateSignal(
 ): Promise<Signal> {
   return db.transaction().execute(async (trx) => {
     const signal = await trx
-      .selectFrom('signals')
+      .selectFrom('plan_signal')
       .select(['source_id', 'hubspot_company_id', 'note', 'url', 'requested_on'])
       .where('id', '=', id)
       .forUpdate()
@@ -180,7 +181,7 @@ export async function updateSignal(
     if (changes.note !== undefined) values.note = changes.note?.trim() || null
     if (changes.url !== undefined) values.url = changes.url || null
     if (changes.requested_on !== undefined) values.requested_on = changes.requested_on
-    await trx.updateTable('signals').set(values).where('id', '=', id).execute()
+    await trx.updateTable('plan_signal').set(values).where('id', '=', id).execute()
     if (values.source_id !== undefined && values.source_id !== signal.source_id) {
       company ??= await ensureCompany(trx, signal.hubspot_company_id)
       const refs = await sourceRefs(trx, [signal.source_id, values.source_id])
@@ -228,13 +229,13 @@ export async function updateSignal(
 export async function deleteSignal(db: Kysely<Database>, id: number, account: Account): Promise<void> {
   await db.transaction().execute(async (trx) => {
     const signal = await trx
-      .deleteFrom('signals')
+      .deleteFrom('plan_signal')
       .where('id', '=', id)
       .returning(['source_id', 'hubspot_company_id'])
       .executeTakeFirst()
     if (!signal) throw new NotFoundError('Signal not found')
     const company = await trx
-      .selectFrom('companies')
+      .selectFrom('plan_company')
       .select('name')
       .where('hubspot_id', '=', signal.hubspot_company_id)
       .executeTakeFirst()
@@ -253,10 +254,10 @@ export async function deleteSignal(db: Kysely<Database>, id: number, account: Ac
 /** List every company with at least one signal, with its signals, using only cached company details. */
 export async function listCustomers(db: Kysely<Database>): Promise<Customer[]> {
   const rows = await selectSignals(db)
-    .orderBy('companies.name', (ob) => ob.asc().nullsLast())
-    .orderBy('signals.hubspot_company_id')
-    .orderBy('signals.requested_on', 'desc')
-    .orderBy('signals.id', 'desc')
+    .orderBy('plan_company.name', (ob) => ob.asc().nullsLast())
+    .orderBy('plan_signal.hubspot_company_id')
+    .orderBy('plan_signal.requested_on', 'desc')
+    .orderBy('plan_signal.id', 'desc')
     .execute()
   const customers = new Map<string, Customer>()
   for (const row of rows) {
@@ -286,12 +287,12 @@ export async function getCustomer(
   companyId: string,
 ): Promise<CustomerDetail | null> {
   const rows = await selectSignals(db)
-    .where('signals.hubspot_company_id', '=', companyId)
-    .orderBy('signals.requested_on', 'desc')
-    .orderBy('signals.id', 'desc')
+    .where('plan_signal.hubspot_company_id', '=', companyId)
+    .orderBy('plan_signal.requested_on', 'desc')
+    .orderBy('plan_signal.id', 'desc')
     .execute()
   const cached = await db
-    .selectFrom('companies')
+    .selectFrom('plan_company')
     .select(['hubspot_id as id', 'name', 'domain'])
     .where('hubspot_id', '=', companyId)
     .executeTakeFirst()
@@ -302,9 +303,9 @@ export async function getCustomer(
     ids.length === 0
       ? [[], []]
       : await Promise.all([
-          db.selectFrom('datasets').select(['source_id', 'name']).where('source_id', 'in', ids).orderBy('name').execute(),
+          linkedDatasets(db).select(['source_id', 'name']).where('source_id', 'in', ids).orderBy('name').execute(),
           db
-            .selectFrom('issues')
+            .selectFrom('plan_issue')
             .select(['source_id', 'number', 'state', 'labels'])
             .where('source_id', 'in', ids)
             .orderBy('number')

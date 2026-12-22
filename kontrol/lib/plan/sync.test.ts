@@ -44,7 +44,7 @@ function stubPipeline(): void {
   })
 }
 
-async function sourceOf(table: 'datasets' | 'issues'): Promise<number> {
+async function sourceOf(table: 'plan_dataset_link' | 'plan_issue'): Promise<number> {
   const row = await db().selectFrom(table).select('source_id').executeTakeFirstOrThrow()
   return row.source_id!
 }
@@ -71,8 +71,8 @@ test('the sync makes a source for each dataset and issue without one and leaves 
   const first = await runSync(db())
 
   expect(first).toEqual({ datasets: 1, issues: 1, created: { datasets: 1, issues: 1 } })
-  const fromDataset = await readSource(await sourceOf('datasets'))
-  const fromIssue = await readSource(await sourceOf('issues'))
+  const fromDataset = await readSource(await sourceOf('plan_dataset_link'))
+  const fromIssue = await readSource(await sourceOf('plan_issue'))
   expect(fromDataset).toMatchObject({ name: 'XX List', stub: true, status: 'live' })
   expect(fromIssue).toMatchObject({ name: 'Add YY register', stub: false, status: 'pending' })
 
@@ -80,13 +80,13 @@ test('the sync makes a source for each dataset and issue without one and leaves 
   const second = await runSync(db())
 
   expect(second.created).toEqual({ datasets: 0, issues: 0 })
-  expect(await sourceOf('datasets')).toBe(fromIssue.id)
+  expect(await sourceOf('plan_dataset_link')).toBe(fromIssue.id)
 })
 
 test('search text holds names, titles, publishers, hostnames and aliases', async () => {
   stubPipeline()
   await runSync(db())
-  const fromDataset = await sourceOf('datasets')
+  const fromDataset = await sourceOf('plan_dataset_link')
   await addAlias(db(), fromDataset, 'XX Blacklist', await makeAccount())
 
   const text = async (id: number) => (await readSource(id)).search_text.split('\n').sort()
@@ -94,5 +94,5 @@ test('search text holds names, titles, publishers, hostnames and aliases', async
   expect(await text(fromDataset)).toEqual(
     ['xx list', 'xx_list', 'ministry', 'mox', 'data.ministry.example', 'ministry.example', 'xx blacklist'].sort(),
   )
-  expect(await text(await sourceOf('issues'))).toEqual(['add yy register', 'register.example'])
+  expect(await text(await sourceOf('plan_issue'))).toEqual(['add yy register', 'register.example'])
 })

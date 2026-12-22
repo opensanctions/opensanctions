@@ -59,7 +59,12 @@ export interface DatasetTable {
   published_on: string | null
   first_seen_at: CreatedAt
   last_seen_at: Date
-  source_id: number | null
+}
+
+/** Planning's record of which source a dataset belongs to; the dataset is named, not referenced. */
+export interface PlanDatasetLinkTable {
+  dataset: string
+  source_id: number
   linked_by: number | null
   linked_at: Date | null
 }
@@ -148,14 +153,15 @@ export interface EventTable {
 
 export interface Database {
   account: AccountTable
-  sources: SourceTable
-  datasets: DatasetTable
-  issues: IssueTable
-  signals: SignalTable
-  companies: CompanyTable
-  territories: TerritoryTable
-  aliases: AliasTable
-  events: EventTable
+  dataset: DatasetTable
+  plan_source: SourceTable
+  plan_dataset_link: PlanDatasetLinkTable
+  plan_issue: IssueTable
+  plan_signal: SignalTable
+  plan_company: CompanyTable
+  plan_territory: TerritoryTable
+  plan_alias: AliasTable
+  plan_event: EventTable
 }
 
 let db: Kysely<Database> | null = null

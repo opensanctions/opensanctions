@@ -5,8 +5,15 @@ import type { Kysely } from 'kysely'
 export async function up(db: Kysely<any>): Promise<void> {
   await sql`ALTER TABLE users RENAME TO account`.execute(db)
   await sql`ALTER SEQUENCE users_id_seq RENAME TO account_id_seq`.execute(db)
-  await sql`ALTER INDEX users_pkey RENAME TO account_pkey`.execute(db)
-  await sql`ALTER INDEX users_email_key RENAME TO account_email_key`.execute(db)
+  // Read from the catalog, since PostgreSQL 18 and later also name every NOT NULL constraint after the table.
+  const constraints = await sql<{ name: string }>`
+    SELECT conname AS name FROM pg_constraint
+    WHERE conrelid = 'account'::regclass AND starts_with(conname, 'users_') ORDER BY conname
+  `.execute(db)
+  for (const { name } of constraints.rows) {
+    const renamed = `account_${name.slice('users_'.length)}`
+    await sql`ALTER TABLE account RENAME CONSTRAINT ${sql.id(name)} TO ${sql.id(renamed)}`.execute(db)
+  }
 
   await db.schema
     .alterTable('account')

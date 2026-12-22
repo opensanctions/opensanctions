@@ -3,6 +3,7 @@ import { ISSUE_URL } from './constants.ts'
 import type { Database, EventKind, Account } from '../core/db.ts'
 import { NotFoundError } from '../core/errors.ts'
 import { recordEvents, sourceRefs } from './events.ts'
+import { getDataset } from '../datasets/read.ts'
 import { resolveSourceId } from './merge.ts'
 import type { IssueDetail, SourceSummary } from './schemas.ts'
 import { getSourceSummary, summarizeSources } from './sources.ts'
@@ -29,7 +30,7 @@ async function moveLink(
     if (!link) throw new NotFoundError(`${kind.label} not found`)
     if (link.source_id === sourceId) return sourceId
     await update(trx, sourceId)
-    await trx.updateTable('sources').set({ stub: false }).where('id', '=', sourceId).execute()
+    await trx.updateTable('plan_source').set({ stub: false }).where('id', '=', sourceId).execute()
     const refs = await sourceRefs(trx, link.source_id === null ? [sourceId] : [link.source_id, sourceId])
     await recordEvents(trx, [
       {
@@ -61,18 +62,25 @@ export async function moveDataset(
     { label: 'Dataset', linked: 'dataset_linked', unlinked: 'dataset_unlinked' },
     async (trx) => {
       const row = await trx
-        .selectFrom('datasets')
-        .select(['source_id', 'title'])
-        .where('name', '=', name)
-        .forUpdate()
+        .selectFrom('dataset')
+        .leftJoin('plan_dataset_link', 'plan_dataset_link.dataset', 'dataset.name')
+        .select(['plan_dataset_link.source_id', 'dataset.title'])
+        .where('dataset.name', '=', name)
+        .forUpdate('dataset')
         .executeTakeFirst()
       return row && { source_id: row.source_id, detail: { dataset: name, title: row.title } }
     },
     (trx, sourceId) =>
       trx
-        .updateTable('datasets')
-        .set({ source_id: sourceId, linked_by: account.id, linked_at: new Date() })
-        .where('name', '=', name)
+        .insertInto('plan_dataset_link')
+        .values({ dataset: name, source_id: sourceId, linked_by: account.id, linked_at: new Date() })
+        .onConflict((oc) =>
+          oc.column('dataset').doUpdateSet((eb) => ({
+            source_id: eb.ref('excluded.source_id'),
+            linked_by: eb.ref('excluded.linked_by'),
+            linked_at: eb.ref('excluded.linked_at'),
+          })),
+        )
         .execute(),
   )
   return getSourceSummary(db, sourceId)
@@ -92,7 +100,7 @@ export async function moveIssue(
     { label: 'Issue', linked: 'issue_linked', unlinked: 'issue_unlinked' },
     async (trx) => {
       const row = await trx
-        .selectFrom('issues')
+        .selectFrom('plan_issue')
         .select(['source_id', 'title'])
         .where('number', '=', number)
         .forUpdate()
@@ -101,7 +109,7 @@ export async function moveIssue(
     },
     (trx, sourceId) =>
       trx
-        .updateTable('issues')
+        .updateTable('plan_issue')
         .set({ source_id: sourceId, linked_by: account.id, linked_at: new Date() })
         .where('number', '=', number)
         .execute(),
@@ -113,7 +121,7 @@ export async function moveIssue(
 export async function createSource(db: Kysely<Database>, name: string, account: Account): Promise<SourceSummary> {
   const sourceId = await db.transaction().execute(async (trx) => {
     const { id } = await trx
-      .insertInto('sources')
+      .insertInto('plan_source')
       .values({ name, created_by: account.id })
       .returning('id')
       .executeTakeFirstOrThrow()
@@ -130,13 +138,13 @@ export async function renameSource(db: Kysely<Database>, id: number, name: strin
     const sourceId = await resolveSourceId(trx, id)
     if (sourceId === null) throw new NotFoundError('Source not found')
     const source = await trx
-      .selectFrom('sources')
+      .selectFrom('plan_source')
       .select('name')
       .where('id', '=', sourceId)
       .forUpdate()
       .executeTakeFirstOrThrow()
     if (source.name === name) return sourceId
-    await trx.updateTable('sources').set({ name }).where('id', '=', sourceId).execute()
+    await trx.updateTable('plan_source').set({ name }).where('id', '=', sourceId).execute()
     await recordEvents(trx, [
       { source_id: sourceId, kind: 'renamed', actor: account.id, detail: { from: source.name, to: name } },
     ])
@@ -152,7 +160,7 @@ export async function addAlias(db: Kysely<Database>, id: number, alias: string, 
     const sourceId = await resolveSourceId(trx, id)
     if (sourceId === null) throw new NotFoundError('Source not found')
     const added = await trx
-      .insertInto('aliases')
+      .insertInto('plan_alias')
       .values({ source_id: sourceId, alias, created_by: account.id })
       .onConflict((oc) => oc.columns(['source_id', 'alias']).doNothing())
       .returning('alias')
@@ -173,7 +181,7 @@ export async function removeAlias(db: Kysely<Database>, id: number, alias: strin
     const sourceId = await resolveSourceId(trx, id)
     if (sourceId === null) throw new NotFoundError('Source not found')
     const row = await trx
-      .deleteFrom('aliases')
+      .deleteFrom('plan_alias')
       .where('source_id', '=', sourceId)
       .where('alias', '=', alias)
       .returning('alias')
@@ -188,28 +196,28 @@ export async function removeAlias(db: Kysely<Database>, id: number, alias: strin
 
 /** Load the source a dataset is linked to; a dataset the sync has not linked yet has none. */
 export async function getDatasetSource(db: Kysely<Database>, name: string): Promise<SourceSummary> {
-  const dataset = await db.selectFrom('datasets').select('source_id').where('name', '=', name).executeTakeFirst()
-  if (!dataset) throw new NotFoundError('Dataset not found')
-  if (dataset.source_id === null) throw new NotFoundError('Dataset has no source yet; the next sync links it')
-  return getSourceSummary(db, dataset.source_id)
+  const link = await db.selectFrom('plan_dataset_link').select('source_id').where('dataset', '=', name).executeTakeFirst()
+  if (link) return getSourceSummary(db, link.source_id)
+  await getDataset(db, name)
+  throw new NotFoundError('Dataset has no source yet; the next sync links it')
 }
 
 /** Load a planning issue with the source it is linked to. */
 export async function getIssue(db: Kysely<Database>, number: number): Promise<IssueDetail> {
   const issue = await db
-    .selectFrom('issues')
-    .leftJoin('sources', 'sources.id', 'issues.source_id')
+    .selectFrom('plan_issue')
+    .leftJoin('plan_source', 'plan_source.id', 'plan_issue.source_id')
     .select([
-      'issues.number',
-      'issues.title',
-      'issues.state',
-      'issues.labels',
-      'sources.id as source_id',
-      'sources.name as source_name',
-      'sources.status as source_status',
-      'sources.stub as source_stub',
+      'plan_issue.number',
+      'plan_issue.title',
+      'plan_issue.state',
+      'plan_issue.labels',
+      'plan_source.id as source_id',
+      'plan_source.name as source_name',
+      'plan_source.status as source_status',
+      'plan_source.stub as source_stub',
     ])
-    .where('issues.number', '=', number)
+    .where('plan_issue.number', '=', number)
     .executeTakeFirst()
   if (!issue) throw new NotFoundError('Issue not found')
   const { source_id, source_name, source_status, source_stub, ...fields } = issue

@@ -32,7 +32,7 @@ export async function syncCatalogs(db: Kysely<Database>): Promise<number> {
   if (datasets.length === 0) return 0
   const now = new Date()
   await db
-    .insertInto('datasets')
+    .insertInto('dataset')
     .values(
       datasets.map((d) => ({
         name: d.name,

@@ -2,6 +2,7 @@ import { sql } from 'kysely'
 import type { Kysely } from 'kysely'
 import { ISSUE_URL } from './constants.ts'
 import type { Database, SourceStatus } from '../core/db.ts'
+import { linkedDatasets } from './datasetLinks.ts'
 import { listEvents } from './events.ts'
 import type {
   DeliveredDataset,
@@ -28,20 +29,19 @@ interface SourceRow {
 export async function summarizeSources(db: Kysely<Database>, rows: SourceRow[]): Promise<SourceSummary[]> {
   if (rows.length === 0) return []
   const ids = rows.map((r) => r.id)
-  const datasets = await db
-    .selectFrom('datasets')
+  const datasets = await linkedDatasets(db)
     .select(['source_id', 'name'])
     .where('source_id', 'in', ids)
     .orderBy('name')
     .execute()
   const issues = await db
-    .selectFrom('issues')
+    .selectFrom('plan_issue')
     .select(['source_id', 'number', 'title', 'state'])
     .where('source_id', 'in', ids)
     .orderBy('number')
     .execute()
   const signals = await db
-    .selectFrom('signals')
+    .selectFrom('plan_signal')
     .select(['source_id', sql<number>`count(*)::int`.as('count')])
     .where('source_id', 'in', ids)
     .groupBy('source_id')
@@ -59,7 +59,7 @@ export async function summarizeSources(db: Kysely<Database>, rows: SourceRow[]):
 /** Summarise one source by id, as every source mutation returns it. */
 export async function getSourceSummary(db: Kysely<Database>, id: number): Promise<SourceSummary> {
   const row = await db
-    .selectFrom('sources')
+    .selectFrom('plan_source')
     .select(['id', 'name', 'status', 'stub'])
     .where('id', '=', id)
     .executeTakeFirstOrThrow()
@@ -70,7 +70,7 @@ export async function getSourceSummary(db: Kysely<Database>, id: number): Promis
 /** Find sources whose search text contains a fuzzy match for the query. */
 export async function lookupSources(db: Kysely<Database>, q: string, limit: number): Promise<SourceSummary[]> {
   const rows = await db
-    .selectFrom('sources')
+    .selectFrom('plan_source')
     .select(['id', 'name', 'status', 'stub', sql<number>`word_similarity(${q}, search_text)`.as('score')])
     .where('merged_into', 'is', null)
     .where(sql<boolean>`${q} <% search_text`)
@@ -94,11 +94,11 @@ export async function similarSources(
   sourceId: number,
   limit: number,
 ): Promise<SourceSummary[] | null> {
-  const source = await db.selectFrom('sources').select('id').where('id', '=', sourceId).executeTakeFirst()
+  const source = await db.selectFrom('plan_source').select('id').where('id', '=', sourceId).executeTakeFirst()
   if (!source) return null
   const { rows } = await sql<SourceRow & { score: number }>`
     with terms as (
-      select id, w from sources, unnest(tsvector_to_array(search_terms)) w
+      select id, w from plan_source, unnest(tsvector_to_array(search_terms)) w
       where merged_into is null and length(w) > 1
     ),
     df as (select w, ln((select count(distinct id) from terms)::float / count(*)) idf from terms group by w),
@@ -109,7 +109,7 @@ export async function similarSources(
     join weighted c on c.w = t.w and c.id <> t.id
     join norm nt on nt.id = t.id
     join norm nc on nc.id = c.id
-    join sources s on s.id = c.id
+    join plan_source s on s.id = c.id
     where t.id = ${sourceId}
     group by s.id, nt.n, nc.n
     having sum(t.idf * t.idf) / (nt.n * nc.n) >= ${SIMILAR_MIN_SCORE}
@@ -126,7 +126,7 @@ export async function listSources(
   db: Kysely<Database>,
   filter: SourceListQuery,
 ): Promise<{ rows: SourceListItem[]; total: number }> {
-  let query = db.selectFrom('sources').where('merged_into', 'is', null)
+  let query = db.selectFrom('plan_source').where('merged_into', 'is', null)
   if (filter.status.length) query = query.where('status', 'in', filter.status)
   if (filter.stub !== undefined) query = query.where('stub', '=', filter.stub)
   if (filter.label.length) {
@@ -134,10 +134,10 @@ export async function listSources(
     query = query.where((eb) =>
       eb.exists(
         eb
-          .selectFrom('issues')
+          .selectFrom('plan_issue')
           .select(sql`1`.as('one'))
-          .whereRef('issues.source_id', '=', 'sources.id')
-          .where(sql<boolean>`issues.labels && ${labels}::text[]`),
+          .whereRef('plan_issue.source_id', '=', 'plan_source.id')
+          .where(sql<boolean>`plan_issue.labels && ${labels}::text[]`),
       ),
     )
   }
@@ -146,10 +146,10 @@ export async function listSources(
     query = query.where((eb) =>
       eb.exists(
         eb
-          .selectFrom('territories')
+          .selectFrom('plan_territory')
           .select(sql`1`.as('one'))
-          .whereRef('territories.source_id', '=', 'sources.id')
-          .where('territories.code', 'in', codes),
+          .whereRef('plan_territory.source_id', '=', 'plan_source.id')
+          .where('plan_territory.code', 'in', codes),
       ),
     )
   }
@@ -161,12 +161,12 @@ export async function listSources(
     'name',
     'status',
     'stub',
-    sql<number>`(SELECT count(*) FROM signals WHERE signals.source_id = sources.id)::int`.as('signals'),
-    sql<string | null>`(SELECT min(d.published_on) FROM datasets d WHERE d.source_id = sources.id)`.as('published'),
-    // Two lookups rather than one with OR, so each can use events_source_at_idx.
+    sql<number>`(SELECT count(*) FROM plan_signal g WHERE g.source_id = plan_source.id)::int`.as('signals'),
+    sql<string | null>`(SELECT min(d.published_on) FROM plan_dataset_link l JOIN dataset d ON d.name = l.dataset WHERE l.source_id = plan_source.id)`.as('published'),
+    // Two lookups rather than one with OR, so each can use plan_event_source_at_idx.
     sql<Date | null>`greatest(
-      (SELECT max(e.at) FROM events e WHERE e.source_id = sources.id),
-      (SELECT max(e.at) FROM events e JOIN sources m ON m.id = e.source_id WHERE m.merged_into = sources.id)
+      (SELECT max(e.at) FROM plan_event e WHERE e.source_id = plan_source.id),
+      (SELECT max(e.at) FROM plan_event e JOIN plan_source m ON m.id = e.source_id WHERE m.merged_into = plan_source.id)
     )`.as('updated'),
   ])
   const sort = filter.sort ?? (filter.q ? undefined : DEFAULT_SORT)
@@ -182,19 +182,18 @@ export async function listSources(
 
   const ids = rows.map((r) => r.id)
   const issues = await db
-    .selectFrom('issues')
+    .selectFrom('plan_issue')
     .select(['source_id', 'number', 'title', 'state', 'labels'])
     .where('source_id', 'in', ids)
     .orderBy('number')
     .execute()
-  const datasets = await db
-    .selectFrom('datasets')
+  const datasets = await linkedDatasets(db)
     .select(['source_id', 'name'])
     .where('source_id', 'in', ids)
     .orderBy('name')
     .execute()
   const territories = await db
-    .selectFrom('territories')
+    .selectFrom('plan_territory')
     .select(['source_id', 'code'])
     .where('source_id', 'in', ids)
     .orderBy('code')
@@ -214,22 +213,21 @@ export async function listSources(
 }
 
 function unlinkedDatasets(db: Kysely<Database>) {
-  return db
-    .selectFrom('datasets')
-    .innerJoin('sources', 'sources.id', 'datasets.source_id')
-    .where('sources.stub', '=', true)
-    .where('sources.merged_into', 'is', null)
+  return linkedDatasets(db)
+    .innerJoin('plan_source', 'plan_source.id', 'plan_dataset_link.source_id')
+    .where('plan_source.stub', '=', true)
+    .where('plan_source.merged_into', 'is', null)
 }
 
 function selectUnlinked(db: Kysely<Database>) {
   return unlinkedDatasets(db).select([
-    'datasets.name',
-    'datasets.title',
-    'datasets.publisher_name',
-    'datasets.publisher_country',
-    'datasets.deprecated',
-    'datasets.first_seen_at',
-    'sources.id as source_id',
+    'dataset.name',
+    'dataset.title',
+    'dataset.publisher_name',
+    'dataset.publisher_country',
+    'dataset.deprecated',
+    'dataset.first_seen_at',
+    'plan_source.id as source_id',
   ])
 }
 
@@ -240,8 +238,8 @@ export async function listUnlinkedDatasets(
 ): Promise<{ rows: UnlinkedDataset[]; total: number }> {
   const total = await unlinkedCount(db)
   const rows = await selectUnlinked(db)
-    .orderBy('datasets.first_seen_at', 'desc')
-    .orderBy('datasets.name')
+    .orderBy('dataset.first_seen_at', 'desc')
+    .orderBy('dataset.name')
     .limit(limit)
     .offset(offset)
     .execute()
@@ -251,7 +249,7 @@ export async function listUnlinkedDatasets(
 /** Return one dataset from the catalog linking queue, or null if its source is no longer a stub. */
 export async function getUnlinkedDataset(db: Kysely<Database>, name: string): Promise<UnlinkedDataset | null> {
   const row = await selectUnlinked(db)
-    .where('datasets.name', '=', name)
+    .where('dataset.name', '=', name)
     .executeTakeFirst()
   return row ?? null
 }
@@ -267,27 +265,26 @@ export async function unlinkedCount(db: Kysely<Database>): Promise<number> {
  * each customer carries the link of its latest signal that has one.
  */
 export async function deliveredDatasets(db: Kysely<Database>, days: number): Promise<DeliveredDataset[]> {
-  const rows = await db
-    .selectFrom('datasets')
-    .innerJoin('sources', 'sources.id', 'datasets.source_id')
-    .select(['datasets.name', 'datasets.title', 'datasets.published_on', 'sources.id as source_id', 'sources.name as source_name'])
-    .where('datasets.deprecated', '=', false)
-    .where('datasets.published_on', '>=', sql<string>`current_date - ${days}::int`)
-    .where((eb) => eb.exists(eb.selectFrom('signals').whereRef('signals.source_id', '=', 'sources.id')))
-    .orderBy('datasets.published_on', 'desc')
-    .orderBy('datasets.name')
+  const rows = await linkedDatasets(db)
+    .innerJoin('plan_source', 'plan_source.id', 'plan_dataset_link.source_id')
+    .select(['dataset.name', 'dataset.title', 'dataset.published_on', 'plan_source.id as source_id', 'plan_source.name as source_name'])
+    .where('dataset.deprecated', '=', false)
+    .where('dataset.published_on', '>=', sql<string>`current_date - ${days}::int`)
+    .where((eb) => eb.exists(eb.selectFrom('plan_signal').whereRef('plan_signal.source_id', '=', 'plan_source.id')))
+    .orderBy('dataset.published_on', 'desc')
+    .orderBy('dataset.name')
     .execute()
   const ids = [...new Set(rows.map((r) => r.source_id))]
   const signals =
     ids.length === 0
       ? []
       : await db
-          .selectFrom('signals')
-          .leftJoin('companies', 'companies.hubspot_id', 'signals.hubspot_company_id')
-          .select(['signals.source_id', 'signals.hubspot_company_id as id', 'companies.name', 'signals.url'])
-          .where('signals.source_id', 'in', ids)
-          .orderBy('signals.requested_on')
-          .orderBy('signals.id')
+          .selectFrom('plan_signal')
+          .leftJoin('plan_company', 'plan_company.hubspot_id', 'plan_signal.hubspot_company_id')
+          .select(['plan_signal.source_id', 'plan_signal.hubspot_company_id as id', 'plan_company.name', 'plan_signal.url'])
+          .where('plan_signal.source_id', 'in', ids)
+          .orderBy('plan_signal.requested_on')
+          .orderBy('plan_signal.id')
           .execute()
   return rows.map((row) => {
     const own = signals.filter((s) => s.source_id === row.source_id)
@@ -307,7 +304,7 @@ export async function deliveredDatasets(db: Kysely<Database>, days: number): Pro
 /** Count unmerged sources by status. */
 async function statusCounts(db: Kysely<Database>): Promise<{ status: SourceStatus; count: number }[]> {
   return db
-    .selectFrom('sources')
+    .selectFrom('plan_source')
     .select(['status', sql<number>`count(*)::int`.as('count')])
     .where('merged_into', 'is', null)
     .groupBy('status')
@@ -318,7 +315,7 @@ async function statusCounts(db: Kysely<Database>): Promise<{ status: SourceStatu
 async function labelCounts(db: Kysely<Database>): Promise<{ name: string; count: number }[]> {
   const rows = await sql<{ name: string; count: number }>`
     SELECT label AS name, count(DISTINCT s.id)::int AS count
-    FROM sources s JOIN issues i ON i.source_id = s.id, unnest(i.labels) AS label
+    FROM plan_source s JOIN plan_issue i ON i.source_id = s.id, unnest(i.labels) AS label
     WHERE s.merged_into IS NULL
     GROUP BY label
     ORDER BY count DESC, name`.execute(db)
@@ -328,13 +325,13 @@ async function labelCounts(db: Kysely<Database>): Promise<{ name: string; count:
 /** Count the unmerged sources published in each territory, most used first. */
 async function territoryCounts(db: Kysely<Database>): Promise<{ code: string; count: number }[]> {
   return db
-    .selectFrom('territories')
-    .innerJoin('sources', 'sources.id', 'territories.source_id')
-    .where('sources.merged_into', 'is', null)
-    .select(['territories.code', sql<number>`count(DISTINCT sources.id)::int`.as('count')])
-    .groupBy('territories.code')
+    .selectFrom('plan_territory')
+    .innerJoin('plan_source', 'plan_source.id', 'plan_territory.source_id')
+    .where('plan_source.merged_into', 'is', null)
+    .select(['plan_territory.code', sql<number>`count(DISTINCT plan_source.id)::int`.as('count')])
+    .groupBy('plan_territory.code')
     .orderBy('count', 'desc')
-    .orderBy('territories.code')
+    .orderBy('plan_territory.code')
     .execute()
 }
 
@@ -353,7 +350,7 @@ export async function sourceFacets(db: Kysely<Database>): Promise<SourceFacets> 
 /** Return when the catalog was last synced, or null if it never was. */
 export async function lastSync(db: Kysely<Database>): Promise<Date | null> {
   const row = await db
-    .selectFrom('datasets')
+    .selectFrom('dataset')
     .select((eb) => eb.fn.max('last_seen_at').as('at'))
     .executeTakeFirst()
   return row?.at ?? null
@@ -369,7 +366,7 @@ export async function getSourceView(
   id: number,
 ): Promise<SourceDetail | { redirect: number } | null> {
   const source = await db
-    .selectFrom('sources')
+    .selectFrom('plan_source')
     .select(['id', 'name', 'status', 'stub', 'created_at', 'merged_into'])
     .where('id', '=', id)
     .executeTakeFirst()
@@ -377,35 +374,34 @@ export async function getSourceView(
   if (source.merged_into !== null) return { redirect: source.merged_into }
 
   const issues = await db
-    .selectFrom('issues')
+    .selectFrom('plan_issue')
     .select(['number', 'title', 'state', 'labels', 'github_updated_at'])
     .where('source_id', '=', id)
     .orderBy('number', 'desc')
     .execute()
-  const datasets = await db
-    .selectFrom('datasets')
-    .leftJoin('account', 'account.id', 'datasets.linked_by')
+  const datasets = await linkedDatasets(db)
+    .leftJoin('account', 'account.id', 'plan_dataset_link.linked_by')
     .select([
-      'datasets.name',
-      'datasets.title',
-      'datasets.publisher_name',
-      'datasets.deprecated',
-      'datasets.published_on',
+      'dataset.name',
+      'dataset.title',
+      'dataset.publisher_name',
+      'dataset.deprecated',
+      'dataset.published_on',
       'account.name as linked_by',
-      'datasets.linked_at',
+      'plan_dataset_link.linked_at',
     ])
-    .where('datasets.source_id', '=', id)
-    .orderBy('datasets.name')
+    .where('plan_dataset_link.source_id', '=', id)
+    .orderBy('dataset.name')
     .execute()
   const signals = await selectSignals(db)
-    .where('signals.source_id', '=', id)
-    .orderBy('signals.requested_on', 'desc')
-    .orderBy('signals.id', 'desc')
+    .where('plan_signal.source_id', '=', id)
+    .orderBy('plan_signal.requested_on', 'desc')
+    .orderBy('plan_signal.id', 'desc')
     .execute()
   const territories = await listTerritories(db, id)
-  const aliases = await db.selectFrom('aliases').select('alias').where('source_id', '=', id).orderBy('alias').execute()
+  const aliases = await db.selectFrom('plan_alias').select('alias').where('source_id', '=', id).orderBy('alias').execute()
   const merged = await db
-    .selectFrom('sources')
+    .selectFrom('plan_source')
     .select(['id', 'name'])
     .where('merged_into', '=', id)
     .orderBy('id')

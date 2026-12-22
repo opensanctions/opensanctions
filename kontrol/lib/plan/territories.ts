@@ -1,6 +1,7 @@
 import { sql } from 'kysely'
 import type { Kysely } from 'kysely'
 import type { Database, Account } from '../core/db.ts'
+import { linkedDatasets } from './datasetLinks.ts'
 import { recordEvents } from './events.ts'
 import { ApiError, ConflictError, NotFoundError, UnavailableError } from '../core/errors.ts'
 import { territoryNames } from '../core/territories.ts'
@@ -16,7 +17,7 @@ export async function listTerritories(
   sourceId: number,
 ): Promise<{ code: string; name: string | null }[]> {
   const rows = await db
-    .selectFrom('territories')
+    .selectFrom('plan_territory')
     .select('code')
     .where('source_id', '=', sourceId)
     .orderBy('code')
@@ -34,7 +35,7 @@ export async function addTerritory(db: Kysely<Database>, id: number, code: strin
     const sourceId = await resolveSourceId(trx, id)
     if (sourceId === null) throw new NotFoundError('Source not found')
     const added = await trx
-      .insertInto('territories')
+      .insertInto('plan_territory')
       .values({ source_id: sourceId, code, created_by: account.id })
       .onConflict((oc) => oc.columns(['source_id', 'code']).doNothing())
       .returning('code')
@@ -52,8 +53,7 @@ export async function removeTerritory(db: Kysely<Database>, id: number, code: st
   await db.transaction().execute(async (trx) => {
     const sourceId = await resolveSourceId(trx, id)
     if (sourceId === null) throw new NotFoundError('Source not found')
-    const dataset = await trx
-      .selectFrom('datasets')
+    const dataset = await linkedDatasets(trx)
       .select('name')
       .where('source_id', '=', sourceId)
       .where(sql<string>`lower(publisher_country)`, '=', code)
@@ -62,7 +62,7 @@ export async function removeTerritory(db: Kysely<Database>, id: number, code: st
       throw new ConflictError(`Dataset ${dataset.name} is published in ${code}; the sync links it from there`)
     }
     const removed = await trx
-      .deleteFrom('territories')
+      .deleteFrom('plan_territory')
       .where('source_id', '=', sourceId)
       .where('code', '=', code)
       .returning('code')

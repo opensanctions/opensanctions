@@ -86,19 +86,20 @@ kontrol/
 
 ## Endpoints
 
-Paths are a sketch until each area is built. Reviews are named as reviews
+Paths are a sketch until each area is built. No path segment starts with an underscore: Next.js
+does not route such a folder. Reviews are named as reviews
 throughout; "dataset" in a path always means the datasets area.
 
 Reviews
 
 | Operation | Endpoint |
 | --- | --- |
-| review stats: per dataset, reviews in total and left to do | `GET /api/reviews/_stats` |
+| review stats: per dataset, reviews in total and left to do | `GET /api/reviews/stats` |
 | list a dataset's reviews, with search | `GET /api/reviews/{dataset}` |
 | read a review with its related entities | `GET /api/reviews/{dataset}/{key}` |
 | save or accept a review | `PUT /api/reviews/{dataset}/{key}` |
-| next review to do | `GET /api/reviews/{dataset}/_next` |
-| translate a text | `POST /api/reviews/_translate` |
+| next review to do | `GET /api/reviews/{dataset}/next` |
+| translate a text | `POST /api/reviews/translate` |
 
 Positions
 
@@ -133,7 +134,7 @@ Accounts
 
 | Operation | Endpoint |
 | --- | --- |
-| read myself; rotate my secret | `GET /api/me`, `POST /api/me/_rotate` |
+| read myself; rotate my secret | `GET /api/me`, `POST /api/me/rotate` |
 | list, create, change, disable accounts; rotate a job's secret | `/api/accounts…` |
 
 ## OpenAPI

@@ -6,7 +6,7 @@ import type { Dataset } from './schemas.ts'
 /** Load what the catalog says about a dataset, by name. */
 export async function getDataset(db: Kysely<Database>, name: string): Promise<Dataset> {
   const dataset = await db
-    .selectFrom('datasets')
+    .selectFrom('dataset')
     .select(['name', 'title', 'publisher_name', 'publisher_country', 'url', 'deprecated', 'published_on'])
     .where('name', '=', name)
     .executeTakeFirst()

@@ -16,7 +16,7 @@ export async function makeDataset(
   fields: { source_id?: number; deprecated?: boolean; publisher_country?: string; title?: string } = {},
 ): Promise<void> {
   await getDb()
-    .insertInto('datasets')
+    .insertInto('dataset')
     .values({
       name,
       title: fields.title ?? `Title of ${name}`,
@@ -28,11 +28,14 @@ export async function makeDataset(
       deprecated: fields.deprecated ?? false,
       published_on: null,
       last_seen_at: new Date(),
-      source_id: fields.source_id ?? null,
-      linked_by: null,
-      linked_at: null,
     })
     .execute()
+  if (fields.source_id !== undefined) {
+    await getDb()
+      .insertInto('plan_dataset_link')
+      .values({ dataset: name, source_id: fields.source_id, linked_by: null, linked_at: null })
+      .execute()
+  }
 }
 
 /** Insert a planning issue as the sync would have mirrored it, linked to a source or not. */
@@ -42,7 +45,7 @@ export async function makeIssue(
 ): Promise<void> {
   const now = new Date()
   await getDb()
-    .insertInto('issues')
+    .insertInto('plan_issue')
     .values({
       number,
       title: fields.title ?? `Issue ${number}`,
@@ -62,18 +65,18 @@ export async function makeIssue(
 
 /** Cache a company, so that signals for it never call HubSpot. */
 export async function makeCompany(id = '1001', name = 'Example Bank'): Promise<string> {
-  await getDb().insertInto('companies').values({ hubspot_id: id, name, domain: null, fetched_at: new Date() }).execute()
+  await getDb().insertInto('plan_company').values({ hubspot_id: id, name, domain: null, fetched_at: new Date() }).execute()
   return id
 }
 
 /** Read a source's row. */
 export function readSource(id: number) {
-  return getDb().selectFrom('sources').selectAll().where('id', '=', id).executeTakeFirstOrThrow()
+  return getDb().selectFrom('plan_source').selectAll().where('id', '=', id).executeTakeFirstOrThrow()
 }
 
 /** The kinds of the events recorded on a source, oldest first. */
 export async function eventKinds(sourceId: number): Promise<string[]> {
-  const rows = await getDb().selectFrom('events').select('kind').where('source_id', '=', sourceId).orderBy('id').execute()
+  const rows = await getDb().selectFrom('plan_event').select('kind').where('source_id', '=', sourceId).orderBy('id').execute()
   return rows.map((r) => r.kind)
 }
 
@@ -98,7 +101,7 @@ export const TERRITORIES_URL = 'https://data.opensanctions.org/meta/territories.
 /** Insert a stub source, as the sync makes for a dataset nobody has looked at. */
 export async function makeStub(name: string, account: Account): Promise<number> {
   const { id } = await getDb()
-    .insertInto('sources')
+    .insertInto('plan_source')
     .values({ name, stub: true, created_by: account.id })
     .returning('id')
     .executeTakeFirstOrThrow()

@@ -2,6 +2,7 @@ import { sql } from 'kysely'
 import type { Kysely } from 'kysely'
 import type { Database } from '../core/db.ts'
 import { ConflictError } from '../core/errors.ts'
+import { linkedDatasets } from './datasetLinks.ts'
 import { recordEvents } from './events.ts'
 import { HubSpotNotConfiguredError, refreshCompanies } from './hubspot.ts'
 import { fetchJson } from '../core/fetch.ts'
@@ -49,7 +50,7 @@ export async function syncIssues(db: Kysely<Database>, token?: string): Promise<
   if (issues.length === 0) return 0
   const now = new Date()
   await db
-    .insertInto('issues')
+    .insertInto('plan_issue')
     .values(
       issues.map((i) => ({
         number: i.number,
@@ -84,23 +85,23 @@ export async function createMissingSources(db: Kysely<Database>): Promise<{ data
   return db.transaction().execute(async (trx) => {
     const system = await syncAccount(trx)
     const datasets = await trx
-      .selectFrom('datasets')
-      .select(['name', 'title'])
-      .where('source_id', 'is', null)
-      .orderBy('name')
-      .forUpdate()
+      .selectFrom('dataset')
+      .leftJoin('plan_dataset_link', 'plan_dataset_link.dataset', 'dataset.name')
+      .select(['dataset.name', 'dataset.title'])
+      .where('plan_dataset_link.dataset', 'is', null)
+      .orderBy('dataset.name')
+      .forUpdate('dataset')
       .execute()
     const events: NewEvent[] = []
     for (const dataset of datasets) {
       const source = await trx
-        .insertInto('sources')
+        .insertInto('plan_source')
         .values({ name: dataset.title, stub: true, created_by: system.id })
         .returning('id')
         .executeTakeFirstOrThrow()
       await trx
-        .updateTable('datasets')
-        .set({ source_id: source.id, linked_by: system.id, linked_at: sql<Date>`now()` })
-        .where('name', '=', dataset.name)
+        .insertInto('plan_dataset_link')
+        .values({ dataset: dataset.name, source_id: source.id, linked_by: system.id, linked_at: sql<Date>`now()` })
         .execute()
       events.push(
         { source_id: source.id, kind: 'created', actor: system.id, detail: { name: dataset.title, stub: true } },
@@ -113,7 +114,7 @@ export async function createMissingSources(db: Kysely<Database>): Promise<{ data
       )
     }
     const issues = await trx
-      .selectFrom('issues')
+      .selectFrom('plan_issue')
       .select(['number', 'title'])
       .where('source_id', 'is', null)
       .orderBy('number')
@@ -121,12 +122,12 @@ export async function createMissingSources(db: Kysely<Database>): Promise<{ data
       .execute()
     for (const issue of issues) {
       const source = await trx
-        .insertInto('sources')
+        .insertInto('plan_source')
         .values({ name: issue.title, created_by: system.id })
         .returning('id')
         .executeTakeFirstOrThrow()
       await trx
-        .updateTable('issues')
+        .updateTable('plan_issue')
         .set({ source_id: source.id, linked_by: system.id, linked_at: sql<Date>`now()` })
         .where('number', '=', issue.number)
         .execute()
@@ -149,26 +150,24 @@ export async function createMissingSources(db: Kysely<Database>): Promise<{ data
 export async function nameAfterDatasets(db: Kysely<Database>): Promise<number> {
   return db.transaction().execute(async (trx) => {
     const system = await syncAccount(trx)
-    const rows = await trx
-      .selectFrom('datasets')
-      .innerJoin('sources', 'sources.id', 'datasets.source_id')
-      .select(['sources.id', 'sources.name', 'datasets.title'])
-      .where('sources.merged_into', 'is', null)
-      .where('datasets.source_id', 'in', (eb) =>
+    const rows = await linkedDatasets(trx)
+      .innerJoin('plan_source', 'plan_source.id', 'plan_dataset_link.source_id')
+      .select(['plan_source.id', 'plan_source.name', 'dataset.title'])
+      .where('plan_source.merged_into', 'is', null)
+      .where('plan_dataset_link.source_id', 'in', (eb) =>
         eb
-          .selectFrom('datasets')
+          .selectFrom('plan_dataset_link')
           .select('source_id')
-          .where('source_id', 'is not', null)
           .groupBy('source_id')
           .having((eb) => eb.fn.countAll(), '=', 1),
       )
-      .orderBy('sources.id')
+      .orderBy('plan_source.id')
       .forUpdate()
       .execute()
     const events: NewEvent[] = []
     for (const row of rows) {
       if (row.name === row.title) continue
-      await trx.updateTable('sources').set({ name: row.title }).where('id', '=', row.id).execute()
+      await trx.updateTable('plan_source').set({ name: row.title }).where('id', '=', row.id).execute()
       events.push({ source_id: row.id, kind: 'renamed', actor: system.id, detail: { from: row.name, to: row.title } })
     }
     await recordEvents(trx, events)
@@ -186,21 +185,21 @@ async function updateSourceStatuses(db: Kysely<Database>, sourceIds?: number[]):
   await sql`
     WITH computed AS (
       SELECT s.id, s.status AS old, CASE
-        WHEN EXISTS (SELECT 1 FROM datasets d WHERE d.source_id = s.id AND NOT d.deprecated) THEN 'live'
-        WHEN EXISTS (SELECT 1 FROM datasets d WHERE d.source_id = s.id) THEN 'deprecated'
-        WHEN EXISTS (SELECT 1 FROM issues i WHERE i.source_id = s.id AND i.state = 'open') THEN 'pending'
-        WHEN EXISTS (SELECT 1 FROM issues i WHERE i.source_id = s.id) THEN 'closed'
+        WHEN EXISTS (SELECT 1 FROM plan_dataset_link l JOIN dataset d ON d.name = l.dataset WHERE l.source_id = s.id AND NOT d.deprecated) THEN 'live'
+        WHEN EXISTS (SELECT 1 FROM plan_dataset_link l WHERE l.source_id = s.id) THEN 'deprecated'
+        WHEN EXISTS (SELECT 1 FROM plan_issue i WHERE i.source_id = s.id AND i.state = 'open') THEN 'pending'
+        WHEN EXISTS (SELECT 1 FROM plan_issue i WHERE i.source_id = s.id) THEN 'closed'
         ELSE 'untracked'
       END AS new
-      FROM sources s
+      FROM plan_source s
       WHERE s.merged_into IS NULL ${only}
     ), changed AS (
-      UPDATE sources s SET status = c.new
+      UPDATE plan_source s SET status = c.new
       FROM computed c
       WHERE s.id = c.id AND c.old <> c.new
       RETURNING c.id, c.old, c.new
     )
-    INSERT INTO events (source_id, kind, detail)
+    INSERT INTO plan_event (source_id, kind, detail)
     SELECT id, 'status_changed', jsonb_build_object('from', old, 'to', new) FROM changed
   `.execute(db)
 }
@@ -210,13 +209,11 @@ export async function linkTerritories(db: Kysely<Database>): Promise<number> {
   return db.transaction().execute(async (trx) => {
     const system = await syncAccount(trx)
     const added = await trx
-      .insertInto('territories')
+      .insertInto('plan_territory')
       .columns(['source_id', 'code', 'created_by'])
       .expression(
-        trx
-          .selectFrom('datasets')
+        linkedDatasets(trx)
           .select(['source_id', sql<string>`lower(publisher_country)`.as('code'), sql.lit(system.id).as('created_by')])
-          .where('source_id', 'is not', null)
           .where('publisher_country', 'is not', null)
           .distinct(),
       )
@@ -247,16 +244,21 @@ function bodyHostnames(body: string | null): (string | null)[] {
 /** Rebuild the search text of the given sources (default: all) and store it where it changed. */
 async function updateSearchText(db: Kysely<Database>, sourceIds?: number[]): Promise<void> {
   if (sourceIds && sourceIds.length === 0) return
-  let sourceQuery = db.selectFrom('sources').select(['id', 'name', 'search_text']).where('merged_into', 'is', null)
-  let datasetQuery = db
-    .selectFrom('datasets')
-    .select(['source_id', 'name', 'title', 'publisher_name', 'publisher_acronym', 'url', 'publisher_url'])
-    .where('source_id', 'is not', null)
+  let sourceQuery = db.selectFrom('plan_source').select(['id', 'name', 'search_text']).where('merged_into', 'is', null)
+  let datasetQuery = linkedDatasets(db).select([
+    'source_id',
+    'name',
+    'title',
+    'publisher_name',
+    'publisher_acronym',
+    'url',
+    'publisher_url',
+  ])
   let issueQuery = db
-    .selectFrom('issues')
+    .selectFrom('plan_issue')
     .select(['source_id', 'title', 'body'])
     .where('source_id', 'is not', null)
-  let aliasQuery = db.selectFrom('aliases').select(['source_id', 'alias'])
+  let aliasQuery = db.selectFrom('plan_alias').select(['source_id', 'alias'])
   if (sourceIds) {
     sourceQuery = sourceQuery.where('id', 'in', sourceIds)
     datasetQuery = datasetQuery.where('source_id', 'in', sourceIds)
@@ -282,7 +284,7 @@ async function updateSearchText(db: Kysely<Database>, sourceIds?: number[]): Pro
     const values = parts.get(source.id)!.map((p) => p?.trim().toLowerCase()).filter((p): p is string => !!p)
     const text = [...new Set(values)].join('\n')
     if (text === source.search_text) continue
-    await db.updateTable('sources').set({ search_text: text }).where('id', '=', source.id).execute()
+    await db.updateTable('plan_source').set({ search_text: text }).where('id', '=', source.id).execute()
   }
 }
 

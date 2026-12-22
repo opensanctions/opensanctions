@@ -40,7 +40,7 @@ async function cacheCompanies(db: Kysely<Database>, results: HubSpotCompany[]): 
   if (companies.length === 0) return companies
   const now = new Date()
   await db
-    .insertInto('companies')
+    .insertInto('plan_company')
     .values(companies.map((c) => ({ hubspot_id: c.id, name: c.name, domain: c.domain, fetched_at: now })))
     .onConflict((oc) =>
       oc.column('hubspot_id').doUpdateSet((eb) => ({
@@ -74,7 +74,7 @@ export async function fetchCompany(db: Kysely<Database>, id: string): Promise<Co
 
 /** Re-fetch every company referenced by a signal from HubSpot and update the cache; return how many came back. */
 export async function refreshCompanies(db: Kysely<Database>): Promise<number> {
-  const rows = await db.selectFrom('signals').select('hubspot_company_id').distinct().execute()
+  const rows = await db.selectFrom('plan_signal').select('hubspot_company_id').distinct().execute()
   const ids = rows.map((r) => r.hubspot_company_id)
   let refreshed = 0
   for (let i = 0; i < ids.length; i += 100) {
@@ -94,7 +94,7 @@ export async function refreshCompanies(db: Kysely<Database>): Promise<number> {
 export async function searchCachedCompanies(db: Kysely<Database>, q: string, limit: number): Promise<Company[]> {
   const pattern = `%${q.replace(/[\\%_]/g, '\\$&')}%`
   return db
-    .selectFrom('companies')
+    .selectFrom('plan_company')
     .select(['hubspot_id as id', 'name', 'domain'])
     .where((eb) => eb.or([eb('name', 'ilike', pattern), eb('domain', 'ilike', pattern)]))
     .orderBy('name')
