@@ -3,7 +3,7 @@ entry_point: crawler.py
 prefix: in-fiu-nbfc
 coverage:
   frequency: weekly
-  start: "2026-12-18"
+  start: "2026-12-22"
 load_statements: true
 summary: >
   Financial companies not registered with FIU-IND as India's money laundering law requires
