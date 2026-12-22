@@ -63,3 +63,8 @@ lookups:
     options:
       - match: "Sri Rama Co-operative Bank Ltd Order-in-Original No.1/Dir/FIU-IND/2021"
         value: null
+  type.address:
+    options:
+      # A town, not a truncated address.
+      - match: Wai
+        value: Wai
