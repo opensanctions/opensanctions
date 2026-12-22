@@ -86,10 +86,10 @@ context.emit(sanction)
 
     The project-specific imports (like `from zavod import helpers as h`) should appear under all other imports and be separated by a blank line for clarity.
 
-    To enforce this convention, run the following `Ruff` command:
+    To enforce this convention, run the following command:
 
     ```bash
-    ruff check --fix --select I /path/to/crawler.py
+    prek run ruff-check --files /path/to/crawler.py
     ```
 
 - Keep a value's meaning next to where it's used. Prefer inlining a literal at its single call site over hoisting it into a module-level constant referenced only once. A constant referenced once adds a hop: the reader hits `make_position(..., topics=TOPICS)` or a `COLUMNS = [...]` reference and has to scroll back to the top of the file to recover what is, in the end, a one-off literal.
