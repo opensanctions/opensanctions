@@ -1,3 +1,4 @@
+from html import unescape
 from typing import Any
 
 from zavod import Context
@@ -36,12 +37,13 @@ def crawl(context: Context) -> None:
     for row in fetch_records(context):
         isin = row.pop("instrumentIdentifier")
         if isin is None:
-            context.log.warn("No ISIN", row=row)
+            context.log.warning("No ISIN", row=row)
             continue
         entity = h.make_security(context, isin)
         if entity is None:
             continue
-        entity.add("name", row.pop("instrumentFullName", isin))
+        # Unescape twice: the register double-escapes some names.
+        entity.add("name", unescape(unescape(row.pop("instrumentFullName", isin))))
 
         sanction = h.make_sanction(
             context, entity, key=row.pop("id"), program_key=PROGRAM_KEY
@@ -58,7 +60,7 @@ def crawl(context: Context) -> None:
         if not end_date:
             topic = context.lookup_value("reason_topic", reason)
             if topic is None:
-                context.log.warn("No topic defined for reason", reason=reason)
+                context.log.warning("No topic defined for reason", reason=reason)
             entity.add("topics", topic)
         context.emit(sanction)
         issuer_id = row.pop("issuer", "").strip()
@@ -69,7 +71,8 @@ def crawl(context: Context) -> None:
                 issuer.add("leiCode", issuer_id)
             else:
                 issuer.id = context.make_id(issuer_id)
-            issuer.add("name", row.pop("issuerName", None))
+            # Unescape twice: some names are double-escaped, e.g. `SP&amp;Oacute;ŁKA`.
+            issuer.add("name", unescape(unescape(row.pop("issuerName", ""))))
             context.emit(issuer)
             entity.add("issuer", issuer)
 
