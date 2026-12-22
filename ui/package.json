@@ -45,6 +45,8 @@
     "eslint-plugin-import": "^2.32.0"
   },
   "overrides": {
-    "postcss": "^8.5.10"
+    "postcss": "^8.5.10",
+    "glob": "^14.0.6",
+    "minimatch@^10": "^11.0.8"
   }
 }
