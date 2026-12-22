@@ -36,8 +36,8 @@ import styles from '@/styles/plan/Sources.module.scss'
 const STATUSES: Status[] = ['live', 'pending', 'closed', 'untracked', 'deprecated']
 
 export default async function SourcesPage({ searchParams }: PageProps<'/plan/sources'>) {
-  const access = await pageAccess('plan:read', 'plan:write')
-  if (!access) return <NoAccess area="planning" role="viewer" />
+  const access = await pageAccess('plan')
+  if (!access) return <NoAccess resource="plan" />
   const view = parse(SourceListQuery, {
     limit: String(SOURCES_PAGE_SIZE),
     ...(await searchParams),

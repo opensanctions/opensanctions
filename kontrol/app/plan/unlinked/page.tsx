@@ -23,8 +23,8 @@ import { PAGE_SIZE, getUnlinkedDataset, listUnlinkedDatasets, similarSources } f
 import styles from '@/styles/plan/Unlinked.module.scss'
 
 export default async function UnlinkedPage({ searchParams }: PageProps<'/plan/unlinked'>) {
-  const access = await pageAccess('plan:read', 'plan:write')
-  if (!access) return <NoAccess area="planning" role="viewer" />
+  const access = await pageAccess('plan')
+  if (!access) return <NoAccess resource="plan" />
   const { dataset, limit, offset } = parse(UnlinkedViewParams, { limit: String(PAGE_SIZE), ...(await searchParams) })
   const go = (next: { dataset?: string; offset?: number }) =>
     viewHref('/plan/unlinked', { dataset: next.dataset, offset: next.offset || undefined })
@@ -35,7 +35,7 @@ export default async function UnlinkedPage({ searchParams }: PageProps<'/plan/un
   ])
   const selected =
     list.rows.find((r) => r.name === dataset) ?? (dataset && (await getUnlinkedDataset(db, dataset))) ?? list.rows[0]
-  const candidates = selected ? ((await similarSources(db, selected.source_id, 10)) ?? []) : []
+  const candidates = selected ? await similarSources(db, selected.source_id, 10) : []
 
   return (
     <>

@@ -51,8 +51,9 @@ Changed on the way:
 - The sync splits along the same line: the catalog mirror belongs to datasets;
   mirroring issues, making stub sources, linking territories and recomputing
   status and search text belong to plan and run after it.
-- Every operation takes an account and checks a permission; the sync's author
-  becomes a job account.
+- Every operation has an entry naming its permission, which the adapters check;
+  a write takes the account as its author, and the sync's author becomes a job
+  account.
 
 gosplan has no tests. Tests of its rules are written as each piece is moved:
 status derivation, merge and tombstones, stub handling, search text, signal

@@ -1,6 +1,6 @@
 import { z } from 'zod'
-import type { Operation, Tag } from '../core/openapi.ts'
-import { invalid, notFound } from '../core/openapi.ts'
+import type { Tag } from '../core/openapi.ts'
+import { defineOperations, invalid, notFound } from '../core/openapi.ts'
 import { ErrorBody } from '../core/schemas.ts'
 import { Position, PositionChanges, PositionFacets, PositionListQuery, PositionPage } from './schemas.ts'
 
@@ -17,11 +17,10 @@ const Params = z.object({ entity_id: z.string().describe('Id of the position ent
 const zavodDown = { description: "zavod's database is unavailable or has changed shape.", schema: ErrorBody }
 
 /** The positions operations. */
-export const operations: Operation[] = [
-  {
+export const ops = defineOperations({
+  listPositions: {
     method: 'get',
     path: '/api/positions',
-    operationId: 'listPositions',
     permission: 'position:read',
     tag: 'Positions',
     summary: 'List positions',
@@ -29,20 +28,18 @@ export const operations: Operation[] = [
     query: PositionListQuery,
     responses: { 200: { description: 'A page of positions.', schema: PositionPage }, 400: invalid, 503: zavodDown },
   },
-  {
+  getPositionFacets: {
     method: 'get',
     path: '/api/positions/facets',
-    operationId: 'getPositionFacets',
     permission: 'position:read',
     tag: 'Positions',
     summary: 'Count positions by filter value',
     description: 'How many positions there are per dataset, per country and per PEP decision.',
     responses: { 200: { description: 'The counts.', schema: PositionFacets }, 503: zavodDown },
   },
-  {
+  getPosition: {
     method: 'get',
     path: '/api/positions/{entity_id}',
-    operationId: 'getPosition',
     permission: 'position:read',
     tag: 'Positions',
     summary: 'Get a position',
@@ -50,10 +47,9 @@ export const operations: Operation[] = [
     params: Params,
     responses: { 200: { description: 'The position.', schema: Position }, 404: notFound('Position'), 503: zavodDown },
   },
-  {
+  updatePosition: {
     method: 'patch',
     path: '/api/positions/{entity_id}',
-    operationId: 'updatePosition',
     permission: 'position:write',
     tag: 'Positions',
     summary: 'Change how a position is categorised',
@@ -71,4 +67,6 @@ export const operations: Operation[] = [
       503: zavodDown,
     },
   },
-]
+})
+
+export const operations = Object.values(ops)

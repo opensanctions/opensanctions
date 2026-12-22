@@ -281,11 +281,9 @@ export async function listCustomers(db: Kysely<Database>): Promise<Customer[]> {
   return [...customers.values()]
 }
 
-/** Load a company from the cache with every signal recorded for it, newest request first; null if it is unknown. */
-export async function getCustomer(
-  db: Kysely<Database>,
-  companyId: string,
-): Promise<CustomerDetail | null> {
+/** Load a company from the cache with every signal recorded for it, newest request first. */
+export async function getCustomer(db: Kysely<Database>, companyId: string): Promise<CustomerDetail> {
+  if (!/^\d+$/.test(companyId)) throw new NotFoundError('Customer not found')
   const rows = await selectSignals(db)
     .where('plan_signal.hubspot_company_id', '=', companyId)
     .orderBy('plan_signal.requested_on', 'desc')
@@ -296,7 +294,7 @@ export async function getCustomer(
     .select(['hubspot_id as id', 'name', 'domain'])
     .where('hubspot_id', '=', companyId)
     .executeTakeFirst()
-  if (!cached && rows.length === 0) return null
+  if (!cached && rows.length === 0) throw new NotFoundError('Customer not found')
   const company = cached ?? { id: companyId, name: null, domain: null }
   const ids = [...new Set(rows.map((r) => r.source_id))]
   const [datasets, issues] =

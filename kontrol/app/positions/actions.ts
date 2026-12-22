@@ -5,6 +5,7 @@ import { z } from 'zod'
 import { ask } from '@/lib/core/api'
 import { parse } from '@/lib/core/schemas'
 import { getZavodDb } from '@/lib/core/zavod'
+import { ops } from '@/lib/positions/openapi'
 import { PositionChanges } from '@/lib/positions/schemas'
 import type { Position } from '@/lib/positions/schemas'
 import { updatePosition } from '@/lib/positions/write'
@@ -20,7 +21,7 @@ export async function updatePositionAction(
   entityId: string,
   changes: z.input<typeof PositionChanges>,
 ): Promise<{ position?: Position; error?: string }> {
-  const { result, error } = await ask('position:write', async (account) =>
+  const { result, error } = await ask(ops.updatePosition, async (account) =>
     updatePosition(await getZavodDb(), parse(EntityId, entityId), parse(PositionChanges, changes), account),
   )
   return { position: result, error }

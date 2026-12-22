@@ -49,13 +49,20 @@ A permission is a whole resource and an action. Resources follow the areas of
 | --- | --- | --- |
 | `viewer` | read every resource except accounts | everyone IAP lets in |
 | `review-editor` | write reviews | developers |
-| `positions-editor` | write positions | developers, PEP researchers |
+| `position-editor` | write positions | developers, PEP researchers |
 | `plan-editor` | write plan: sources, links, signals, aliases, territories, merges, run the sync, look up HubSpot companies | customer support, product, data management |
 | `admin` | everything, including accounts | few |
 
 - Roles exist only in code (`lib/core/authz.ts`), read from the account on every
   request, so a change takes effect at once. An account's permissions are the
   union of its roles'.
+- A role is named after its resource, in the singular: `plan-editor`,
+  `review-editor`, `position-editor`.
+- The permission an operation needs is stated once, in its entry, and checked by
+  the adapter that was called, never by the operation (`architecture.md`). A
+  page asks for a resource: read to show it, write to unlock its controls.
+- Looking up HubSpot companies is a write on `plan`, though it is a `GET`: it
+  calls HubSpot and fills the company cache.
 - Editor roles only write; everyone holds `viewer` beside them. Reading is one
   role, so a page that composes areas shows all of itself to everyone.
 - `dataset` has no write role: only the sync writes it, as part of plan's sync.
@@ -106,7 +113,8 @@ they hold their roles; the old tools stay in use until then.
   its roles; refusal of a disabled account, an unknown secret and a suspended
   user secret; "never without an admin".
 - Over the OpenAPI document: every route refuses a call without an account, and
-  a `viewer` is refused on every write.
+  is refused exactly for the roles that lack its entry's permission.
+- `check-access`: no page and no server action without a check.
 - By role: a `plan-editor` records a signal and cannot save a review; a
   `review-editor` the reverse; a `viewer` reads both and writes neither.
 - On a clone of gosplan's database: a token issued by gosplan authenticates

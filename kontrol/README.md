@@ -39,12 +39,14 @@ What an account may do is the union of what its roles grant (`lib/core/authz.ts`
 | --- | --- |
 | `viewer` | read everything except accounts |
 | `plan-editor` | write planning: sources, links, signals, aliases, territories, merges, the sync, HubSpot company lookup |
-| `positions-editor` | write positions: the PEP decision, scope and roles |
+| `position-editor` | write positions: the PEP decision, scope and roles |
 | `review-editor` | write reviews, which kontrol does not hold yet |
 | `admin` | everything, including accounts |
 
-The editor roles only write, so most accounts hold `viewer` beside them. Every API route and server action names
-the permission it needs and refuses an account without it with a 403; a page the account may not read says so, and
+The editor roles only write, so most accounts hold `viewer` beside them. The permission an operation needs is
+written once, in its entry in the area's `openapi.ts`; its API route and any server action standing for it pass that
+entry and refuse an account without the permission, and `npm run check-access` fails on a page or server action
+that checks nothing. A refusal over the API is a 403; a page the account may not read says so, and
 a control it may not use is shown disabled with the role it needs.
 
 Admins manage accounts on `/accounts` or through `/api/accounts`: create a job, change roles, disable or enable.
@@ -134,8 +136,8 @@ All `/api/*` routes require `Authorization: Bearer <secret>`. A user's secret st
 signed in to the UI for over two weeks, so leaving the IAP group retires it; signing in again revives it. A job's
 secret works until the job is disabled. The OpenAPI 3.1 spec is served at
 `GET /api/openapi`; its endpoint descriptions come from each area's `openapi.ts` and zod schemas (`lib/plan/`, `lib/datasets/`),
-and its introduction from `openapi.md`. `npm run check-openapi` fails if a route is missing from the spec or the
-spec lists an operation without a route.
+and its introduction from `openapi.md`. `npm run check-openapi` fails if a route is missing from the spec, the
+spec lists an operation without a route, or a route passes `endpoint` an entry other than its own.
 
 ## Styles
 
@@ -205,4 +207,4 @@ never edits a row; it retires the current version and adds a new one under the a
 - `PATCH /api/positions/{entity_id}` with any of `is_pep` (`true`, `false`, `null`), `add` and `remove` (lists of
   topics): change the categorisation. Only what is named changes. A position has one scope at most
   (`gov.national`, `gov.state`, `gov.muni`, `gov.igo`), so adding one replaces the one it had. Topics outside the
-  scopes and roles of `lib/positions/topics.ts` are kept and cannot be changed. Needs `positions-editor`.
+  scopes and roles of `lib/positions/topics.ts` are kept and cannot be changed. Needs `position-editor`.

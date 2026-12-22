@@ -1,6 +1,6 @@
 import { z } from 'zod'
-import type { Operation, Tag } from '../core/openapi.ts'
-import { invalid, notFound } from '../core/openapi.ts'
+import type { Tag } from '../core/openapi.ts'
+import { defineOperations, invalid, notFound } from '../core/openapi.ts'
 import { ErrorBody } from '../core/schemas.ts'
 import {
   AliasBody,
@@ -55,11 +55,10 @@ const TerritoryCode = z
 const hubspotDown = { description: 'HubSpot is not configured on this server.', schema: ErrorBody }
 
 /** The planning operations. */
-export const operations: Operation[] = [
-  {
+export const ops = defineOperations({
+  listSources: {
     method: 'get',
     path: '/api/plan/sources',
-    operationId: 'listSources',
     permission: 'plan:read',
     tag: 'Sources',
     summary: 'List sources',
@@ -70,10 +69,9 @@ export const operations: Operation[] = [
     query: SourceListQuery,
     responses: { 200: { description: 'One page of sources.', schema: SourcePage }, 400: invalid },
   },
-  {
+  getSourceFacets: {
     method: 'get',
     path: '/api/plan/sources/facets',
-    operationId: 'getSourceFacets',
     permission: 'plan:read',
     tag: 'Sources',
     summary: 'Count sources by status, label and territory',
@@ -82,10 +80,9 @@ export const operations: Operation[] = [
       'time of the last sync. Use it for an overview before choosing filters.',
     responses: { 200: { description: 'The counts.', schema: SourceFacets } },
   },
-  {
+  getSource: {
     method: 'get',
     path: '/api/plan/sources/{id}',
-    operationId: 'getSource',
     permission: 'plan:read',
     tag: 'Sources',
     summary: 'Get a source with everything linked to it',
@@ -95,10 +92,9 @@ export const operations: Operation[] = [
     params: SourceIdParams,
     responses: { 200: { description: 'The source.', schema: SourceDetail }, 404: notFound('Source') },
   },
-  {
+  sync: {
     method: 'post',
     path: '/api/plan/sync',
-    operationId: 'sync',
     permission: 'plan:write',
     tag: 'Sync',
     summary: 'Mirror the catalogs and planning issues',
@@ -113,10 +109,9 @@ export const operations: Operation[] = [
       409: { description: 'Another sync, started from the API or the web UI, is still running.', schema: ErrorBody },
     },
   },
-  {
+  lookupSources: {
     method: 'get',
     path: '/api/plan/sources/lookup',
-    operationId: 'lookupSources',
     permission: 'plan:read',
     tag: 'Sources',
     summary: 'Look up sources by free text',
@@ -129,10 +124,9 @@ export const operations: Operation[] = [
     query: LookupQuery,
     responses: { 200: { description: 'Matching sources with a score.', schema: SourceList }, 400: invalid },
   },
-  {
+  createSource: {
     method: 'post',
     path: '/api/plan/sources',
-    operationId: 'createSource',
     permission: 'plan:write',
     tag: 'Sources',
     summary: 'Create a source',
@@ -142,10 +136,9 @@ export const operations: Operation[] = [
     body: NameBody,
     responses: { 201: { description: 'The new source.', schema: SourceSummary }, 400: invalid },
   },
-  {
+  renameSource: {
     method: 'patch',
     path: '/api/plan/sources/{id}',
-    operationId: 'renameSource',
     permission: 'plan:write',
     tag: 'Sources',
     summary: 'Rename a source',
@@ -160,10 +153,9 @@ export const operations: Operation[] = [
       404: notFound('Source'),
     },
   },
-  {
+  listSimilarSources: {
     method: 'get',
     path: '/api/plan/sources/{id}/similar',
-    operationId: 'listSimilarSources',
     permission: 'plan:read',
     tag: 'Sources',
     summary: 'List sources similar to a source',
@@ -175,10 +167,9 @@ export const operations: Operation[] = [
     query: LimitQuery,
     responses: { 200: { description: 'Similar sources with a score.', schema: SourceList }, 404: notFound('Source') },
   },
-  {
+  addSourceAlias: {
     method: 'post',
     path: '/api/plan/sources/{id}/aliases',
-    operationId: 'addSourceAlias',
     permission: 'plan:write',
     tag: 'Sources',
     summary: 'Add an alias to a source',
@@ -194,10 +185,9 @@ export const operations: Operation[] = [
       404: notFound('Source'),
     },
   },
-  {
+  removeSourceAlias: {
     method: 'delete',
     path: '/api/plan/sources/{id}/aliases',
-    operationId: 'removeSourceAlias',
     permission: 'plan:write',
     tag: 'Sources',
     summary: 'Remove an alias from a source',
@@ -212,10 +202,9 @@ export const operations: Operation[] = [
       404: notFound('Source or alias'),
     },
   },
-  {
+  addSourceTerritory: {
     method: 'post',
     path: '/api/plan/sources/{id}/territories',
-    operationId: 'addSourceTerritory',
     permission: 'plan:write',
     tag: 'Sources',
     summary: 'Add a territory to a source',
@@ -231,10 +220,9 @@ export const operations: Operation[] = [
       503: { description: 'The territory list could not be loaded to check the code.', schema: ErrorBody },
     },
   },
-  {
+  removeSourceTerritory: {
     method: 'delete',
     path: '/api/plan/sources/{id}/territories/{code}',
-    operationId: 'removeSourceTerritory',
     permission: 'plan:write',
     tag: 'Sources',
     summary: 'Remove a territory from a source',
@@ -248,10 +236,9 @@ export const operations: Operation[] = [
       409: { description: 'A linked dataset is published in this territory.', schema: ErrorBody },
     },
   },
-  {
+  mergeSources: {
     method: 'post',
     path: '/api/plan/sources/{id}/merge',
-    operationId: 'mergeSources',
     permission: 'plan:write',
     tag: 'Sources',
     summary: 'Merge sources into a source',
@@ -270,10 +257,9 @@ export const operations: Operation[] = [
       404: notFound('Target source'),
     },
   },
-  {
+  confirmSource: {
     method: 'post',
     path: '/api/plan/sources/{id}/confirm',
-    operationId: 'confirmSource',
     permission: 'plan:write',
     tag: 'Sources',
     summary: 'Confirm a stub as a source',
@@ -283,10 +269,9 @@ export const operations: Operation[] = [
     params: SourceIdParams,
     responses: { 200: { description: 'The source.', schema: SourceSummary }, 404: notFound('Source') },
   },
-  {
+  getDatasetSource: {
     method: 'get',
     path: '/api/plan/datasets/{name}/source',
-    operationId: 'getDatasetSource',
     permission: 'plan:read',
     tag: 'Links',
     summary: "Get a dataset's source",
@@ -299,10 +284,9 @@ export const operations: Operation[] = [
       404: notFound('Dataset, or a source for it,'),
     },
   },
-  {
+  listUnlinkedDatasets: {
     method: 'get',
     path: '/api/plan/datasets/unlinked',
-    operationId: 'listUnlinkedDatasets',
     permission: 'plan:read',
     tag: 'Links',
     summary: 'List datasets whose source is a stub',
@@ -312,10 +296,9 @@ export const operations: Operation[] = [
     query: UnlinkedQuery,
     responses: { 200: { description: 'One page of unlinked datasets.', schema: UnlinkedPage }, 400: invalid },
   },
-  {
+  listDeliveredDatasets: {
     method: 'get',
     path: '/api/plan/datasets/delivered',
-    operationId: 'listDeliveredDatasets',
     permission: 'plan:read',
     tag: 'Customers',
     summary: 'List recently published datasets that customers asked for',
@@ -328,10 +311,9 @@ export const operations: Operation[] = [
       400: invalid,
     },
   },
-  {
+  getIssue: {
     method: 'get',
     path: '/api/plan/issues/{number}',
-    operationId: 'getIssue',
     permission: 'plan:read',
     tag: 'Links',
     summary: 'Get an issue and its source',
@@ -341,10 +323,9 @@ export const operations: Operation[] = [
     params: z.object({ number: z.int().describe('Planning issue number.') }),
     responses: { 200: { description: 'The issue.', schema: IssueDetail }, 404: notFound('Issue') },
   },
-  {
+  moveDataset: {
     method: 'put',
     path: '/api/plan/datasets/{name}/source',
-    operationId: 'moveDataset',
     permission: 'plan:write',
     tag: 'Links',
     summary: 'Move a dataset to a source',
@@ -359,10 +340,9 @@ export const operations: Operation[] = [
       404: notFound('Dataset or target source'),
     },
   },
-  {
+  moveIssue: {
     method: 'put',
     path: '/api/plan/issues/{number}/source',
-    operationId: 'moveIssue',
     permission: 'plan:write',
     tag: 'Links',
     summary: 'Move an issue to a source',
@@ -377,10 +357,9 @@ export const operations: Operation[] = [
       404: notFound('Issue or target source'),
     },
   },
-  {
+  lookupCompanies: {
     method: 'get',
     path: '/api/plan/companies/lookup',
-    operationId: 'lookupCompanies',
     permission: 'plan:write',
     tag: 'Customers',
     summary: 'Look up HubSpot companies',
@@ -396,10 +375,9 @@ export const operations: Operation[] = [
       503: hubspotDown,
     },
   },
-  {
+  listSignals: {
     method: 'get',
     path: '/api/plan/signals',
-    operationId: 'listSignals',
     permission: 'plan:read',
     tag: 'Customers',
     summary: 'List signals',
@@ -408,10 +386,9 @@ export const operations: Operation[] = [
     query: SignalListQuery,
     responses: { 200: { description: 'One page of signals.', schema: SignalPage }, 400: invalid },
   },
-  {
+  createSignal: {
     method: 'post',
     path: '/api/plan/signals',
-    operationId: 'createSignal',
     permission: 'plan:write',
     tag: 'Customers',
     summary: 'Record a customer request for a source',
@@ -426,10 +403,9 @@ export const operations: Operation[] = [
       503: hubspotDown,
     },
   },
-  {
+  updateSignal: {
     method: 'patch',
     path: '/api/plan/signals/{id}',
-    operationId: 'updateSignal',
     permission: 'plan:write',
     tag: 'Customers',
     summary: 'Correct a recorded signal',
@@ -445,10 +421,9 @@ export const operations: Operation[] = [
       503: hubspotDown,
     },
   },
-  {
+  deleteSignal: {
     method: 'delete',
     path: '/api/plan/signals/{id}',
-    operationId: 'deleteSignal',
     permission: 'plan:write',
     tag: 'Customers',
     summary: 'Remove a recorded signal',
@@ -458,10 +433,9 @@ export const operations: Operation[] = [
     params: SignalIdParams,
     responses: { 204: { description: 'The signal was deleted.' }, 404: notFound('Signal') },
   },
-  {
+  listCustomers: {
     method: 'get',
     path: '/api/plan/customers',
-    operationId: 'listCustomers',
     permission: 'plan:read',
     tag: 'Customers',
     summary: 'List customers and their signals',
@@ -470,10 +444,9 @@ export const operations: Operation[] = [
       'of HubSpot and never calls HubSpot. The response names customers: never copy it into GitHub.',
     responses: { 200: { description: 'Customers, by name.', schema: z.array(Customer) } },
   },
-  {
+  getCustomer: {
     method: 'get',
     path: '/api/plan/customers/{id}',
-    operationId: 'getCustomer',
     permission: 'plan:read',
     tag: 'Customers',
     summary: 'Get one customer and what they asked for',
@@ -487,4 +460,6 @@ export const operations: Operation[] = [
       404: notFound('Company'),
     },
   },
-]
+})
+
+export const operations = Object.values(ops)

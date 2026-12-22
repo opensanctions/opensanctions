@@ -6,7 +6,7 @@ test.each([
   { role: 'viewer', grants: ['plan:read', 'dataset:read', 'review:read', 'position:read'] },
   { role: 'plan-editor', grants: ['plan:write'] },
   { role: 'review-editor', grants: ['review:write'] },
-  { role: 'positions-editor', grants: ['position:write'] },
+  { role: 'position-editor', grants: ['position:write'] },
   {
     role: 'admin',
     grants: [

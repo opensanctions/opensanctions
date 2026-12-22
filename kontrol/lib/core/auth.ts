@@ -2,7 +2,7 @@ import { headers } from 'next/headers'
 import { cache } from 'react'
 import { accountBySecret, signIn } from './accounts.ts'
 import { can, missingRole } from './authz.ts'
-import type { Permission } from './authz.ts'
+import type { Resource } from './authz.ts'
 import type { Account } from './db.ts'
 import { getDb } from './db.ts'
 import { verifyIapAssertion } from './iap.ts'
@@ -69,14 +69,11 @@ export async function currentAccount(): Promise<Account | null> {
 }
 
 /**
- * Open a page to the signed-in account: null when it may not read it, else the account and, when it may not use
- * the page's write controls, the hint those controls show while locked.
+ * Open a page of a resource to the signed-in account: null when it may not read the resource, else the account
+ * and, when it may not write it, the hint the page's write controls show while locked.
  */
-export async function pageAccess(
-  read: Permission,
-  write: Permission,
-): Promise<{ account: Account; locked?: string } | null> {
+export async function pageAccess(resource: Resource): Promise<{ account: Account; locked?: string } | null> {
   const account = await currentAccount()
-  if (!account || !can(account, read)) return null
-  return { account, locked: can(account, write) ? undefined : missingRole(write) }
+  if (!account || !can(account, `${resource}:read`)) return null
+  return { account, locked: can(account, `${resource}:write`) ? undefined : missingRole(`${resource}:write`) }
 }

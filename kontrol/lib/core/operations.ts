@@ -1,6 +1,6 @@
 import { z } from 'zod'
-import type { Operation, Tag } from './openapi.ts'
-import { invalid, notFound } from './openapi.ts'
+import type { Tag } from './openapi.ts'
+import { defineOperations, invalid, notFound } from './openapi.ts'
 import { AccountChangesBody, AccountIdParams, AccountView, ErrorBody, JobCreated, Me, NewJobBody, NewSecret } from './schemas.ts'
 
 export const tags: Tag[] = [
@@ -9,21 +9,19 @@ export const tags: Tag[] = [
 ]
 
 /** The operations that belong to no area. */
-export const operations: Operation[] = [
-  {
+export const ops = defineOperations({
+  getMe: {
     method: 'get',
     path: '/api/me',
-    operationId: 'getMe',
     permission: 'any',
     tag: 'API',
     summary: 'Get the calling account',
     description: 'Who the secret belongs to and which roles it holds. Use it to check a secret works.',
     responses: { 200: { description: 'The account.', schema: Me } },
   },
-  {
+  rotateMySecret: {
     method: 'post',
     path: '/api/me/rotate',
-    operationId: 'rotateMySecret',
     permission: 'any',
     tag: 'API',
     summary: 'Replace the calling account’s secret',
@@ -35,30 +33,27 @@ export const operations: Operation[] = [
       403: { description: 'The caller is a job.', schema: ErrorBody },
     },
   },
-  {
+  getOpenApi: {
     method: 'get',
     path: '/api/openapi',
-    operationId: 'getOpenApi',
     permission: 'any',
     tag: 'API',
     summary: 'Get this OpenAPI document',
     description: 'Returns this document, including the explanation of the model, workflows and rules.',
     responses: { 200: { description: 'The OpenAPI 3.1 document.', schema: z.object({}).loose() } },
   },
-  {
+  listAccounts: {
     method: 'get',
     path: '/api/accounts',
-    operationId: 'listAccounts',
     permission: 'account:read',
     tag: 'Accounts',
     summary: 'List accounts',
     description: 'Every account, enabled ones first, then by name. Not paged: there are few.',
     responses: { 200: { description: 'The accounts.', schema: z.array(AccountView) } },
   },
-  {
+  createJob: {
     method: 'post',
     path: '/api/accounts',
-    operationId: 'createJob',
     permission: 'account:write',
     tag: 'Accounts',
     summary: 'Create a job account',
@@ -72,10 +67,9 @@ export const operations: Operation[] = [
       409: { description: 'An account of that name exists.', schema: ErrorBody },
     },
   },
-  {
+  getAccount: {
     method: 'get',
     path: '/api/accounts/{id}',
-    operationId: 'getAccount',
     permission: 'account:read',
     tag: 'Accounts',
     summary: 'Get an account',
@@ -83,10 +77,9 @@ export const operations: Operation[] = [
     params: AccountIdParams,
     responses: { 200: { description: 'The account.', schema: AccountView }, 404: notFound('Account') },
   },
-  {
+  updateAccount: {
     method: 'patch',
     path: '/api/accounts/{id}',
-    operationId: 'updateAccount',
     permission: 'account:write',
     tag: 'Accounts',
     summary: "Change an account's roles, or disable it",
@@ -102,10 +95,9 @@ export const operations: Operation[] = [
       409: { description: 'The account is the last enabled admin.', schema: ErrorBody },
     },
   },
-  {
+  rotateJobSecret: {
     method: 'post',
     path: '/api/accounts/{id}/rotate',
-    operationId: 'rotateJobSecret',
     permission: 'account:write',
     tag: 'Accounts',
     summary: "Replace a job's secret",
@@ -119,10 +111,9 @@ export const operations: Operation[] = [
       404: notFound('Account'),
     },
   },
-  {
+  revokeSecret: {
     method: 'delete',
     path: '/api/accounts/{id}/secret',
-    operationId: 'revokeSecret',
     permission: 'account:write',
     tag: 'Accounts',
     summary: "Revoke an account's secret",
@@ -132,4 +123,6 @@ export const operations: Operation[] = [
     params: AccountIdParams,
     responses: { 200: { description: 'The account, now without a secret.', schema: AccountView }, 404: notFound('Account') },
   },
-]
+})
+
+export const operations = Object.values(ops)

@@ -23,8 +23,8 @@ const STATUSES: SourceStatus[] = ['live', 'pending', 'closed', 'untracked', 'dep
 export const dynamic = 'force-dynamic'
 
 export default async function CustomersPage() {
-  const access = await pageAccess('plan:read', 'plan:write')
-  if (!access) return <NoAccess area="planning" role="viewer" />
+  const access = await pageAccess('plan')
+  if (!access) return <NoAccess resource="plan" />
   const customers = (await listCustomers(getDb()))
     .map((c) => {
       const statuses: Partial<Record<SourceStatus, number>> = {}

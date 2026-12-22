@@ -45,6 +45,7 @@ test('merging moves every link to the survivor and leaves a tombstone', async ()
 })
 
 test.each([
+  { name: 'read', run: async () => (await getSourceView(db(), merged)).source.id },
   { name: 'rename', run: async () => (await renameSource(db(), merged, 'Renamed', account)).id },
   { name: 'alias', run: async () => (await addAlias(db(), merged, 'another', account)).id },
   { name: 'confirm', run: async () => (await confirmSource(db(), merged, account)).id },

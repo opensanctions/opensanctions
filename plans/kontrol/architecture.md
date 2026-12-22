@@ -8,14 +8,15 @@ tags: [kontrol, architecture, operations, api, openapi, zod, layout]
 
 ## The rule
 
-Every piece of functionality is implemented once, as an operation, with one
-validation. The UI and the API are two thin ways of calling it, and everything
-the UI does is also an API endpoint.
+Every piece of functionality is implemented once, as an operation, and described
+once, by its entry: path, schemas and the permission it needs. The UI and the API
+are two thin ways of calling it, and everything the UI does is also an API
+endpoint.
 
 ```
-page (Server Component) ──────────────┐
-server action ── act ─────────────────┼──▶ operation(input, account) ──▶ Kysely
-route handler under /api ── endpoint ─┘
+page (Server Component) ── pageAccess(resource) ─┐
+server action ── act(entry) / ask(entry) ────────┼──▶ operation(input, account) ──▶ Kysely
+route handler under /api ── endpoint(entry) ─────┘
 ```
 
 This is gosplan's architecture (`operations/gosplan/lib/`), and kontrol starts
@@ -26,20 +27,32 @@ from its files; see `port.md`.
 - **Schemas**: one zod schema per input and per returned shape, kept with the
   area. TypeScript types are derived from them; there are no hand-written
   interfaces for data crossing a boundary.
-- **Operations**: take parsed input and the calling account, check the account's
-  permission (`accounts.md`), do the work, return a schema type. An operation is
-  the only place a rule lives, so neither adapter can skip it.
+- **Operations**: take parsed input and, when they write, the calling account as
+  the author; do the work, return a schema type. An operation is the only place
+  a rule of the domain lives, including what an id means: it resolves a
+  tombstone, normalises a code and throws `NotFoundError` itself, and never
+  returns null for an adapter to interpret. It checks no permission, so scripts
+  and the sync call it freely.
+- **Entries**: each area's `openapi.ts` names its operations (`ops.listSources`),
+  each with method, path, schemas and the one statement of its permission
+  (`accounts.md`). Accounts' entries are in `lib/core/operations.ts`.
 - **Errors**: an operation refuses by throwing an `ApiError` with a sentence and
   a status. A route answers with both; a server action returns the sentence.
-- **Adapters** hold no logic:
-  - a page parses its URL with the schema and calls the read operation
-    in-process, never over HTTP;
-  - a server action parses its arguments and calls the write through `act`, as
-    the signed-in account;
-  - a route handler parses query and body and calls the same function through
-    `endpoint`, as the account the secret names.
+- **Adapters** hold no logic. They parse input with the area's schema, check the
+  permission, and call the operation:
+  - a page opens through `pageAccess('<resource>')`: read on the resource shows
+    it, write unlocks its controls. It parses its URL with the schema and calls
+    the read operation in-process, never over HTTP; `found` turns a
+    `NotFoundError` into the 404 page;
+  - a server action passes `act` or `ask` the entry of the API operation it
+    stands for, and runs as the signed-in account. `act` refreshes the pages;
+    `ask` does not, for reads and for a write whose caller shows the result;
+  - a route handler passes `endpoint` its own entry, and runs as the account the
+    secret names.
+  No adapter names a permission: it comes from the entry.
 - **Client components** never `fetch` kontrol. They call server actions.
-- **Validation is server-side and single.** Saving a review checks the
+- **Validation is server-side and single**: one schema per input, parsed by the
+  adapter; every further rule in the operation. Saving a review checks the
   extraction against the review's `extraction_schema` in the operation. The
   editor's check in the browser is early feedback only, using the same function.
 
@@ -71,7 +84,8 @@ kontrol/
   components/    shared parts (`design.md`)
   styles/
   migrations/
-  scripts/       migrate, sync, create-account, check-openapi, check-styles
+  scripts/       migrate, sync, create-account, check-openapi, check-access,
+                 check-areas, check-styles
 ```
 
 - `lib/plan`, `lib/reviews` and `lib/positions` may import from `lib/core` and
@@ -141,8 +155,12 @@ Accounts
 
 - `GET /api/openapi` serves the document built from the zod schemas and each
   area's operation descriptions; its introduction is `openapi.md`.
-- `npm run check-openapi` fails when a route is missing from the document or the
-  document lists an operation without a route.
+- `npm run check-openapi` fails when a route is missing from the document, the
+  document lists an operation without a route, or a route handler passes
+  `endpoint` an entry other than that of its own method and path.
+- `npm run check-access` fails when a page does not open through `pageAccess`
+  (the home redirect and `/account` are open to every account) or an exported
+  server action does not run through `act` or `ask` with an entry.
 - A refusal is a sentence: 401 with what to send, 403 naming the account, action
   and resource.
 
@@ -155,7 +173,10 @@ Accounts
 
 - `check-openapi` passes with every route under its area's prefix.
 - A test over the OpenAPI document holds that no route answers without an
-  account.
+  account, and that each is refused exactly for the roles lacking its entry's
+  permission.
+- `check-access` passes, and fails when a server action or page is added
+  without its check.
 - A lint rule or test fails on an import between `lib/plan`, `lib/reviews` and
   `lib/positions`.
 - The browser's network log shows no request to `/api` while using any screen.

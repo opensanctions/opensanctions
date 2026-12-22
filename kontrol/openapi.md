@@ -1,14 +1,17 @@
-kontrol is OpenSanctions' database of the data sources it publishes or might publish: which sources exist, which customers asked for them, and where each one stands. The data manager, product manager and customer success use it, often through an agent session working alongside them.
+kontrol is OpenSanctions' management interface for its data pipeline. Developers, the data manager, the product manager and customer success use it, often through an agent session working alongside them. It has three areas, which share nothing but a dataset's name:
 
-Every request needs an account's API secret as a bearer token, and every write is attributed to that account. `GET /api/me` says which account a secret belongs to and what it may do. Reading needs the role `viewer`, changing planning the role `plan-editor`, changing positions the role `positions-editor`; each operation says what it requires, and answers 403 to an account without it. A user's secret is suspended while they haven't signed in to the web UI for over two weeks; signing in again revives it. Wherever a response names who did something, it is the account's name; `sync` is the sync. Bodies are JSON, and every non-2xx response is `{"error": "..."}`. Source, signal and event ids are integers; companies are identified by their HubSpot company id, a string of digits.
+- **Planning**, under `/api/plan/`: which data sources OpenSanctions publishes or might publish, which customers asked for them, and where each one stands.
+- **Datasets**, under `/api/datasets/`: what the catalogs say about each published dataset.
+- **Positions**, under `/api/positions`: the public offices crawlers have found, and whether holding one makes a person politically exposed.
 
-## Model
+Every request needs an account's API secret as a bearer token, and every write is attributed to that account. `GET /api/me` says which account a secret belongs to and what it may do. Reading needs the role `viewer`, changing planning the role `plan-editor`, changing positions the role `position-editor`; each operation says what it requires, and answers 403 to an account without it. A user's secret is suspended while they haven't signed in to the web UI for over two weeks; signing in again revives it. Wherever a response names who did something, it is the account's name; `sync` is the sync. Bodies are JSON, and every non-2xx response is `{"error": "..."}`. Source, signal and event ids are integers; companies are identified by their HubSpot company id, a string of digits.
+
+## Planning model
 
 - **Source**: a data source OpenSanctions tracks, published or not. Everything else links to a source. A source has a name, a status and a stub flag.
 - **Dataset**: an entry in the OpenSanctions or KYB catalog, identified by its name (e.g. `us_ofac_sdn`). Linked to one source. `GET /api/datasets/{name}` gives the catalog's facts about it; everything under `/api/plan/` is planning.
 - **Issue**: a planning issue in the GitHub repository `opensanctions/crawler-planning`, identified by its number. Linked to one source.
 - **Signal**: a customer's request for a source: the HubSpot company id, an optional note, an optional URL of where they asked (a HubSpot ticket, an email thread, a meeting note), and `requested_on`, the date they asked. Take `requested_on` from the request itself; `created_at` is only when the signal was entered here.
-- **Position**: a public office or role that a crawler found, identified by its entity id (a Wikidata QID where it comes from Wikidata). Not part of planning: it lives under `/api/positions`. Its categorisation says whether holders are politically exposed (`is_pep`; null while undecided) and carries topics: one scope at most and any number of roles. Crawlers read the categorisation on their next run, so a change takes effect in the data then. Change it with the one field or topic that differs, never by sending the whole list back.
 - **Territory**: a jurisdiction that publishes a source, by territory code. The sync links the publisher countries of a source's datasets; other sources need their territories added by hand, or territory filters miss them.
 - **Alias**: a name for a source used outside OpenSanctions data, such as on a customer's or vendor's list, so that the next lookup with that wording finds the source. Hostnames of the source's own publisher or data make good aliases. The customer's own hostnames, country names, generic words and descriptive prose never do: they make unrelated sources match.
 - **Search text**: what lookups, free-text listing and similar sources match against. It is rebuilt automatically from the source name, its datasets' names, titles, publisher names and acronyms, its issue titles, hostnames from dataset and publisher URLs and issue text, and its aliases. Change it by renaming the source or adding an alias.
@@ -33,7 +36,7 @@ Each source has one status, derived from its links whenever they change; the fir
 
 Triage lives in GitHub: the labels and open/closed state of the linked issues are authoritative, and kontrol only mirrors them.
 
-## Workflows
+## Planning workflows
 
 ### Request intake
 
@@ -59,10 +62,14 @@ To split a source that covers several publications, create a new one with `POST 
 
 `GET /api/plan/sources?status=untracked` lists the sources without a planning issue, most requested first; once an issue is filed in GitHub, move it onto the source with `PUT /api/plan/issues/{number}/source`. `status=pending` lists the sources with open issues.
 
-## Rules
+## Planning rules
 
 - The human makes every matching decision: which source a request means, merges, confirms and splits. Propose candidates; do not decide alone.
 - Record signals only for real customer requests, not replies to mailings, removal requests, vendor pitches or internal ideas.
 - Never put customer names into GitHub, including issues and comments an agent writes; refer to demand in general terms.
 - Prefer existing sources: a duplicate source splits the demand.
 - The API never writes to GitHub or HubSpot. Planning issues are created and changed in GitHub; the next sync picks them up.
+
+## Positions
+
+A **position** is a public office or role that a crawler found, identified by its entity id (a Wikidata QID where it comes from Wikidata). Its categorisation says whether holders are politically exposed (`is_pep`; null while undecided) and carries topics: one scope at most and any number of roles. Crawlers read the categorisation on their next run, so a change takes effect in the data then. Change it with the one field or topic that differs, never by sending the whole list back.

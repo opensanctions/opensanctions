@@ -1,5 +1,4 @@
 import Link from 'next/link'
-import { notFound } from 'next/navigation'
 import { Fragment } from 'react'
 import { BoxArrowUpRight } from 'react-bootstrap-icons'
 
@@ -16,6 +15,7 @@ import SourceStatus, { STATUS_ROW, STATUS_TEXT } from '@/components/plan/SourceS
 import NoAccess from '@/components/NoAccess'
 import Toolbar from '@/components/Toolbar'
 import { pageAccess } from '@/lib/core/auth'
+import { found } from '@/lib/core/api'
 import { getDb } from '@/lib/core/db'
 import { viewHref } from '@/lib/core/view'
 import { PLAN_CRUMB, hubspotCompanyUrl } from '@/lib/plan/constants'
@@ -27,13 +27,11 @@ import styles from '@/styles/plan/Customers.module.scss'
 const STATUSES: Status[] = ['live', 'pending', 'closed', 'untracked', 'deprecated']
 
 export default async function CustomerPage({ params, searchParams }: PageProps<'/plan/customers/[id]'>) {
-  const access = await pageAccess('plan:read', 'plan:write')
-  if (!access) return <NoAccess area="planning" role="viewer" />
+  const access = await pageAccess('plan')
+  if (!access) return <NoAccess resource="plan" />
   const id = (await params).id
-  if (!/^\d+$/.test(id)) notFound()
   const { status } = CustomerViewParams.parse(await searchParams)
-  const customer = await getCustomer(getDb(), id)
-  if (!customer) notFound()
+  const customer = await found(() => getCustomer(getDb(), id))
   const { company } = customer
   const hubspotUrl = hubspotCompanyUrl(company.id)
   const go = (statuses: Status[]) => viewHref(`/plan/customers/${id}`, { status: statuses })

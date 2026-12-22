@@ -26,7 +26,8 @@ Planned in `scaffold.md`.
 - Vitest, with tests of gosplan's rules written as each piece is moved.
 - The clone script, and the first new migrations: `account` from `users`, the
   `plan_` and dataset-link reshaping. Proven from a clone and from empty.
-- CI: lint, tests, `check-styles`, `check-openapi`, build, image.
+- CI: lint, tests, `check-styles`, `check-openapi`, `check-access`,
+  `check-areas`, build, image.
 
 Leaves: gosplan's function, running locally as kontrol on a cloned database, in
 the layout everything else is added to.
@@ -36,8 +37,8 @@ the layout everything else is added to.
 **A. Design** — tokens, shell, shared parts; then planning's screens rebuilt on
 them under the Planning menu.
 
-**B. Accounts** — `authz`, IAP sign-in, bearer authentication, permission checks
-in every operation, account screens, operator script.
+**B. Accounts** — `authz`, IAP sign-in, bearer authentication, a permission on
+every operation's entry, checked by each adapter, account screens, operator script.
 
 **C. Reviews and positions** — the second database connection; operations and
 API routes; then their screens, with the adopted mockup features.

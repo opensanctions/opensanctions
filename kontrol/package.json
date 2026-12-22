@@ -15,6 +15,7 @@
     "sync": "node scripts/sync.ts",
     "account": "node scripts/account.ts",
     "check-openapi": "node scripts/check-openapi.ts",
+    "check-access": "node scripts/check-access.ts",
     "check-areas": "node scripts/check-areas.ts",
     "check-styles": "node scripts/check-styles.ts"
   },

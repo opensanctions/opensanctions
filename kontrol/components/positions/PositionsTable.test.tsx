@@ -94,14 +94,14 @@ it('a failed save puts the row back and says why', async () => {
 })
 
 it('a reader can move through the rows but not change them', () => {
-  show('Needs the positions-editor role')
+  show('Needs the position-editor role')
 
   press('j', 'x', 'q')
 
   expect(updatePositionAction).not.toHaveBeenCalled()
   expect(screen.getByRole('row', { selected: true })).toHaveTextContent('Position dk-2')
   expect(toggle('dk-2', 'National')).toBeDisabled()
-  expect(screen.getByLabelText('Selected position')).toHaveTextContent('Needs the positions-editor role')
+  expect(screen.getByLabelText('Selected position')).toHaveTextContent('Needs the position-editor role')
 })
 
 it.each([

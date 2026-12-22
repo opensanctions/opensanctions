@@ -31,8 +31,8 @@ const DECISIONS = [
 ] as const
 
 export default async function PositionsPage({ searchParams }: PageProps<'/positions'>) {
-  const access = await pageAccess('position:read', 'position:write')
-  if (!access) return <NoAccess area="positions" role="viewer" />
+  const access = await pageAccess('position')
+  if (!access) return <NoAccess resource="position" />
   const zavod = await getZavodDb().catch((error: unknown) => {
     if (error instanceof UnavailableError) return error
     throw error

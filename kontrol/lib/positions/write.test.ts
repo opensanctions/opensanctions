@@ -13,7 +13,7 @@ async function versions(entityId: string) {
 }
 
 test('a change supersedes the live version with a new one by the editor, and keeps the old one', async () => {
-  const ada = await makeAccount('ada@example.org', ['positions-editor'])
+  const ada = await makeAccount('ada@example.org', ['position-editor'])
   await makePosition('Q1', { is_pep: null, topics: ['gov.head'], created_at: '2026-01-01 12:00:00' })
 
   const saved = await updatePosition(await getZavodDb(), 'Q1', { is_pep: false, add: ['gov.national'] }, ada)

@@ -1,5 +1,5 @@
 import Link from 'next/link'
-import { notFound, redirect } from 'next/navigation'
+import { redirect } from 'next/navigation'
 import { Card, CardBody, CardHeader, ListGroup, ListGroupItem } from 'react-bootstrap'
 
 import DataTable from '@/components/DataTable'
@@ -11,6 +11,7 @@ import SourceStatus from '@/components/plan/SourceStatus'
 import Stamp from '@/components/Stamp'
 import NoAccess from '@/components/NoAccess'
 import Toolbar from '@/components/Toolbar'
+import { found, intParam } from '@/lib/core/api'
 import { pageAccess } from '@/lib/core/auth'
 import { getDb } from '@/lib/core/db'
 import { formatCount } from '@/lib/core/format'
@@ -33,16 +34,14 @@ function Panel({ title, count, children }: React.PropsWithChildren<{ title: stri
 }
 
 export default async function SourcePage({ params }: PageProps<'/plan/sources/[id]'>) {
-  const access = await pageAccess('plan:read', 'plan:write')
-  if (!access) return <NoAccess area="planning" role="viewer" />
-  const id = Number((await params).id)
-  if (!Number.isSafeInteger(id)) notFound()
+  const access = await pageAccess('plan')
+  if (!access) return <NoAccess resource="plan" />
+  const { id } = await params
   const db = getDb()
-  const view = await getSourceView(db, id)
-  if (!view) notFound()
-  if ('redirect' in view) redirect(`/plan/sources/${view.redirect}`)
-  const [similar, colors] = await Promise.all([similarSources(db, id, 5), labelColors()])
+  const view = await found(async () => getSourceView(db, intParam(id, 'Source')))
   const { source } = view
+  if (String(source.id) !== id) redirect(`/plan/sources/${source.id}`)
+  const [similar, colors] = await Promise.all([similarSources(db, source.id, 5), labelColors()])
 
   return (
     <>
@@ -190,7 +189,7 @@ export default async function SourcePage({ params }: PageProps<'/plan/sources/[i
             )}
           </Panel>
           <Panel title="Similar sources">
-            {similar && similar.length > 0 && (
+            {similar.length > 0 && (
               <ListGroup variant="flush">
                 {similar.map((s) => (
                   <ListGroupItem key={s.id} className="d-flex align-items-center gap-2">

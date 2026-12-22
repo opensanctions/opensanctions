@@ -1,15 +1,14 @@
 import { z } from 'zod'
-import type { Operation, Tag } from '../core/openapi.ts'
-import { notFound } from '../core/openapi.ts'
+import type { Tag } from '../core/openapi.ts'
+import { defineOperations, notFound } from '../core/openapi.ts'
 import { Dataset } from './schemas.ts'
 
 export const tags: Tag[] = [{ name: 'Datasets', description: 'What the catalogs say about each published dataset.' }]
 
-export const operations: Operation[] = [
-  {
+export const ops = defineOperations({
+  getDataset: {
     method: 'get',
     path: '/api/datasets/{name}',
-    operationId: 'getDataset',
     permission: 'dataset:read',
     tag: 'Datasets',
     summary: 'Get a dataset',
@@ -19,4 +18,6 @@ export const operations: Operation[] = [
     params: z.object({ name: z.string().describe('Catalog dataset name, e.g. us_ofac_sdn.') }),
     responses: { 200: { description: 'The dataset.', schema: Dataset }, 404: notFound('Dataset') },
   },
-]
+})
+
+export const operations = Object.values(ops)

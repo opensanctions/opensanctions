@@ -16,5 +16,5 @@ test('lookup and similar sources match on search text and never return tombstone
   const similar = await similarSources(db(), bank.id, 10)
 
   expect(found.map((s) => s.id).sort()).toEqual([bank.id, debarred.id])
-  expect(similar?.map((s) => s.id)).toEqual([debarred.id])
+  expect(similar.map((s) => s.id)).toEqual([debarred.id])
 })

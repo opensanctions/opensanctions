@@ -20,8 +20,8 @@ function secretState(account: AccountView): string {
 }
 
 export default async function AccountsPage() {
-  const access = await pageAccess('account:read', 'account:write')
-  if (!access) return <NoAccess area="accounts" role="admin" />
+  const access = await pageAccess('account')
+  if (!access) return <NoAccess resource="account" />
   const accounts = await listAccounts(getDb())
 
   return (

@@ -24,8 +24,8 @@ const WINDOWS = [30, 60, 90]
 const DEFAULT_DAYS = 60
 
 export default async function DeliveredPage({ searchParams }: PageProps<'/plan/delivered'>) {
-  const access = await pageAccess('plan:read', 'plan:write')
-  if (!access) return <NoAccess area="planning" role="viewer" />
+  const access = await pageAccess('plan')
+  if (!access) return <NoAccess resource="plan" />
   const { days } = parse(DeliveredQuery, await searchParams)
   const rows = await deliveredDatasets(getDb(), days)
   const customers = new Set(rows.flatMap((r) => r.customers.map((c) => c.id))).size

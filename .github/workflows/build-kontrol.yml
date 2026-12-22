@@ -53,6 +53,7 @@ jobs:
       - run: npx tsc --noEmit
       - run: npm test
       - run: npm run check-openapi
+      - run: npm run check-access
       - run: npm run check-areas
       - run: npm run check-styles
       - run: npm run build

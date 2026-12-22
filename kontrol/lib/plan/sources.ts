@@ -2,8 +2,10 @@ import { sql } from 'kysely'
 import type { Kysely } from 'kysely'
 import { ISSUE_URL } from './constants.ts'
 import type { Database, SourceStatus } from '../core/db.ts'
+import { NotFoundError } from '../core/errors.ts'
 import { linkedDatasets } from './datasetLinks.ts'
 import { listEvents } from './events.ts'
+import { resolveSourceId } from './merge.ts'
 import type {
   DeliveredDataset,
   SourceDetail,
@@ -84,18 +86,19 @@ export async function lookupSources(db: Kysely<Database>, q: string, limit: numb
 const SIMILAR_MIN_SCORE = 0.1
 
 /**
- * List other sources sharing rare search terms with a source, as merge candidates; null if the source doesn't exist.
+ * List other sources sharing rare search terms with a source, as merge candidates. A tombstone's id means the
+ * source it was merged into.
  *
  * Scores are the cosine of the sources' term sets, each term weighted by its inverse document frequency across
  * unmerged sources, so boilerplate words like "list" or "members" count for little.
  */
 export async function similarSources(
   db: Kysely<Database>,
-  sourceId: number,
+  id: number,
   limit: number,
-): Promise<SourceSummary[] | null> {
-  const source = await db.selectFrom('plan_source').select('id').where('id', '=', sourceId).executeTakeFirst()
-  if (!source) return null
+): Promise<SourceSummary[]> {
+  const sourceId = await resolveSourceId(db, id)
+  if (sourceId === null) throw new NotFoundError('Source not found')
   const { rows } = await sql<SourceRow & { score: number }>`
     with terms as (
       select id, w from plan_source, unnest(tsvector_to_array(search_terms)) w
@@ -359,19 +362,16 @@ export async function lastSync(db: Kysely<Database>): Promise<Date | null> {
 /**
  * Assemble everything known about a source from the database alone.
  *
- * Returns `{ redirect }` for a source merged into another, and null for an unknown id.
+ * A tombstone's id gives the source it was merged into, so the id of the result may differ from the one asked for.
  */
-export async function getSourceView(
-  db: Kysely<Database>,
-  id: number,
-): Promise<SourceDetail | { redirect: number } | null> {
+export async function getSourceView(db: Kysely<Database>, requested: number): Promise<SourceDetail> {
+  const id = await resolveSourceId(db, requested)
+  if (id === null) throw new NotFoundError('Source not found')
   const source = await db
     .selectFrom('plan_source')
-    .select(['id', 'name', 'status', 'stub', 'created_at', 'merged_into'])
+    .select(['id', 'name', 'status', 'stub', 'created_at'])
     .where('id', '=', id)
-    .executeTakeFirst()
-  if (!source) return null
-  if (source.merged_into !== null) return { redirect: source.merged_into }
+    .executeTakeFirstOrThrow()
 
   const issues = await db
     .selectFrom('plan_issue')

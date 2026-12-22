@@ -11,7 +11,7 @@ export interface Operation {
   method: Method
   path: string
   operationId: string
-  /** What the caller must hold; the route file names the same one, and a test holds the two together. */
+  /** What the caller must hold. Written only here: routes, server actions and the document all read it. */
   permission: Permission
   tag: string
   summary: string
@@ -20,6 +20,17 @@ export interface Operation {
   query?: z.ZodObject
   body?: z.ZodType
   responses: Record<number, { description: string; schema?: z.ZodType }>
+}
+
+/**
+ * Name an area's operations, so a route or a server action can say which one it is by passing the entry.
+ *
+ * The key is the operation's id.
+ */
+export function defineOperations<K extends string>(entries: Record<K, Omit<Operation, 'operationId'>>): Record<K, Operation> {
+  const named = {} as Record<K, Operation>
+  for (const id of Object.keys(entries) as K[]) named[id] = { ...entries[id], operationId: id }
+  return named
 }
 
 export interface Tag {
