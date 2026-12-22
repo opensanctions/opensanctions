@@ -6,7 +6,9 @@ import Frame from '@/components/Frame'
 import Hint from '@/components/Hint'
 import Num from '@/components/Num'
 import AddSignalForm from '@/components/plan/AddSignalForm'
+import NoAccess from '@/components/NoAccess'
 import Toolbar from '@/components/Toolbar'
+import { pageAccess } from '@/lib/core/auth'
 import { getDb } from '@/lib/core/db'
 import { formatCount } from '@/lib/core/format'
 import { PLAN_CRUMB } from '@/lib/plan/constants'
@@ -20,6 +22,8 @@ const STATUSES: SourceStatus[] = ['live', 'pending', 'closed', 'untracked', 'dep
 export const dynamic = 'force-dynamic'
 
 export default async function CustomersPage() {
+  const access = await pageAccess('plan:read', 'plan:write')
+  if (!access) return <NoAccess area="planning" role="viewer" />
   const customers = (await listCustomers(getDb()))
     .map((c) => {
       const statuses: Partial<Record<SourceStatus, number>> = {}
@@ -72,7 +76,7 @@ export default async function CustomersPage() {
           </Frame>
         </div>
         <aside className={styles.aside}>
-          <AddSignalForm />
+          <AddSignalForm locked={access.locked} />
         </aside>
       </div>
     </div>

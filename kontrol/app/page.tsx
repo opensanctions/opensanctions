@@ -1,5 +1,9 @@
 import { redirect } from 'next/navigation'
 
-export default function HomePage() {
-  redirect('/plan/sources')
+import { currentAccount } from '@/lib/core/auth'
+import { can } from '@/lib/core/authz'
+
+export default async function HomePage() {
+  const account = await currentAccount()
+  redirect(account && can(account, 'plan:read') ? '/plan/sources' : '/account')
 }

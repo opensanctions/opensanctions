@@ -5,10 +5,13 @@ import { z } from 'zod'
 import { confirmStubAction, linkStubAction } from '@/app/plan/actions'
 import DataTable from '@/components/DataTable'
 import Hint from '@/components/Hint'
+import Locked from '@/components/Locked'
 import Notice from '@/components/Notice'
 import Pager from '@/components/Pager'
 import Stamp from '@/components/Stamp'
+import NoAccess from '@/components/NoAccess'
 import Toolbar from '@/components/Toolbar'
+import { pageAccess } from '@/lib/core/auth'
 import { getDb } from '@/lib/core/db'
 import { formatCount } from '@/lib/core/format'
 import { territoryNames } from '@/lib/core/territories'
@@ -32,6 +35,8 @@ function href(dataset: string | undefined, page: number): string {
 }
 
 export default async function UnlinkedPage({ searchParams }: PageProps<'/plan/unlinked'>) {
+  const access = await pageAccess('plan:read', 'plan:write')
+  if (!access) return <NoAccess area="planning" role="viewer" />
   const { dataset, error, page } = Params.parse(await searchParams)
   const db = getDb()
   const [list, territories] = await Promise.all([
@@ -135,8 +140,13 @@ export default async function UnlinkedPage({ searchParams }: PageProps<'/plan/un
                         </div>
                       </div>
                       <form action={linkStubAction.bind(null, c.id, selected.source_id)}>
-                        <Hint text={`Merge the stub for ${selected.name} into “${c.name}”`}>
-                          <Button type="submit" size="sm" variant={i === 0 ? 'primary' : 'outline-secondary'}>
+                        <Hint text={access.locked ?? `Merge the stub for ${selected.name} into “${c.name}”`}>
+                          <Button
+                            type="submit"
+                            size="sm"
+                            variant={i === 0 ? 'primary' : 'outline-secondary'}
+                            disabled={access.locked !== undefined}
+                          >
                             Merge into
                           </Button>
                         </Hint>
@@ -148,9 +158,11 @@ export default async function UnlinkedPage({ searchParams }: PageProps<'/plan/un
               <CardFooter className="d-flex align-items-center justify-content-between small text-body-secondary">
                 <span>None of these?</span>
                 <form action={confirmStubAction.bind(null, selected.source_id)}>
-                  <Button type="submit" size="sm" variant="outline-secondary">
-                    Confirm as own source
-                  </Button>
+                  <Locked why={access.locked}>
+                    <Button type="submit" size="sm" variant="outline-secondary">
+                      Confirm as own source
+                    </Button>
+                  </Locked>
                 </form>
               </CardFooter>
             </Card>

@@ -6,6 +6,7 @@ import Tooltip from 'react-bootstrap/Tooltip'
 import { Link45deg, Pencil } from 'react-bootstrap-icons'
 
 import { updateSignalAction } from '@/app/plan/actions'
+import Locked from '@/components/Locked'
 import { hostname, linkLabel } from '@/lib/core/format'
 import styles from '@/styles/plan/SignalNote.module.scss'
 
@@ -16,7 +17,17 @@ function isClipped(element: HTMLElement | null): boolean {
 }
 
 /** Show a signal's note with a link to where the request was made, and edit both in place. */
-export default function SignalNote({ id, note, url }: { id: number; note: string | null; url: string | null }) {
+export default function SignalNote({
+  id,
+  note,
+  url,
+  locked,
+}: {
+  id: number
+  note: string | null
+  url: string | null
+  locked?: string
+}) {
   const [editing, setEditing] = useState(false)
   const [draftNote, setDraftNote] = useState(note ?? '')
   const [draftUrl, setDraftUrl] = useState(url ?? '')
@@ -54,20 +65,22 @@ export default function SignalNote({ id, note, url }: { id: number; note: string
             <Link45deg aria-hidden="true" />
           </a>
         )}
-        <button
-          type="button"
-          className="btn btn-sm btn-outline-secondary border-0 ms-1 flex-shrink-0"
-          aria-label="Edit note and link"
-          title="Edit note and link"
-          onClick={() => {
-            setDraftNote(note ?? '')
-            setDraftUrl(url ?? '')
-            setError(undefined)
-            setEditing(true)
-          }}
-        >
-          <Pencil aria-hidden="true" />
-        </button>
+        <Locked why={locked}>
+          <button
+            type="button"
+            className="btn btn-sm btn-outline-secondary border-0 ms-1 flex-shrink-0"
+            aria-label="Edit note and link"
+            title={locked ? undefined : 'Edit note and link'}
+            onClick={() => {
+              setDraftNote(note ?? '')
+              setDraftUrl(url ?? '')
+              setError(undefined)
+              setEditing(true)
+            }}
+          >
+            <Pencil aria-hidden="true" />
+          </button>
+        </Locked>
       </div>
     )
   }

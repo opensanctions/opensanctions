@@ -1,15 +1,17 @@
 import Link from 'next/link'
 
+import type { ShellAccess } from '@/components/AppShell'
 import Hint from '@/components/Hint'
+import NavLink from '@/components/NavLink'
 import PlanNav from '@/components/plan/PlanNav'
 import styles from '@/styles/AppBar.module.scss'
 
 /**
  * Render the 40px top bar: the mark, each area's entry, and who is signed in, linking to their account.
  *
- * The bar itself knows no area; each area adds its own link or menu here.
+ * The bar itself knows no area; each area adds its own link or menu here, for accounts that may read it.
  */
-export default function AppBar({ name }: { name: string }) {
+export default function AppBar({ name, plan, accounts }: ShellAccess) {
   return (
     <header className={styles.bar}>
       <Link href="/" className={styles.brand}>
@@ -17,7 +19,8 @@ export default function AppBar({ name }: { name: string }) {
         kontrol
       </Link>
       <nav className="d-flex align-items-center gap-1" aria-label="Main">
-        <PlanNav />
+        {plan && <PlanNav />}
+        {accounts && <NavLink href="/accounts">Accounts</NavLink>}
       </nav>
       <div className="ms-auto d-flex align-items-center gap-2">
         <Hint text={name}>

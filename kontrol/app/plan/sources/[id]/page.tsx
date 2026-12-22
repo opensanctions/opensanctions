@@ -9,7 +9,9 @@ import SourceHistory from '@/components/plan/SourceHistory'
 import SourceMerge from '@/components/plan/SourceMerge'
 import SourceStatus from '@/components/plan/SourceStatus'
 import Stamp from '@/components/Stamp'
+import NoAccess from '@/components/NoAccess'
 import Toolbar from '@/components/Toolbar'
+import { pageAccess } from '@/lib/core/auth'
 import { getDb } from '@/lib/core/db'
 import { formatCount } from '@/lib/core/format'
 import { DATASET_URL } from '@/lib/datasets/constants'
@@ -31,6 +33,8 @@ function Panel({ title, count, children }: React.PropsWithChildren<{ title: stri
 }
 
 export default async function SourcePage({ params }: PageProps<'/plan/sources/[id]'>) {
+  const access = await pageAccess('plan:read', 'plan:write')
+  if (!access) return <NoAccess area="planning" role="viewer" />
   const id = Number((await params).id)
   if (!Number.isSafeInteger(id)) notFound()
   const db = getDb()
@@ -151,7 +155,7 @@ export default async function SourcePage({ params }: PageProps<'/plan/sources/[i
                         </Link>
                       </td>
                       <td>
-                        <SignalNote id={signal.id} note={signal.note} url={signal.url} />
+                        <SignalNote id={signal.id} note={signal.note} url={signal.url} locked={access.locked} />
                       </td>
                       <td className="font-monospace">{signal.created_by.split('@')[0]}</td>
                       <td className="font-monospace text-body-secondary">{signal.requested_on}</td>
@@ -198,7 +202,7 @@ export default async function SourcePage({ params }: PageProps<'/plan/sources/[i
                         {s.datasets.length > 0 && ` · ${s.datasets.join(', ')}`}
                       </div>
                     </div>
-                    <SourceMerge target={{ id: source.id, name: source.name }} source={s} />
+                    <SourceMerge target={{ id: source.id, name: source.name }} source={s} locked={access.locked} />
                   </ListGroupItem>
                 ))}
               </ListGroup>

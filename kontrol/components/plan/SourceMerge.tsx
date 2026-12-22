@@ -5,6 +5,7 @@ import { Alert, Button, ModalBody, ModalFooter } from 'react-bootstrap'
 
 import { mergeAction } from '@/app/plan/actions'
 import Dialog from '@/components/Dialog'
+import Locked from '@/components/Locked'
 
 interface MergeSource {
   id: number
@@ -14,7 +15,15 @@ interface MergeSource {
 }
 
 /** Offer to merge another source into this one, after a confirmation that says what will move. */
-export default function SourceMerge({ target, source }: { target: { id: number; name: string }; source: MergeSource }) {
+export default function SourceMerge({
+  target,
+  source,
+  locked,
+}: {
+  target: { id: number; name: string }
+  source: MergeSource
+  locked?: string
+}) {
   const [open, setOpen] = useState(false)
   const [error, setError] = useState<string>()
   const [pending, startTransition] = useTransition()
@@ -36,9 +45,11 @@ export default function SourceMerge({ target, source }: { target: { id: number; 
 
   return (
     <>
-      <Button variant="outline-secondary" size="sm" onClick={() => setOpen(true)}>
-        Merge
-      </Button>
+      <Locked why={locked}>
+        <Button variant="outline-secondary" size="sm" onClick={() => setOpen(true)}>
+          Merge
+        </Button>
+      </Locked>
       {open && (
         <Dialog title={`Merge “${source.name}” into “${target.name}”?`} onHide={close}>
           <ModalBody className="d-flex flex-column gap-3">

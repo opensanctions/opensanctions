@@ -2,7 +2,8 @@ import type { Metadata } from 'next'
 
 import AppShell from '@/components/AppShell'
 import FontPreload from '@/components/FontPreload'
-import { currentAccount } from '@/lib/core/auth'
+import { signedIn } from '@/lib/core/auth'
+import { can } from '@/lib/core/authz'
 
 import '@/styles/globals.scss'
 
@@ -12,15 +13,17 @@ export const metadata: Metadata = {
 }
 
 export default async function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {
-  const account = await currentAccount()
+  const account = await signedIn()
   return (
     <html lang="en">
       <head>
         <FontPreload />
       </head>
       <body>
-        {account ? (
-          <AppShell name={account.name}>
+        {account?.disabled ? (
+          <main className="p-4">Your account {account.name} is disabled. Ask a kontrol admin to enable it.</main>
+        ) : account ? (
+          <AppShell name={account.name} plan={can(account, 'plan:read')} accounts={can(account, 'account:read')}>
             {children}
           </AppShell>
         ) : (

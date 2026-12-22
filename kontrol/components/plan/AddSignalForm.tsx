@@ -122,7 +122,7 @@ function Combobox<T>({ label, placeholder, search, itemKey, itemText, renderItem
  *
  * With `company` set the customer is fixed; otherwise the form searches cached and HubSpot companies.
  */
-export default function AddSignalForm({ company: fixed }: { company?: Company }) {
+export default function AddSignalForm({ company: fixed, locked }: { company?: Company; locked?: string }) {
   const [company, setCompany] = useState<Company | null>(fixed ?? null)
   const [source, setSource] = useState<SourceSummary | null>(null)
   const [note, setNote] = useState('')
@@ -158,7 +158,8 @@ export default function AddSignalForm({ company: fixed }: { company?: Company })
   return (
     <Card as="form" onSubmit={submit}>
       <Card.Header>Add signal</Card.Header>
-      <Card.Body className="d-flex flex-column gap-3">
+      <Card.Body as="fieldset" disabled={locked !== undefined} className="d-flex flex-column gap-3">
+        {locked && <div className="small text-body-secondary">{locked}.</div>}
         {!fixed && (
           <Combobox<Company>
             label="Customer"

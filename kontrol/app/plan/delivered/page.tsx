@@ -7,7 +7,9 @@ import EmptyState from '@/components/EmptyState'
 import Frame from '@/components/Frame'
 import Hint from '@/components/Hint'
 import Num from '@/components/Num'
+import NoAccess from '@/components/NoAccess'
 import Toolbar from '@/components/Toolbar'
+import { pageAccess } from '@/lib/core/auth'
 import { getDb } from '@/lib/core/db'
 import { formatCount, linkLabel } from '@/lib/core/format'
 import { DATASET_URL } from '@/lib/datasets/constants'
@@ -18,6 +20,8 @@ const WINDOWS = [30, 60, 90]
 const DEFAULT_DAYS = 60
 
 export default async function DeliveredPage({ searchParams }: PageProps<'/plan/delivered'>) {
+  const access = await pageAccess('plan:read', 'plan:write')
+  if (!access) return <NoAccess area="planning" role="viewer" />
   const requested = Number((await searchParams).days)
   const days = WINDOWS.includes(requested) ? requested : DEFAULT_DAYS
   const rows = await deliveredDatasets(getDb(), days)

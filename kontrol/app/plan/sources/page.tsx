@@ -16,7 +16,9 @@ import TerritoryFilterMenu from '@/components/plan/TerritoryFilterMenu'
 import SideNav from '@/components/SideNav'
 import SortHeader from '@/components/SortHeader'
 import Stamp from '@/components/Stamp'
+import NoAccess from '@/components/NoAccess'
 import Toolbar from '@/components/Toolbar'
+import { pageAccess } from '@/lib/core/auth'
 import { getDb } from '@/lib/core/db'
 import { formatCount, formatTime } from '@/lib/core/format'
 import { parse } from '@/lib/core/schemas'
@@ -33,6 +35,8 @@ import styles from '@/styles/plan/Sources.module.scss'
 const STATUSES: Status[] = ['live', 'pending', 'closed', 'untracked', 'deprecated']
 
 export default async function SourcesPage({ searchParams }: PageProps<'/plan/sources'>) {
+  const access = await pageAccess('plan:read', 'plan:write')
+  if (!access) return <NoAccess area="planning" role="viewer" />
   const view = parse(SourceListQuery, {
     limit: String(SOURCES_PAGE_SIZE),
     ...(await searchParams),
@@ -76,7 +80,7 @@ export default async function SourcesPage({ searchParams }: PageProps<'/plan/sou
       />
       <div className={styles.content}>
         <Toolbar title="Sources" parents={[PLAN_CRUMB]} meta={formatCount(list.total)}>
-          <SyncButton lastSync={synced && formatTime(synced)} />
+          <SyncButton lastSync={synced && formatTime(synced)} locked={access.locked} />
           <Hint text={NEW_ISSUE_HINT}>
             <a className="btn btn-outline-secondary" href={NEW_ISSUE_URL} target="_blank" rel="noopener">
               New source <BoxArrowUpRight aria-hidden="true" />

@@ -8,7 +8,8 @@ import RotateSecret from '@/components/RotateSecret'
 import Stamp from '@/components/Stamp'
 import Toolbar from '@/components/Toolbar'
 import { hasSecret } from '@/lib/core/accounts'
-import { currentAccount } from '@/lib/core/auth'
+import { SECRET_IDLE_DAYS, currentAccount } from '@/lib/core/auth'
+import { ROLES } from '@/lib/core/authz'
 import { getDb } from '@/lib/core/db'
 import styles from '@/styles/Account.module.scss'
 
@@ -29,7 +30,11 @@ export default async function AccountPage() {
             <Fields>
               <Field label="Signed in as">{account.name}</Field>
               <Field label="Roles">
-                <Code>{account.roles.join(', ')}</Code>
+                {account.roles.map((role) => (
+                  <div key={role}>
+                    <Code>{role}</Code> <span className="text-body-secondary">{ROLES[role]?.note}</span>
+                  </div>
+                ))}
               </Field>
               <Field label="Account created">
                 <Stamp at={account.created_at} />
@@ -42,7 +47,8 @@ export default async function AccountPage() {
           <CardBody className="d-flex flex-column gap-3">
             <RotateSecret hasSecret={secret} />
             <div className="small text-body-secondary">
-              Send it as a bearer token to <Code>/api/*</Code>. Every API action is recorded under your name.
+              Send it as a bearer token to <Code>/api/*</Code>. Every API action is recorded under your name. The secret
+              stops working when you have not opened kontrol for {SECRET_IDLE_DAYS} days, and works again once you do.
             </div>
             <pre className={styles.example}>{example}</pre>
           </CardBody>

@@ -1,11 +1,19 @@
 import AppBar from './AppBar'
 import styles from '@/styles/AppShell.module.scss'
 
+export interface ShellAccess {
+  name: string
+  /** Whether the account reads planning, and so gets its menu. */
+  plan: boolean
+  /** Whether the account manages accounts, and so gets that entry. */
+  accounts: boolean
+}
+
 /** Frame every page in the app bar and a full-width main column that scrolls on its own. */
-export default function AppShell({ name, children }: React.PropsWithChildren<{ name: string }>) {
+export default function AppShell({ children, ...access }: React.PropsWithChildren<ShellAccess>) {
   return (
     <div className={styles.shell}>
-      <AppBar name={name} />
+      <AppBar {...access} />
       <main className={styles.main}>{children}</main>
     </div>
   )

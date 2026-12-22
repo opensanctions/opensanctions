@@ -12,7 +12,9 @@ import AddSignalForm from '@/components/plan/AddSignalForm'
 import DeleteSignalButton from '@/components/plan/DeleteSignalButton'
 import SignalNote from '@/components/plan/SignalNote'
 import SourceStatus from '@/components/plan/SourceStatus'
+import NoAccess from '@/components/NoAccess'
 import Toolbar from '@/components/Toolbar'
+import { pageAccess } from '@/lib/core/auth'
 import { getDb } from '@/lib/core/db'
 import { viewHref } from '@/lib/core/view'
 import { PLAN_CRUMB, hubspotCompanyUrl } from '@/lib/plan/constants'
@@ -24,6 +26,8 @@ import styles from '@/styles/plan/Customers.module.scss'
 const STATUSES: Status[] = ['live', 'pending', 'closed', 'untracked', 'deprecated']
 
 export default async function CustomerPage({ params, searchParams }: PageProps<'/plan/customers/[id]'>) {
+  const access = await pageAccess('plan:read', 'plan:write')
+  if (!access) return <NoAccess area="planning" role="viewer" />
   const id = (await params).id
   if (!/^\d+$/.test(id)) notFound()
   const { status } = CustomerViewParams.parse(await searchParams)
@@ -134,11 +138,11 @@ export default async function CustomerPage({ params, searchParams }: PageProps<'
                       ))}
                     </td>
                     <td className="text-wrap">
-                      <SignalNote id={signal.id} note={signal.note} url={signal.url} />
+                      <SignalNote id={signal.id} note={signal.note} url={signal.url} locked={access.locked} />
                     </td>
                     <td className="font-monospace text-body-secondary">{signal.requested_on}</td>
                     <td className={styles.actions}>
-                      <DeleteSignalButton id={signal.id} source={signal.source.name} />
+                      <DeleteSignalButton id={signal.id} source={signal.source.name} locked={access.locked} />
                     </td>
                   </tr>
                 ))}
@@ -151,7 +155,7 @@ export default async function CustomerPage({ params, searchParams }: PageProps<'
           </Frame>
         </div>
         <aside className={styles.aside}>
-          <AddSignalForm company={company} />
+          <AddSignalForm company={company} locked={access.locked} />
         </aside>
       </div>
     </div>
