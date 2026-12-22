@@ -359,6 +359,12 @@ lookups:
         prop: taxNumber
       - match: euvat
         prop: vatCode
+  zip_code:
+    options:
+      - match:
+          - Moskovskaya Oblast
+          - Tehran Province
+        value: null
   type.name:
     options:
       - match:

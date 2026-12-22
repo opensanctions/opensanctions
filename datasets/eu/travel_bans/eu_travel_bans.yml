@@ -65,6 +65,12 @@ assertions:
       LegalEntity: 50
 
 lookups:
+  zip_code:
+    options:
+      - match:
+          - Moskovskaya Oblast
+          - Tehran Province
+        value: null
   sanction.program:
     options:
       - match: "Council Decision concerning restrictive measures in view of the situation in Russia"
