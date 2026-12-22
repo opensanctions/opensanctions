@@ -39,7 +39,7 @@
     "@types/turndown": "^5.0.6",
     "jest": "^30.5.2",
     "ts-jest": "^29.4.15",
-    "typescript": "^6",
+    "typescript": "^7",
     "eslint": "^9.39.5",
     "eslint-config-next": "^16.5.3",
     "eslint-plugin-import": "^2.32.0"
