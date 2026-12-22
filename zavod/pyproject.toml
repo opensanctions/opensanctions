@@ -107,7 +107,6 @@ exclude = ["zavod/tests"]
 # codebase into new default rules at once. E4/E7/E9/F is the pre-0.16 default;
 # UP (pyupgrade) is enabled deliberately now that the tree is clean.
 select = ["E4", "E7", "E9", "F"]
-# I (import order) is not clean across the tree: CI checks it on changed files only.
 extend-select = ["UP", "I"]
 
 [tool.ruff.lint.isort]
