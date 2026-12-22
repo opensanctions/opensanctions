@@ -3,7 +3,7 @@
 import { useState, useTransition } from 'react'
 import Modal from 'react-bootstrap/Modal'
 
-import { mergeAction } from '@/app/actions'
+import { mergeAction } from '@/app/plan/actions'
 
 interface MergeSource {
   id: number

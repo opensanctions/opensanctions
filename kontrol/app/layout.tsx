@@ -1,10 +1,10 @@
 import type { Metadata } from 'next'
 
 import AppShell from '@/components/AppShell'
-import { currentUser } from '@/lib/auth'
-import { getDb } from '@/lib/db'
-import { formatTime } from '@/lib/format'
-import { lastSync, unlinkedCount } from '@/lib/sources'
+import { currentUser } from '@/lib/core/auth'
+import { getDb } from '@/lib/core/db'
+import { formatTime } from '@/lib/core/format'
+import { lastSync, unlinkedCount } from '@/lib/plan/sources'
 
 import '@/styles/globals.scss'
 

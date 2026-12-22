@@ -21,10 +21,10 @@ export default function AppBar({
 }) {
   const pathname = usePathname()
   const nav = [
-    { href: '/', label: 'Sources', current: pathname === '/' || pathname.startsWith('/sources') },
-    { href: '/unlinked', label: 'Unlinked datasets', count: unlinked, current: pathname === '/unlinked' },
-    { href: '/delivered', label: 'Delivered requests', current: pathname === '/delivered' },
-    { href: '/customers', label: 'Customers', current: pathname.startsWith('/customers') },
+    { href: '/plan/sources', label: 'Sources', current: pathname.startsWith('/plan/sources') },
+    { href: '/plan/unlinked', label: 'Unlinked datasets', count: unlinked, current: pathname === '/plan/unlinked' },
+    { href: '/plan/delivered', label: 'Delivered requests', current: pathname === '/plan/delivered' },
+    { href: '/plan/customers', label: 'Customers', current: pathname.startsWith('/plan/customers') },
   ]
   return (
     <header className={styles.bar}>
@@ -42,7 +42,7 @@ export default function AppBar({
       </nav>
       <div className={styles.end}>
         <SyncButton lastSync={lastSync} />
-        <Form action="/" role="search">
+        <Form action="/plan/sources" role="search">
           <input
             className="form-control form-control-sm"
             type="search"

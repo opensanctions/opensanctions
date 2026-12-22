@@ -1,7 +1,7 @@
 import { vi } from 'vitest'
-import type { User } from '../lib/db.ts'
-import { getDb } from '../lib/db.ts'
-import { ensureUser } from '../lib/users.ts'
+import type { User } from '../lib/core/db.ts'
+import { getDb } from '../lib/core/db.ts'
+import { ensureUser } from '../lib/core/users.ts'
 
 export const db = getDb
 

@@ -14,6 +14,8 @@ This block is written and re-added by `next dev` — verify at `node_modules/nex
 - Render in Server Components; use client components only for interactivity, and mutate through server actions.
 - Use only tokens from `styles/variables.scss` in styles; run `npm run check-styles`.
 - Every operation is a `lib/` function taking schema-parsed input and returning a schema type; route handlers and server actions only adapt it, and every read or write the UI makes is also an API endpoint.
+- Code lives in areas under `lib/`, with matching `app/<area>/` pages and `app/api/<area>/` routes. `lib/core` imports no area, `lib/datasets` only `core`, and every other area only `core` and `datasets`, never another area; run `npm run check-areas`. A dataset's name is the only thing areas share.
+- Each area keeps its own `schemas.ts` and `openapi.ts`; `lib/operations.ts` composes them.
 
 <!-- BEGIN:nextjs-agent-upgrade -->
 

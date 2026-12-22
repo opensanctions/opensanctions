@@ -7,9 +7,9 @@ import Dropdown from 'react-bootstrap/Dropdown'
 
 import Icon from './Icon'
 import IssueLabel from './IssueLabel'
-import type { SourceStatus } from '@/lib/db'
-import { sourcesHref } from '@/lib/sourcesHref'
-import type { SourceListQuery } from '@/lib/schemas'
+import type { SourceStatus } from '@/lib/core/db'
+import { sourcesHref } from '@/lib/plan/sourcesHref'
+import type { SourceListQuery } from '@/lib/plan/schemas'
 import styles from '@/styles/Sources.module.scss'
 
 type FilterBarProps = {

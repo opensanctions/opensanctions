@@ -1,8 +1,8 @@
 import Link from 'next/link'
 
-import type { SourceEvent } from '@/lib/schemas'
-import { formatTime } from '@/lib/format'
-import { SYSTEM_USER_EMAIL } from '@/lib/sync'
+import type { SourceEvent } from '@/lib/plan/schemas'
+import { formatTime } from '@/lib/core/format'
+import { SYSTEM_USER_EMAIL } from '@/lib/plan/sync'
 import styles from '@/styles/EventLog.module.scss'
 
 const CHANGED_FIELDS: Record<string, string> = { note: 'note', url: 'link', requested_on: 'date', company: 'customer' }
@@ -12,7 +12,7 @@ type Company = { id: string; name: string | null }
 
 function SourceLink({ source }: { source: Ref }) {
   if (!source) return null
-  return <Link href={`/sources/${source.id}`}>“{source.name}”</Link>
+  return <Link href={`/plan/sources/${source.id}`}>“{source.name}”</Link>
 }
 
 function describe(event: SourceEvent): React.ReactNode {

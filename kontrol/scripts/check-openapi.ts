@@ -1,6 +1,6 @@
 import { readFileSync, readdirSync } from 'node:fs'
 import path from 'node:path'
-import { operations } from '../lib/openapi.ts'
+import { operations } from '../lib/operations.ts'
 
 const root = path.join(import.meta.dirname, '..')
 const routes = new Set<string>()

@@ -2,8 +2,8 @@
 
 import { useActionState } from 'react'
 
-import { syncAction } from '@/app/actions'
-import type { SyncState } from '@/app/actions'
+import { syncAction } from '@/app/plan/actions'
+import type { SyncState } from '@/app/plan/actions'
 
 /** Start a catalog and GitHub sync from the app bar, showing when the last one ran. */
 export default function SyncButton({ lastSync }: { lastSync: string | null }) {

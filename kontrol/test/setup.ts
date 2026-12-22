@@ -7,7 +7,7 @@ delete process.env.HUBSPOT_API_KEY
 delete process.env.HUBSPOT_PORTAL_ID
 delete process.env.GITHUB_TOKEN
 
-const { getDb } = await import('../lib/db.ts')
+const { getDb } = await import('../lib/core/db.ts')
 
 beforeEach(async () => {
   await sql`TRUNCATE users, sources, datasets, issues, signals, companies, territories, aliases, events RESTART IDENTITY CASCADE`.execute(

@@ -1,6 +1,7 @@
-import { endpoint } from '@/lib/api'
-import { buildOpenApi } from '@/lib/openapi'
+import { endpoint } from '@/lib/core/api'
+import { buildOpenApi } from '@/lib/core/openapi'
+import { operations, tags } from '@/lib/operations'
 
 export const dynamic = 'force-dynamic'
 
-export const GET = endpoint(async () => Response.json(buildOpenApi()))
+export const GET = endpoint(async () => Response.json(buildOpenApi(operations, tags)))

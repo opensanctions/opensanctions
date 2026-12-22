@@ -5,8 +5,8 @@ import CardHeader from 'react-bootstrap/CardHeader'
 
 import CopyField from '@/components/CopyField'
 import Toolbar from '@/components/Toolbar'
-import { currentUser } from '@/lib/auth'
-import { formatTime } from '@/lib/format'
+import { currentUser } from '@/lib/core/auth'
+import { formatTime } from '@/lib/core/format'
 import styles from '@/styles/Account.module.scss'
 
 function mask(token: string): string {
@@ -18,7 +18,7 @@ export default async function AccountPage() {
   if (!user) return null
   const head = await headers()
   const base = `${head.get('x-forwarded-proto') ?? 'http'}://${head.get('host')}`
-  const example = `curl -H "Authorization: Bearer $KONTROL_TOKEN" \\\n  "${base}/api/sources?q=amlc"`
+  const example = `curl -H "Authorization: Bearer $KONTROL_TOKEN" \\\n  "${base}/api/plan/sources?q=amlc"`
 
   return (
     <>

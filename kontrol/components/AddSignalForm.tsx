@@ -5,9 +5,9 @@ import { useId, useRef, useState, useTransition } from 'react'
 import Card from 'react-bootstrap/Card'
 
 import Icon from './Icon'
-import { addSignalAction, findCompaniesAction, findSourcesAction, lastRequestedAction } from '@/app/actions'
-import { NEW_ISSUE_HINT, NEW_ISSUE_URL } from '@/lib/constants'
-import type { Company, SourceSummary } from '@/lib/schemas'
+import { addSignalAction, findCompaniesAction, findSourcesAction, lastRequestedAction } from '@/app/plan/actions'
+import { NEW_ISSUE_HINT, NEW_ISSUE_URL } from '@/lib/plan/constants'
+import type { Company, SourceSummary } from '@/lib/plan/schemas'
 import styles from '@/styles/Customers.module.scss'
 
 const HUBSPOT_DELAY_MS = 300
@@ -268,7 +268,7 @@ export default function AddSignalForm({ company: fixed }: { company?: Company })
             (fixed ? (
               <span className="text-success">Signal added.</span>
             ) : (
-              <Link href={`/customers/${result.company.id}`}>Added for {result.company.name ?? result.company.id} →</Link>
+              <Link href={`/plan/customers/${result.company.id}`}>Added for {result.company.name ?? result.company.id} →</Link>
             ))}
         </div>
       </Card.Body>

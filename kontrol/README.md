@@ -32,6 +32,18 @@ Environment, all read in `lib/settings.ts`:
 - `HUBSPOT_PORTAL_ID` (optional): id of the HubSpot portal; customer pages link to the company's HubSpot record
   when it is set.
 
+## Layout
+
+Code is divided into areas, and `npm run check-areas` keeps their imports apart:
+
+- `lib/core/`: database, authentication, the route and action adapters, errors, shared schema helpers, the OpenAPI
+  builder. Imports no area.
+- `lib/datasets/`: the mirror of the catalogs. Imports only `core`.
+- `lib/plan/`: sources, links, signals, customers and the sync. Imports `core` and `datasets`.
+- `lib/operations.ts` composes the areas' API operations.
+
+Pages and API routes follow the same names: `app/plan/…` with `/api/plan/…`, and `/api/datasets/…`.
+
 ## Tests
 
 ```sh
@@ -51,7 +63,7 @@ bearer token. `npm run migrate` runs before a new version is rolled out, and `np
 
 All `/api/*` routes require `Authorization: Bearer <api_token>`. A token stops working while its user hasn't
 signed in to the UI for over three days, so leaving the IAP group retires it; signing in again revives it. The OpenAPI 3.1 spec is served at
-`GET /api/openapi`; its endpoint descriptions come from `lib/openapi.ts` and the zod schemas in `lib/schemas.ts`,
+`GET /api/openapi`; its endpoint descriptions come from each area's `openapi.ts` and zod schemas (`lib/plan/`, `lib/datasets/`),
 and its introduction from `openapi.md`. `npm run check-openapi` fails if a route is missing from the spec or the
 spec lists an operation without a route.
 
@@ -65,7 +77,7 @@ check-styles` fails on literal colours, lengths and font weights anywhere else; 
 ## Sync
 
 ```sh
-curl -X POST -H "Authorization: Bearer $TOKEN" http://localhost:3000/api/sync
+curl -X POST -H "Authorization: Bearer $TOKEN" http://localhost:3000/api/plan/sync
 # or, without the server:
 npm run sync
 ```
@@ -77,33 +89,35 @@ created for datasets are stubs. Existing links are never changed. Finally, every
 
 ## Sources API
 
-- `GET /api/sources?status=&label=&territory=&q=&stub=&sort=`: list sources, most requested first, with `limit` and
+- `GET /api/plan/sources?status=&label=&territory=&q=&stub=&sort=`: list sources, most requested first, with `limit` and
   `offset`; repeat `label` or `territory` to match any of several; `sort` is `name`, `signals`, `published` or
   `updated`, with `-` for descending.
-- `GET /api/sources/{id}`: one source with everything linked to it and its history.
-- `GET /api/sources/lookup?q=...`: fuzzy search over each source's search text.
-- `GET /api/sources/{id}/similar`: other sources with similar search text, as merge candidates.
-- `POST /api/sources/{id}/aliases` with `{"alias": "..."}`: add an externally seen name to a source.
-- `DELETE /api/sources/{id}/aliases?alias=...`: remove an alias.
-- `POST /api/sources/{id}/territories` with `{"code": "de"}`, `DELETE /api/sources/{id}/territories/{code}`: link or
+- `GET /api/plan/sources/{id}`: one source with everything linked to it and its history.
+- `GET /api/plan/sources/lookup?q=...`: fuzzy search over each source's search text.
+- `GET /api/plan/sources/{id}/similar`: other sources with similar search text, as merge candidates.
+- `POST /api/plan/sources/{id}/aliases` with `{"alias": "..."}`: add an externally seen name to a source.
+- `DELETE /api/plan/sources/{id}/aliases?alias=...`: remove an alias.
+- `POST /api/plan/sources/{id}/territories` with `{"code": "de"}`, `DELETE /api/plan/sources/{id}/territories/{code}`: link or
   unlink a territory; the publisher country of a linked dataset can't be unlinked.
-- `POST /api/sources/{id}/merge` with `{"sources": [ids]}`: merge sources into this one, leaving tombstones.
-- `POST /api/sources/{id}/confirm`: mark a stub as a source in its own right.
-- `POST /api/sources` with `{"name": "..."}`: create a source.
-- `PATCH /api/sources/{id}` with `{"name": "..."}`: rename a source.
-- `GET /api/datasets/{name}`, `GET /api/issues/{number}`: a dataset or issue with the source it is linked to.
-- `PUT /api/datasets/{name}/source`, `PUT /api/issues/{number}/source` with `{"source": id}`: move a dataset or
+- `POST /api/plan/sources/{id}/merge` with `{"sources": [ids]}`: merge sources into this one, leaving tombstones.
+- `POST /api/plan/sources/{id}/confirm`: mark a stub as a source in its own right.
+- `POST /api/plan/sources` with `{"name": "..."}`: create a source.
+- `PATCH /api/plan/sources/{id}` with `{"name": "..."}`: rename a source.
+- `GET /api/plan/datasets/{name}/source`: the source a dataset is linked to.
+- `GET /api/plan/issues/{number}`: an issue with the source it is linked to.
+- `GET /api/datasets/{name}`: what the catalog says about a dataset.
+- `PUT /api/plan/datasets/{name}/source`, `PUT /api/plan/issues/{number}/source` with `{"source": id}`: move a dataset or
   issue to another source; the target stops being a stub.
 
-- `GET /api/companies/lookup?q=...`: search HubSpot companies by name; results are cached.
-- `POST /api/signals` with `{"source": id, "company": "<hubspot id>", "note"?: "...", "url"?: "...", "requested_on"?:
+- `GET /api/plan/companies/lookup?q=...`: search HubSpot companies by name; results are cached.
+- `POST /api/plan/signals` with `{"source": id, "company": "<hubspot id>", "note"?: "...", "url"?: "...", "requested_on"?:
   "YYYY-MM-DD"}`: record that a customer asked for a source (`requested_on` defaults to today; `url` is where they
   asked, e.g. a HubSpot ticket).
-- `PATCH /api/signals/{id}` with any of `source`, `company`, `note`, `url` (null clears either), `requested_on`:
+- `PATCH /api/plan/signals/{id}` with any of `source`, `company`, `note`, `url` (null clears either), `requested_on`:
   correct a signal.
-- `DELETE /api/signals/{id}`: remove a signal.
-- `GET /api/signals?url=&company=&since=`: list signals, newest request first, with `limit` and `offset`.
-- `GET /api/customers`: every company with signals, and its signals, from cached company details.
-- `GET /api/customers/{id}`: one company's signals, with each source's datasets and issues.
+- `DELETE /api/plan/signals/{id}`: remove a signal.
+- `GET /api/plan/signals?url=&company=&since=`: list signals, newest request first, with `limit` and `offset`.
+- `GET /api/plan/customers`: every company with signals, and its signals, from cached company details.
+- `GET /api/plan/customers/{id}`: one company's signals, with each source's datasets and issues.
 
 A split is a new source plus moves and signal corrections. Endpoints given the id of a merged-away source act on the source it was merged into.

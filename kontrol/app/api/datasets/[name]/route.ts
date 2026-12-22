@@ -1,6 +1,6 @@
-import { endpoint } from '@/lib/api'
-import { getDb } from '@/lib/db'
-import { getDataset } from '@/lib/links'
+import { endpoint } from '@/lib/core/api'
+import { getDb } from '@/lib/core/db'
+import { getDataset } from '@/lib/datasets/read'
 
 export const dynamic = 'force-dynamic'
 

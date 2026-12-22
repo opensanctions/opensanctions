@@ -3,7 +3,7 @@
 import { useState, useTransition } from 'react'
 
 import Icon from './Icon'
-import { deleteSignalAction } from '@/app/actions'
+import { deleteSignalAction } from '@/app/plan/actions'
 import styles from '@/styles/Customers.module.scss'
 
 /** Delete one signal straight away; the source's history keeps a record of it. */

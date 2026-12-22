@@ -4,7 +4,7 @@ import Link from 'next/link'
 import Dropdown from 'react-bootstrap/Dropdown'
 
 import Icon from './Icon'
-import type { SourceStatus } from '@/lib/db'
+import type { SourceStatus } from '@/lib/core/db'
 import styles from '@/styles/Sources.module.scss'
 
 type StatusFilterProps = {

@@ -5,7 +5,7 @@ Every request needs a personal API token as a bearer token, and every write is a
 ## Model
 
 - **Source**: a data source OpenSanctions tracks, published or not. Everything else links to a source. A source has a name, a status and a stub flag.
-- **Dataset**: an entry in the OpenSanctions or KYB catalog, identified by its name (e.g. `us_ofac_sdn`). Linked to one source.
+- **Dataset**: an entry in the OpenSanctions or KYB catalog, identified by its name (e.g. `us_ofac_sdn`). Linked to one source. `GET /api/datasets/{name}` gives the catalog's facts about it; everything under `/api/plan/` is planning.
 - **Issue**: a planning issue in the GitHub repository `opensanctions/crawler-planning`, identified by its number. Linked to one source.
 - **Signal**: a customer's request for a source: the HubSpot company id, an optional note, an optional URL of where they asked (a HubSpot ticket, an email thread, a meeting note), and `requested_on`, the date they asked. Take `requested_on` from the request itself; `created_at` is only when the signal was entered here.
 - **Territory**: a jurisdiction that publishes a source, by territory code. The sync links the publisher countries of a source's datasets; other sources need their territories added by hand, or territory filters miss them.
@@ -38,25 +38,25 @@ Triage lives in GitHub: the labels and open/closed state of the linked issues ar
 
 A customer sends a list of sources they want, often a spreadsheet. Work through it with the human:
 
-1. Find the company with `GET /api/companies/lookup`, and see what it already asked for with `GET /api/customers/{id}`.
-2. Resolve each item with `GET /api/datasets/{name}` or `GET /api/issues/{number}` if it names a dataset or planning issue, otherwise with `GET /api/sources/lookup`. Check promising hits for duplicates with `GET /api/sources/{id}/similar`.
-3. Pick the source with the human. One item can span several sources, and one source can cover several items. Create a source with `POST /api/sources` only when nothing fits, then add its territories.
-4. Record each request with `POST /api/signals`.
-5. Where the customer's wording differs from the source's names, add it with `POST /api/sources/{id}/aliases`.
+1. Find the company with `GET /api/plan/companies/lookup`, and see what it already asked for with `GET /api/plan/customers/{id}`.
+2. Resolve each item with `GET /api/plan/datasets/{name}/source` or `GET /api/plan/issues/{number}` if it names a dataset or planning issue, otherwise with `GET /api/plan/sources/lookup`. Check promising hits for duplicates with `GET /api/plan/sources/{id}/similar`.
+3. Pick the source with the human. One item can span several sources, and one source can cover several items. Create a source with `POST /api/plan/sources` only when nothing fits, then add its territories.
+4. Record each request with `POST /api/plan/signals`.
+5. Where the customer's wording differs from the source's names, add it with `POST /api/plan/sources/{id}/aliases`.
 
-Before working through a ticket or email, check `GET /api/signals?url=...`: any result means it was worked through before.
+Before working through a ticket or email, check `GET /api/plan/signals?url=...`: any result means it was worked through before.
 
 ### Catalog linking
 
-After a sync, work through `GET /api/sources?stub=true`. Check each stub's `GET /api/sources/{id}/similar`. If one is the same publication, merge them with `POST /api/sources/{id}/merge`, letting the source with the better name survive, usually the existing one. Otherwise confirm the stub with `POST /api/sources/{id}/confirm`.
+After a sync, work through `GET /api/plan/sources?stub=true`. Check each stub's `GET /api/plan/sources/{id}/similar`. If one is the same publication, merge them with `POST /api/plan/sources/{id}/merge`, letting the source with the better name survive, usually the existing one. Otherwise confirm the stub with `POST /api/plan/sources/{id}/confirm`.
 
 ### Splitting and correcting
 
-To split a source that covers several publications, create a new one with `POST /api/sources` and move what belongs to it: datasets with `PUT /api/datasets/{name}/source`, issues with `PUT /api/issues/{number}/source`, signals with `PATCH /api/signals/{id}`. The same endpoints fix any wrong link. Delete a signal recorded by mistake with `DELETE /api/signals/{id}`, rename an unclear source with `PATCH /api/sources/{id}`, and remove a wrong alias or territory with its `DELETE` endpoint.
+To split a source that covers several publications, create a new one with `POST /api/plan/sources` and move what belongs to it: datasets with `PUT /api/plan/datasets/{name}/source`, issues with `PUT /api/plan/issues/{number}/source`, signals with `PATCH /api/plan/signals/{id}`. The same endpoints fix any wrong link. Delete a signal recorded by mistake with `DELETE /api/plan/signals/{id}`, rename an unclear source with `PATCH /api/plan/sources/{id}`, and remove a wrong alias or territory with its `DELETE` endpoint.
 
 ### Prioritisation
 
-`GET /api/sources?status=untracked` lists the sources without a planning issue, most requested first; once an issue is filed in GitHub, move it onto the source with `PUT /api/issues/{number}/source`. `status=pending` lists the sources with open issues.
+`GET /api/plan/sources?status=untracked` lists the sources without a planning issue, most requested first; once an issue is filed in GitHub, move it onto the source with `PUT /api/plan/issues/{number}/source`. `status=pending` lists the sources with open issues.
 
 ## Rules
 

@@ -5,8 +5,8 @@ import OverlayTrigger from 'react-bootstrap/OverlayTrigger'
 import Tooltip from 'react-bootstrap/Tooltip'
 
 import Icon from './Icon'
-import { updateSignalAction } from '@/app/actions'
-import { hostname, linkLabel } from '@/lib/format'
+import { updateSignalAction } from '@/app/plan/actions'
+import { hostname, linkLabel } from '@/lib/core/format'
 import styles from '@/styles/SignalNote.module.scss'
 
 const LINK_PLACEHOLDER = 'HubSpot ticket or conversation, Slack thread'

@@ -1,0 +1,70 @@
+import { z } from 'zod'
+import { ApiError } from './errors.ts'
+
+const DEFAULT_LIMIT = 10
+const MAX_LIMIT = 50
+
+// `Response.json` serialises dates as ISO 8601 strings, which JSON Schema can't express for z.date() without this meta.
+export const Timestamp = z.date().meta({ type: 'string', format: 'date-time' })
+
+/** Parse a `limit` query parameter, falling back to the default and capping at the maximum. */
+function parseLimit(value: string | null | undefined): number {
+  const limit = Number.parseInt(value ?? '', 10)
+  if (!Number.isFinite(limit) || limit < 1) return DEFAULT_LIMIT
+  return Math.min(limit, MAX_LIMIT)
+}
+
+export const Limit = z
+  .string()
+  .optional()
+  .transform(parseLimit)
+  .meta({
+    type: 'integer',
+    minimum: 1,
+    maximum: MAX_LIMIT,
+    description:
+      `Maximum number of results. Invalid values fall back to ${DEFAULT_LIMIT}; ` +
+      `larger values are capped at ${MAX_LIMIT}.`,
+  })
+
+export function body<T extends z.ZodRawShape>(shape: T) {
+  return z.object(shape, { error: 'Body must be a JSON object' })
+}
+
+export function requiredText(field: string) {
+  return z.string({ error: `Field ${field} is required` }).trim().min(1, `Field ${field} is required`)
+}
+
+export const Offset = z.coerce
+  .number({ error: 'Parameter offset must be a non-negative integer' })
+  .int({ error: 'Parameter offset must be a non-negative integer' })
+  .min(0, 'Parameter offset must be a non-negative integer')
+  .default(0)
+  .meta({ type: 'integer', minimum: 0, description: 'Number of results to skip, for paging.' })
+
+export const ErrorBody = z
+  .object({ error: z.string().describe('Human-readable error message.') })
+  .meta({ id: 'Error', description: 'Body of every non-2xx response.' })
+
+/** Parse input with a schema, throwing an `ApiError` that lists what is wrong with it. */
+export function parse<T extends z.ZodType>(schema: T, value: unknown): z.output<T> {
+  const result = schema.safeParse(value)
+  if (result.success) return result.data
+  throw new ApiError([...new Set(result.error.issues.map((i) => i.message))].join('; '))
+}
+
+/** Parse a JSON request body with a schema. */
+export async function parseBody<T extends z.ZodType>(request: Request, schema: T): Promise<z.output<T>> {
+  return parse(schema, await request.json().catch(() => null))
+}
+
+/** Parse query parameters with a schema; a repeated parameter becomes a list. */
+export function parseQuery<T extends z.ZodType>(params: URLSearchParams, schema: T): z.output<T> {
+  const values = Object.fromEntries(
+    [...new Set(params.keys())].map((key) => {
+      const all = params.getAll(key)
+      return [key, all.length > 1 ? all : all[0]]
+    }),
+  )
+  return parse(schema, values)
+}

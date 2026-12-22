@@ -1,7 +1,7 @@
 import { promises as fs } from 'node:fs'
 import path from 'node:path'
 import { FileMigrationProvider, Migrator } from 'kysely/migration'
-import { getDb } from '../lib/db.ts'
+import { getDb } from '../lib/core/db.ts'
 
 const db = getDb()
 const migrator = new Migrator({

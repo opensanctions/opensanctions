@@ -1,5 +1,5 @@
-import { getDb } from '../lib/db.ts'
-import { ensureUser } from '../lib/users.ts'
+import { getDb } from '../lib/core/db.ts'
+import { ensureUser } from '../lib/core/users.ts'
 
 const email = process.argv[2]
 if (!email) {

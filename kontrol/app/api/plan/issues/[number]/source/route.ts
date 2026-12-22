@@ -1,0 +1,13 @@
+import { endpoint, intParam } from '@/lib/core/api'
+import { getDb } from '@/lib/core/db'
+import { moveIssue } from '@/lib/plan/links'
+import { MoveBody } from '@/lib/plan/schemas'
+import { parseBody } from '@/lib/core/schemas'
+
+export const dynamic = 'force-dynamic'
+
+export const PUT = endpoint(async (user, request, ctx: RouteContext<'/api/plan/issues/[number]/source'>) => {
+  const body = await parseBody(request, MoveBody)
+  const number = intParam((await ctx.params).number, 'Issue')
+  return Response.json(await moveIssue(getDb(), number, body.source, user))
+})
