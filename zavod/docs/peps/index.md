@@ -58,8 +58,8 @@ role. See [Creating positions](#creating-positions) and [Categorizing positions]
 [Creating occupancies](#creating-occupancies) and
 [Historical and multi-term sources](#historical-and-multi-term-sources).
 Valuable where available: `constituency`; `electionDate`; and `politicalGroup`,
-the parliamentary faction held within the body, distinct from general party
-membership in `Person:political`.
+the parliamentary faction held within the body, distinct from `Person:political`, which
+holds any political affiliation, such as a party, a bloc or "Independent".
 
 **Do not extract**, even when cleanly available: private individual addresses (a
 privacy concern) and phone numbers (more sensitive than emails). These are
@@ -69,13 +69,13 @@ prohibitions, not low priorities.
 
 The [Position](https://www.opensanctions.org/reference/#schema.Position) `name` property should ideally capture the position and its jurisdiction, but be no more specific than that.
 
-Pass `topics` for positions the crawler names itself, where it knows which position it is building. Omit them for positions read out of the source data, where the review and classification system decides. The vocabulary is described in the [PEP methodology](https://www.opensanctions.org/docs/pep/methodology/).
+Pass `topics` for positions the crawler names itself, where it knows which position it is building. Omit them for positions read out of the source data or named through a lookup, where the review and classification system decides. The vocabulary is described in the [PEP methodology](https://www.opensanctions.org/docs/pep/methodology/).
 
 !!! info "Supplying Wikidata QIDs"
-    Most political positions in the world already exist in Wikidata. If your crawler emits only
-    a small number of positions, it is best practice to look up the Wikidata QIDs for these
-    and supply them to the `h.make_position` helper so that reconciliation is automatic.
-    Check on Wikidata that the item is an `instance of (P31)` position and that its
+    Most political positions in the world already exist in Wikidata. When the crawler emits
+    at most three positions, pass their QIDs to `h.make_position`, so that reconciliation
+    is automatic. For more positions, leave the alignment to deduplication. Check on
+    Wikidata that the item is an `instance of (P31)` position and that its
     `applies to jurisdiction (P1001)` matches; a plausible label is not enough.
 
 ### Selecting a position name
@@ -251,12 +251,18 @@ national legislature.
 ## Several positions in one crawler
 
 A crawler can cover more than one position: the chambers of a bicameral parliament, or
-a roster plus its presiding offices. Each position can be defined in the crawler or in
-the dataset YAML, depending on whether the source names it:
+a roster plus its presiding offices. Model the broadest position that makes each person a
+PEP, such as membership of the parliament or of each of its chambers. A Speaker usually
+keeps their seat, so the membership already covers them; add a presiding office only when
+it brings a person or data the roster lacks.
+
+Each position can be defined in the crawler or in the dataset YAML, depending on whether
+the source names it:
 
 - **The source labels it.** Key a `position` [lookup](../best_practices/datapatch_lookups.md)
-  on the label the source itself uses, and let the result carry the position's `name`,
-  `topics` and `wikidata_id`. See
+  on the label the source itself uses, and let the result carry the position's English
+  `name` and, within the limit for [Wikidata QIDs](#creating-positions), its
+  `wikidata_id`. See
   [mapping to richer concepts](../best_practices/datapatch_lookups.md#mapping-to-richer-concepts)
   for the mechanism. This keeps the definitions reviewable as data instead of burying
   them in code, and because the match is on the source's own wording, a renamed or newly
@@ -271,16 +277,7 @@ pass `warn_unmatched=True`, and give labels that are *not* positions an option w
 `value: null` and no `name`. An unmatched label is then a signal to maintain the lookup,
 while a matched one with no `name` is a label already known not to denote a position.
 
-A presiding office, such as the Speaker of a parliament, is a position of its own,
-separate from membership of the body. A Speaker is typically elected from among the
-members and keeps their seat, so they hold both offices at once. Create an occupancy for
-each held position, not just the most senior one — each is politically exposing in its
-own right.
-
-The membership is the position built up front. Where the source labels the role, a
-`position` lookup option for each presiding-office label carries that office's `name`,
-`topics` and `wikidata_id`, and the crawler builds the office for its holder in addition
-to their membership. See [Presiding offices](examples.md#presiding-offices).
+See [Several positions](examples.md#several-positions).
 
 ## Historical and multi-term sources
 
@@ -301,22 +298,19 @@ A crawler must never quietly miss a new term: the newly elected members would be
 and the previous term's members would still appear as current office holders.
 
 - Discover the terms from the source wherever it lists them (a term switcher, a term
-  parameter, a terms endpoint), so a new term is crawled without a code change. If the
-  source labels terms without dating them and the crawler maps the labels to dates, log
-  a warning for a label missing from that mapping rather than guessing its dates.
-- Read the sitting term's dates from what the source publishes about it, such as a
+  parameter, a terms endpoint), so a new term is crawled without a code change.
+- Read term dates from what the source publishes about them, such as a
   heading, file name, caption or profile line, not from literals in the crawler: those
   silently mislabel the next term's members. Where several parts of the source describe
   the current term, cross-check them so that a site that is mid-transition fails the run.
-  A frozen single-term snapshot (`frequency: never`) is exempt.
+  A frozen single-term snapshot (`frequency: never`) needs no cross-check.
 - Where the source offers no way to discover its terms, pin the current term (its id,
   page URL or file name) and raise an error when the source shows a different one, so
   that a maintainer updates the crawler. This costs a manual fix after every election,
   but never produces false data.
-- Hard-code only facts about the past, such as the dates of a finished term. Never
-  hard-code forward-looking values such as the sitting term's scheduled end or the next
-  election date: early elections and dissolutions change them. Leave the sitting term's
-  end open.
+- Leave the sitting term's end open, even where the source gives a scheduled end: early
+  elections and dissolutions change it. Where the source gives no term dates, see
+  [Undated terms](#undated-terms).
 
 ### Bounding the crawl
 
