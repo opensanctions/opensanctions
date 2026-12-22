@@ -1,3 +1,4 @@
+import { viewHref } from '../core/view.ts'
 import type { SourceListQuery } from './schemas.ts'
 
 export const SOURCE_SORTS = [
@@ -20,17 +21,16 @@ export const SOURCES_PAGE_SIZE = 50
 
 /** Build the Sources screen URL for a view, as the `GET /api/sources` query that lists the same rows. */
 export function sourcesHref(view: SourceListQuery): string {
-  const query = new URLSearchParams()
-  for (const status of view.status) query.append('status', status)
-  if (view.stub !== undefined) query.set('stub', String(view.stub))
-  if (view.q) query.set('q', view.q)
-  if (view.sort) query.set('sort', view.sort)
-  for (const label of view.label) query.append('label', label)
-  for (const code of view.territory) query.append('territory', code)
-  if (view.limit !== SOURCES_PAGE_SIZE) query.set('limit', String(view.limit))
-  if (view.offset > 0) query.set('offset', String(view.offset))
-  const qs = query.toString()
-  return qs ? `/plan/sources?${qs}` : '/plan/sources'
+  return viewHref('/plan/sources', {
+    status: view.status,
+    stub: view.stub,
+    q: view.q,
+    sort: view.sort,
+    label: view.label,
+    territory: view.territory,
+    limit: view.limit === SOURCES_PAGE_SIZE ? undefined : view.limit,
+    offset: view.offset || undefined,
+  })
 }
 
 /** Return the order a click on a column header switches to: flip the active column, or start a new one in its natural direction. */

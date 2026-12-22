@@ -25,13 +25,13 @@ describe('value parts', () => {
   })
 
   it.each([
-    ['live', 'text-body-secondary'],
-    ['pending', 'bg-warning-subtle'],
-    ['untracked', 'bg-info-subtle'],
-    ['deprecated', 'bg-danger-subtle'],
-    ['closed', 'bg-light'],
-  ] as const)('shows a %s source muted when healthy, as a pill otherwise', (status, mark) => {
+    ['live', 'text-success'],
+    ['pending', 'text-warning'],
+    ['untracked', 'text-info'],
+    ['deprecated', 'text-danger'],
+    ['closed', 'text-body-secondary'],
+  ] as const)('shows a %s source as the word in its status colour', (status, colour) => {
     render(<SourceStatus status={status} />)
-    expect(screen.getByText(status)).toHaveClass(mark)
+    expect(screen.getByText(status)).toHaveClass(colour)
   })
 })

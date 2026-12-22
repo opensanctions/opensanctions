@@ -1,49 +1,36 @@
 import Link from 'next/link'
-import { Alert, Button, Card, CardBody, CardFooter, CardHeader, ListGroup, ListGroupItem } from 'react-bootstrap'
-import { z } from 'zod'
+import { Card, CardBody, CardFooter, CardHeader, ListGroup, ListGroupItem } from 'react-bootstrap'
 
 import { confirmStubAction, linkStubAction } from '@/app/plan/actions'
 import DataTable from '@/components/DataTable'
 import Hint from '@/components/Hint'
-import Locked from '@/components/Locked'
 import Notice from '@/components/Notice'
 import Pager from '@/components/Pager'
+import StubButton from '@/components/plan/StubButton'
 import Stamp from '@/components/Stamp'
 import NoAccess from '@/components/NoAccess'
 import Toolbar from '@/components/Toolbar'
 import { pageAccess } from '@/lib/core/auth'
 import { getDb } from '@/lib/core/db'
+import { parse } from '@/lib/core/schemas'
+import { viewHref } from '@/lib/core/view'
 import { formatCount } from '@/lib/core/format'
 import { territoryNames } from '@/lib/core/territories'
 import { DATASET_URL } from '@/lib/datasets/constants'
 import { PLAN_CRUMB } from '@/lib/plan/constants'
+import { UnlinkedViewParams } from '@/lib/plan/schemas'
 import { PAGE_SIZE, getUnlinkedDataset, listUnlinkedDatasets, similarSources } from '@/lib/plan/sources'
 import styles from '@/styles/plan/Unlinked.module.scss'
-
-const Params = z.object({
-  dataset: z.string().optional().catch(undefined),
-  error: z.string().optional().catch(undefined),
-  page: z.coerce.number().int().min(1).catch(1),
-})
-
-function href(dataset: string | undefined, page: number): string {
-  const query = new URLSearchParams()
-  if (dataset) query.set('dataset', dataset)
-  if (page > 1) query.set('page', String(page))
-  const qs = query.toString()
-  return qs ? `/plan/unlinked?${qs}` : '/plan/unlinked'
-}
 
 export default async function UnlinkedPage({ searchParams }: PageProps<'/plan/unlinked'>) {
   const access = await pageAccess('plan:read', 'plan:write')
   if (!access) return <NoAccess area="planning" role="viewer" />
-  const { dataset, error, page } = Params.parse(await searchParams)
+  const { dataset, limit, offset } = parse(UnlinkedViewParams, { limit: String(PAGE_SIZE), ...(await searchParams) })
+  const go = (next: { dataset?: string; offset?: number }) =>
+    viewHref('/plan/unlinked', { dataset: next.dataset, offset: next.offset || undefined })
   const db = getDb()
   const [list, territories] = await Promise.all([
-    listUnlinkedDatasets(db, {
-      limit: PAGE_SIZE,
-      offset: (page - 1) * PAGE_SIZE,
-    }),
+    listUnlinkedDatasets(db, { limit, offset }),
     territoryNames(),
   ])
   const selected =
@@ -53,11 +40,6 @@ export default async function UnlinkedPage({ searchParams }: PageProps<'/plan/un
   return (
     <>
       <Toolbar title="Linking queue" parents={[PLAN_CRUMB]} meta={formatCount(list.total)} />
-      {error && (
-        <Alert variant="danger" className="m-3">
-          {error}
-        </Alert>
-      )}
       {!selected ? (
         <Notice>No unlinked datasets. New ones appear after the next sync.</Notice>
       ) : (
@@ -79,7 +61,7 @@ export default async function UnlinkedPage({ searchParams }: PageProps<'/plan/un
                   return (
                     <tr key={row.name} aria-selected={current} className={current ? 'table-active' : undefined}>
                       <td className="font-monospace">
-                        <Link href={href(row.name, page)}>{row.name}</Link>
+                        <Link href={go({ dataset: row.name, offset })}>{row.name}</Link>
                       </td>
                       <td className={styles.clip}>{row.title}</td>
                       <td className={styles.clip}>{row.publisher_name}</td>
@@ -99,10 +81,10 @@ export default async function UnlinkedPage({ searchParams }: PageProps<'/plan/un
               </tbody>
             </DataTable>
             <Pager
-              offset={(page - 1) * PAGE_SIZE}
-              limit={PAGE_SIZE}
+              offset={offset}
+              limit={limit}
               total={list.total}
-              hrefFor={(offset) => href(undefined, offset / PAGE_SIZE + 1)}
+              hrefFor={(next) => go({ offset: next })}
             />
           </div>
           <div className={styles.detail}>
@@ -139,31 +121,27 @@ export default async function UnlinkedPage({ searchParams }: PageProps<'/plan/un
                             .join(' · ')}
                         </div>
                       </div>
-                      <form action={linkStubAction.bind(null, c.id, selected.source_id)}>
-                        <Hint text={access.locked ?? `Merge the stub for ${selected.name} into “${c.name}”`}>
-                          <Button
-                            type="submit"
-                            size="sm"
-                            variant={i === 0 ? 'primary' : 'outline-secondary'}
-                            disabled={access.locked !== undefined}
-                          >
-                            Merge into
-                          </Button>
-                        </Hint>
-                      </form>
+                      <StubButton
+                        action={linkStubAction.bind(null, c.id, selected.source_id)}
+                        variant={i === 0 ? 'primary' : 'outline-secondary'}
+                        hint={`Merge the stub for ${selected.name} into “${c.name}”`}
+                        locked={access.locked}
+                      >
+                        Merge into
+                      </StubButton>
                     </ListGroupItem>
                   ))}
                 </ListGroup>
               )}
               <CardFooter className="d-flex align-items-center justify-content-between small text-body-secondary">
                 <span>None of these?</span>
-                <form action={confirmStubAction.bind(null, selected.source_id)}>
-                  <Locked why={access.locked}>
-                    <Button type="submit" size="sm" variant="outline-secondary">
-                      Confirm as own source
-                    </Button>
-                  </Locked>
-                </form>
+                <StubButton
+                  action={confirmStubAction.bind(null, selected.source_id)}
+                  variant="outline-secondary"
+                  locked={access.locked}
+                >
+                  Confirm as own source
+                </StubButton>
               </CardFooter>
             </Card>
           </div>

@@ -14,13 +14,18 @@ export const actionsCell = styles.actions
 
 export default function DataTable({
   kind = 'list',
+  align = 'middle',
   children,
-}: React.PropsWithChildren<{ kind?: 'list' | 'log' }>) {
+}: React.PropsWithChildren<{
+  kind?: 'list' | 'log'
+  /** `top` for a table whose rows run over several lines, so each cell starts on the row's first line. */
+  align?: 'middle' | 'top'
+}>) {
   return (
     <Table
       hover={kind === 'list'}
       size={kind === 'log' ? 'sm' : undefined}
-      className={kind === 'list' ? styles.list : styles.log}
+      className={`${kind === 'list' ? styles.list : styles.log} ${align === 'top' ? styles.top : ''}`}
     >
       {children}
     </Table>

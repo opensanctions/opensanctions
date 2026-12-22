@@ -25,3 +25,8 @@
   width: px-to-rem($control-md);
   text-align: center;
 }
+
+// Rows of several lines: every cell starts on the first.
+.top td {
+  vertical-align: top;
+}

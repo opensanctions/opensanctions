@@ -11,19 +11,22 @@ import NoAccess from '@/components/NoAccess'
 import Toolbar from '@/components/Toolbar'
 import { pageAccess } from '@/lib/core/auth'
 import { getDb } from '@/lib/core/db'
+import { parse } from '@/lib/core/schemas'
+import { viewHref } from '@/lib/core/view'
 import { formatCount, linkLabel } from '@/lib/core/format'
 import { DATASET_URL } from '@/lib/datasets/constants'
 import { PLAN_CRUMB } from '@/lib/plan/constants'
+import { DeliveredQuery } from '@/lib/plan/schemas'
 import { deliveredDatasets } from '@/lib/plan/sources'
 
 const WINDOWS = [30, 60, 90]
+// The window the bare URL shows, which is the default of `DeliveredQuery`.
 const DEFAULT_DAYS = 60
 
 export default async function DeliveredPage({ searchParams }: PageProps<'/plan/delivered'>) {
   const access = await pageAccess('plan:read', 'plan:write')
   if (!access) return <NoAccess area="planning" role="viewer" />
-  const requested = Number((await searchParams).days)
-  const days = WINDOWS.includes(requested) ? requested : DEFAULT_DAYS
+  const { days } = parse(DeliveredQuery, await searchParams)
   const rows = await deliveredDatasets(getDb(), days)
   const customers = new Set(rows.flatMap((r) => r.customers.map((c) => c.id))).size
 
@@ -38,7 +41,7 @@ export default async function DeliveredPage({ searchParams }: PageProps<'/plan/d
           {WINDOWS.map((w) => (
             <Link
               key={w}
-              href={w === DEFAULT_DAYS ? '/plan/delivered' : `/plan/delivered?days=${w}`}
+              href={viewHref('/plan/delivered', { days: w === DEFAULT_DAYS ? undefined : w })}
               className={`btn btn-outline-secondary ${w === days ? 'active' : ''}`}
               aria-current={w === days ? 'page' : undefined}
             >
@@ -49,7 +52,7 @@ export default async function DeliveredPage({ searchParams }: PageProps<'/plan/d
       </Toolbar>
       <div className="p-4">
         <Frame>
-          <DataTable>
+          <DataTable align="top">
             <thead>
               <tr>
                 <th>Dataset</th>

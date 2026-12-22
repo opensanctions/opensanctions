@@ -11,7 +11,7 @@ import Hint from '@/components/Hint'
 import ListSearch from '@/components/ListSearch'
 import Pager from '@/components/Pager'
 import IssueLabel from '@/components/plan/IssueLabel'
-import SourceStatus from '@/components/plan/SourceStatus'
+import SourceStatus, { STATUS_TEXT } from '@/components/plan/SourceStatus'
 import SyncButton from '@/components/plan/SyncButton'
 import SideNav from '@/components/SideNav'
 import SortHeader from '@/components/SortHeader'
@@ -107,6 +107,7 @@ export default async function SourcesPage({ searchParams }: PageProps<'/plan/sou
             options={STATUSES.filter((s) => !status.includes(s))
               .map((s) => ({
                 label: s,
+                className: `fw-semibold ${STATUS_TEXT[s]}`,
                 count: counts.get(s) ?? 0,
                 href: go({ status: [...status, s] }),
               }))

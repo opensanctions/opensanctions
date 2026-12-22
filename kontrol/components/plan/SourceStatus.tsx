@@ -1,23 +1,24 @@
-import { Badge } from 'react-bootstrap'
-
 import type { SourceStatus as Status } from '@/lib/plan/schemas'
 
-// A live source is the healthy state. The rest say what stands between a source
-// and being live, or that it no longer is.
-const PILLS: Partial<Record<Status, { bg: string; text?: string }>> = {
-  pending: { bg: 'warning-subtle', text: 'warning' },
-  untracked: { bg: 'info-subtle', text: 'info' },
-  deprecated: { bg: 'danger-subtle', text: 'danger' },
-  closed: { bg: 'light' },
+/** The text colour of each source status. */
+export const STATUS_TEXT: Record<Status, string> = {
+  live: 'text-success',
+  pending: 'text-warning',
+  untracked: 'text-info',
+  deprecated: 'text-danger',
+  closed: 'text-body-secondary',
 }
 
-/** Show a source's status as a word, muted when live, so only the exception stands out. */
+/** The tint of a table row for a source of each status, where the mix of statuses is what the table shows. */
+export const STATUS_ROW: Record<Status, string> = {
+  live: 'table-success',
+  pending: 'table-warning',
+  untracked: 'table-info',
+  deprecated: 'table-danger',
+  closed: 'table-light',
+}
+
+/** Show a source's status as a word in the status's colour. */
 export default function SourceStatus({ status }: { status: Status }) {
-  const pill = PILLS[status]
-  if (!pill) return <span className="text-body-secondary">{status}</span>
-  return (
-    <Badge bg={pill.bg} text={pill.text}>
-      {status}
-    </Badge>
-  )
+  return <span className={`fw-semibold ${STATUS_TEXT[status]}`}>{status}</span>
 }

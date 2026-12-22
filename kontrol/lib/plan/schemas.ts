@@ -416,6 +416,9 @@ export type UnlinkedDataset = z.infer<typeof UnlinkedDataset>
 
 export const UnlinkedQuery = z.object({ limit: Limit, offset: Offset })
 
+/** The linking queue screen's URL: a page of the queue and the dataset being linked. */
+export const UnlinkedViewParams = UnlinkedQuery.extend({ dataset: z.string().optional() })
+
 export const UnlinkedPage = z
   .object({
     total: z.int().describe('Number of unlinked datasets, across all pages.'),

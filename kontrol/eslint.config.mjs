@@ -17,6 +17,23 @@ const eslintConfig = defineConfig([
       '@next/next/no-img-element': 'off',
       "react-hooks/error-boundaries": "off",
     }
+  },
+  {
+    // The state model of AGENTS.md: no effects, and the view changes by links.
+    files: ['app/**/*.{ts,tsx}', 'components/**/*.{ts,tsx}'],
+    rules: {
+      'no-restricted-syntax': [
+        'error',
+        {
+          selector: 'CallExpression[callee.name=/^use(Layout)?Effect$/]',
+          message: 'No effects: derive in render and react in event handlers. See "State" in AGENTS.md.',
+        },
+        {
+          selector: "CallExpression[callee.property.name='push'][callee.object.name='router']",
+          message: 'Change the view with a <Link>, not router.push. See "State" in AGENTS.md.',
+        },
+      ],
+    },
   }
 ])
 

@@ -11,6 +11,8 @@ import menu from '@/styles/Menu.module.scss'
 /** One choice in a filter menu: the list as it is with that choice made. */
 export type FilterOption = {
   label: string
+  /** Classes for the label, for a value that has a colour of its own, such as a status. */
+  className?: string
   code?: string
   /** How many rows the choice leaves, shown at the row's end. */
   count?: number
@@ -34,7 +36,7 @@ export default function FilterMenu({ label, options }: { label: string; options:
         {options.map((option) => (
           <DropdownItem key={option.href} as={Link} href={option.href} className={menu.item}>
             {option.code && <span className={menu.code}>{option.code}</span>}
-            <span className={menu.label}>{option.label}</span>
+            <span className={`${menu.label} ${option.className ?? ''}`}>{option.label}</span>
             {option.count !== undefined && (
               <span className="small text-body-tertiary">{formatCount(option.count)}</span>
             )}

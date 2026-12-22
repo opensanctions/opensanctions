@@ -1,5 +1,6 @@
 import Link from 'next/link'
 import { notFound } from 'next/navigation'
+import { Fragment } from 'react'
 import { BoxArrowUpRight } from 'react-bootstrap-icons'
 
 import DataTable, { actionsCell } from '@/components/DataTable'
@@ -11,7 +12,7 @@ import Hint from '@/components/Hint'
 import AddSignalForm from '@/components/plan/AddSignalForm'
 import DeleteSignalButton from '@/components/plan/DeleteSignalButton'
 import SignalNote from '@/components/plan/SignalNote'
-import SourceStatus from '@/components/plan/SourceStatus'
+import SourceStatus, { STATUS_ROW, STATUS_TEXT } from '@/components/plan/SourceStatus'
 import NoAccess from '@/components/NoAccess'
 import Toolbar from '@/components/Toolbar'
 import { pageAccess } from '@/lib/core/auth'
@@ -66,6 +67,7 @@ export default async function CustomerPage({ params, searchParams }: PageProps<'
                 .sort((a, b) => b.count - a.count)
                 .map((c) => ({
                   label: c.status,
+                  className: `fw-semibold ${STATUS_TEXT[c.status]}`,
                   count: c.count,
                   href: go([...status, c.status]),
                 }))}
@@ -85,8 +87,14 @@ export default async function CustomerPage({ params, searchParams }: PageProps<'
               {sources.size > 0 && ': '}
               {counts
                 .filter((c) => c.count > 0)
-                .map((c) => `${c.count} ${c.status}`)
-                .join(' · ')}
+                .map((c, index) => (
+                  <Fragment key={c.status}>
+                    {index > 0 && ' · '}
+                    <span className={`fw-semibold ${STATUS_TEXT[c.status]}`}>
+                      {c.count} {c.status}
+                    </span>
+                  </Fragment>
+                ))}
             </div>
           </div>
           <Frame>
@@ -106,7 +114,7 @@ export default async function CustomerPage({ params, searchParams }: PageProps<'
               </thead>
               <tbody>
                 {signals.map((signal) => (
-                  <tr key={signal.id}>
+                  <tr key={signal.id} className={STATUS_ROW[signal.source.status]}>
                     <td>
                       <Link href={`/plan/sources/${signal.source.id}`}>{signal.source.name}</Link>
                     </td>

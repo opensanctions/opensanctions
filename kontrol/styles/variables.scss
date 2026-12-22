@@ -231,6 +231,15 @@ $table-th-font-weight: $weight-strong;
 $table-hover-bg: $bg-muted;
 $table-active-bg: $bg-selected;
 
+// A row tinted by status takes the status's subtle ground, as `table-success` and its siblings.
+$table-variants: (
+  "success": $success-subtle,
+  "info": $info-subtle,
+  "warning": $warning-subtle,
+  "danger": $danger-subtle,
+  "light": $bg-inset,
+);
+
 $card-spacer-y: $sp-12;
 $card-spacer-x: $sp-12;
 $card-cap-padding-y: fill-height($panel-header, $type-body-line, 1);

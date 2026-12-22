@@ -1,12 +1,13 @@
 'use client'
 
-import { useEffect, useEffectEvent, useRef, useState } from 'react'
+import { useRef, useState } from 'react'
 import { Table } from 'react-bootstrap'
 import { CheckSquareFill, DashSquare, Square } from 'react-bootstrap-icons'
 
 import { updatePositionAction } from '@/app/positions/actions'
 import { Field } from '@/components/Fields'
 import Hint from '@/components/Hint'
+import useWindowKeys from '@/components/useWindowKeys'
 import { formatTime } from '@/lib/core/format'
 import { pepWord, positionLinks } from '@/lib/positions/display'
 import type { Position, PositionChanges } from '@/lib/positions/schemas'
@@ -78,10 +79,7 @@ export default function PositionsTable({
     rowRefs.current.get(next.entity_id)?.scrollIntoView?.({ block: 'nearest' })
   }
 
-  const onKey = useEffectEvent((event: KeyboardEvent) => {
-    if (event.metaKey || event.ctrlKey || event.altKey) return
-    const target = event.target instanceof Element ? event.target : null
-    if (target?.closest('input, textarea, select, [role="dialog"], [role="menu"]')) return
+  useWindowKeys((event, target) => {
     const key = event.key.toLowerCase()
     const row = selectedId === null ? undefined : rows.get(selectedId)
     if (key === 'j' || key === 'arrowdown') move(1)
@@ -98,11 +96,6 @@ export default function PositionsTable({
     else return
     event.preventDefault()
   })
-  useEffect(() => {
-    const listener = (event: KeyboardEvent) => onKey(event)
-    window.addEventListener('keydown', listener)
-    return () => window.removeEventListener('keydown', listener)
-  }, [])
 
   const selected = selectedId === null ? undefined : rows.get(selectedId)
   const links = selected && positionLinks(selected.entity_id)

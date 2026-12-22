@@ -1,9 +1,10 @@
 'use client'
 
-import { useEffect, useState } from 'react'
+import { useState } from 'react'
 import { ModalBody, ModalFooter } from 'react-bootstrap'
 
 import Dialog from '@/components/Dialog'
+import useWindowKeys from '@/components/useWindowKeys'
 import { TOPICS } from '@/lib/positions/topics'
 import styles from '@/styles/positions/Positions.module.scss'
 
@@ -21,16 +22,11 @@ function Key({ keys, children }: React.PropsWithChildren<{ keys: string[] }>) {
 /** List the keys of the positions table, from a button in its toolbar or on `?`. */
 export default function ShortcutsHelp() {
   const [open, setOpen] = useState(false)
-  useEffect(() => {
-    const onKey = (event: KeyboardEvent) => {
-      if (event.key !== '?' || event.metaKey || event.ctrlKey || event.altKey) return
-      if (event.target instanceof Element && event.target.closest('input, textarea, select')) return
-      event.preventDefault()
-      setOpen(true)
-    }
-    window.addEventListener('keydown', onKey)
-    return () => window.removeEventListener('keydown', onKey)
-  }, [])
+  useWindowKeys((event) => {
+    if (event.key !== '?') return
+    event.preventDefault()
+    setOpen(true)
+  })
 
   return (
     <>

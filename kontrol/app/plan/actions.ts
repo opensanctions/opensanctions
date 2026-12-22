@@ -34,20 +34,22 @@ export async function mergeAction(id: number, body: z.input<typeof MergeBody>): 
   return { error }
 }
 
-function backToQueue(error?: string): never {
-  redirect(error ? `/plan/unlinked?error=${encodeURIComponent(error)}` : '/plan/unlinked')
-}
-
-/** Merge a stub into the source its dataset belongs to, then return to the catalog linking queue. */
-export async function linkStubAction(targetId: number, stubId: number): Promise<void> {
+/**
+ * Merge a stub into the source its dataset belongs to, as the signed-in account.
+ *
+ * On success the linking queue opens at its next dataset; a refusal comes back as `{ error }`.
+ */
+export async function linkStubAction(targetId: number, stubId: number): Promise<{ error?: string }> {
   const { error } = await act('plan:write', (account) => mergeSources(getDb(), parse(Id, targetId), [parse(Id, stubId)], account))
-  backToQueue(error)
+  if (error !== undefined) return { error }
+  redirect('/plan/unlinked')
 }
 
-/** Confirm a stub as a source in its own right, then return to the catalog linking queue. */
-export async function confirmStubAction(stubId: number): Promise<void> {
+/** Confirm a stub as a source in its own right, as `linkStubAction` merges one. */
+export async function confirmStubAction(stubId: number): Promise<{ error?: string }> {
   const { error } = await act('plan:write', (account) => confirmSource(getDb(), parse(Id, stubId), account))
-  backToQueue(error)
+  if (error !== undefined) return { error }
+  redirect('/plan/unlinked')
 }
 
 const PICKER_LIMIT = 8

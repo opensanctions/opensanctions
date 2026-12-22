@@ -34,6 +34,6 @@
 .actions {
   position: sticky;
   right: 0;
-  background: $bg;
+  background: var(--bs-table-bg, $bg);
   box-shadow: inset $border-width 0 0 $border;
 }

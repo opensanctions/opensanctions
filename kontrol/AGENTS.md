@@ -8,26 +8,42 @@ This block is written and re-added by `next dev` — verify at `node_modules/nex
 
 <!-- END:nextjs-agent-rules -->
 
-- Use of useEffect and setTimeout is a last resort. Investigate React-native approaches where possible.
-- Navigate with `<Link>` or `next/form`, not `router.push` in click handlers.
-- Keep list filters, sorting and paging in the URL, not in component state.
-- Render in Server Components; use client components only for interactivity, and mutate through server actions.
-- Every entry point names the permission it needs (`lib/core/authz.ts`): a route in `endpoint`, a server action in `act` or `ask`, a page through `pageAccess`, and the operation's entry in its area's `openapi.ts`. A control that writes takes the page's `locked` hint and shows itself disabled through `Locked`.
-- Styling; the reasoning behind each rule is in the comments of `styles/variables.scss`:
-  - Bootstrap is the design system, compiled from kontrol's tokens, so its utilities and react-bootstrap components already carry the design. Before writing a class, look for a utility or component, then for a Bootstrap variable (`node_modules/bootstrap/scss/_variables.scss`) that closes the gap, set in `styles/variables.scss` before Bootstrap's variables import. A class is for what Bootstrap cannot express.
-  - The tokens behind Bootstrap's classes: `text-body-secondary` is `$fg-muted`, `text-body-tertiary` is `$fg-subtle`, `bg-body-tertiary` is `$bg-muted`, `bg-body-secondary` is `$bg-inset`, `small` is `$font-size-sm`, `font-monospace` is the code font, `table-active` is the selected row, `bg-*-subtle` with `text-*` is a status pill, a plain `badge` class is the quiet grey pill (react-bootstrap's `Badge` without `bg` is the primary fill), and `<kbd>` is a key. Cards, badges, dialogs, menus, alerts, form labels and input groups are themed in `variables.scss` and `globals.scss`.
-  - Every colour, length and font weight is a named token: colours only from the ramps in `styles/_palette.scss`, the rest named in `variables.scss` by what it is for (`$fg-muted`, `$border`), never a ramp step or a literal. Lengths are named in px and converted with `px-to-rem`.
-  - A CSS module is for what Bootstrap has no notion of: the fixed-height density, a component's own layout such as a grid, nav links, tabs and chips. It uses only the tokens and mixins of `variables.scss`, and no screen styles a value itself.
-  - An action inside a table row is an icon button (`btn btn-sm btn-outline-secondary border-0`) beside the plain value it changes, never the value drawn as a button. A row's menu is an icon-only `DropdownToggle bsPrefix="btn"`, which leaves out the caret, in a cell with `actionsCell` from `components/DataTable.tsx`. Buttons in a `Toolbar` are default size.
-  - A list's search box, filter menus and pills sit in a `FilterBar` under the `Toolbar`. A toggle is a `btn btn-sm` that takes `btn-primary` when set; a module gives it only its width and its unset colours, through Bootstrap's `--bs-btn-*` properties.
-  - `components/` and `styles/` hold shared parts; an area's go in `components/<area>/` and `styles/<area>/`. `components/accounts/` is the accounts screen's own parts and imports only `lib/core`.
-  - Density comes from fixed heights (28px controls and rows, 40px bars, 36px panel headers); padding is derived from them with `fill-height`, never set by hand.
-  - Spacing follows the 4px grid, which is Bootstrap's spacer scale: 4px inside controls (`1`), 8px between controls (`2`), 12px panel padding (`3`), 16px page gutter (`4`), 24px between sections (`5`), 32px only in empty states (`6`).
-  - Status is a word first; colour marks only the exception, never a healthy state. Nothing casts a shadow at rest, and nothing is larger than the view's one title.
-  - No literal values in `style` props; run `npm run check-styles`. A line ending in `// literal: <reason>` is an accepted exception, and the reason is required.
+These rules say how new code is written. Existing code that departs from them is pointed out, not refactored, unless the task asks for it.
+
+## Architecture
+
 - Every operation is a `lib/` function taking schema-parsed input and returning a schema type; route handlers and server actions only adapt it, and every read or write the UI makes is also an API endpoint.
+- A page calls its read operation in-process, never over HTTP. A client component never fetches kontrol; it calls a server action. Render in Server Components and use client components only for interactivity.
+- Validation happens once, in the operation. An operation refuses by throwing an `ApiError` with a sentence: a server action returns the sentence as `{ error }`, a route answers with it and its status.
+- Every entry point names the permission it needs (`lib/core/authz.ts`): a route in `endpoint`, a server action in `act` or `ask`, a page through `pageAccess`, and the operation's entry in its area's `openapi.ts`. A control that writes takes the page's `locked` hint and shows itself disabled through `Locked`.
+- Two doors: a UI path accepts only the IAP sign-in, an `/api` path only a bearer secret. Both resolve to an account, and an operation cannot tell which was used.
 - Code lives in areas under `lib/`, with matching `app/<area>/` pages and `app/api/<area>/` routes. `lib/core` imports no area, `lib/datasets` only `core`, and every other area only `core` and `datasets`, never another area; run `npm run check-areas`. A dataset's name is the only thing areas share.
 - Each area keeps its own `schemas.ts` and `openapi.ts`; `lib/operations.ts` composes them.
+- Two databases: kontrol's own (`getDb`), changed only through the migrations in `migrations/`, and zavod's (`getZavodDb`), which positions and reviews read and write and which may be unavailable.
+- Words: a **source** is a publication planning tracks, never a crawler's input; a **dataset** is the pipeline thing with a name and a `.yml`; a **signal** is one customer's request for a source, and a **customer** a company with at least one; a **stub** is a source the sync made for a catalogued dataset that nobody has merged or confirmed; a **position** is an office whose holders may be PEPs.
+
+## State
+
+- The server holds the data. A page reads from its URL and renders; a write is a server action through `act`, which revalidates, and the page renders again. No client copy of server data, no context, no store, no browser storage.
+- The URL holds the view: search, filters, sort, paging, and the selected item where it is worth linking. A page parses it with the area's zod list query, so the URL is the API query, and builds every link with `viewHref` (`lib/core/view.ts`). A default is left out, so the bare path is the default view. Lists page by `offset` and `limit`. The URL never holds an error or any other passing state.
+- The view changes by `<Link>` or `next/form`. The one router call is `useUrlQuery`, the search box, which replaces the URL as you type.
+- Local state holds only what dies with the control: an open dialog or menu, a form's draft, an action's pending and error. It resets by unmounting or by `key`. A dialog opens from local state, `{open && <…Dialog onHide />}`, unless it must be linkable.
+- No effects: derive values in render and react in event handlers. The one exception is `useWindowKeys`, for page-wide shortcuts. `PositionsTable` is the one component that shows a change before its save returns; its docstring says how.
+- `npm run lint` refuses `useEffect` and `router.push` under `app/` and `components/`; an exception is an `eslint-disable-next-line` with its reason at the line.
+
+## Design system
+
+The reasoning behind each rule is in the comments of `styles/variables.scss`.
+
+- Bootstrap is the design system; kontrol re-points it and does not build beside it. A design value is a token in `styles/variables.scss`, assigned to the Bootstrap variable that carries it before Bootstrap's variables import, so stock classes and react-bootstrap components are already right. Reach in this order: a utility or component, a Bootstrap variable (`node_modules/bootstrap/scss/_variables.scss`), a shared part, and only then a class.
+  - The tokens behind Bootstrap's classes: `text-body-secondary` is `$fg-muted`, `text-body-tertiary` is `$fg-subtle`, `bg-body-tertiary` is `$bg-muted`, `bg-body-secondary` is `$bg-inset`, `small` is `$font-size-sm`, `font-monospace` is the code font, `table-active` is the selected row, `bg-*-subtle` with `text-*` is a status pill, a plain `badge` class is the quiet grey pill (react-bootstrap's `Badge` without `bg` is the primary fill), and `<kbd>` is a key. Cards, badges, dialogs, menus, alerts, form labels and input groups are themed in `variables.scss` and `globals.scss`.
+- Tokens are named for what they are for (`$fg-muted`, `$border`), in px and converted with `px-to-rem`; colours come only from the ramps in `styles/_palette.scss`. A missing value becomes a token, never a ramp step or a literal, also in a `style` prop. Run `npm run check-styles`; a line ending in `// literal: <reason>` is an accepted exception, and the reason is required.
+- Density is derived, not set.
+  - Density comes from fixed heights (28px controls and rows, 40px bars, 36px panel headers); padding is derived from them with `fill-height`, never set by hand.
+  - Spacing follows the 4px grid, which is Bootstrap's spacer scale: 4px inside controls (`1`), 8px between controls (`2`), 12px panel padding (`3`), 16px page gutter (`4`), 24px between sections (`5`), 32px only in empty states (`6`).
+- A CSS module holds layout only: what Bootstrap has no notion of, such as a grid, a fixed height, nav links, tabs and chips. No screen styles a value. A module adjusts a Bootstrap component through its `--bs-*` properties and does not redraw it.
+- Screens are composed in the page file from parts. `components/` and `styles/` hold the shared ones (`Toolbar`, `FilterBar`, `Frame`, `DataTable`, `Pager`, `Dialog` and the rest); an area's own go in `components/<area>/` and `styles/<area>/`, and `components/accounts/` imports only `lib/core`. A pattern becomes a shared part when a third place needs it.
+- A status is a word in its status colour (`text-success`, `text-warning`, …), never colour alone; a table whose point is the mix of statuses may tint each row with the status's `table-*` class. Nothing casts a shadow at rest, and nothing is larger than the view's one title.
 
 <!-- BEGIN:nextjs-agent-upgrade -->
 
