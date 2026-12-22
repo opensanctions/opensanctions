@@ -6,6 +6,7 @@ import Frame from '@/components/Frame'
 import Hint from '@/components/Hint'
 import Num from '@/components/Num'
 import AddSignalForm from '@/components/plan/AddSignalForm'
+import { STATUS_TEXT } from '@/components/plan/SourceStatus'
 import NoAccess from '@/components/NoAccess'
 import Toolbar from '@/components/Toolbar'
 import { pageAccess } from '@/lib/core/auth'
@@ -44,7 +45,7 @@ export default async function CustomersPage() {
                   <th>Customer</th>
                   <th className="text-end">Signals</th>
                   {STATUSES.map((s) => (
-                    <th key={s} className="text-end text-capitalize">
+                    <th key={s} className={`text-end text-capitalize ${STATUS_TEXT[s]}`}>
                       {s}
                     </th>
                   ))}
@@ -63,7 +64,9 @@ export default async function CustomersPage() {
                       <td key={s} className="text-end">
                         {c.statuses[s] && (
                           <Hint text={`Show ${s} requests`}>
-                            <Link href={`/plan/customers/${c.id}?status=${s}`}>{c.statuses[s]}</Link>
+                            <Link href={`/plan/customers/${c.id}?status=${s}`} className={`font-monospace fw-semibold ${STATUS_TEXT[s]}`}>
+                              {c.statuses[s]}
+                            </Link>
                           </Hint>
                         )}
                       </td>

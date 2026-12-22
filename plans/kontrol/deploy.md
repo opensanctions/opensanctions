@@ -37,6 +37,9 @@ A new `kontrol.tf`, with `zavod_ui.tf`'s `for_each` over environments and
   `GITHUB_TOKEN`; with reviews, `ZAVOD_DATABASE_URI` (password from the
   `etl_<env>` 1Password item, as `zavod_ui.tf` reads it) and `OPENAI_API_KEY`.
   Values come from new 1Password items `kontrol_test` and `kontrol_prod`.
+  `HUBSPOT_PORTAL_ID` is `26189152` in both environments, the portal gosplan
+  hard-codes in `lib/constants.ts`; it is an identifier, not a secret, and
+  without it a customer page shows no "Open in HubSpot" link.
 - `KONTROL_IAP_AUDIENCE` from the UI backend's `generated_id`. The network
   endpoint group names the service by string, as gosplan's does, to avoid the
   cycle.
