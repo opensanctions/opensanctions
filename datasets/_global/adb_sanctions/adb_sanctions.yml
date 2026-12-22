@@ -137,6 +137,10 @@ lookups:
           - O'zbekiston Respublikasi, Farg'ona viloyati, Farg'ona shahar, Ma'rifat MFY, Alisher Navoi shoh ko’chasi, 6a-ui
           - Маърифат МФЙ, Алишер Навоий шох кучаси,6а-уй
 
+      - match: 长春市中韩（长春）国际合作示范区德贤路与尚德大街交汇长德智能装备产业园6号楼A幢417室 Room 417, Building A, No. 6, Changde Intelligent Equipment Industrial Park, Intersection of Dexian Road and Shangde Avenue, Sino-Korea (Changchun) International Cooperation Demonstration Zone, Changchun City, China
+        values:
+          - 长春市中韩（长春）国际合作示范区德贤路与尚德大街交汇长德智能装备产业园6号楼A幢417室
+          - Room 417, Building A, No. 6, Changde Intelligent Equipment Industrial Park, Intersection of Dexian Road and Shangde Avenue, Sino-Korea (Changchun) International Cooperation Demonstration Zone, Changchun City, China
   type.country:
     lowercase: true
     normalize: true

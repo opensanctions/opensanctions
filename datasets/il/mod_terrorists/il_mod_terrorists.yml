@@ -202,6 +202,8 @@ lookups:
           - http://palestinevaincra.com
       - match: "טוויטר: @EuroPalForum"
         value: https://twitter.com/EuroPalForum
+      - match: ALQUDSALBAWSALA.COM, VIDEOALQUDSALBAWSALA.COM
+        value: http://alqudsalbawsala.com
       - match: "טוויטר: Addameer"
         value: https://twitter.com/Addameer
   key_operatives:

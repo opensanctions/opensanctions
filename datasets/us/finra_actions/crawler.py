@@ -36,14 +36,12 @@ from zavod.extract import zyte_api
 def crawl_item(context: Context, row: dict[str, _Element]) -> None:
     names = []
     name_els = row.pop("firms_individuals")
-    for div_row in h.xpath_elements(name_els, ".//div[@class='row']"):
-        # Select the text-bearing span directly, skipping the icon span which has no
-        # text content. This avoids relying on positional span[2] and also prevents
-        # the outer wrapper span from concatenating all descendant text into a single
-        # corrupted string.
-        name = h.xpath_string(div_row, "./span[normalize-space(text())]/text()").strip()
+    # Each firm or individual has its own div, with an icon before the name. The
+    # innermost divs keep names separate even if a wrapper div surrounds them.
+    for name_el in h.xpath_elements(name_els, ".//div[not(.//div)]"):
+        name = h.element_text(name_el)
         if not name:
-            context.log.warning("No name span found, page structure may have changed")
+            context.log.warning("No name found, page structure may have changed")
             continue
         names.extend(h.split_comma_names(context, name))
     case_summary = h.element_text(row.pop("case_summary"))

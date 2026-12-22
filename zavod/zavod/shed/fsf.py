@@ -35,14 +35,18 @@ def parse_address(context: Context, el: Element) -> Entity | None:
     country = el.get("countryDescription")
     if country == "UNKNOWN":
         country = None
-    # context.log.info("Addrr", el=el)
+    zip_code = el.get("zipCode")
+    # A lookup by property type would also match the region of other addresses.
+    zip_result = context.lookup("zip_code", zip_code)
+    if zip_result is not None:
+        zip_code = zip_result.value
     return h.make_address(
         context,
         street=el.get("street"),
         po_box=el.get("poBox"),
         city=el.get("city"),
         place=el.get("place"),
-        postal_code=el.get("zipCode"),
+        postal_code=zip_code,
         region=el.get("region"),
         country=country,
         country_code=parse_country(el),
