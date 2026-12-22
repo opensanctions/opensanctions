@@ -1,0 +1,206 @@
+@import "../variables.scss";
+
+// The view fills the window: the filters stay, the table scrolls inside its frame.
+.view {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+}
+
+.filters {
+  @include strip;
+  flex-wrap: wrap;
+  min-height: px-to-rem($bar-height);
+  padding-top: $sp-6;
+  padding-bottom: $sp-6;
+  border-bottom: $border-width solid $border;
+}
+
+.body {
+  display: flex;
+  flex: 1;
+  min-height: 0;
+  padding: $sp-12 $sp-16 $sp-16;
+}
+
+.frame {
+  @include table-frame;
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-width: 0;
+  overflow: hidden;
+}
+
+.scroll {
+  flex: 1;
+  min-height: 0;
+  overflow: auto;
+}
+
+.table {
+  @include data-table;
+  min-width: px-to-rem($positions-table-min);
+  table-layout: fixed;
+
+  thead th {
+    position: sticky;
+    top: 0;
+    z-index: 1;
+    vertical-align: bottom;
+  }
+
+  tbody td {
+    padding-top: $sp-2;
+    padding-bottom: $sp-2;
+  }
+}
+
+.territory {
+  width: px-to-rem($position-territory-column);
+}
+
+.dataset {
+  width: px-to-rem($position-dataset-column);
+}
+
+.pepColumn {
+  width: px-to-rem($position-pep-column);
+}
+
+.date {
+  width: px-to-rem($position-date-column);
+}
+
+// A column of toggles, a key in its header; the toggles all but touch.
+.topic {
+  width: px-to-rem($position-topic-column);
+  text-align: center;
+
+  &:is(th, td) {
+    padding-right: $sp-2;
+    padding-left: $sp-2;
+  }
+}
+
+// The first column of a group of columns, set off by a hairline.
+.group {
+  border-left: $border-width solid $border;
+}
+
+// A group's name over the key of its first column; it runs on over the columns beside it.
+.groupName {
+  display: block;
+  height: px-to-rem($type-small-line);
+  overflow: visible;
+  text-align: left;
+  white-space: nowrap;
+}
+
+// The position's name wraps; it is what a row is read by.
+.name {
+  font-weight: $weight-strong;
+}
+
+.clip {
+  @include clip;
+}
+
+.toggle {
+  display: block;
+  width: 100%;
+  height: px-to-rem($control-sm);
+  padding: 0 $sp-2;
+  border: $border-width solid $border;
+  border-radius: $radius-sm;
+  background: $bg;
+  font-size: $font-size-sm;
+  color: $fg-muted;
+
+  &:hover:enabled {
+    border-color: $gray-400;
+    color: $fg;
+  }
+
+  &[aria-pressed="true"] {
+    border-color: $blue-300;
+    background: $blue-100;
+    font-weight: $weight-strong;
+    color: $accent;
+  }
+}
+
+// The PEP decision: a box in one of three states, and its word.
+.pep {
+  display: flex;
+  align-items: center;
+  gap: $sp-6;
+  width: 100%;
+  height: px-to-rem($control-sm);
+  padding: 0 $sp-4;
+  border: 0;
+  border-radius: $radius-sm;
+  background: none;
+  color: $fg-muted;
+  white-space: nowrap;
+
+  &:hover:enabled {
+    background: $bg-inset;
+  }
+
+  &[aria-checked="true"] {
+    font-weight: $weight-strong;
+    color: $fg;
+
+    svg {
+      color: $accent-fill;
+    }
+  }
+}
+
+// The bar under the table: the selected position, what the table leaves out, and where it is described.
+.selected {
+  display: flex;
+  flex: none;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: $sp-8 $sp-24;
+  padding: $sp-8 $sp-12;
+  border-top: $border-width solid $border;
+}
+
+.caption {
+  @include subheading;
+  flex: 1 1 px-to-rem($selected-caption-width);
+  min-width: 0;
+}
+
+.field {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.fieldName {
+  @include secondary-text;
+}
+
+// The shortcuts dialog: three columns of keys.
+.keys {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: $sp-16 $sp-24;
+}
+
+.keyGroup {
+  @include secondary-text;
+  margin-bottom: $sp-4;
+  font-weight: $weight-strong;
+}
+
+.key {
+  display: flex;
+  align-items: center;
+  gap: $sp-8;
+  min-height: px-to-rem($control-sm);
+}

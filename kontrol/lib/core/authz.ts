@@ -37,7 +37,7 @@ export const ROLES: Record<string, { grants: Permission[]; group: RoleGroup; not
     note: 'Sources, links, signals, aliases, territories, merges, sync',
   },
   'review-editor': { grants: ['review:write'], group: 'Edit', note: 'Reviews. Not used in kontrol yet' },
-  'positions-editor': { grants: ['position:write'], group: 'Edit', note: 'Positions. Not used in kontrol yet' },
+  'positions-editor': { grants: ['position:write'], group: 'Edit', note: 'Positions: PEP decisions, scope and roles' },
   [ADMIN]: { grants: everything, group: 'Manage', note: 'Everything above, plus accounts' },
 }
 

@@ -23,7 +23,12 @@ export default async function RootLayout({ children }: Readonly<{ children: Reac
         {account?.disabled ? (
           <main className="p-4">Your account {account.name} is disabled. Ask a kontrol admin to enable it.</main>
         ) : account ? (
-          <AppShell name={account.name} plan={can(account, 'plan:read')} accounts={can(account, 'account:read')}>
+          <AppShell
+            name={account.name}
+            plan={can(account, 'plan:read')}
+            positions={can(account, 'position:read')}
+            accounts={can(account, 'account:read')}
+          >
             {children}
           </AppShell>
         ) : (

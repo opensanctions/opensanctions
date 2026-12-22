@@ -1,0 +1,85 @@
+import { sql } from 'kysely'
+import { expect, test } from 'vitest'
+import { getZavodDb } from '../core/zavod.ts'
+import { db, makePosition } from '../../test/fixtures.ts'
+import { listPositions, positionFacets } from './read.ts'
+import { PositionListQuery } from './schemas.ts'
+
+async function list(query: Record<string, string | undefined> = {}) {
+  return listPositions(await getZavodDb(), PositionListQuery.parse(query))
+}
+
+test('the list holds each position as it is now, newest first', async () => {
+  await makePosition('Q1', { created_at: '2026-01-01 00:00:00', topics: ['gov.head'], superseded: true })
+  await makePosition('Q1', { created_at: '2026-01-01 00:00:00', topics: ['gov.soe'], subnational_areas: null })
+  await makePosition('Q2', { created_at: '2026-03-01 00:00:00' })
+  await makePosition('Q3', { created_at: '2026-02-01 00:00:00' })
+
+  const page = await list()
+
+  expect(page.total).toBe(3)
+  expect(page.positions.map((position) => position.entity_id)).toEqual(['Q2', 'Q3', 'Q1'])
+  expect(page.positions[2]).toMatchObject({ topics: ['gov.soe'], subnational_areas: [] })
+})
+
+test.for([
+  { id: 'part of the caption, in any case', query: { q: 'MINISTER' }, found: ['Q1', 'pos-2'] },
+  { id: 'an exact entity id', query: { q: 'pos-2' }, found: ['pos-2'] },
+  { id: 'part of an entity id finds nothing', query: { q: 'pos-' }, found: [] },
+  { id: 'dataset', query: { dataset: 'wd_peps' }, found: ['Q1'] },
+  { id: 'country, as a whole code', query: { country: 'de' }, found: ['Q1'] },
+  { id: 'a code inside a longer one does not count', query: { country: 'd' }, found: [] },
+  { id: 'decided to be a PEP', query: { is_pep: 'true' }, found: ['Q1'] },
+  { id: 'decided not to be', query: { is_pep: 'false' }, found: ['pos-2'] },
+  { id: 'undecided', query: { is_pep: 'null' }, found: ['pos-3'] },
+  { id: 'filters together', query: { q: 'minister', is_pep: 'false' }, found: ['pos-2'] },
+])('a filter narrows the list: $id', async ({ query, found }) => {
+  await makePosition('Q1', { caption: 'Minister of Finance', countries: ['de', 'eu'], dataset: 'wd_peps', is_pep: true })
+  await makePosition('pos-2', { caption: 'Deputy minister', countries: ['dk'], is_pep: false })
+  await makePosition('pos-3', { caption: 'Mayor', countries: ['dk-fo'], is_pep: null })
+
+  const page = await list(query)
+
+  expect(page.positions.map((position) => position.entity_id).sort()).toEqual([...found].sort())
+  expect(page.total).toBe(found.length)
+})
+
+test.for([
+  { limit: '1000', accepted: true },
+  { limit: '1001', accepted: false },
+  { limit: '0', accepted: false },
+])('a page holds up to a thousand positions: limit $limit', async ({ limit, accepted }) => {
+  expect(PositionListQuery.safeParse({ limit }).success).toBe(accepted)
+})
+
+test('a page starts at its offset and still counts every match', async () => {
+  await sql`
+    INSERT INTO position (entity_id, caption, countries, topics, dataset, created_at)
+    SELECT 'p' || n, 'Position', '["dk"]', '[]', 'dk_pep', timestamp '2026-01-01' + n * interval '1 minute'
+      FROM generate_series(1, 120) AS n`.execute(db())
+
+  const page = await list({ limit: '100', offset: '100' })
+
+  expect(page.total).toBe(120)
+  expect(page.positions.map((position) => position.entity_id)).toEqual(
+    Array.from({ length: 20 }, (_, i) => `p${20 - i}`),
+  )
+})
+
+test('the facets count positions as they are now by dataset, country and decision', async () => {
+  await makePosition('Q1', { countries: ['de', 'eu'], dataset: 'wd_peps', is_pep: true })
+  await makePosition('Q1', { countries: ['fr'], dataset: 'wd_peps', is_pep: null, superseded: true })
+  await makePosition('pos-2', { countries: ['de'], is_pep: null })
+
+  expect(await positionFacets(await getZavodDb())).toEqual({
+    datasets: [
+      { value: 'dk_pep', count: 1 },
+      { value: 'wd_peps', count: 1 },
+    ],
+    countries: [
+      { value: 'de', count: 2 },
+      { value: 'eu', count: 1 },
+    ],
+    is_pep: { true: 1, false: 0, null: 1 },
+  })
+})

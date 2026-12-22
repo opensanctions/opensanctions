@@ -20,8 +20,10 @@ kontrol uses two databases and owns one of them.
 - No foreign key crosses. The areas are tied by dataset name (`domain.md`), and
   an account is tied to a review or position only by the string in
   `modified_by`.
-- kontrol checks the columns of zavod's tables when it starts and fails loudly
-  when they have moved: it does not own that schema. zavod stays unaware of
+- kontrol checks the columns of zavod's tables when it first uses them and
+  answers 503 for the areas that need them when they have moved, or when
+  `ZAVOD_DATABASE_URI` is unset: it does not own that schema, and planning
+  keeps working without it. zavod stays unaware of
   kontrol's tables.
 
 ## kontrol's database

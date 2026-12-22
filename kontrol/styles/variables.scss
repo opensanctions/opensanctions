@@ -339,6 +339,13 @@ $column-side: 320px;           // … and its side column
 $column-list: 520px;           // list/detail views: the list …
 $column-detail: 440px;         // … and the detail pane
 $column-account: 720px;        // single-column pages such as Account
+$positions-table-min: 1240px;  // the positions table scrolls sideways below this
+$position-territory-column: 128px;
+$position-dataset-column: 88px;
+$position-pep-column: 96px;    // the PEP decision: its box and word
+$position-topic-column: 46px;  // one topic's toggle; the widest word is six letters
+$position-date-column: 88px;   // a day, in the mono face
+$selected-caption-width: 320px; // the selected row's name in the bar under a table
 
 // ── Mixins ───────────────────────────────────────────────────────────────────
 

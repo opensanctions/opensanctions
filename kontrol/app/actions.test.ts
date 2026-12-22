@@ -3,6 +3,7 @@ import { expect, test, vi } from 'vitest'
 import * as accountActions from '@/app/account/actions'
 import * as accountsActions from '@/app/accounts/actions'
 import * as planActions from '@/app/plan/actions'
+import * as positionsActions from '@/app/positions/actions'
 import { require } from '@/lib/core/authz'
 import { makeAccount } from '@/test/fixtures'
 
@@ -29,6 +30,7 @@ test.each([
   { name: 'createJobAction', run: () => accountsActions.createJobAction({ name: 'bot', roles: ['viewer'] }), needs: 'account:write' },
   { name: 'updateAccountAction', run: () => accountsActions.updateAccountAction(1, { disabled: true }), needs: 'account:write' },
   { name: 'rotateJobSecretAction', run: () => accountsActions.rotateJobSecretAction(1), needs: 'account:write' },
+  { name: 'updatePositionAction', run: () => positionsActions.updatePositionAction('Q1', { is_pep: true }), needs: 'position:write' },
   { name: 'revokeSecretAction', run: () => accountsActions.revokeSecretAction(1), needs: 'account:write' },
 ])('$name asks the signed-in account for $needs before it does anything', async ({ run, needs }) => {
   vi.mocked(require).mockClear()

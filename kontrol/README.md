@@ -39,7 +39,8 @@ What an account may do is the union of what its roles grant (`lib/core/authz.ts`
 | --- | --- |
 | `viewer` | read everything except accounts |
 | `plan-editor` | write planning: sources, links, signals, aliases, territories, merges, the sync, HubSpot company lookup |
-| `review-editor`, `positions-editor` | write reviews and positions, which kontrol does not hold yet |
+| `positions-editor` | write positions: the PEP decision, scope and roles |
+| `review-editor` | write reviews, which kontrol does not hold yet |
 | `admin` | everything, including accounts |
 
 The editor roles only write, so most accounts hold `viewer` beside them. Every API route and server action names
@@ -66,6 +67,9 @@ KONTROL_DEV_USER=you@example.org npm run dev
 Environment, all read in `lib/settings.ts`:
 
 - `KONTROL_DATABASE_URL`: PostgreSQL connection string (default `postgresql://localhost/kontrol`).
+- `ZAVOD_DATABASE_URI` (optional): PostgreSQL connection string of zavod's database, where positions live. kontrol
+  reads and writes zavod's tables there and owns none of them; on first use it checks that they have the columns
+  it expects. Without the setting, or when the check fails, positions answer 503 and everything else works.
 - `GITHUB_TOKEN` (optional): raises the GitHub rate limit for reading `opensanctions/crawler-planning`; the
   sync reads it anonymously otherwise.
 - `KONTROL_IAP_AUDIENCE`: the IAP backend service audience (`/projects/<number>/global/backendServices/<id>`) the UI
@@ -84,9 +88,11 @@ Code is divided into areas, and `npm run check-areas` keeps their imports apart:
   builder. Imports no area.
 - `lib/datasets/`: the mirror of the catalogs. Imports only `core`.
 - `lib/plan/`: sources, links, signals, customers and the sync. Imports `core` and `datasets`.
+- `lib/positions/`: positions in zavod's database and how they are categorised. Imports only `core`.
 - `lib/operations.ts` composes the areas' API operations.
 
-Pages and API routes follow the same names: `app/plan/…` with `/api/plan/…`, and `/api/datasets/…`.
+Pages and API routes follow the same names: `app/plan/…` with `/api/plan/…`, `app/positions` with
+`/api/positions/…`, and `/api/datasets/…`.
 
 ## Tests
 
@@ -96,7 +102,8 @@ npm test
 
 The tests run operations against a real PostgreSQL: each run creates a database on the server named by
 `KONTROL_TEST_DATABASE_URL` (default `postgresql://localhost/postgres`), migrates it from empty and drops it at the
-end. Calls to the catalogs, GitHub, HubSpot and the territory list are stubbed.
+end. The same database stands in for zavod's, with zavod's tables from `test/zavod.sql`; update that copy when
+zavod's migrations change a table kontrol uses. Calls to the catalogs, GitHub, HubSpot and the territory list are stubbed.
 
 ## Deployment
 
@@ -169,3 +176,18 @@ created for datasets are stubs. Existing links are never changed. Finally, every
 - `GET /api/plan/customers/{id}`: one company's signals, with each source's datasets and issues.
 
 A split is a new source plus moves and signal corrections. Endpoints given the id of a merged-away source act on the source it was merged into.
+
+## Positions API
+
+Positions are rows of zavod's `position` table: crawlers enrol them and read back how they are categorised. A change
+never edits a row; it retires the current version and adds a new one under the account's name.
+
+- `GET /api/positions?q=&dataset=&country=&is_pep=`: list positions, most recently found first, with `limit` (up
+  to 1000) and `offset`; `q` is part of the caption or one exact entity id, `is_pep` is `true`, `false` or `null`
+  for undecided.
+- `GET /api/positions/facets`: how many positions there are per dataset, country and PEP decision.
+- `GET /api/positions/{entity_id}`: one position.
+- `PATCH /api/positions/{entity_id}` with any of `is_pep` (`true`, `false`, `null`), `add` and `remove` (lists of
+  topics): change the categorisation. Only what is named changes. A position has one scope at most
+  (`gov.national`, `gov.state`, `gov.muni`, `gov.igo`), so adding one replaces the one it had. Topics outside the
+  scopes and roles of `lib/positions/topics.ts` are kept and cannot be changed. Needs `positions-editor`.

@@ -21,3 +21,11 @@ export const HUBSPOT_PORTAL_ID = process.env.HUBSPOT_PORTAL_ID || null
 
 /** Raises the GitHub rate limit for reading planning issues; they are read anonymously without it. */
 export const GITHUB_TOKEN = process.env.GITHUB_TOKEN || undefined
+
+/**
+ * PostgreSQL connection string of zavod's database, which holds positions and reviews. Read when first needed:
+ * without it those areas are unavailable and the rest of kontrol works.
+ */
+export function zavodDatabaseUri(): string | null {
+  return process.env.ZAVOD_DATABASE_URI || null
+}
