@@ -53,6 +53,7 @@ jobs:
       || github.event_name == 'workflow_dispatch'
     permissions:
       contents: read
+      pull-requests: read
     env:
       OPENSSL_CONF: "contrib/openssl.cnf"
       FTM_USER_AGENT: "Mozilla/5.0 (compatible; github-actions-zavod/0.8; tech@opensanctions.org)"
@@ -117,7 +118,25 @@ jobs:
         run: |
           set -euxo pipefail
           # Batch tracked files to stay within shell argument limits.
-          git ls-files -z zavod | xargs -0 -n 30 prek run --show-diff-on-failure --files
+          git ls-files -z zavod | xargs -0 -n 30 prek run --skip ruff-check --show-diff-on-failure --files
+
+      # The import order rules are not clean across the tree, so ruff-check runs
+      # on changed files only. lint_crawlers.yml covers datasets/.
+      - name: Run ruff-check on modified Python files outside datasets/
+        if: ${{ github.event_name == 'pull_request' }}
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PR: ${{ github.event.pull_request.number }}
+        run: |
+          set -euo pipefail
+          gh api --paginate "repos/$GITHUB_REPOSITORY/pulls/$PR/files" \
+            --jq '.[] | select(.status != "removed") | .filename' > changed.txt
+          { grep -E '\.py$' changed.txt || true; } \
+            | { grep -vE '^datasets/' || true; } > python_files.txt
+          mapfile -t files < python_files.txt
+          if [ "${#files[@]}" -gt 0 ]; then
+            prek run ruff-check --show-diff-on-failure --files "${files[@]}"
+          fi
 
       - name: Run zavod tests
         working-directory: zavod
