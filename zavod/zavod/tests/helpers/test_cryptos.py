@@ -109,6 +109,29 @@ def test_extract_cryptos():
     assert "DNmxLVUn5AuzoDo2CSc7P13wcMSvZ4nsYY" in result
     assert result["DNmxLVUn5AuzoDo2CSc7P13wcMSvZ4nsYY"] == "DOGE"
 
+    # Nano
+    xno = "XNO: nano_3t6k35gi95xu6tergt6p69ck76ogmitsa8mnijtpxm9fkcm736xtoncuohr3"
+    result = extract_cryptos(xno)
+    assert len(result) == 1
+    assert (
+        result["nano_3t6k35gi95xu6tergt6p69ck76ogmitsa8mnijtpxm9fkcm736xtoncuohr3"]
+        == "XNO"
+    )
+
+    # Nano, legacy "xrb_" prefix
+    xrb = "wallet xrb_1111111111111111111111111111111111111111111111111111hifc8npp."
+    result = extract_cryptos(xrb)
+    assert result == {
+        "xrb_1111111111111111111111111111111111111111111111111111hifc8npp": "XNO"
+    }
+
+    # A Nano-like string with a character outside its alphabet ("l") or one
+    # character short does not match
+    bad_char = "nano_3t6k35gi95xu6tergt6p69ck76ogmitsa8mnijtpxm9fkcm736xtoncuohl3"
+    assert len(extract_cryptos(bad_char)) == 0
+    too_short = "nano_3t6k35gi95xu6tergt6p69ck76ogmitsa8mnijtpxm9fkcm736xtoncuoh3"
+    assert len(extract_cryptos(too_short)) == 0
+
     # Should NOT extract partial LTC address from TRON address
     partial_bug = "TH96tFMn8KGiYSLiwcV3E2UiaJc8jmcbz3"
     result = extract_cryptos(partial_bug)

@@ -22,6 +22,10 @@ CRYPTOS = {
     "BCH": r"\bbitcoincash:q[a-z0-9]{41}\b",
     "DOGE": r"\bD{1}[5-9A-HJ-NP-U]{1}[1-9A-HJ-NP-Za-km-z]{32}\b",
     "TRON": r"\bT[1-9A-HJ-NP-Za-km-z]{33}\b",
+    # Nano: "nano_" (or the legacy "xrb_") prefix, then 60 characters of
+    # Nano's base32 alphabet (no 0, 2, l or v). The first one is "1" or "3",
+    # the last 8 are a Blake2b checksum.
+    "XNO": r"\b(?:nano|xrb)_[13][13-9a-km-uw-z]{59}\b",
 }
 CRYPTOS_RE = {k: re.compile(v) for k, v in CRYPTOS.items()}
 
