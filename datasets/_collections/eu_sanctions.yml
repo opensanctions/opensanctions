@@ -31,6 +31,7 @@ children:
   - fr_tresor_gels_avoir
   - lt_fiu_freezes
   - lt_magnitsky_amendments
+  - lt_restrictive_measures
   - lv_fiu_sanctions
   - lv_magnitsky_list
   - nl_terrorism_list

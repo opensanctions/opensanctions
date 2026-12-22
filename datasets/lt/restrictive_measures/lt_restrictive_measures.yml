@@ -20,7 +20,7 @@ coverage:
   country: lt
   frequency: daily
   schedule: "0 */6 * * *"
-  start: 2026-12-17
+  start: 2026-12-22
 load_statements: true
 ci_test: false
 summary: >-
