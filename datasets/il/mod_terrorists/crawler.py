@@ -179,6 +179,24 @@ def crawl_organization(
 
     comments, notes = parse_comments(props.pop("comments"))
     entity.add("notes", notes)
+    # Social media accounts are kept as notes with their label, like the unlabelled
+    # social media paragraphs of other organizations.
+    social_media = (
+        "Facebook",
+        "Instagram",
+        "X Network",
+        "YouTube",
+        "Telegram",
+        "TikTok",
+        "WhatsApp Channel",
+    )
+    for label in social_media:
+        for value in comments.pop(label, []):
+            if value != "":
+                entity.add("notes", f"{label}: {value}")
+    # "Websites:" can be empty with the sites in the following (unlabelled) note.
+    entity.add("website", comments.pop("Website", []))
+    entity.add("website", comments.pop("Websites", []))
     entity.add("legalForm", props.pop("corporationType"))
     entity.add("registrationNumber", props.pop("corporationID"))
     entity.add("jurisdiction", props.pop("formationLocation"))
