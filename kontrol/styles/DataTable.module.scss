@@ -19,3 +19,9 @@
     font-weight: $weight-strong;
   }
 }
+
+// The last column, when it holds only a row's action button.
+.actions {
+  width: px-to-rem($control-md);
+  text-align: center;
+}

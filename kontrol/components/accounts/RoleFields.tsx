@@ -1,5 +1,7 @@
 'use client'
 
+import { ListGroup, ListGroupItem } from 'react-bootstrap'
+
 import { ADMIN, ROLES, ROLE_GROUPS } from '@/lib/core/authz'
 import styles from '@/styles/accounts/Accounts.module.scss'
 
@@ -15,14 +17,14 @@ export default function RoleFields({
 }) {
   return (
     <div>
-      {ROLE_GROUPS.map(({ group, roles }) => (
-        <div key={group} className={styles.group} role="group" aria-label={group}>
-          <span className={styles.groupName}>{group}</span>
-          <div>
+      {ROLE_GROUPS.map(({ group, roles }, index) => (
+        <div key={group} className={`${styles.group} ${index > 0 ? 'border-top' : ''}`} role="group" aria-label={group}>
+          <span className={`${styles.groupName} fw-semibold text-body-secondary`}>{group}</span>
+          <ListGroup variant="flush">
             {roles.map((role) => {
               const barred = kind === 'job' && role === ADMIN
               return (
-                <label key={role} className={styles.role}>
+                <ListGroupItem key={role} as="label" action className={styles.role}>
                   <input
                     type="checkbox"
                     className="form-check-input m-0"
@@ -32,12 +34,12 @@ export default function RoleFields({
                       onChange(event.target.checked ? [...value, role] : value.filter((held) => held !== role))
                     }
                   />
-                  <span className={styles.code}>{role}</span>
+                  <span className="font-monospace fw-semibold text-body">{role}</span>
                   <span className="text-body-secondary">{barred ? 'A job cannot be an admin.' : ROLES[role].note}</span>
-                </label>
+                </ListGroupItem>
               )
             })}
-          </div>
+          </ListGroup>
         </div>
       ))}
     </div>

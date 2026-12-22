@@ -5,6 +5,8 @@ import path from 'node:path'
 const ALLOWED: Record<string, string[]> = {
   core: [],
   datasets: ['core'],
+  // Not an area of lib: the parts of the accounts screen, which manages what core owns.
+  accounts: ['core'],
 }
 const DEFAULT = ['core', 'datasets']
 

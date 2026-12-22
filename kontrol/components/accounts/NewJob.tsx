@@ -34,7 +34,7 @@ export default function NewJob() {
 
   return (
     <>
-      <Button variant="primary" size="sm" onClick={() => setOpen(true)}>
+      <Button variant="primary" onClick={() => setOpen(true)}>
         New job
       </Button>
       {open && secret && <SecretDialog name={name} secret={secret} onDone={close} />}
@@ -52,6 +52,9 @@ export default function NewJob() {
                   value={name}
                   onChange={(event) => setName(event.target.value)}
                   placeholder="e.g. issue-triage"
+                  autoComplete="off"
+                  data-1p-ignore
+                  data-lpignore="true"
                   data-autofocus
                 />
                 <div className="form-text">Shown as the author of what the job changes. Not an email address.</div>

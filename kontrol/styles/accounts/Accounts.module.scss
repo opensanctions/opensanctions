@@ -1,74 +1,21 @@
 @import "../variables.scss";
 
-// The last column holds only each row's menu button.
-.table th:last-child {
-  width: px-to-rem($actions-column);
-}
-
-// The roles of a row, which open the roles dialog: quiet until pointed at.
-.roles {
-  @include code-font;
-  display: inline-flex;
-  align-items: center;
-  gap: $sp-6;
-  height: px-to-rem($control-sm);
-  margin-left: -$sp-6;
-  padding: 0 $sp-6;
-  border: $border-width solid transparent;
-  border-radius: $radius-sm;
-  background: none;
-  color: $fg;
-
-  svg {
-    color: $fg-subtle;
-  }
-
-  &:hover,
-  &:focus-visible {
-    background: $bg;
-    border-color: $border-strong;
-
-    svg {
-      color: $fg;
-    }
-  }
-}
-
 // Roles in a dialog, grouped by what they are for: the group, then a row per role.
 .group {
   display: grid;
   grid-template-columns: px-to-rem($role-group-width) minmax(0, 1fr);
-  border-top: $border-width solid $border;
-
-  &:first-child {
-    border-top: 0;
-  }
 }
 
+// The group's name starts under the dialog's title and sits on the line of its first role.
 .groupName {
-  @include secondary-text;
-  padding: $sp-12 0 $sp-12 $sp-12;
-  font-weight: $weight-strong;
+  padding: $list-group-item-padding-y 0 $list-group-item-padding-y $modal-inner-padding;
 }
 
+// A role's row: its checkbox, its code, then what it allows.
 .role {
   display: grid;
   grid-template-columns: auto px-to-rem($role-code-width) minmax(0, 1fr);
   gap: 0 $sp-12;
-  align-items: baseline;
-  padding: $sp-12;
+  align-items: center;
   cursor: pointer;
-
-  &:hover {
-    background: $bg-muted;
-  }
-
-  & + & {
-    border-top: $border-width solid $border;
-  }
-}
-
-.code {
-  @include code-font;
-  font-weight: $weight-strong;
 }

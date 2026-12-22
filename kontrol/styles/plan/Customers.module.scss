@@ -34,8 +34,6 @@
 .actions {
   position: sticky;
   right: 0;
-  width: px-to-rem($control-md);
-  text-align: center;
   background: $bg;
   box-shadow: inset $border-width 0 0 $border;
 }

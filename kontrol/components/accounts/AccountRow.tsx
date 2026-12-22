@@ -5,10 +5,10 @@ import { Dropdown, DropdownDivider, DropdownItem, DropdownMenu, DropdownToggle }
 import { Pencil, ThreeDots } from 'react-bootstrap-icons'
 
 import { revokeSecretAction, rotateJobSecretAction, updateAccountAction } from '@/app/accounts/actions'
-import ConfirmDialog from '@/components/accounts/ConfirmDialog'
 import RolesDialog from '@/components/accounts/RolesDialog'
 import SecretDialog from '@/components/accounts/SecretDialog'
-import styles from '@/styles/accounts/Accounts.module.scss'
+import ConfirmDialog from '@/components/ConfirmDialog'
+import { actionsCell } from '@/components/DataTable'
 
 export interface AccountRowData {
   id: number
@@ -70,24 +70,25 @@ export default function AccountRow({
       </td>
       <td className="text-body-secondary">{account.kind}</td>
       <td>
+        <span className="font-monospace">{account.roles.join(', ')}</span>
         <button
           type="button"
-          className={styles.roles}
-          aria-label={`Change roles of ${account.name}: ${account.roles.join(', ')}`}
+          className="btn btn-sm btn-outline-secondary border-0 ms-1"
+          aria-label={`Change roles of ${account.name}`}
           onClick={() => show('roles')}
         >
-          {account.roles.join(', ')}
           <Pencil aria-hidden="true" />
         </button>
       </td>
       <td className="text-body-secondary">{seen}</td>
       <td className="text-body-secondary">{secretState}</td>
-      <td className="text-end">
+      <td className={actionsCell}>
         <Dropdown align="end">
           <DropdownToggle
             as="button"
             type="button"
-            className="btn btn-sm btn-outline-secondary border-0"
+            bsPrefix="btn"
+            className="btn-sm btn-outline-secondary border-0"
             aria-label={`Actions for ${account.name}`}
           >
             <ThreeDots aria-hidden="true" />

@@ -2,7 +2,7 @@ import Link from 'next/link'
 import { notFound } from 'next/navigation'
 import { BoxArrowUpRight } from 'react-bootstrap-icons'
 
-import DataTable from '@/components/DataTable'
+import DataTable, { actionsCell } from '@/components/DataTable'
 import EmptyState from '@/components/EmptyState'
 import FilterMenu from '@/components/FilterMenu'
 import FilterPill from '@/components/FilterPill'
@@ -99,7 +99,7 @@ export default async function CustomerPage({ params, searchParams }: PageProps<'
                   <th>Issues</th>
                   <th>Request note</th>
                   <th>Requested</th>
-                  <th className={styles.actions}>
+                  <th className={`${actionsCell} ${styles.actions}`}>
                     <span className="visually-hidden">Actions</span>
                   </th>
                 </tr>
@@ -141,7 +141,7 @@ export default async function CustomerPage({ params, searchParams }: PageProps<'
                       <SignalNote id={signal.id} note={signal.note} url={signal.url} locked={access.locked} />
                     </td>
                     <td className="font-monospace text-body-secondary">{signal.requested_on}</td>
-                    <td className={styles.actions}>
+                    <td className={`${actionsCell} ${styles.actions}`}>
                       <DeleteSignalButton id={signal.id} source={signal.source.name} locked={access.locked} />
                     </td>
                   </tr>

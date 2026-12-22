@@ -4,7 +4,7 @@ import { Alert, Button, ModalBody, ModalFooter } from 'react-bootstrap'
 
 import Dialog from '@/components/Dialog'
 
-/** Ask before a change that cuts an account off, naming the change on the button that makes it. */
+/** Ask before a change that is costly to undo, naming the change on the button that makes it. */
 export default function ConfirmDialog({
   title,
   action,
