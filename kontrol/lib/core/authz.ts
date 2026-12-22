@@ -15,6 +15,8 @@ export type Permission = 'any' | `${Resource}:${Action}`
 
 export const ADMIN = 'admin'
 
+type RoleGroup = 'Read' | 'Edit' | 'Manage'
+
 const everything = RESOURCES.flatMap((resource) => ACTIONS.map((action): Permission => `${resource}:${action}`))
 
 /**
@@ -23,21 +25,29 @@ const everything = RESOURCES.flatMap((resource) => ACTIONS.map((action): Permiss
  *
  * The editor roles only write, so that reading stays one role to grant or withhold.
  */
-export const ROLES: Record<string, { grants: Permission[]; note: string }> = {
+export const ROLES: Record<string, { grants: Permission[]; group: RoleGroup; note: string }> = {
   viewer: {
     grants: ['plan:read', 'dataset:read', 'review:read', 'position:read'],
-    note: 'Reads everything except accounts.',
+    group: 'Read',
+    note: 'Everything except accounts',
   },
   'plan-editor': {
     grants: ['plan:write'],
-    note: 'Changes planning: sources, links, signals, aliases, territories and merges, and runs the sync.',
+    group: 'Edit',
+    note: 'Sources, links, signals, aliases, territories, merges, sync',
   },
-  'review-editor': { grants: ['review:write'], note: 'Changes reviews. Nothing in kontrol uses this yet.' },
-  'positions-editor': { grants: ['position:write'], note: 'Changes positions. Nothing in kontrol uses this yet.' },
-  [ADMIN]: { grants: everything, note: 'Everything, including managing accounts.' },
+  'review-editor': { grants: ['review:write'], group: 'Edit', note: 'Reviews. Not used in kontrol yet' },
+  'positions-editor': { grants: ['position:write'], group: 'Edit', note: 'Positions. Not used in kontrol yet' },
+  [ADMIN]: { grants: everything, group: 'Manage', note: 'Everything above, plus accounts' },
 }
 
 export const ROLE_NAMES = Object.keys(ROLES)
+
+/** The roles as a form lists them: what reads, what edits, what manages. */
+export const ROLE_GROUPS = (['Read', 'Edit', 'Manage'] as const).map((group) => ({
+  group,
+  roles: ROLE_NAMES.filter((role) => ROLES[role].group === group),
+}))
 
 /** Return what an account may do: the union of what its roles grant. A role this code does not know grants nothing. */
 export function permissionsOf(account: Pick<Account, 'roles'>): Set<Permission> {

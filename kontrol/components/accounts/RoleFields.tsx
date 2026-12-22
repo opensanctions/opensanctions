@@ -1,8 +1,9 @@
 'use client'
 
-import { ADMIN, ROLES, ROLE_NAMES } from '@/lib/core/authz'
+import { ADMIN, ROLES, ROLE_GROUPS } from '@/lib/core/authz'
+import styles from '@/styles/accounts/Accounts.module.scss'
 
-/** Pick an account's roles, each with what it allows; a job is not offered `admin`. */
+/** Pick an account's roles, grouped by what they are for and each with what it allows; a job cannot take `admin`. */
 export default function RoleFields({
   kind,
   value,
@@ -13,27 +14,32 @@ export default function RoleFields({
   onChange: (roles: string[]) => void
 }) {
   return (
-    <div className="d-flex flex-column gap-2">
-      {ROLE_NAMES.map((role) => {
-        const barred = kind === 'job' && role === ADMIN
-        return (
-          <label key={role} className="d-flex align-items-baseline gap-2">
-            <input
-              type="checkbox"
-              className="form-check-input flex-shrink-0"
-              checked={value.includes(role)}
-              disabled={barred}
-              onChange={(event) =>
-                onChange(event.target.checked ? [...value, role] : value.filter((held) => held !== role))
-              }
-            />
-            <span>
-              <span className="font-monospace">{role}</span>{' '}
-              <span className="text-body-secondary">{barred ? 'A job cannot be an admin.' : ROLES[role].note}</span>
-            </span>
-          </label>
-        )
-      })}
+    <div>
+      {ROLE_GROUPS.map(({ group, roles }) => (
+        <div key={group} className={styles.group} role="group" aria-label={group}>
+          <span className={styles.groupName}>{group}</span>
+          <div>
+            {roles.map((role) => {
+              const barred = kind === 'job' && role === ADMIN
+              return (
+                <label key={role} className={styles.role}>
+                  <input
+                    type="checkbox"
+                    className="form-check-input m-0"
+                    checked={value.includes(role)}
+                    disabled={barred}
+                    onChange={(event) =>
+                      onChange(event.target.checked ? [...value, role] : value.filter((held) => held !== role))
+                    }
+                  />
+                  <span className={styles.code}>{role}</span>
+                  <span className="text-body-secondary">{barred ? 'A job cannot be an admin.' : ROLES[role].note}</span>
+                </label>
+              )
+            })}
+          </div>
+        </div>
+      ))}
     </div>
   )
 }

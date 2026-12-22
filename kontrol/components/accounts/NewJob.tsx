@@ -34,15 +34,15 @@ export default function NewJob() {
 
   return (
     <>
-      <Button variant="primary" onClick={() => setOpen(true)}>
+      <Button variant="primary" size="sm" onClick={() => setOpen(true)}>
         New job
       </Button>
       {open && secret && <SecretDialog name={name} secret={secret} onDone={close} />}
       {open && !secret && (
-        <Dialog title="New job" onHide={close}>
+        <Dialog title="New job" size="lg" onHide={close}>
           <form onSubmit={create}>
-            <ModalBody className="d-flex flex-column gap-3">
-              <div>
+            <ModalBody className="p-0">
+              <div className="p-3 border-bottom">
                 <label className="form-label" htmlFor="job-name">
                   Name
                 </label>
@@ -57,7 +57,11 @@ export default function NewJob() {
                 <div className="form-text">Shown as the author of what the job changes. Not an email address.</div>
               </div>
               <RoleFields kind="job" value={roles} onChange={setRoles} />
-              {error && <Alert variant="danger">{error}</Alert>}
+              {error && (
+                <Alert variant="danger" className="m-3">
+                  {error}
+                </Alert>
+              )}
             </ModalBody>
             <ModalFooter>
               <Button variant="outline-secondary" onClick={close} disabled={pending}>

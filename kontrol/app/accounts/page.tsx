@@ -1,6 +1,5 @@
-import AccountActions from '@/components/accounts/AccountActions'
+import AccountRow from '@/components/accounts/AccountRow'
 import NewJob from '@/components/accounts/NewJob'
-import Code from '@/components/Code'
 import DataTable from '@/components/DataTable'
 import Frame from '@/components/Frame'
 import NoAccess from '@/components/NoAccess'
@@ -11,6 +10,7 @@ import { pageAccess, secretSuspended } from '@/lib/core/auth'
 import { getDb } from '@/lib/core/db'
 import { formatCount } from '@/lib/core/format'
 import type { AccountView } from '@/lib/core/schemas'
+import styles from '@/styles/accounts/Accounts.module.scss'
 
 export const dynamic = 'force-dynamic'
 
@@ -32,47 +32,40 @@ export default async function AccountsPage() {
       </Toolbar>
       <div className="p-4">
         <Frame>
-          <DataTable>
-            <thead>
-              <tr>
-                <th>Account</th>
-                <th>Kind</th>
-                <th>Roles</th>
-                <th>Last signed in</th>
-                <th>Secret</th>
-                <th />
-              </tr>
-            </thead>
-            <tbody>
-              {accounts.map((account) => (
-                <tr key={account.id} className={account.disabled ? 'opacity-50' : undefined}>
-                  <td>
-                    {account.name}
-                    {account.disabled && <span className="badge ms-2">disabled</span>}
-                    {account.id === access.account.id && <span className="badge ms-2">you</span>}
-                  </td>
-                  <td className="text-body-secondary">{account.kind}</td>
-                  <td>
-                    <Code>{account.roles.join(', ')}</Code>
-                  </td>
-                  <td className="text-body-secondary">{account.signed_in_at && <Stamp at={account.signed_in_at} />}</td>
-                  <td className="text-body-secondary">{secretState(account)}</td>
-                  <td>
-                    <AccountActions
-                      account={{
-                        id: account.id,
-                        kind: account.kind,
-                        name: account.name,
-                        roles: account.roles,
-                        disabled: account.disabled,
-                        has_secret: account.has_secret,
-                      }}
-                    />
-                  </td>
+          <div className={styles.table}>
+            <DataTable>
+              <thead>
+                <tr>
+                  <th>Account</th>
+                  <th>Kind</th>
+                  <th>Roles</th>
+                  <th>Last signed in</th>
+                  <th>Secret</th>
+                  <th>
+                    <span className="visually-hidden">Actions</span>
+                  </th>
                 </tr>
-              ))}
-            </tbody>
-          </DataTable>
+              </thead>
+              <tbody>
+                {accounts.map((account) => (
+                  <AccountRow
+                    key={account.id}
+                    account={{
+                      id: account.id,
+                      kind: account.kind,
+                      name: account.name,
+                      roles: account.roles,
+                      disabled: account.disabled,
+                      has_secret: account.has_secret,
+                    }}
+                    you={account.id === access.account.id}
+                    seen={account.signed_in_at && <Stamp at={account.signed_in_at} />}
+                    secret={secretState(account)}
+                  />
+                ))}
+              </tbody>
+            </DataTable>
+          </div>
         </Frame>
       </div>
     </>
