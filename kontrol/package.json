@@ -21,6 +21,7 @@
   },
   "dependencies": {
     "bootstrap": "^5.3.9",
+    "json-schema-library": "^11.6.16",
     "kysely": "^0.29.9",
     "next": "16.5.1",
     "pg": "^8.23.1",

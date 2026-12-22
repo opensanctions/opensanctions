@@ -108,12 +108,12 @@ Reviews
 
 | Operation | Endpoint |
 | --- | --- |
-| review stats: per dataset, reviews in total and left to do | `GET /api/reviews/stats` |
-| list a dataset's reviews, with search | `GET /api/reviews/{dataset}` |
-| read a review with its related entities | `GET /api/reviews/{dataset}/{key}` |
-| save or accept a review | `PUT /api/reviews/{dataset}/{key}` |
-| next review to do | `GET /api/reviews/{dataset}/next` |
-| translate a text | `POST /api/reviews/translate` |
+| per-dataset counts: reviews in total, to do and accepted | `GET /api/reviews/datasets` |
+| list a dataset's reviews, with search, status and sort | `GET /api/reviews/datasets/{dataset}/reviews` |
+| read a review with its related entities | `GET /api/reviews/datasets/{dataset}/reviews/{key}` |
+| correct or accept a review | `PATCH /api/reviews/datasets/{dataset}/reviews/{key}` |
+| next review to do | `GET /api/reviews/datasets/{dataset}/next` |
+| translate a text (not built yet) | `POST /api/reviews/translate` |
 
 Positions
 

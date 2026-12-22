@@ -6,6 +6,7 @@ const ALLOWED: Record<string, string[]> = {
   core: [],
   datasets: ['core'],
   positions: ['core'],
+  reviews: ['core'],
   // Not an area of lib: the parts of the accounts screen, which manages what core owns.
   accounts: ['core'],
 }

@@ -23,7 +23,7 @@ async function call(op: (typeof operations)[number], secret: string | null): Pro
     method: op.method.toUpperCase(),
     headers: secret === null ? {} : { authorization: `Bearer ${secret}` },
   })
-  const ctx = { params: Promise.resolve({ id: '1', number: '1', name: 'none', code: 'de' }) }
+  const ctx = { params: Promise.resolve({ id: '1', number: '1', name: 'none', code: 'de', dataset: 'none', key: 'none' }) }
   return handler(request, ctx).then(
     (response) => response.status,
     () => 500,

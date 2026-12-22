@@ -26,8 +26,40 @@ export interface PositionTable {
   deleted_at: ColumnType<Date | null, never, never>
 }
 
+/** A JSON value as zavod stores it: read as a value, written as its JSON text. */
+type Json = ColumnType<unknown, string, string>
+
+export interface ReviewTable {
+  id: Generated<number>
+  key: string
+  dataset: string
+  extraction_schema: Json
+  source_value: string | null
+  source_mime_type: string | null
+  source_label: string | null
+  source_url: string | null
+  accepted: boolean
+  crawler_version: number
+  original_extraction: Json
+  origin: string
+  extracted_data: Json
+  last_seen_version: string
+  modified_at: UtcTime
+  modified_by: string
+  deleted_at: ColumnType<Date | null, never, never>
+}
+
+export interface ReviewEntityTable {
+  dataset: string
+  review_key: string
+  entity_id: string
+  last_seen_version: string
+}
+
 export interface ZavodDatabase {
   position: PositionTable
+  review: ReviewTable
+  review_entity: ReviewEntityTable
 }
 
 /**
@@ -50,6 +82,26 @@ const EXPECTED: Record<keyof ZavodDatabase, string[]> = {
     'modified_by',
     'deleted_at',
   ],
+  review: [
+    'id',
+    'key',
+    'dataset',
+    'extraction_schema',
+    'source_value',
+    'source_mime_type',
+    'source_label',
+    'source_url',
+    'accepted',
+    'crawler_version',
+    'original_extraction',
+    'origin',
+    'extracted_data',
+    'last_seen_version',
+    'modified_at',
+    'modified_by',
+    'deleted_at',
+  ],
+  review_entity: ['dataset', 'review_key', 'entity_id', 'last_seen_version'],
 }
 
 const TIMESTAMP = types.builtins.TIMESTAMP

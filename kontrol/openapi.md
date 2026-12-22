@@ -1,10 +1,11 @@
-kontrol is OpenSanctions' management interface for its data pipeline. Developers, the data manager, the product manager and customer success use it, often through an agent session working alongside them. It has three areas, which share nothing but a dataset's name:
+kontrol is OpenSanctions' management interface for its data pipeline. Developers, the data manager, the product manager and customer success use it, often through an agent session working alongside them. It has four areas, which share nothing but a dataset's name:
 
 - **Planning**, under `/api/plan/`: which data sources OpenSanctions publishes or might publish, which customers asked for them, and where each one stands.
 - **Datasets**, under `/api/datasets/`: what the catalogs say about each published dataset.
 - **Positions**, under `/api/positions`: the public offices crawlers have found, and whether holding one makes a person politically exposed.
+- **Reviews**, under `/api/reviews/`: extraction results that a crawler wants a person to check before it uses them.
 
-Every request needs an account's API secret as a bearer token, and every write is attributed to that account. `GET /api/me` says which account a secret belongs to and what it may do. Reading needs the role `viewer`, changing planning the role `plan-editor`, changing positions the role `position-editor`; each operation says what it requires, and answers 403 to an account without it. A user's secret is suspended while they haven't signed in to the web UI for over two weeks; signing in again revives it. Wherever a response names who did something, it is the account's name; `sync` is the sync. Bodies are JSON, and every non-2xx response is `{"error": "..."}`. Source, signal and event ids are integers; companies are identified by their HubSpot company id, a string of digits.
+Every request needs an account's API secret as a bearer token, and every write is attributed to that account. `GET /api/me` says which account a secret belongs to and what it may do. Reading needs the role `viewer`, changing planning the role `plan-editor`, changing positions the role `position-editor`, changing reviews the role `review-editor`; each operation says what it requires, and answers 403 to an account without it. A user's secret is suspended while they haven't signed in to the web UI for over two weeks; signing in again revives it. Wherever a response names who did something, it is the account's name; `sync` is the sync. Bodies are JSON, and every non-2xx response is `{"error": "..."}`. Source, signal and event ids are integers; companies are identified by their HubSpot company id, a string of digits.
 
 ## Planning model
 
@@ -73,3 +74,17 @@ To split a source that covers several publications, create a new one with `POST 
 ## Positions
 
 A **position** is a public office or role that a crawler found, identified by its entity id (a Wikidata QID where it comes from Wikidata). Its categorisation says whether holders are politically exposed (`is_pep`; null while undecided) and carries topics: one scope at most and any number of roles. Crawlers read the categorisation on their next run, so a change takes effect in the data then. Change it with the one field or topic that differs, never by sending the whole list back.
+
+## Reviews
+
+A **review** is one source document (a notice, a table cell, a web page) with what a crawler extracted from it, identified by its dataset and a key. The crawler uses the extraction only once the review is accepted, and reads it on its next run. `original_extraction` is what the crawler extracted; `extracted_data` is the same with any corrections, and must match the review's `extraction_schema`. Lists and counts cover the reviews a dataset's latest run asked for.
+
+To work through a dataset:
+
+1. `GET /api/reviews/datasets` shows which datasets have reviews to do.
+2. `GET /api/reviews/datasets/{dataset}/reviews?status=todo` lists them without their source documents; `q` searches the documents and the extractions.
+3. `GET /api/reviews/datasets/{dataset}/reviews/{key}` gives one review whole. Compare `extracted_data` with `source_value`, following the field descriptions in `extraction_schema`.
+4. `PATCH` the same path with `{"accepted": true}` if the extraction is right, or with the corrected `extracted_data` as well. A correction replaces the whole extraction, and is refused if it does not match the schema or has a field the schema does not name.
+5. `GET /api/reviews/datasets/{dataset}/next?after={key}` gives the key of the next review to do, in an order of the account's own; its key is null when none is left.
+
+The last save wins, so read a review just before changing it. A crawler run resets a review whose source document and extraction have both changed, and the review is then to do again.

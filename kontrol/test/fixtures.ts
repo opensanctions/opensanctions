@@ -154,3 +154,65 @@ export async function makePosition(
       ${fields.superseded ? '2026-02-01 00:00:00' : null}::timestamp
     )`.execute(getDb())
 }
+
+/** The schema of the reviews `makeReview` inserts, shaped as pydantic writes one. */
+export const REVIEW_SCHEMA = {
+  $schema: 'https://json-schema.org/draft/2020-12/schema',
+  $defs: { Entity: { type: 'object', properties: { name: { type: 'string' } }, required: ['name'] } },
+  type: 'object',
+  properties: {
+    names: { type: 'array', items: { type: 'string' } },
+    owner: { anyOf: [{ $ref: '#/$defs/Entity' }, { type: 'null' }], default: null },
+    labels: { type: 'object', additionalProperties: { type: 'string' } },
+  },
+  required: ['names'],
+}
+
+/** Insert a review as a crawler run would have left it, or as an older version of one. */
+export async function makeReview(
+  key: string,
+  fields: {
+    dataset?: string
+    version?: string
+    accepted?: boolean
+    extracted_data?: unknown
+    original_extraction?: unknown
+    source_value?: string
+    source_url?: string | null
+    modified_at?: string
+    modified_by?: string
+    superseded?: boolean
+    entities?: string[]
+  } = {},
+): Promise<void> {
+  const dataset = fields.dataset ?? 'xx_notices'
+  const version = fields.version ?? '20260601030000-abc'
+  const data = fields.extracted_data ?? { names: [key] }
+  await sql`
+    INSERT INTO review (key, dataset, extraction_schema, source_value, source_mime_type, source_label, source_url,
+                        accepted, crawler_version, original_extraction, origin, extracted_data, last_seen_version,
+                        modified_at, modified_by, deleted_at)
+    VALUES (
+      ${key},
+      ${dataset},
+      ${JSON.stringify(REVIEW_SCHEMA)}::json,
+      ${fields.source_value ?? `Notice about ${key}`},
+      'text/plain',
+      'Notice text',
+      ${fields.source_url === undefined ? null : fields.source_url},
+      ${fields.accepted ?? false},
+      1,
+      ${JSON.stringify(fields.original_extraction ?? data)}::json,
+      'gpt-test',
+      ${JSON.stringify(data)}::json,
+      ${version},
+      ${fields.modified_at ?? '2026-06-01 03:00:00'}::timestamp,
+      ${fields.modified_by ?? 'zavod'},
+      ${fields.superseded ? '2026-06-02 00:00:00' : null}::timestamp
+    )`.execute(getDb())
+  for (const entity of fields.entities ?? []) {
+    await sql`
+      INSERT INTO review_entity (dataset, review_key, entity_id, last_seen_version)
+      VALUES (${dataset}, ${key}, ${entity}, ${version})`.execute(getDb())
+  }
+}

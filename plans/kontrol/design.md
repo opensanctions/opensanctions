@@ -121,9 +121,11 @@ the screen's operation already returns: hotkeys, controls over existing fields,
 values shown in a new place. It waits when it needs a new or wider operation:
 
 - Start review, from the index and the dataset list (a `next` without a cursor);
-- the dataset list's To review / Accepted filter;
-- the Extraction column built from the fields of `original_extraction`;
 - the count left to review on the entry screen.
+
+The dataset list's To review / Accepted filter is in the list operation, and the
+Extraction column is rendered from the `extracted_data` each row carries
+(`reviews.md`).
 
 ## Tests
 

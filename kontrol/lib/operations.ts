@@ -3,13 +3,15 @@ import * as core from './core/operations.ts'
 import * as datasets from './datasets/openapi.ts'
 import * as plan from './plan/openapi.ts'
 import * as positions from './positions/openapi.ts'
+import * as reviews from './reviews/openapi.ts'
 
 /** Every API operation, area by area; `npm run check-openapi` keeps this in step with the route files. */
 export const operations: Operation[] = [
   ...plan.operations,
   ...positions.operations,
+  ...reviews.operations,
   ...datasets.operations,
   ...core.operations,
 ]
 
-export const tags: Tag[] = [...plan.tags, ...positions.tags, ...datasets.tags, ...core.tags]
+export const tags: Tag[] = [...plan.tags, ...positions.tags, ...reviews.tags, ...datasets.tags, ...core.tags]

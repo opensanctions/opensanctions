@@ -40,7 +40,7 @@ What an account may do is the union of what its roles grant (`lib/core/authz.ts`
 | `viewer` | read everything except accounts |
 | `plan-editor` | write planning: sources, links, signals, aliases, territories, merges, the sync, HubSpot company lookup |
 | `position-editor` | write positions: the PEP decision, scope and roles |
-| `review-editor` | write reviews, which kontrol does not hold yet |
+| `review-editor` | write reviews: correct and accept extraction results |
 | `admin` | everything, including accounts |
 
 The editor roles only write, so most accounts hold `viewer` beside them. The permission an operation needs is
