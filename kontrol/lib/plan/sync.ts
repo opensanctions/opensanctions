@@ -8,10 +8,9 @@ import { fetchJson } from '../core/fetch.ts'
 import { GITHUB_TOKEN } from '../core/settings.ts'
 import { syncCatalogs } from '../datasets/sync.ts'
 import type { NewEvent } from './events.ts'
-import { ensureUser } from '../core/users.ts'
+import { syncAccount } from '../core/accounts.ts'
 
 const ISSUES_REPO = 'opensanctions/crawler-planning'
-export const SYSTEM_USER_EMAIL = 'system@gosplan'
 const SYNC_LOCK = 0x676f7370
 
 export class SyncRunningError extends ConflictError {}
@@ -83,7 +82,7 @@ export async function syncIssues(db: Kysely<Database>, token?: string): Promise<
 /** Create and link a source for every unlinked dataset (as a stub) and issue, named after its title. */
 export async function createMissingSources(db: Kysely<Database>): Promise<{ datasets: number; issues: number }> {
   return db.transaction().execute(async (trx) => {
-    const system = await ensureUser(trx, SYSTEM_USER_EMAIL)
+    const system = await syncAccount(trx)
     const datasets = await trx
       .selectFrom('datasets')
       .select(['name', 'title'])
@@ -149,7 +148,7 @@ export async function createMissingSources(db: Kysely<Database>): Promise<{ data
 /** Rename each unmerged source with exactly one linked dataset after that dataset's title; return how many changed. */
 export async function nameAfterDatasets(db: Kysely<Database>): Promise<number> {
   return db.transaction().execute(async (trx) => {
-    const system = await ensureUser(trx, SYSTEM_USER_EMAIL)
+    const system = await syncAccount(trx)
     const rows = await trx
       .selectFrom('datasets')
       .innerJoin('sources', 'sources.id', 'datasets.source_id')
@@ -209,7 +208,7 @@ async function updateSourceStatuses(db: Kysely<Database>, sourceIds?: number[]):
 /** Link each source to the publisher countries of its datasets; existing territory links are never removed. */
 export async function linkTerritories(db: Kysely<Database>): Promise<number> {
   return db.transaction().execute(async (trx) => {
-    const system = await ensureUser(trx, SYSTEM_USER_EMAIL)
+    const system = await syncAccount(trx)
     const added = await trx
       .insertInto('territories')
       .columns(['source_id', 'code', 'created_by'])

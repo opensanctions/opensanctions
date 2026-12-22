@@ -12,7 +12,7 @@
     "test": "vitest run",
     "migrate": "node scripts/migrate.ts",
     "sync": "node scripts/sync.ts",
-    "create-user": "node scripts/create-user.ts",
+    "account": "node scripts/account.ts",
     "check-openapi": "node scripts/check-openapi.ts",
     "check-areas": "node scripts/check-areas.ts",
     "check-styles": "node scripts/check-styles.ts"

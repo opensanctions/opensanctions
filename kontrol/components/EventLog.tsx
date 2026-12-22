@@ -2,7 +2,6 @@ import Link from 'next/link'
 
 import type { SourceEvent } from '@/lib/plan/schemas'
 import { formatTime } from '@/lib/core/format'
-import { SYSTEM_USER_EMAIL } from '@/lib/plan/sync'
 import styles from '@/styles/EventLog.module.scss'
 
 const CHANGED_FIELDS: Record<string, string> = { note: 'note', url: 'link', requested_on: 'date', company: 'customer' }
@@ -62,8 +61,8 @@ function describe(event: SourceEvent): React.ReactNode {
   }
 }
 
-function actor(email: string | null): string {
-  return !email || email === SYSTEM_USER_EMAIL ? 'sync' : email.split('@')[0]
+function actor(name: string | null): string {
+  return name ? name.split('@')[0] : 'sync'
 }
 
 /**

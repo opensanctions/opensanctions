@@ -6,8 +6,8 @@ import { parseBody } from '@/lib/core/schemas'
 
 export const dynamic = 'force-dynamic'
 
-export const POST = endpoint(async (user, request, ctx: RouteContext<'/api/plan/sources/[id]/merge'>) => {
+export const POST = endpoint(async (account, request, ctx: RouteContext<'/api/plan/sources/[id]/merge'>) => {
   const id = intParam((await ctx.params).id, 'Source')
   const body = await parseBody(request, MergeBody)
-  return Response.json(await mergeSources(getDb(), id, body.sources, user))
+  return Response.json(await mergeSources(getDb(), id, body.sources, account))
 })

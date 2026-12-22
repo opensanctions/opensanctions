@@ -10,7 +10,7 @@ delete process.env.GITHUB_TOKEN
 const { getDb } = await import('../lib/core/db.ts')
 
 beforeEach(async () => {
-  await sql`TRUNCATE users, sources, datasets, issues, signals, companies, territories, aliases, events RESTART IDENTITY CASCADE`.execute(
+  await sql`TRUNCATE account, sources, datasets, issues, signals, companies, territories, aliases, events RESTART IDENTITY CASCADE`.execute(
     getDb(),
   )
 })

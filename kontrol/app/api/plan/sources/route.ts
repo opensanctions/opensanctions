@@ -13,7 +13,7 @@ export const GET = endpoint(async (_user, request) => {
   return Response.json({ total, limit: query.limit, offset: query.offset, sources: rows })
 })
 
-export const POST = endpoint(async (user, request) => {
+export const POST = endpoint(async (account, request) => {
   const body = await parseBody(request, NameBody)
-  return Response.json(await createSource(getDb(), body.name, user), { status: 201 })
+  return Response.json(await createSource(getDb(), body.name, account), { status: 201 })
 })

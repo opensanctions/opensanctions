@@ -1,10 +1,10 @@
 import { expect, test } from 'vitest'
-import { db, makeDataset, makeUser } from '../../test/fixtures.ts'
+import { db, makeDataset, makeAccount } from '../../test/fixtures.ts'
 import { NotFoundError } from '../core/errors.ts'
 import { createSource, getDatasetSource } from './links.ts'
 
 test("a dataset's source is found by the dataset's name once it is linked", async () => {
-  const source = await createSource(db(), 'A source', await makeUser())
+  const source = await createSource(db(), 'A source', await makeAccount())
   await makeDataset('linked', { source_id: source.id })
   await makeDataset('unlinked')
 

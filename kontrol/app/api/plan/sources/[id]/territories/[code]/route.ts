@@ -4,8 +4,8 @@ import { removeTerritory } from '@/lib/plan/territories'
 
 export const dynamic = 'force-dynamic'
 
-export const DELETE = endpoint(async (user, _request, ctx: RouteContext<'/api/plan/sources/[id]/territories/[code]'>) => {
+export const DELETE = endpoint(async (account, _request, ctx: RouteContext<'/api/plan/sources/[id]/territories/[code]'>) => {
   const params = await ctx.params
-  await removeTerritory(getDb(), intParam(params.id, 'Source'), params.code.trim().toLowerCase(), user)
+  await removeTerritory(getDb(), intParam(params.id, 'Source'), params.code.trim().toLowerCase(), account)
   return new Response(null, { status: 204 })
 })

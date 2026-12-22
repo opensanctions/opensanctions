@@ -3,7 +3,7 @@ import type { Kysely, Updateable } from 'kysely'
 import type { z } from 'zod'
 import { DATASET_URL } from '../datasets/constants.ts'
 import { ISSUE_URL } from './constants.ts'
-import type { Database, SignalTable, User } from '../core/db.ts'
+import type { Database, SignalTable, Account } from '../core/db.ts'
 import { fetchCompany } from './hubspot.ts'
 import type { Company, Customer, CustomerDetail, Signal, SignalBody, SignalChangesBody, SignalPage } from './schemas.ts'
 import { recordEvents, sourceRefs } from './events.ts'
@@ -31,13 +31,13 @@ async function ensureCompany(db: Kysely<Database>, companyId: string): Promise<C
   return company
 }
 
-/** Select signals joined to their source, cached company and the users who recorded and last changed them. */
+/** Select signals joined to their source, cached company and the accounts that recorded and last changed them. */
 export function selectSignals(db: Kysely<Database>) {
   return db
     .selectFrom('signals')
     .innerJoin('sources', 'sources.id', 'signals.source_id')
-    .innerJoin('users as creator', 'creator.id', 'signals.created_by')
-    .leftJoin('users as updater', 'updater.id', 'signals.updated_by')
+    .innerJoin('account as creator', 'creator.id', 'signals.created_by')
+    .leftJoin('account as updater', 'updater.id', 'signals.updated_by')
     .leftJoin('companies', 'companies.hubspot_id', 'signals.hubspot_company_id')
     .select([
       'signals.id',
@@ -47,8 +47,8 @@ export function selectSignals(db: Kysely<Database>) {
       'signals.requested_on',
       'signals.created_at',
       'signals.updated_at',
-      'creator.email as created_by',
-      'updater.email as updated_by',
+      'creator.name as created_by',
+      'updater.name as updated_by',
       'companies.name as company_name',
       'companies.domain as company_domain',
       'sources.id as source_id',
@@ -80,7 +80,7 @@ async function toSignals(db: Kysely<Database>, rows: SignalRow[]): Promise<Signa
   }))
 }
 
-/** Load a signal with its source, its cached company and the users who recorded and last changed it. */
+/** Load a signal with its source, its cached company and the accounts that recorded and last changed it. */
 async function getSignal(db: Kysely<Database>, id: number): Promise<Signal> {
   const row = await selectSignals(db).where('signals.id', '=', id).executeTakeFirst()
   if (!row) throw new NotFoundError('Signal not found')
@@ -120,7 +120,7 @@ export async function listSignals(
 export async function createSignal(
   db: Kysely<Database>,
   input: z.output<typeof SignalBody>,
-  user: User,
+  account: Account,
 ): Promise<Signal> {
   return db.transaction().execute(async (trx) => {
     const resolvedId = await resolveSourceId(trx, input.source)
@@ -133,7 +133,7 @@ export async function createSignal(
         hubspot_company_id: input.company,
         note: input.note,
         url: input.url || null,
-        created_by: user.id,
+        created_by: account.id,
         ...(input.requested_on ? { requested_on: input.requested_on } : {}),
       })
       .returning('id')
@@ -142,7 +142,7 @@ export async function createSignal(
       {
         source_id: resolvedId,
         kind: 'signal_added',
-        actor: user.id,
+        actor: account.id,
         detail: { signal: id, company: { id: company.id, name: company.name } },
       },
     ])
@@ -156,7 +156,7 @@ export async function updateSignal(
   db: Kysely<Database>,
   id: number,
   changes: z.output<typeof SignalChangesBody>,
-  user: User,
+  account: Account,
 ): Promise<Signal> {
   return db.transaction().execute(async (trx) => {
     const signal = await trx
@@ -166,7 +166,7 @@ export async function updateSignal(
       .forUpdate()
       .executeTakeFirst()
     if (!signal) throw new NotFoundError('Signal not found')
-    const values: Updateable<SignalTable> = { updated_by: user.id, updated_at: new Date() }
+    const values: Updateable<SignalTable> = { updated_by: account.id, updated_at: new Date() }
     if (changes.source !== undefined) {
       const sourceId = await resolveSourceId(trx, changes.source)
       if (sourceId === null) throw new NotFoundError('Source not found')
@@ -189,13 +189,13 @@ export async function updateSignal(
         {
           source_id: signal.source_id,
           kind: 'signal_moved_out',
-          actor: user.id,
+          actor: account.id,
           detail: { ...base, to: refs.get(values.source_id) },
         },
         {
           source_id: values.source_id,
           kind: 'signal_moved_in',
-          actor: user.id,
+          actor: account.id,
           detail: { ...base, from: refs.get(signal.source_id) },
         },
       ])
@@ -215,7 +215,7 @@ export async function updateSignal(
         {
           source_id: values.source_id ?? signal.source_id,
           kind: 'signal_changed',
-          actor: user.id,
+          actor: account.id,
           detail: { signal: id, company: { id: company.id, name: company.name }, changes: edits },
         },
       ])
@@ -225,7 +225,7 @@ export async function updateSignal(
 }
 
 /** Delete a signal recorded by mistake. */
-export async function deleteSignal(db: Kysely<Database>, id: number, user: User): Promise<void> {
+export async function deleteSignal(db: Kysely<Database>, id: number, account: Account): Promise<void> {
   await db.transaction().execute(async (trx) => {
     const signal = await trx
       .deleteFrom('signals')
@@ -242,7 +242,7 @@ export async function deleteSignal(db: Kysely<Database>, id: number, user: User)
       {
         source_id: signal.source_id,
         kind: 'signal_removed',
-        actor: user.id,
+        actor: account.id,
         detail: { signal: id, company: { id: signal.hubspot_company_id, name: company?.name ?? null } },
       },
     ])

@@ -1,6 +1,6 @@
 kontrol is OpenSanctions' database of the data sources it publishes or might publish: which sources exist, which customers asked for them, and where each one stands. The data manager, product manager and customer success use it, often through an agent session working alongside them.
 
-Every request needs a personal API token as a bearer token, and every write is attributed to the token's user. A token is suspended while its user hasn't signed in to the web UI for over three days; signing in again revives it. Bodies are JSON, and every non-2xx response is `{"error": "..."}`. Source, signal and event ids are integers; companies are identified by their HubSpot company id, a string of digits.
+Every request needs an account's API secret as a bearer token, and every write is attributed to that account. `GET /api/me` says which account a secret belongs to. A user's secret is suspended while they haven't signed in to the web UI for over three days; signing in again revives it. Wherever a response names who did something, it is the account's name; `sync` is the sync. Bodies are JSON, and every non-2xx response is `{"error": "..."}`. Source, signal and event ids are integers; companies are identified by their HubSpot company id, a string of digits.
 
 ## Model
 

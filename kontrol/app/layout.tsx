@@ -1,7 +1,7 @@
 import type { Metadata } from 'next'
 
 import AppShell from '@/components/AppShell'
-import { currentUser } from '@/lib/core/auth'
+import { currentAccount } from '@/lib/core/auth'
 import { getDb } from '@/lib/core/db'
 import { formatTime } from '@/lib/core/format'
 import { lastSync, unlinkedCount } from '@/lib/plan/sources'
@@ -14,13 +14,13 @@ export const metadata: Metadata = {
 }
 
 export default async function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {
-  const user = await currentUser()
-  const [synced, unlinked] = user ? await Promise.all([lastSync(getDb()), unlinkedCount(getDb())]) : [null, 0]
+  const account = await currentAccount()
+  const [synced, unlinked] = account ? await Promise.all([lastSync(getDb()), unlinkedCount(getDb())]) : [null, 0]
   return (
     <html lang="en">
       <body>
-        {user ? (
-          <AppShell email={user.email} lastSync={synced && formatTime(synced)} unlinked={unlinked}>
+        {account ? (
+          <AppShell name={account.name} lastSync={synced && formatTime(synced)} unlinked={unlinked}>
             {children}
           </AppShell>
         ) : (

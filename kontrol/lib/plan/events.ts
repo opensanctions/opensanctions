@@ -18,13 +18,13 @@ export async function recordEvents(db: Kysely<Database>, events: NewEvent[]): Pr
     .execute()
 }
 
-/** List the events of the given sources, newest first, with the acting user's email. */
+/** List the events of the given sources, newest first, with the acting account's name. */
 export async function listEvents(db: Kysely<Database>, sourceIds: number[]): Promise<SourceEvent[]> {
   if (sourceIds.length === 0) return []
   return db
     .selectFrom('events')
-    .leftJoin('users', 'users.id', 'events.actor')
-    .select(['events.id', 'events.source_id', 'events.kind', 'users.email as actor', 'events.at', 'events.detail'])
+    .leftJoin('account', 'account.id', 'events.actor')
+    .select(['events.id', 'events.source_id', 'events.kind', 'account.name as actor', 'events.at', 'events.detail'])
     .where('events.source_id', 'in', sourceIds)
     .orderBy('events.at', 'desc')
     .orderBy('events.id', 'desc')

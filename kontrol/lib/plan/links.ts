@@ -1,6 +1,6 @@
 import type { Kysely, Transaction } from 'kysely'
 import { ISSUE_URL } from './constants.ts'
-import type { Database, EventKind, User } from '../core/db.ts'
+import type { Database, EventKind, Account } from '../core/db.ts'
 import { NotFoundError } from '../core/errors.ts'
 import { recordEvents, sourceRefs } from './events.ts'
 import { resolveSourceId } from './merge.ts'
@@ -17,7 +17,7 @@ interface LinkKind {
 async function moveLink(
   db: Kysely<Database>,
   targetId: number,
-  user: User,
+  account: Account,
   kind: LinkKind,
   load: (trx: Transaction<Database>) => Promise<{ source_id: number | null; detail: object } | undefined>,
   update: (trx: Transaction<Database>, sourceId: number) => Promise<unknown>,
@@ -35,12 +35,12 @@ async function moveLink(
       {
         source_id: sourceId,
         kind: kind.linked,
-        actor: user.id,
+        actor: account.id,
         detail: { ...link.detail, from: link.source_id === null ? null : refs.get(link.source_id) },
       },
       ...(link.source_id === null
         ? []
-        : [{ source_id: link.source_id, kind: kind.unlinked, actor: user.id, detail: { ...link.detail, to: refs.get(sourceId) } }]),
+        : [{ source_id: link.source_id, kind: kind.unlinked, actor: account.id, detail: { ...link.detail, to: refs.get(sourceId) } }]),
     ])
     await refreshSources(trx, link.source_id === null ? [sourceId] : [link.source_id, sourceId])
     return sourceId
@@ -52,12 +52,12 @@ export async function moveDataset(
   db: Kysely<Database>,
   name: string,
   targetId: number,
-  user: User,
+  account: Account,
 ): Promise<SourceSummary> {
   const sourceId = await moveLink(
     db,
     targetId,
-    user,
+    account,
     { label: 'Dataset', linked: 'dataset_linked', unlinked: 'dataset_unlinked' },
     async (trx) => {
       const row = await trx
@@ -71,7 +71,7 @@ export async function moveDataset(
     (trx, sourceId) =>
       trx
         .updateTable('datasets')
-        .set({ source_id: sourceId, linked_by: user.id, linked_at: new Date() })
+        .set({ source_id: sourceId, linked_by: account.id, linked_at: new Date() })
         .where('name', '=', name)
         .execute(),
   )
@@ -83,12 +83,12 @@ export async function moveIssue(
   db: Kysely<Database>,
   number: number,
   targetId: number,
-  user: User,
+  account: Account,
 ): Promise<SourceSummary> {
   const sourceId = await moveLink(
     db,
     targetId,
-    user,
+    account,
     { label: 'Issue', linked: 'issue_linked', unlinked: 'issue_unlinked' },
     async (trx) => {
       const row = await trx
@@ -102,7 +102,7 @@ export async function moveIssue(
     (trx, sourceId) =>
       trx
         .updateTable('issues')
-        .set({ source_id: sourceId, linked_by: user.id, linked_at: new Date() })
+        .set({ source_id: sourceId, linked_by: account.id, linked_at: new Date() })
         .where('number', '=', number)
         .execute(),
   )
@@ -110,14 +110,14 @@ export async function moveIssue(
 }
 
 /** Create an untracked source with no links. */
-export async function createSource(db: Kysely<Database>, name: string, user: User): Promise<SourceSummary> {
+export async function createSource(db: Kysely<Database>, name: string, account: Account): Promise<SourceSummary> {
   const sourceId = await db.transaction().execute(async (trx) => {
     const { id } = await trx
       .insertInto('sources')
-      .values({ name, created_by: user.id })
+      .values({ name, created_by: account.id })
       .returning('id')
       .executeTakeFirstOrThrow()
-    await recordEvents(trx, [{ source_id: id, kind: 'created', actor: user.id, detail: { name, stub: false } }])
+    await recordEvents(trx, [{ source_id: id, kind: 'created', actor: account.id, detail: { name, stub: false } }])
     await refreshSources(trx, [id])
     return id
   })
@@ -125,7 +125,7 @@ export async function createSource(db: Kysely<Database>, name: string, user: Use
 }
 
 /** Rename a source, following a merge. */
-export async function renameSource(db: Kysely<Database>, id: number, name: string, user: User): Promise<SourceSummary> {
+export async function renameSource(db: Kysely<Database>, id: number, name: string, account: Account): Promise<SourceSummary> {
   const sourceId = await db.transaction().execute(async (trx) => {
     const sourceId = await resolveSourceId(trx, id)
     if (sourceId === null) throw new NotFoundError('Source not found')
@@ -138,7 +138,7 @@ export async function renameSource(db: Kysely<Database>, id: number, name: strin
     if (source.name === name) return sourceId
     await trx.updateTable('sources').set({ name }).where('id', '=', sourceId).execute()
     await recordEvents(trx, [
-      { source_id: sourceId, kind: 'renamed', actor: user.id, detail: { from: source.name, to: name } },
+      { source_id: sourceId, kind: 'renamed', actor: account.id, detail: { from: source.name, to: name } },
     ])
     await refreshSources(trx, [sourceId])
     return sourceId
@@ -147,19 +147,19 @@ export async function renameSource(db: Kysely<Database>, id: number, name: strin
 }
 
 /** Add a name used for the source outside OpenSanctions data; adding it again changes nothing. */
-export async function addAlias(db: Kysely<Database>, id: number, alias: string, user: User): Promise<SourceSummary> {
+export async function addAlias(db: Kysely<Database>, id: number, alias: string, account: Account): Promise<SourceSummary> {
   const sourceId = await db.transaction().execute(async (trx) => {
     const sourceId = await resolveSourceId(trx, id)
     if (sourceId === null) throw new NotFoundError('Source not found')
     const added = await trx
       .insertInto('aliases')
-      .values({ source_id: sourceId, alias, created_by: user.id })
+      .values({ source_id: sourceId, alias, created_by: account.id })
       .onConflict((oc) => oc.columns(['source_id', 'alias']).doNothing())
       .returning('alias')
       .execute()
     await recordEvents(
       trx,
-      added.map((a) => ({ source_id: sourceId, kind: 'alias_added', actor: user.id, detail: { alias: a.alias } })),
+      added.map((a) => ({ source_id: sourceId, kind: 'alias_added', actor: account.id, detail: { alias: a.alias } })),
     )
     await refreshSources(trx, [sourceId])
     return sourceId
@@ -168,7 +168,7 @@ export async function addAlias(db: Kysely<Database>, id: number, alias: string, 
 }
 
 /** Remove an alias added by mistake. */
-export async function removeAlias(db: Kysely<Database>, id: number, alias: string, user: User): Promise<SourceSummary> {
+export async function removeAlias(db: Kysely<Database>, id: number, alias: string, account: Account): Promise<SourceSummary> {
   const sourceId = await db.transaction().execute(async (trx) => {
     const sourceId = await resolveSourceId(trx, id)
     if (sourceId === null) throw new NotFoundError('Source not found')
@@ -179,7 +179,7 @@ export async function removeAlias(db: Kysely<Database>, id: number, alias: strin
       .returning('alias')
       .executeTakeFirst()
     if (!row) throw new NotFoundError('Alias not found on this source')
-    await recordEvents(trx, [{ source_id: sourceId, kind: 'alias_removed', actor: user.id, detail: { alias: row.alias } }])
+    await recordEvents(trx, [{ source_id: sourceId, kind: 'alias_removed', actor: account.id, detail: { alias: row.alias } }])
     await refreshSources(trx, [sourceId])
     return sourceId
   })

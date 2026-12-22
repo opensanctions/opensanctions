@@ -17,8 +17,8 @@ export const GET = endpoint(async (_user, _request, ctx: RouteContext<'/api/plan
   return Response.json(view)
 })
 
-export const PATCH = endpoint(async (user, request, ctx: RouteContext<'/api/plan/sources/[id]'>) => {
+export const PATCH = endpoint(async (account, request, ctx: RouteContext<'/api/plan/sources/[id]'>) => {
   const body = await parseBody(request, NameBody)
   const id = intParam((await ctx.params).id, 'Source')
-  return Response.json(await renameSource(getDb(), id, body.name, user))
+  return Response.json(await renameSource(getDb(), id, body.name, account))
 })

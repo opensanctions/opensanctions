@@ -384,14 +384,14 @@ export async function getSourceView(
     .execute()
   const datasets = await db
     .selectFrom('datasets')
-    .leftJoin('users', 'users.id', 'datasets.linked_by')
+    .leftJoin('account', 'account.id', 'datasets.linked_by')
     .select([
       'datasets.name',
       'datasets.title',
       'datasets.publisher_name',
       'datasets.deprecated',
       'datasets.published_on',
-      'users.email as linked_by',
+      'account.name as linked_by',
       'datasets.linked_at',
     ])
     .where('datasets.source_id', '=', id)

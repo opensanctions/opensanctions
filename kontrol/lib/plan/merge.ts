@@ -1,5 +1,5 @@
 import type { Kysely } from 'kysely'
-import type { Database, User } from '../core/db.ts'
+import type { Database, Account } from '../core/db.ts'
 import { ApiError, NotFoundError } from '../core/errors.ts'
 import { recordEvents, sourceRefs } from './events.ts'
 import type { SourceSummary } from './schemas.ts'
@@ -20,7 +20,7 @@ export async function mergeSources(
   db: Kysely<Database>,
   targetId: number,
   sourceIds: number[],
-  user: User,
+  account: Account,
 ): Promise<SourceSummary> {
   if (sourceIds.length === 0) throw new MergeError('No sources to merge')
   if (sourceIds.includes(targetId)) throw new MergeError('Cannot merge a source into itself')
@@ -40,7 +40,7 @@ export async function mergeSources(
     for (const table of ['datasets', 'issues'] as const) {
       await trx
         .updateTable(table)
-        .set({ source_id: targetId, linked_by: user.id, linked_at: now })
+        .set({ source_id: targetId, linked_by: account.id, linked_at: now })
         .where('source_id', 'in', ids)
         .execute()
     }
@@ -71,7 +71,7 @@ export async function mergeSources(
 
     await trx
       .updateTable('sources')
-      .set({ merged_into: targetId, merged_by: user.id, merged_at: now, search_text: '' })
+      .set({ merged_into: targetId, merged_by: account.id, merged_at: now, search_text: '' })
       .where('id', 'in', ids)
       .execute()
     await trx.updateTable('sources').set({ merged_into: targetId }).where('merged_into', 'in', ids).execute()
@@ -80,8 +80,8 @@ export async function mergeSources(
     await recordEvents(
       trx,
       ids.flatMap((id) => [
-        { source_id: targetId, kind: 'merged_in' as const, actor: user.id, detail: { source: refs.get(id) } },
-        { source_id: id, kind: 'merged_away' as const, actor: user.id, detail: { into: refs.get(targetId) } },
+        { source_id: targetId, kind: 'merged_in' as const, actor: account.id, detail: { source: refs.get(id) } },
+        { source_id: id, kind: 'merged_away' as const, actor: account.id, detail: { into: refs.get(targetId) } },
       ]),
     )
     await refreshSources(trx, [targetId])
@@ -90,7 +90,7 @@ export async function mergeSources(
 }
 
 /** Mark a stub as a real source in its own right, without merging it; confirming a non-stub changes nothing. */
-export async function confirmSource(db: Kysely<Database>, id: number, user: User): Promise<SourceSummary> {
+export async function confirmSource(db: Kysely<Database>, id: number, account: Account): Promise<SourceSummary> {
   const sourceId = await db.transaction().execute(async (trx) => {
     const sourceId = await resolveSourceId(trx, id)
     if (sourceId === null) throw new NotFoundError('Source not found')
@@ -104,7 +104,7 @@ export async function confirmSource(db: Kysely<Database>, id: number, user: User
       .execute()
     await recordEvents(
       trx,
-      confirmed.map((s) => ({ source_id: s.id, kind: 'confirmed', actor: user.id })),
+      confirmed.map((s) => ({ source_id: s.id, kind: 'confirmed', actor: account.id })),
     )
     return sourceId
   })

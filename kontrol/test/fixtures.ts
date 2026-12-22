@@ -1,13 +1,13 @@
 import { vi } from 'vitest'
-import type { User } from '../lib/core/db.ts'
+import type { Account } from '../lib/core/db.ts'
 import { getDb } from '../lib/core/db.ts'
-import { ensureUser } from '../lib/core/users.ts'
+import { signIn } from '../lib/core/accounts.ts'
 
 export const db = getDb
 
-/** A user to act as. */
-export function makeUser(email = 'ada@example.org'): Promise<User> {
-  return ensureUser(getDb(), email)
+/** A signed-in user to act as. */
+export function makeAccount(email = 'ada@example.org'): Promise<Account> {
+  return signIn(getDb(), email)
 }
 
 /** Insert a catalog dataset as the sync would have mirrored it, linked to a source or not. */
@@ -96,10 +96,10 @@ export const ISSUES_URL = 'https://api.github.com/repos/opensanctions/crawler-pl
 export const TERRITORIES_URL = 'https://data.opensanctions.org/meta/territories.json'
 
 /** Insert a stub source, as the sync makes for a dataset nobody has looked at. */
-export async function makeStub(name: string, user: User): Promise<number> {
+export async function makeStub(name: string, account: Account): Promise<number> {
   const { id } = await getDb()
     .insertInto('sources')
-    .values({ name, stub: true, created_by: user.id })
+    .values({ name, stub: true, created_by: account.id })
     .returning('id')
     .executeTakeFirstOrThrow()
   return id

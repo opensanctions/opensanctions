@@ -1,5 +1,5 @@
 import { expect, test } from 'vitest'
-import { db, makeDataset, makeIssue, makeUser, readSource, stubFetch, ISSUES_URL, CATALOG_URL } from '../../test/fixtures.ts'
+import { db, makeDataset, makeIssue, makeAccount, readSource, stubFetch, ISSUES_URL, CATALOG_URL } from '../../test/fixtures.ts'
 import { addAlias, createSource, moveDataset } from './links.ts'
 import { refreshSources, runSync } from './sync.ts'
 
@@ -56,7 +56,7 @@ test.each([
   { status: 'closed', datasets: [], issues: ['closed'] },
   { status: 'untracked', datasets: [], issues: [] },
 ] as const)('a source with its links is $status', async ({ status, datasets, issues }) => {
-  const source = await createSource(db(), 'A source', await makeUser())
+  const source = await createSource(db(), 'A source', await makeAccount())
   for (const [i, deprecated] of datasets.entries()) await makeDataset(`d${i}`, { source_id: source.id, deprecated })
   for (const [i, state] of issues.entries()) await makeIssue(i + 1, { source_id: source.id, state })
 
@@ -76,7 +76,7 @@ test('the sync makes a source for each dataset and issue without one and leaves 
   expect(fromDataset).toMatchObject({ name: 'XX List', stub: true, status: 'live' })
   expect(fromIssue).toMatchObject({ name: 'Add YY register', stub: false, status: 'pending' })
 
-  await moveDataset(db(), 'xx_list', fromIssue.id, await makeUser())
+  await moveDataset(db(), 'xx_list', fromIssue.id, await makeAccount())
   const second = await runSync(db())
 
   expect(second.created).toEqual({ datasets: 0, issues: 0 })
@@ -87,7 +87,7 @@ test('search text holds names, titles, publishers, hostnames and aliases', async
   stubPipeline()
   await runSync(db())
   const fromDataset = await sourceOf('datasets')
-  await addAlias(db(), fromDataset, 'XX Blacklist', await makeUser())
+  await addAlias(db(), fromDataset, 'XX Blacklist', await makeAccount())
 
   const text = async (id: number) => (await readSource(id)).search_text.split('\n').sort()
 

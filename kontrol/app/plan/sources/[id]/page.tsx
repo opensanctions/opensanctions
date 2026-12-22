@@ -15,7 +15,6 @@ import { getDb } from '@/lib/core/db'
 import { formatTime } from '@/lib/core/format'
 import { labelColors } from '@/lib/plan/github'
 import { getSourceView, similarSources } from '@/lib/plan/sources'
-import { SYSTEM_USER_EMAIL } from '@/lib/plan/sync'
 import styles from '@/styles/Source.module.scss'
 
 function Panel({ title, count, children }: { title: string; count?: number; children: React.ReactNode }) {
@@ -116,7 +115,7 @@ export default async function SourcePage({ params }: PageProps<'/plan/sources/[i
                       <td>{dataset.deprecated ? 'deprecated' : 'published'}</td>
                       <td className="font-monospace">{dataset.published_on}</td>
                       <td className="font-monospace text-body-secondary">
-                        {dataset.linked_by === SYSTEM_USER_EMAIL ? 'sync' : dataset.linked_by?.split('@')[0]}
+                        {dataset.linked_by?.split('@')[0]}
                         {dataset.linked_at && ` · ${formatTime(dataset.linked_at).slice(0, 10)}`}
                       </td>
                     </tr>

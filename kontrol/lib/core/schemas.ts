@@ -68,3 +68,19 @@ export function parseQuery<T extends z.ZodType>(params: URLSearchParams, schema:
   )
   return parse(schema, values)
 }
+
+export const Me = z
+  .object({
+    id: z.int(),
+    kind: z.enum(['user', 'job']).describe('user: a person who signs in to the web UI; job: an automated caller.'),
+    name: z.string().describe('How the account is named wherever an author is shown.'),
+    email: z.string().nullable().describe('Users only.'),
+    roles: z.array(z.string()),
+    has_secret: z.boolean().describe('Whether the account has an API secret.'),
+  })
+  .meta({ id: 'Me', description: 'The account making the request.' })
+export type Me = z.infer<typeof Me>
+
+export const NewSecret = z
+  .object({ secret: z.string().describe('The new API secret. It is shown only this once.') })
+  .meta({ id: 'NewSecret' })

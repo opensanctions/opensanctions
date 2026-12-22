@@ -1,5 +1,5 @@
 import { Kysely, PostgresDialect } from 'kysely'
-import type { ColumnType, Generated, Selectable } from 'kysely'
+import type { ColumnType, Generated, RawBuilder, Selectable } from 'kysely'
 import { Pool, types } from 'pg'
 
 import { DATABASE_URL } from './settings.ts'
@@ -11,14 +11,27 @@ type CreatedAt = ColumnType<Date, Date | string | undefined, never>
 
 export type SourceStatus = 'live' | 'deprecated' | 'pending' | 'closed' | 'untracked'
 
-export interface UserTable {
+export type AccountKind = 'user' | 'job'
+
+export interface AccountTable {
   id: Generated<number>
-  email: string
-  api_token: string
+  kind: AccountKind
+  /** Who the account is: a user's email to begin with, a job's name. Shown wherever an author is named. */
+  name: string
+  /** Users only; what an IAP sign-in is matched on. */
+  email: string | null
+  /** SHA-256 hex digest of the API secret, never the secret. */
+  secret: string | null
+  roles: string[]
+  disabled: Generated<boolean>
   created_at: CreatedAt
-  signed_in_at: ColumnType<Date, Date | string | undefined, Date | string>
+  updated_at: ColumnType<Date, Date | RawBuilder<Date> | undefined, Date | RawBuilder<Date>>
+  /** Users only: when they last came through IAP. */
+  signed_in_at: ColumnType<Date | null, Date | RawBuilder<Date> | null | undefined, Date | RawBuilder<Date> | null>
 }
-export type User = Selectable<UserTable>
+
+/** An account as operations see it, without the digest of its secret. */
+export type Account = Omit<Selectable<AccountTable>, 'secret'>
 
 export interface SourceTable {
   id: Generated<number>
@@ -134,7 +147,7 @@ export interface EventTable {
 }
 
 export interface Database {
-  users: UserTable
+  account: AccountTable
   sources: SourceTable
   datasets: DatasetTable
   issues: IssueTable

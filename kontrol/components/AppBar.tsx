@@ -11,11 +11,11 @@ import styles from '@/styles/AppBar.module.scss'
 
 /** Render the 40px top bar with the mark, the tool name, the top-level nav, sync, source search and the user. */
 export default function AppBar({
-  email,
+  name,
   lastSync,
   unlinked,
 }: {
-  email: string
+  name: string
   lastSync: string | null
   unlinked: number
 }) {
@@ -51,8 +51,8 @@ export default function AppBar({
             aria-label="Find a source"
           />
         </Form>
-        <Link href="/account" className={styles.avatar} title={email} aria-label="Account">
-          {email.charAt(0).toUpperCase()}
+        <Link href="/account" className={styles.avatar} title={name} aria-label="Account">
+          {name.charAt(0).toUpperCase()}
         </Link>
       </div>
     </header>

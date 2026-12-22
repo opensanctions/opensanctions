@@ -124,13 +124,13 @@ export function buildOpenApi(operations: Operation[], tags: Tag[]): JsonSchema {
         bearer: {
           type: 'http',
           scheme: 'bearer',
-          description: 'The personal API token of a kontrol user; every write is attributed to that user.',
+          description: 'The API secret of a kontrol account; every write is attributed to that account.',
         },
       },
       responses: {
         Unauthorized: {
           description:
-            "Missing or unknown API token, or the token's user hasn't signed in to the web UI for over three days.",
+            "Missing or unknown API secret, a disabled account, or a user who hasn't signed in to the web UI for over three days.",
           content: { 'application/json': { schema: { $ref: '#/components/schemas/Error' } } },
         },
       },

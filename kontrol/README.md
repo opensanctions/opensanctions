@@ -9,10 +9,20 @@ exist or are wanted, which customers asked for them, and where each one stands.
 npm install
 createdb kontrol            # local default KONTROL_DATABASE_URL is postgresql://localhost/kontrol
 npm run migrate
-npm run create-user -- you@example.org   # prints the user's API token
+npm run account -- create you@example.org viewer,plan-editor,admin
 ```
 
-Signed-in users also find their token on the Account page (`/account`, via the avatar).
+## Accounts
+
+Every caller is an account: a **user**, made on first sign-in as a `viewer`, or a **job**, made by an operator.
+An account holds roles and at most one API secret, which is stored only as its digest and shown once, when it is
+made. Users make or replace theirs on the Account page (`/account`, via the avatar) or with `POST /api/me/rotate`.
+
+```sh
+npm run account -- grant you@example.org viewer,admin   # nobody is an admin until an operator says so
+npm run account -- create --job crawler viewer          # prints the job's secret
+npm run account -- rotate crawler                       # prints a new one
+```
 
 ## Run
 
@@ -61,8 +71,9 @@ bearer token. `npm run migrate` runs before a new version is rolled out, and `np
 
 ## API spec
 
-All `/api/*` routes require `Authorization: Bearer <api_token>`. A token stops working while its user hasn't
-signed in to the UI for over three days, so leaving the IAP group retires it; signing in again revives it. The OpenAPI 3.1 spec is served at
+All `/api/*` routes require `Authorization: Bearer <secret>`. A user's secret stops working while they haven't
+signed in to the UI for over three days, so leaving the IAP group retires it; signing in again revives it. A job's
+secret works until the job is disabled. The OpenAPI 3.1 spec is served at
 `GET /api/openapi`; its endpoint descriptions come from each area's `openapi.ts` and zod schemas (`lib/plan/`, `lib/datasets/`),
 and its introduction from `openapi.md`. `npm run check-openapi` fails if a route is missing from the spec or the
 spec lists an operation without a route.
@@ -77,14 +88,14 @@ check-styles` fails on literal colours, lengths and font weights anywhere else; 
 ## Sync
 
 ```sh
-curl -X POST -H "Authorization: Bearer $TOKEN" http://localhost:3000/api/plan/sync
+curl -X POST -H "Authorization: Bearer $KONTROL_SECRET" http://localhost:3000/api/plan/sync
 # or, without the server:
 npm run sync
 ```
 
 This mirrors the source datasets of the OpenSanctions and KYB catalogs and all
 crawler-planning issues into the database. Every dataset or issue without a
-source gets a new source, attributed to the `system@gosplan` user; sources
+source gets a new source, attributed to the job account `sync`; sources
 created for datasets are stubs. Existing links are never changed. Finally, every source's status is recomputed.
 
 ## Sources API

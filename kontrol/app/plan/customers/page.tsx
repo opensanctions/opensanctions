@@ -11,6 +11,9 @@ import styles from '@/styles/Customers.module.scss'
 
 const STATUSES: SourceStatus[] = ['live', 'pending', 'closed', 'untracked', 'deprecated']
 
+// The list is read per request; without this the build tries to render it, and so to reach the database.
+export const dynamic = 'force-dynamic'
+
 export default async function CustomersPage() {
   const customers = (await listCustomers(getDb()))
     .map((c) => {

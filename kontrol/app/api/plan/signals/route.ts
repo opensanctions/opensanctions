@@ -11,7 +11,7 @@ export const GET = endpoint(async (_user, request) => {
   return Response.json(await listSignals(getDb(), filter, limit, offset))
 })
 
-export const POST = endpoint(async (user, request) => {
+export const POST = endpoint(async (account, request) => {
   const body = await parseBody(request, SignalBody)
-  return Response.json(await createSignal(getDb(), body, user), { status: 201 })
+  return Response.json(await createSignal(getDb(), body, account), { status: 201 })
 })

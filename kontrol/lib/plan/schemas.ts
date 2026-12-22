@@ -224,7 +224,7 @@ export const SourceEvent = z
       .int()
       .describe('The source the change happened on: this source, or one that was later merged into it.'),
     kind: z.enum(EVENT_KINDS),
-    actor: z.string().nullable().describe('Email of the user who made the change; null for derived status changes.'),
+    actor: z.string().nullable().describe('Name of the account that made the change; null for derived status changes.'),
     at: Timestamp,
     detail: z
       .record(z.string(), z.unknown())
@@ -267,7 +267,7 @@ export const SourceDetail = z
         publisher_name: z.string().nullable(),
         deprecated: z.boolean(),
         published_on: z.iso.date().nullable().describe("The catalog's coverage start for the dataset."),
-        linked_by: z.string().nullable().describe('Email of the user who linked it; system@gosplan for the sync.'),
+        linked_by: z.string().nullable().describe('Name of the account that linked it; sync for the sync.'),
         linked_at: Timestamp.nullable(),
       }),
     ),
@@ -278,7 +278,7 @@ export const SourceDetail = z
         note: z.string().nullable(),
         url: SignalUrlOut,
         requested_on: z.string().describe('Date the customer asked (YYYY-MM-DD).'),
-        created_by: z.string().describe('Email of the user who recorded the signal.'),
+        created_by: z.string().describe('Name of the account that recorded the signal.'),
       }),
     ),
     territories: z.array(Territory),
@@ -301,11 +301,11 @@ export const CustomerViewParams = z.object({
   status: StatusList,
 })
 
-const CreatedBy = z.string().describe('Email of the user who recorded the signal.')
+const CreatedBy = z.string().describe('Name of the account that recorded the signal.')
 const UpdatedBy = z
   .string()
   .nullable()
-  .describe('Email of the user who last changed the signal; null if never changed.')
+  .describe('Name of the account that last changed the signal; null if never changed.')
 const UpdatedAt = Timestamp.nullable().describe('When the signal was last changed; null if never changed.')
 
 export const Customer = z
