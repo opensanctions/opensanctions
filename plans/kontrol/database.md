@@ -28,7 +28,8 @@ kontrol uses two databases and owns one of them.
 
 ## kontrol's database
 
-- Named `kontrol`, one per environment.
+- One per environment, `kontrol_test` and `kontrol_prod`: both are on the same
+  instance.
 - **Prod starts as a clone of gosplan's database**; test starts empty and is
   filled by the sync, so it holds no signals. Test never gets a copy of prod's
   plan data.
@@ -64,14 +65,8 @@ version, in one transaction, and neither tool caches rows.
 
 ## Deployment
 
-In `operations/tf/intranet`, after gosplan's and zavod UI's definitions:
-
-- the `kontrol` database and its user, per environment, and the secrets for both
-  connection strings, the HubSpot key and portal id, the OpenAI key and an
-  optional GitHub token;
-- one Cloud Run service per environment;
-- two jobs: migrate, run on deploy before the service rolls; sync, hourly;
-- IAP on UI paths and a second backend without IAP for `/api/`.
+In `deploy.md`: the Terraform, the migrate job that runs before each rollout,
+and the clone job.
 
 ## Open
 

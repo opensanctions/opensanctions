@@ -162,8 +162,8 @@ still authenticates.
   the second, migrate; if the second already held accounts, carry them over as
   `database.md` says. gosplan's connection is opened read-only.
 - Dockerfile from gosplan's; the `docker` job in `build-kontrol.yml` builds the
-  image on `main` and pushes it to ghcr, as `build-ui.yml` does for zavod UI.
-  No deployment; that is stage 3.
+  image to prove the Dockerfile and pushes it nowhere. Registry and deployment
+  are stage 3 (`deploy.md`).
 - `kontrol/README.md`: setup, the two scripts, settings, the checks.
 
 ## Order and parallelism

@@ -95,6 +95,8 @@ appears in the repository, its history, tests or examples.
 
 ## Removed once kontrol has taken over
 
+The deployed side of this list, and what is kept, is in `deploy.md`.
+
 In `opensanctions`:
 
 - `ui/`, `.github/workflows/build-ui.yml` and `ui-deps-refresh.yml`, its
@@ -112,7 +114,6 @@ In `operations`:
 ## Open
 
 - Which further gosplan rules deserve a test before they move.
-- Whether zavod UI's image name on ghcr is kept as an alias for a while.
 
 ## Verification
 

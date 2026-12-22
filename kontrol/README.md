@@ -107,11 +107,26 @@ zavod's migrations change a table kontrol uses. Calls to the catalogs, GitHub, H
 
 ## Deployment
 
-UI paths are meant to sit behind Google IAP, with `/api/` routed to a backend without IAP, where requests need a
-bearer token. `npm run migrate` runs before a new version is rolled out, and `npm run sync` hourly.
+This is the deployment being set up; `.github/workflows/build-kontrol.yml` builds the image but does not deploy yet.
 
-A push to `main` builds `ghcr.io/opensanctions/kontrol`. The image runs the app by default; the jobs run in the same
-image as `node scripts/migrate.ts` and `node scripts/sync.ts`, since it carries no npm.
+kontrol runs on Cloud Run in two environments, test and prod. One image serves both: it runs the app by default, and
+the jobs as `node scripts/migrate.ts` and `node scripts/sync.ts`, since it carries no npm. UI paths sit behind Google
+IAP; `/api/` is routed to a backend without IAP, where requests need a bearer token.
+
+The workflow builds the image to Google Artifact Registry and deploys it. `kontrol-test` and `kontrol-prod` are
+GitHub environments, and Google trusts a run by the environment its deploy job declares, with no stored credential.
+`kontrol-prod` accepts only `main`; `kontrol-test` accepts any branch of this repository, never a fork.
+
+- Merging to `main` deploys test, then the same image to prod.
+- A branch goes to test with `gh workflow run build-kontrol.yml --ref <branch>`, or with the `deploy-test` label on
+  its pull request.
+- The image is rebuilt and deployed daily, so base image fixes arrive without a commit.
+
+Each rollout runs `migrate` before the new version serves, so a failed migration leaves the old version running, and
+one that fails on test never reaches prod. `sync` runs hourly.
+
+The test database is shared and disposable. A branch that adds a migration keeps `main` from deploying to test until
+it is merged or the test database is reset.
 
 ## API spec
 

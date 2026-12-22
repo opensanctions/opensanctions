@@ -49,8 +49,7 @@ Leaves: kontrol complete on a developer's machine.
 
 ## 3. Deploy beside the old tools
 
-- Terraform: the `kontrol` database, one service per environment, migrate and
-  sync jobs, IAP on UI paths, the `/api/` backend without it, at
+- Terraform, registry and the deploying workflow, as `deploy.md` describes, at
   kontrol.opensanctions.org (test: kontrol.test.opensanctions.org).
 - Prod's database is a first clone of gosplan's. kontrol's sync runs on it;
   gosplan's keeps running on its own.
@@ -65,8 +64,9 @@ Leaves: kontrol in prod, proven on real work, with nothing depending on it.
 One short step, at a quiet hour:
 
 1. stop gosplan;
-2. clone its database again and migrate; the clone script carries kontrol's own
-   accounts and their roles over (`database.md`);
+2. clone its database again and migrate, by the clone job (`deploy.md`); the
+   clone script carries kontrol's own accounts and their roles over
+   (`database.md`);
 3. check: sign in, save a review, edit a position, record a signal, call
    `/api/me` with a secret, run the sync;
 4. redirect plan.opensanctions.org and review.opensanctions.org to kontrol;
@@ -79,7 +79,8 @@ only read.
 
 Two weeks after the switch, if nobody went back to the old tools: `ui/` and its
 workflows, gosplan's code, both services and their Terraform. gosplan's database
-is dumped to the backup bucket and dropped with them.
+is dumped to the backup bucket and dropped with them. The full list, and what is
+kept, is in `deploy.md`.
 
 ## Afterwards
 
