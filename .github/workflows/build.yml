@@ -20,6 +20,7 @@ jobs:
     outputs:
       zavod: ${{ steps.changed.outputs.zavod }}
       datasets: ${{ steps.changed.outputs.datasets }}
+      python_files: ${{ steps.changed.outputs.python_files }}
     steps:
       # Changes outside datasets, UI, Claude config, and Markdown may affect zavod.
       - name: Determine which halves of the build are affected
@@ -43,6 +44,9 @@ jobs:
           if grep -qE '^datasets/' changed.txt; then datasets=true; fi
           echo "zavod=$zavod" >> "$GITHUB_OUTPUT"
           echo "datasets=$datasets" >> "$GITHUB_OUTPUT"
+          # A JSON array keeps the list on one line, as GITHUB_OUTPUT requires.
+          python_files=$(jq -Rnc '[inputs | select(endswith(".py") and (startswith("datasets/") | not))]' changed.txt)
+          echo "python_files=$python_files" >> "$GITHUB_OUTPUT"
 
   zavod:
     # Main must run both suites because the docker job depends on them.
@@ -53,7 +57,6 @@ jobs:
       || github.event_name == 'workflow_dispatch'
     permissions:
       contents: read
-      pull-requests: read
     env:
       OPENSSL_CONF: "contrib/openssl.cnf"
       FTM_USER_AGENT: "Mozilla/5.0 (compatible; github-actions-zavod/0.8; tech@opensanctions.org)"
@@ -123,16 +126,14 @@ jobs:
       # The import order rules are not clean across the tree, so ruff-check runs
       # on changed files only. lint_crawlers.yml covers datasets/.
       - name: Run ruff-check on modified Python files outside datasets/
-        if: ${{ github.event_name == 'pull_request' }}
+        if: ${{ needs.changes.outputs.python_files != '[]' }}
         env:
-          GH_TOKEN: ${{ github.token }}
-          PR: ${{ github.event.pull_request.number }}
+          PYTHON_FILES: ${{ needs.changes.outputs.python_files }}
         run: |
           set -euo pipefail
-          gh api --paginate "repos/$GITHUB_REPOSITORY/pulls/$PR/files" \
-            --jq '.[] | select(.status != "removed") | .filename' > changed.txt
-          { grep -E '\.py$' changed.txt || true; } \
-            | { grep -vE '^datasets/' || true; } > python_files.txt
+          # The list includes removed files and old rename paths.
+          jq -r '.[]' <<< "$PYTHON_FILES" \
+            | while IFS= read -r f; do if [ -f "$f" ]; then echo "$f"; fi; done > python_files.txt
           mapfile -t files < python_files.txt
           if [ "${#files[@]}" -gt 0 ]; then
             prek run ruff-check --show-diff-on-failure --files "${files[@]}"
