@@ -20,9 +20,16 @@ class Order(BaseModel):
             "town after the name."
         )
     )
-    aliases: list[str] = Field(
+    alias: list[str] = Field(
         default_factory=list,
         description="Other names given for the entity, such as a brand in brackets.",
+    )
+    town: str | None = Field(
+        default=None,
+        description=(
+            "The place given after the name, as written, e.g. 'Raipur' or 'Kolhapur, "
+            "Maharashtra'. Leave empty if the place is only part of the name."
+        ),
     )
     order_number: str = Field(
         description="The order number as written, e.g. '13/DIR/FIU-IND/2022'."
@@ -75,6 +82,7 @@ def crawl_row(context: Context, row: dict[str, _Element]) -> None:
         source_value=source_value,
         original_extraction=extraction,
         origin=DEFAULT_MODEL,
+        crawler_version=2,
     )
     if not review.accepted:
         # The crawl warns about outstanding reviews once every order is read.
@@ -85,7 +93,8 @@ def crawl_row(context: Context, row: dict[str, _Element]) -> None:
     # The description is the only raw value naming the entity; repeats are left to dedupe.
     entity.id = context.make_id(description)
     entity.add("name", order.name, origin=review.origin)
-    entity.add("alias", order.aliases, origin=review.origin)
+    entity.add("alias", order.alias, origin=review.origin)
+    entity.add("address", order.town, origin=review.origin)
     entity.add("topics", "reg.action")
 
     sanction = h.make_sanction(context, entity)
