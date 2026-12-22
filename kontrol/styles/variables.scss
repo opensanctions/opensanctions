@@ -6,96 +6,19 @@
 // tokens and mixins. Every SCSS module imports it.
 //
 // File layout (the order is load-bearing — see the import boundary below):
-//   1. Colour ramps — the raw material
+//   1. Shared palette and fonts
 //   2. Tools tokens — named in px exactly as in the Tools tokens.json
 //   3. Bootstrap overrides, derived from the tokens
 //   4. Bootstrap variables + mixins import
 //   5. kontrol layout tokens and mixins
 //
+// Bootstrap's own classes carry the design: before adding a class to a module,
+// look for the Bootstrap variable that closes the gap and assign it in section 3.
 // Modules use only the tokens and mixins defined here; `npm run check-styles`
 // rejects literal values anywhere else.
 
-// ── Colour system ────────────────────────────────────────────────────────────
-// The ramps below are the ONLY place a hex may appear. Modules reference the
-// semantic tokens ($bg-muted, $fg-muted, $border, $accent, …) by intent, never
-// the ramps.
-
-$blue-50: #EFF4FF;
-$blue-100: #D1E0FF;
-$blue-200: #B2CCFF;
-$blue-300: #84ADFF;
-$blue-400: #528BFF;
-$blue-500: #2970FF;
-$blue-600: #155EEF;
-$blue-700: #004EEB;
-$blue-800: #0040C1;
-$blue-900: #00359E;
-$blue: $blue-700;
-
-$gray-50: #fafafa;
-$gray-100: #f5f5f5;
-$gray-200: #e5e5e5;
-$gray-300: #d4d4d4;
-$gray-400: #a1a1a1;
-$gray-500: #737373;
-$gray-600: #525252;
-$gray-700: #404040;
-$gray-800: #262626;
-$gray-900: #171717;
-$gray: $gray-600;
-$gray-dark: $gray-800;
-$white: #fff;
-
-$green-50: #f0fdf4;
-$green-100: #dcfce7;
-$green-200: #b9f8cf;
-$green-300: #7bf1a8;
-$green-400: #05df72;
-$green-500: #00c950;
-$green-600: #00a63e;
-$green-700: #008236;
-$green-800: #016630;
-$green-900: #0d542b;
-$green: $green-500;
-
-$cyan-50: #ECFDFF;
-$cyan-100: #CFF9FE;
-$cyan-200: #A5F0FC;
-$cyan-300: #67E3F9;
-$cyan-400: #22CCEE;
-$cyan-500: #06AED4;
-$cyan-600: #088AB2;
-$cyan-700: #0E7090;
-$cyan-800: #155B75;
-$cyan-900: #164C63;
-$cyan: $cyan-500;
-
-$red-50: #fef2f2;
-$red-100: #ffe2e2;
-$red-200: #ffc9c9;
-$red-300: #ffa2a2;
-$red-400: #ff6467;
-$red-500: #fb2c36;
-$red-600: #e7000b;
-$red-700: #c10007;
-$red-800: #9f0712;
-$red-900: #82181a;
-$red: $red-500;
-
-// Deliberately Tailwind's AMBER ramp, not its yellow — it fills every slot
-// where Bootstrap expects "yellow" ($warning, marks).
-$yellow-50: #fffbeb;
-$yellow-100: #fef3c6;
-$yellow-200: #fee685;
-$yellow-300: #ffd230;
-$yellow-400: #ffb900;
-$yellow-500: #fe9a00;
-$yellow-600: #e17100;
-$yellow-700: #bb4d00;
-$yellow-800: #973c00;
-$yellow-900: #7b3306;
-$yellow: $yellow-500;
-
+@import "./palette";
+@import "./fonts";
 
 // ── Bootstrap overrides ──────────────────────────────────────────────────────
 // Any variable Bootstrap knows about MUST be assigned before the variables
@@ -103,14 +26,7 @@ $yellow: $yellow-500;
 // at import time (button and input heights, table padding, …).
 @import "bootstrap/scss/functions";
 
-// Tokens are written in px, as in the Tools tokens.json; everything handed to
-// Bootstrap or a module goes through px-to-rem so the UI still scales with the
-// user's root font size.
-$rem-base: 16px;
-
-@function px-to-rem($px) {
-  @return divide($px, $rem-base) * 1rem;
-}
+@import "./units";
 
 // ── Tools tokens: surfaces, text, accent ────────────────────────────────────
 // Never stack more than two grounds. Status is a word first; colour only marks
@@ -179,7 +95,6 @@ $row-comfortable: 36px;   // rows with two lines or inline controls
 $bar-height: 40px;        // AppBar and Toolbar
 $panel-header: 36px;      // panel and dialog headers
 $badge-height: 20px;
-$sidebar-width: 232px;
 
 // ── Tools tokens: radii and shadows ─────────────────────────────────────────
 // Nothing casts a shadow at rest; shadows are for menus and dialogs.
@@ -192,12 +107,7 @@ $shadow-sm: 0 1px 2px rgba($gray-900, 0.06);    // a scrolled sticky header
 $shadow-md: 0 8px 16px rgba($gray-900, 0.12);   // menus, popovers
 $shadow-lg: 0 16px 48px rgba($gray-900, 0.175); // dialogs
 
-// ── Fonts ────────────────────────────────────────────────────────────────────
-// Both faces are served from assets.opensanctions.org via @font-face in
-// globals.scss; nothing is bundled.
-$font-family-sans-serif: "Mona Sans", system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
 $font-family-base: $font-family-sans-serif;
-$font-family-monospace: "Monaspace Argon", ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
 
 // ── Colours ──────────────────────────────────────────────────────────────────
 // Status colours are the dark end of each ramp so they hold 4.5:1 as text.
@@ -210,6 +120,21 @@ $success-subtle: $green-50;
 $info-subtle: $cyan-50;
 $warning-subtle: $yellow-50;
 $danger-subtle: $red-50;
+// Bootstrap's own subtle set, behind `bg-*-subtle`, `border-*-subtle`,
+// `text-*-emphasis` and alerts: a status pill is `bg-warning-subtle text-warning`.
+$primary-bg-subtle: $accent-subtle;
+$success-bg-subtle: $success-subtle;
+$info-bg-subtle: $info-subtle;
+$warning-bg-subtle: $warning-subtle;
+$danger-bg-subtle: $danger-subtle;
+$success-border-subtle: $green-200;
+$info-border-subtle: $cyan-200;
+$warning-border-subtle: $yellow-200;
+$danger-border-subtle: $red-200;
+$success-text-emphasis: $success;
+$info-text-emphasis: $info;
+$warning-text-emphasis: $warning;
+$danger-text-emphasis: $danger;
 $light: $bg-inset;
 $dark: $gray-800;
 
@@ -222,9 +147,13 @@ $mark-bg: $yellow-100;  // search-hit highlight
 
 $body-bg: $bg;
 $body-color: $fg;
+$body-emphasis-color: $fg;
 $text-muted: $fg-muted;
 $body-secondary-color: $fg-muted;
 $body-tertiary-color: $fg-subtle;
+// bg-body-tertiary is the muted structure fill, bg-body-secondary the sunken one.
+$body-tertiary-bg: $bg-muted;
+$body-secondary-bg: $bg-inset;
 $border-color: $border;
 $input-border-color: $border-strong;
 $color-contrast-dark: $dark;
@@ -248,6 +177,8 @@ $font-weight-medium: $weight-medium;
 $font-weight-semibold: $weight-strong;
 $font-size-sm: px-to-rem($type-small-size);
 $font-size-lg: px-to-rem($type-subheading-size);
+// `.small` is the secondary size, not Bootstrap's relative step down.
+$small-font-size: $font-size-sm;
 
 $h1-font-size: px-to-rem($type-title-size);
 $h2-font-size: px-to-rem($type-heading-size);
@@ -296,12 +227,32 @@ $table-cell-padding-x: $sp-8;
 $table-cell-padding-y-sm: fill-height($row-dense, $type-body-line, 1);
 $table-cell-padding-x-sm: $sp-8;
 $table-th-font-weight: $weight-strong;
+// `table-hover` rows take the structure fill, a `table-active` row is the selected one.
+$table-hover-bg: $bg-muted;
+$table-active-bg: $bg-selected;
 
 $card-spacer-y: $sp-12;
 $card-spacer-x: $sp-12;
 $card-cap-padding-y: fill-height($panel-header, $type-body-line, 1);
 $card-cap-padding-x: $sp-12;
 $card-cap-bg: $bg-muted;
+$card-border-color: $border;
+
+// A panel's rows are a flush `ListGroup`: panel padding, the one hairline.
+$list-group-item-padding-y: $sp-6;
+$list-group-item-padding-x: $sp-12;
+$list-group-border-color: $border;
+
+// A field's label is the small strong line over it; its hint is `form-text`.
+$form-label-font-size: $font-size-sm;
+$form-label-font-weight: $weight-strong;
+$form-label-margin-bottom: $sp-4;
+
+// A notice is an `Alert`: panel padding, and no margin of its own.
+$alert-padding-y: $sp-8;
+$alert-padding-x: $sp-12;
+$alert-margin-bottom: 0;
+$alert-border-radius: $radius-md;
 
 // ── Radii, shadows, focus ────────────────────────────────────────────────────
 $border-radius: $radius-sm;
@@ -310,6 +261,18 @@ $border-radius-lg: $radius-md;
 $border-radius-pill: $radius-pill;
 $card-border-radius: $radius-md;
 $modal-content-border-radius: $radius-lg;
+$modal-inner-padding: $sp-16;
+$modal-header-padding-y: fill-height($panel-header, $type-subheading-line, 1);
+$modal-footer-bg: $bg-muted;
+
+// Menus: the hairline and panel radius, and the selected fill under the pointer.
+// Their width, row height and shadow belong to the menu's module.
+$dropdown-border-color: $border;
+$dropdown-border-radius: $radius-md;
+$dropdown-link-hover-bg: $bg-selected;
+$dropdown-link-active-color: $fg;
+$dropdown-link-active-bg: $bg-selected;
+$dropdown-header-color: $fg-muted;
 
 $box-shadow-sm: $shadow-sm;
 $box-shadow: $shadow-md;
@@ -319,6 +282,17 @@ $focus-ring-width: 2px; // literal: the Tools focus ring is a fixed 2px outline
 $focus-ring-opacity: 1;
 $focus-ring-color: $focus;
 $input-focus-border-color: $focus;
+// An addon is an icon inside its field, such as a search's magnifier, not a grey label.
+$input-group-addon-bg: $bg;
+$input-group-addon-color: $fg-subtle;
+
+// ── Keys ─────────────────────────────────────────────────────────────────────
+// A shortcut shown as `<kbd>`: a small sunken key, hairline added in globals.scss.
+$kbd-color: $fg-muted;
+$kbd-bg: $bg-inset;
+$kbd-font-size: px-to-rem($type-mono-sm-size);
+$kbd-padding-y: 0;
+$kbd-padding-x: $sp-4;
 
 // ── Badges ───────────────────────────────────────────────────────────────────
 // Quiet grey pills (colour set in globals.scss); a coloured badge marks only
@@ -346,17 +320,16 @@ $tooltip-padding-x: $sp-8;
 @import "bootstrap/scss/mixins";
 
 // ── kontrol layout tokens ────────────────────────────────────────────────────
-$font-size-xs: px-to-rem($type-mono-sm-size); // counts, avatar initials
-$hairline: $border-width;      // gap between stacked nav items
+$sidebar-width: 232px;         // the side nav of a view
 $mark-size: 20px;              // the OpenSanctions mark in the AppBar
 $avatar-size: $control-sm;
-$counter-size: 18px;           // round count badges in nav
 $search-width: 240px;          // the AppBar search
-$filter-width: 320px;          // a view's main search field
 $menu-width: 240px;            // dropdown menus of filter chips
 $menu-max-height: 280px;       // scrolling list inside a dropdown menu
-$chip-icon-size: 12px;         // the + in a filter chip
-$pill-icon-size: 10px;         // the × in a filter pill
+$menu-code-width: 48px;        // the code column in a menu that lists codes and labels
+$list-search-width: 640px;     // the one main search of a paged list
+$primary-column: 30%;          // a list table's first column, naming each row
+$field-min-width: 160px;       // a label-over-value field in a panel's grid
 $cell-max-width: 360px;        // longest a single-line table cell gets
 $split-cell-max-width: 280px;  // the same, in the list column of a split view
 $column-main: 560px;           // split views: the wide main column …
@@ -365,33 +338,30 @@ $column-list: 520px;           // list/detail views: the list …
 $column-detail: 440px;         // … and the detail pane
 $column-account: 720px;        // single-column pages such as Account
 
-// Each source status with its text colour and badge fill.
-$status-colors: (
-  (live, $success, $success-subtle),
-  (pending, $warning, $warning-subtle),
-  (untracked, $info, $info-subtle),
-  (closed, $fg-muted, $bg-inset),
-  (deprecated, $danger, $danger-subtle),
-);
-$icon-size: 1em;               // inline icons follow the text size
-
 // ── Mixins ───────────────────────────────────────────────────────────────────
 
 // The identity monospace for identifiers, dates, counts and kbd, with the
 // platform's default smoothing to keep the mono face crisp.
-@mixin code-font {
+@mixin code-font($size: $type-mono-size) {
   font-family: $font-family-monospace;
+  font-size: px-to-rem($size);
   -webkit-font-smoothing: auto;
   -moz-osx-font-smoothing: auto;
   text-rendering: optimizeLegibility;
   font-feature-settings: 'kern' 1;
 }
 
-// Small mono counts (nav counters, side-nav counts).
-@mixin count-font {
-  @include code-font;
-  font-size: $font-size-xs;
-  font-variant-numeric: tabular-nums;
+// The secondary line beside or under a value: field labels, sub lines, citations,
+// table feet.
+@mixin secondary-text {
+  font-size: $font-size-sm;
+  color: $fg-muted;
+}
+
+// The heading of a dialog or panel: one step below the view's title.
+@mixin subheading {
+  font-size: $font-size-lg;
+  font-weight: $type-subheading-weight;
 }
 
 // A horizontal strip of controls: toolbars, filter rows and footers.
@@ -402,51 +372,26 @@ $icon-size: 1em;               // inline icons follow the text size
   padding: 0 $sp-12;
 }
 
-// The muted footer under a list or panel; pair with `strip`.
-@mixin strip-footer {
-  justify-content: space-between;
-  padding-top: $sp-8;
-  padding-bottom: $sp-8;
-  background: $bg-muted;
-  font-size: $font-size-sm;
-  color: $fg-muted;
-}
-
-// An unstyled list whose items are rows separated by the hairline.
-@mixin row-list {
-  margin: 0;
-  padding: 0;
-  list-style: none;
-
-  > li {
-    padding: $sp-6 $sp-12;
-    border-top: $border-width solid $border;
-
-    &:first-child {
-      border-top: 0;
-    }
-  }
-}
-
-// Column headers of a data table.
-@mixin table-head {
-  background: $bg-muted;
-  color: $fg-muted;
-  white-space: nowrap;
-}
-
-// A bordered, scrolling frame around a data table and its footer.
+// A framed table: the hairline and radius around a list's table and its foot.
 @mixin table-frame {
+  overflow-x: auto;
   border: $border-width solid $border;
   border-radius: $radius-md;
-  overflow: auto;
+}
+
+// The data table inside a frame or card: muted header cells, and no line under
+// the last row, which the frame, the card or the pager draws.
+@mixin data-table {
+  margin: 0;
 
   th {
-    @include table-head;
+    background: $bg-muted;
+    font-size: $font-size-sm;
+    white-space: nowrap;
   }
 
   td {
-    white-space: nowrap;
+    vertical-align: middle;
   }
 
   tbody tr:last-child td {

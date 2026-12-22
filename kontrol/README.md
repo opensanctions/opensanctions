@@ -53,6 +53,7 @@ Environment, all read in `lib/settings.ts`:
 - `KONTROL_IAP_AUDIENCE`: the IAP backend service audience (`/projects/<number>/global/backendServices/<id>`) the UI
   checks the `x-goog-iap-jwt-assertion` header against.
 - `KONTROL_DEV_USER` (development only): email of the user the UI acts as when there is no IAP header.
+- `DEV_ORIGINS` (development only): comma-separated hosts, besides the one the dev server is bound to, that may open it, such as the name another machine reaches it by.
 - `HUBSPOT_API_KEY` (optional): HubSpot private app token, needed for company lookup and for signals on companies that aren't cached yet.
 - `HUBSPOT_PORTAL_ID` (optional): id of the HubSpot portal; customer pages link to the company's HubSpot record
   when it is set.

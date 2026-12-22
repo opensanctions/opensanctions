@@ -51,7 +51,7 @@ where EP has one:
 
 - Shell: `AdminShell`, `AppBar`, `NavLink`, a menu after `RegimesMenu`. The bar
   reads "kontrol"; it links Reviews and Positions, holds a **Planning** menu
-  (Sources, Customers, Linking queue, Delivered), later Datasets, and shows the
+  (Sources, Customers, Linking queue, Delivered requests), later Datasets, and shows the
   signed-in account as an avatar linking to `/account`.
 - View chrome: `Toolbar`, `Frame`, `DataTable`, `SortHeader`, `Pager`,
   `SearchInput`, `ListSearch`, `EmptyState`, `Notice`, `Refused`, `DetailTabs`.
@@ -95,7 +95,7 @@ Positions
 Planning (gosplan's screens, same content, rebuilt on the parts)
 
 5. **Sources** (`/plan/sources`) — the list with its status, label and territory
-   filters, sorting and search.
+   filters, sorting and search. The status side nav stays, as a kontrol-own part.
 6. **Source** (`/plan/sources/[id]`) — datasets, issues, signals, aliases,
    territories, similar sources, history; merge and confirm.
 7. **Customers** (`/plan/customers`, `/plan/customers/[id]`).

@@ -1,46 +1,42 @@
 import Link from 'next/link'
-import Table from 'react-bootstrap/Table'
+import { BoxArrowUpRight } from 'react-bootstrap-icons'
 
-import FilterBar from '@/components/FilterBar'
-import Icon from '@/components/Icon'
-import IssueLabel from '@/components/IssueLabel'
+import DataTable from '@/components/DataTable'
+import EmptyState from '@/components/EmptyState'
+import FilterMenu from '@/components/FilterMenu'
+import FilterPill from '@/components/FilterPill'
+import Frame from '@/components/Frame'
+import Hint from '@/components/Hint'
+import ListSearch from '@/components/ListSearch'
+import Pager from '@/components/Pager'
+import IssueLabel from '@/components/plan/IssueLabel'
+import SourceStatus from '@/components/plan/SourceStatus'
+import SyncButton from '@/components/plan/SyncButton'
+import TerritoryFilterMenu from '@/components/plan/TerritoryFilterMenu'
 import SideNav from '@/components/SideNav'
+import SortHeader from '@/components/SortHeader'
+import Stamp from '@/components/Stamp'
 import Toolbar from '@/components/Toolbar'
-import { NEW_ISSUE_HINT, NEW_ISSUE_URL } from '@/lib/plan/constants'
 import { getDb } from '@/lib/core/db'
-import type { SourceStatus } from '@/lib/core/db'
 import { formatCount, formatTime } from '@/lib/core/format'
+import { parse } from '@/lib/core/schemas'
+import { territoryNames } from '@/lib/core/territories'
+import { NEW_ISSUE_HINT, NEW_ISSUE_URL, PLAN_CRUMB } from '@/lib/plan/constants'
 import { labelColors } from '@/lib/plan/github'
 import { SourceListQuery } from '@/lib/plan/schemas'
-import { parse } from '@/lib/core/schemas'
+import type { SourceStatus as Status } from '@/lib/plan/schemas'
 import { listSources, sourceFacets } from '@/lib/plan/sources'
 import { DEFAULT_SORT, SOURCES_PAGE_SIZE, nextSort, sourcesHref } from '@/lib/plan/sourcesHref'
 import type { SortKey } from '@/lib/plan/sourcesHref'
-import { territoryNames } from '@/lib/core/territories'
-import styles from '@/styles/Sources.module.scss'
+import styles from '@/styles/plan/Sources.module.scss'
 
-const STATUSES: SourceStatus[] = ['live', 'pending', 'closed', 'untracked', 'deprecated']
-
-function SortHeader({ view, column, label, className }: { view: SourceListQuery; column: SortKey; label: string; className?: string }) {
-  const sort = view.sort ?? (view.q ? undefined : DEFAULT_SORT)
-  const active = sort === column || sort === `-${column}`
-  const ascending = sort === column
-  return (
-    <th className={className} aria-sort={active ? (ascending ? 'ascending' : 'descending') : 'none'}>
-      <Link className={styles.sortLink} href={sourcesHref({ ...view, sort: nextSort(sort, column), offset: 0 })}>
-        {label}
-        {active ? (
-          <Icon name="chevron-down" className={ascending ? `${styles.sortIcon} ${styles.ascending}` : styles.sortIcon} />
-        ) : (
-          <Icon name="chevron-expand" className={`${styles.sortIcon} ${styles.idle}`} />
-        )}
-      </Link>
-    </th>
-  )
-}
+const STATUSES: Status[] = ['live', 'pending', 'closed', 'untracked', 'deprecated']
 
 export default async function SourcesPage({ searchParams }: PageProps<'/plan/sources'>) {
-  const view = parse(SourceListQuery, { limit: String(SOURCES_PAGE_SIZE), ...(await searchParams) })
+  const view = parse(SourceListQuery, {
+    limit: String(SOURCES_PAGE_SIZE),
+    ...(await searchParams),
+  })
   const db = getDb()
   const [list, facets, names, colors] = await Promise.all([
     listSources(db, view),
@@ -50,18 +46,28 @@ export default async function SourcesPage({ searchParams }: PageProps<'/plan/sou
   ])
   const { labels, territories, synced_at: synced } = facets
   const counts = new Map(facets.statuses.map((s) => [s.status, s.count]))
-  const { status, limit, offset } = view
+  const { status, label, territory } = view
   const all = [...counts.values()].reduce((a, b) => a + b, 0)
-  const last = Math.min(offset + limit, list.total)
+  const go = (next: Partial<SourceListQuery>) => sourcesHref({ ...view, ...next, offset: 0 })
+  const sort = view.sort ?? (view.q ? undefined : DEFAULT_SORT)
+  const sortHeader = (column: SortKey) => ({
+    href: go({ sort: nextSort(sort, column) }),
+    direction: sort === column ? ('asc' as const) : sort === `-${column}` ? ('desc' as const) : undefined,
+  })
 
   return (
     <div className={styles.layout}>
       <SideNav
         title="Status"
         items={[
-          { href: sourcesHref({ ...view, status: [], offset: 0 }), label: 'All sources', count: formatCount(all), current: status.length === 0 },
+          {
+            href: go({ status: [] }),
+            label: 'All sources',
+            count: formatCount(all),
+            current: status.length === 0,
+          },
           ...STATUSES.map((s) => ({
-            href: sourcesHref({ ...view, status: [s], offset: 0 }),
+            href: go({ status: [s] }),
             label: s.charAt(0).toUpperCase() + s.slice(1),
             count: formatCount(counts.get(s) ?? 0),
             current: status.length === 1 && status[0] === s,
@@ -69,41 +75,101 @@ export default async function SourcesPage({ searchParams }: PageProps<'/plan/sou
         ]}
       />
       <div className={styles.content}>
-        <Toolbar
-          title="Sources"
-          meta={`${formatCount(list.total)} sources${synced ? ` · synced ${formatTime(synced)} UTC` : ''}`}
-        >
-          <a
-            className="btn btn-outline-secondary"
-            href={NEW_ISSUE_URL}
-            target="_blank"
-            rel="noopener"
-            title={NEW_ISSUE_HINT}
-          >
-            New source
-            <Icon name="external" />
-          </a>
+        <Toolbar title="Sources" parents={[PLAN_CRUMB]} meta={formatCount(list.total)}>
+          <SyncButton lastSync={synced && formatTime(synced)} />
+          <Hint text={NEW_ISSUE_HINT}>
+            <a className="btn btn-outline-secondary" href={NEW_ISSUE_URL} target="_blank" rel="noopener">
+              New source <BoxArrowUpRight aria-hidden="true" />
+            </a>
+          </Hint>
         </Toolbar>
-        <FilterBar
-          view={view}
-          statuses={STATUSES.map((s) => ({ name: s, count: counts.get(s) ?? 0 })).sort((a, b) => b.count - a.count)}
-          labels={labels.map((l) => ({ ...l, color: colors.get(l.name) }))}
-          territories={territories.map((t) => ({ ...t, name: names.get(t.code) ?? t.code }))}
-        />
-        <div className={styles.body}>
-          <div className={styles.frame}>
-            <Table hover className="mb-0">
+        <div className={styles.filters}>
+          <ListSearch
+            label="Search names, aliases, hostnames"
+            placeholder="Search names, aliases, hostnames"
+            path="/plan/sources"
+            q={view.q}
+            params={{
+              status,
+              label,
+              territory,
+              sort: view.sort,
+              stub: view.stub,
+            }}
+          />
+          <FilterMenu
+            label="Status"
+            options={STATUSES.filter((s) => !status.includes(s))
+              .map((s) => ({
+                label: s,
+                count: counts.get(s) ?? 0,
+                href: go({ status: [...status, s] }),
+              }))
+              .sort((a, b) => b.count - a.count)}
+          />
+          <FilterMenu
+            label="Label"
+            options={labels
+              .filter((l) => !label.includes(l.name))
+              .map((l) => ({
+                label: l.name,
+                count: l.count,
+                href: go({ label: [...label, l.name] }),
+              }))}
+          />
+          <TerritoryFilterMenu
+            options={territories
+              .filter((t) => !territory.includes(t.code))
+              .map((t) => ({
+                code: t.code,
+                name: names.get(t.code) ?? t.code,
+                count: t.count,
+                href: go({ territory: [...territory, t.code] }),
+              }))}
+          />
+          {status.map((s) => (
+            <FilterPill key={s} name="Status" removeHref={go({ status: status.filter((x) => x !== s) })}>
+              {s}
+            </FilterPill>
+          ))}
+          {label.map((l) => (
+            <FilterPill key={l} name="Label" removeHref={go({ label: label.filter((x) => x !== l) })}>
+              {l}
+            </FilterPill>
+          ))}
+          {territory.map((code) => (
+            <FilterPill
+              key={code}
+              name="Territory"
+              removeHref={go({
+                territory: territory.filter((x) => x !== code),
+              })}
+            >
+              {code} {names.get(code)}
+            </FilterPill>
+          ))}
+          {status.length + label.length + territory.length > 0 && (
+            <Link className="btn btn-link btn-sm" href={go({ status: [], label: [], territory: [] })}>
+              Clear filters
+            </Link>
+          )}
+        </div>
+        <div className="p-4">
+          <Frame>
+            <DataTable>
               <thead>
                 <tr>
-                  <SortHeader view={view} column="name" label="Source" />
+                  <SortHeader {...sortHeader('name')}>Source</SortHeader>
                   <th>Status</th>
-                  <SortHeader view={view} column="signals" label="Signals" className="text-end" />
-                  <SortHeader view={view} column="published" label="Published" />
+                  <SortHeader {...sortHeader('signals')} className="text-end">
+                    Signals
+                  </SortHeader>
+                  <SortHeader {...sortHeader('published')}>Published</SortHeader>
                   <th>Issues</th>
                   <th>Labels</th>
                   <th className="text-end">Datasets</th>
                   <th>Territories</th>
-                  <SortHeader view={view} column="updated" label="Updated" />
+                  <SortHeader {...sortHeader('updated')}>Updated</SortHeader>
                 </tr>
               </thead>
               <tbody>
@@ -113,16 +179,14 @@ export default async function SourcesPage({ searchParams }: PageProps<'/plan/sou
                       <Link href={`/plan/sources/${row.id}`}>{row.name}</Link>
                     </td>
                     <td>
-                      {view.status.includes(row.status) ? (
-                        <span className={`status-${row.status}`}>{row.status}</span>
+                      {status.includes(row.status) ? (
+                        <SourceStatus status={row.status} />
                       ) : (
-                        <Link
-                          className={`status-${row.status}`}
-                          href={sourcesHref({ ...view, status: [...view.status, row.status], offset: 0 })}
-                          title={`Filter by ${row.status}`}
-                        >
-                          {row.status}
-                        </Link>
+                        <Hint text={`Filter by ${row.status}`}>
+                          <Link className="text-decoration-none" href={go({ status: [...status, row.status] })}>
+                            <SourceStatus status={row.status} />
+                          </Link>
+                        </Hint>
                       )}
                     </td>
                     <td className="text-end">{row.signals || ''}</td>
@@ -136,57 +200,42 @@ export default async function SourcesPage({ searchParams }: PageProps<'/plan/sou
                         </span>
                       ))}
                     </td>
-                    <td className={styles.labels}>
-                      {[...new Set(row.issues.flatMap((i) => i.labels))].map((l) =>
-                        view.label.includes(l) ? (
-                          <IssueLabel key={l} name={l} color={colors.get(l)} />
-                        ) : (
-                          <Link
-                            key={l}
-                            className={styles.labelLink}
-                            href={sourcesHref({ ...view, label: [...view.label, l], offset: 0 })}
-                            title={`Filter by ${l}`}
-                          >
-                            <IssueLabel name={l} color={colors.get(l)} />
-                          </Link>
-                        ),
-                      )}
+                    <td>
+                      <span className="d-inline-flex gap-1">
+                        {[...new Set(row.issues.flatMap((i) => i.labels))].map((l) =>
+                          label.includes(l) ? (
+                            <IssueLabel key={l} name={l} color={colors.get(l)} />
+                          ) : (
+                            <Link key={l} className="text-decoration-none" href={go({ label: [...label, l] })}>
+                              <IssueLabel name={l} color={colors.get(l)} />
+                            </Link>
+                          ),
+                        )}
+                      </span>
                     </td>
                     <td className="text-end">{row.datasets.length || ''}</td>
-                    <td className="font-monospace" title={row.territories.map((c) => names.get(c) ?? c).join(', ')}>
-                      {row.territories.join(' ')}
+                    <td>
+                      {row.territories.length > 0 && (
+                        <Hint text={row.territories.map((c) => names.get(c) ?? c).join(', ')}>
+                          <span className="font-monospace">{row.territories.join(' ')}</span>
+                        </Hint>
+                      )}
                     </td>
-                    <td className="font-monospace text-body-secondary">{formatTime(row.updated)}</td>
+                    <td>{row.updated && <Stamp at={row.updated} />}</td>
                   </tr>
                 ))}
               </tbody>
-            </Table>
+            </DataTable>
             {list.total === 0 && (
-              <div className={styles.empty}>
-                <strong>No sources match these filters.</strong>
-                <span>Remove a filter to see more.</span>
-              </div>
+              <EmptyState title="No sources match these filters.">Remove a filter to see more.</EmptyState>
             )}
-            <div className={styles.foot}>
-              <span>{list.total > 0 ? `${offset + 1}–${last} of ${formatCount(list.total)}` : '0 of 0'}</span>
-              <div className="btn-group">
-                {offset > 0 ? (
-                  <Link className="btn btn-outline-secondary btn-sm" href={sourcesHref({ ...view, offset: Math.max(0, offset - limit) })}>
-                    Previous
-                  </Link>
-                ) : (
-                  <span className="btn btn-outline-secondary btn-sm disabled">Previous</span>
-                )}
-                {last < list.total ? (
-                  <Link className="btn btn-outline-secondary btn-sm" href={sourcesHref({ ...view, offset: offset + limit })}>
-                    Next
-                  </Link>
-                ) : (
-                  <span className="btn btn-outline-secondary btn-sm disabled">Next</span>
-                )}
-              </div>
-            </div>
-          </div>
+            <Pager
+              offset={view.offset}
+              limit={view.limit}
+              total={list.total}
+              hrefFor={(offset) => sourcesHref({ ...view, offset })}
+            />
+          </Frame>
         </div>
       </div>
     </div>

@@ -1,0 +1,28 @@
+@import "./variables.scss";
+
+.link {
+  display: inline-flex;
+  align-items: center;
+  height: px-to-rem($control-md);
+  padding: 0 $sp-8;
+  border-radius: $radius-sm;
+  color: $fg-muted;
+  font-weight: $weight-medium;
+
+  &:hover {
+    color: $fg;
+    background: $bg-muted;
+    text-decoration: none;
+  }
+
+  &[aria-current='page'] {
+    color: $accent;
+    background: $accent-subtle;
+  }
+}
+
+// A nav link that opens a menu is a button: no frame of its own.
+.toggle {
+  border: 0;
+  background: transparent;
+}

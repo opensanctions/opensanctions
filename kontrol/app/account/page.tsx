@@ -1,15 +1,15 @@
 import { headers } from 'next/headers'
-import Card from 'react-bootstrap/Card'
-import CardBody from 'react-bootstrap/CardBody'
-import CardHeader from 'react-bootstrap/CardHeader'
+import { Card, CardBody, CardHeader } from 'react-bootstrap'
 
+import Code from '@/components/Code'
 import CopyField from '@/components/CopyField'
+import { Field, Fields } from '@/components/Fields'
 import RotateSecret from '@/components/RotateSecret'
+import Stamp from '@/components/Stamp'
 import Toolbar from '@/components/Toolbar'
 import { hasSecret } from '@/lib/core/accounts'
 import { currentAccount } from '@/lib/core/auth'
 import { getDb } from '@/lib/core/db'
-import { formatTime } from '@/lib/core/format'
 import styles from '@/styles/Account.module.scss'
 
 export default async function AccountPage() {
@@ -26,31 +26,32 @@ export default async function AccountPage() {
       <div className={styles.column}>
         <Card>
           <CardBody>
-            <dl className={styles.props}>
-              <dt>Signed in as</dt>
-              <dd>{account.name}</dd>
-              <dt>Roles</dt>
-              <dd className="font-monospace">{account.roles.join(', ')}</dd>
-              <dt>Account created</dt>
-              <dd className="font-monospace">{formatTime(account.created_at)} UTC</dd>
-            </dl>
+            <Fields>
+              <Field label="Signed in as">{account.name}</Field>
+              <Field label="Roles">
+                <Code>{account.roles.join(', ')}</Code>
+              </Field>
+              <Field label="Account created">
+                <Stamp at={account.created_at} />
+              </Field>
+            </Fields>
           </CardBody>
         </Card>
         <Card>
-          <CardHeader className={styles.header}>API secret</CardHeader>
-          <CardBody className={styles.body}>
+          <CardHeader>API secret</CardHeader>
+          <CardBody className="d-flex flex-column gap-3">
             <RotateSecret hasSecret={secret} />
-            <div className={styles.hint}>
-              Send it as a bearer token to <span className="font-monospace">/api/*</span>. Every API action is recorded under your name.
+            <div className="small text-body-secondary">
+              Send it as a bearer token to <Code>/api/*</Code>. Every API action is recorded under your name.
             </div>
             <pre className={styles.example}>{example}</pre>
           </CardBody>
         </Card>
         <Card>
-          <CardHeader className={styles.header}>API reference</CardHeader>
-          <CardBody className={styles.body}>
+          <CardHeader>API reference</CardHeader>
+          <CardBody className="d-flex flex-column gap-3">
             <CopyField label="OpenAPI spec URL" value={`${base}/api/openapi`} />
-            <div className={styles.hint}>
+            <div className="small text-body-secondary">
               Point agent sessions here: the spec describes the model, workflows and rules as well as the endpoints. It
               needs the secret too.
             </div>

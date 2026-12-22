@@ -1,59 +1,30 @@
-'use client'
-
-import Form from 'next/form'
 import Link from 'next/link'
-import { usePathname } from 'next/navigation'
 
-import SyncButton from './SyncButton'
+import Hint from '@/components/Hint'
+import PlanNav from '@/components/plan/PlanNav'
 import styles from '@/styles/AppBar.module.scss'
 
-
-
-/** Render the 40px top bar with the mark, the tool name, the top-level nav, sync, source search and the user. */
-export default function AppBar({
-  name,
-  lastSync,
-  unlinked,
-}: {
-  name: string
-  lastSync: string | null
-  unlinked: number
-}) {
-  const pathname = usePathname()
-  const nav = [
-    { href: '/plan/sources', label: 'Sources', current: pathname.startsWith('/plan/sources') },
-    { href: '/plan/unlinked', label: 'Unlinked datasets', count: unlinked, current: pathname === '/plan/unlinked' },
-    { href: '/plan/delivered', label: 'Delivered requests', current: pathname === '/plan/delivered' },
-    { href: '/plan/customers', label: 'Customers', current: pathname.startsWith('/plan/customers') },
-  ]
+/**
+ * Render the 40px top bar: the mark, each area's entry, and who is signed in, linking to their account.
+ *
+ * The bar itself knows no area; each area adds its own link or menu here.
+ */
+export default function AppBar({ name }: { name: string }) {
   return (
     <header className={styles.bar}>
       <Link href="/" className={styles.brand}>
         <img src="https://assets.opensanctions.org/images/nura/logo-icon-color.svg" alt="" />
         kontrol
       </Link>
-      <nav className={styles.nav}>
-        {nav.map(({ href, label, count, current }) => (
-          <Link key={href} href={href} aria-current={current ? 'page' : undefined}>
-            {label}
-            {count !== undefined && count > 0 && <span className={styles.counter}>{count.toLocaleString('en-US')}</span>}
-          </Link>
-        ))}
+      <nav className="d-flex align-items-center gap-1" aria-label="Main">
+        <PlanNav />
       </nav>
-      <div className={styles.end}>
-        <SyncButton lastSync={lastSync} />
-        <Form action="/plan/sources" role="search">
-          <input
-            className="form-control form-control-sm"
-            type="search"
-            name="q"
-            placeholder="Find a source"
-            aria-label="Find a source"
-          />
-        </Form>
-        <Link href="/account" className={styles.avatar} title={name} aria-label="Account">
-          {name.charAt(0).toUpperCase()}
-        </Link>
+      <div className="ms-auto d-flex align-items-center gap-2">
+        <Hint text={name}>
+          <Link href="/account" className={styles.avatar} aria-label={`Signed in as ${name}`}>
+            {name.charAt(0).toUpperCase()}
+          </Link>
+        </Hint>
       </div>
     </header>
   )

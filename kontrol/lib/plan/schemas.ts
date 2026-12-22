@@ -112,6 +112,7 @@ export const SourceStatus = z.enum(['live', 'deprecated', 'pending', 'closed', '
     'deprecated (all linked datasets are deprecated), pending (no dataset, an open issue), ' +
     'closed (no dataset, all issues closed), untracked (no dataset and no issue).',
 })
+export type SourceStatus = z.infer<typeof SourceStatus>
 
 export const SourceSummary = z
   .object({

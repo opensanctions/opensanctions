@@ -4,6 +4,16 @@ export function formatTime(date: Date | string | null): string {
   return new Date(date).toISOString().slice(0, 16).replace('T', ' ')
 }
 
+/** Format a timestamp as its day in UTC, `YYYY-MM-DD`. */
+export function formatDay(date: Date | string): string {
+  return new Date(date).toISOString().slice(0, 10)
+}
+
+/** Show a URL as a reader names it, without its scheme or `www.`. */
+export function formatUrl(url: string): string {
+  return url.replace(/^https?:\/\/(www\.)?/, '')
+}
+
 /** Format a count with thousands separators. */
 export function formatCount(n: number): string {
   return n.toLocaleString('en-US')

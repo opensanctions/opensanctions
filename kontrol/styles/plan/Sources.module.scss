@@ -1,0 +1,24 @@
+@import "../variables.scss";
+
+.layout {
+  display: flex;
+  min-height: 100%;
+}
+
+.content {
+  flex: 1;
+  min-width: 0;
+}
+
+.filters {
+  @include strip;
+  flex-wrap: wrap;
+  min-height: px-to-rem($bar-height);
+  padding-top: $sp-6;
+  padding-bottom: $sp-6;
+  border-bottom: $border-width solid $border;
+}
+
+.name {
+  @include clip;
+}

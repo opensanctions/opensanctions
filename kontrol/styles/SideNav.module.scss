@@ -4,7 +4,7 @@
   flex: none;
   display: flex;
   flex-direction: column;
-  gap: $hairline;
+  gap: $border-width;
   width: px-to-rem($sidebar-width);
   padding: $sp-8;
   background: $bg-muted;
@@ -36,15 +36,9 @@
   }
 }
 
-.label {
-  padding: $sp-4 $sp-8;
-  font-size: $font-size-sm;
-  font-weight: $font-weight-semibold;
-  color: $fg-muted;
-}
-
 .count {
+  @include code-font($type-mono-sm-size);
   margin-left: auto;
-  @include count-font;
+  font-variant-numeric: tabular-nums;
   color: $fg-subtle;
 }

@@ -8,37 +8,7 @@
   padding: $sp-16;
 }
 
-.header {
-  font-weight: $headings-font-weight;
-}
-
-.body {
-  display: flex;
-  flex-direction: column;
-  gap: $sp-12;
-}
-
-.props {
-  display: grid;
-  grid-template-columns: max-content 1fr;
-  gap: $sp-6 $sp-16;
-  margin: 0;
-
-  dt {
-    color: $fg-muted;
-    font-weight: $font-weight-base;
-  }
-
-  dd {
-    margin: 0;
-  }
-}
-
-.hint {
-  font-size: $font-size-sm;
-  color: $fg-subtle;
-}
-
+// A command to copy: the code font on the sunken ground, scrolling rather than wrapping.
 .example {
   @include code-font;
   margin: 0;

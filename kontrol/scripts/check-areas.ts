@@ -26,6 +26,20 @@ for (const file of readdirSync(lib, { recursive: true, encoding: 'utf8' })) {
     if (!allowed.has(imported)) problems.push(`lib/${file} imports from lib/${imported}`)
   }
 }
+// Components follow the areas: one directly in components/ is shared and imports only core;
+// one in components/<area>/ imports what that area may.
+const components = path.join(import.meta.dirname, '..', 'components')
+for (const file of readdirSync(components, { recursive: true, encoding: 'utf8' })) {
+  if (!/\.tsx?$/.test(file)) continue
+  const parts = file.split(path.sep)
+  const area = parts.length > 1 ? parts[0] : 'core'
+  const allowed = new Set([area, ...(ALLOWED[area] ?? DEFAULT)])
+  const source = readFileSync(path.join(components, file), 'utf8')
+  for (const match of source.matchAll(/from '@\/lib\/([^/']+)\//g)) {
+    if (!allowed.has(match[1])) problems.push(`components/${file} imports from lib/${match[1]}`)
+  }
+}
+
 for (const problem of problems) console.log(problem)
 if (problems.length > 0) process.exit(1)
 console.log('areas import only what they may')

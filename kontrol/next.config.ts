@@ -2,6 +2,9 @@ import type { NextConfig } from "next";
 
 const nextConfig: NextConfig = {
   reactCompiler: true,
+  // The dev server refuses its scripts to any other host, so a page opened from
+  // another machine never becomes interactive; DEV_ORIGINS lists the hosts to allow.
+  allowedDevOrigins: process.env.DEV_ORIGINS?.split(',') ?? [],
   async headers() {
     return [{ source: "/:path*", headers: [{ key: "X-Frame-Options", value: "DENY" }] }];
   },

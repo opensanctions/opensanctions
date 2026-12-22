@@ -12,3 +12,6 @@ export function hubspotCompanyUrl(id: string): string | null {
   if (!HUBSPOT_PORTAL_ID) return null
   return `https://app.hubspot.com/contacts/${HUBSPOT_PORTAL_ID}/company/${encodeURIComponent(id)}`
 }
+
+/** Planning's entry in a view's breadcrumb; it opens the area's first screen. */
+export const PLAN_CRUMB = { href: '/plan/sources', label: 'Planning' }

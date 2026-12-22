@@ -1,28 +1,29 @@
 import Link from 'next/link'
 import { notFound, redirect } from 'next/navigation'
-import Card from 'react-bootstrap/Card'
-import CardBody from 'react-bootstrap/CardBody'
-import CardHeader from 'react-bootstrap/CardHeader'
-import Table from 'react-bootstrap/Table'
+import { Card, CardBody, CardHeader, ListGroup, ListGroupItem } from 'react-bootstrap'
 
-import EventLog from '@/components/EventLog'
-import IssueLabel from '@/components/IssueLabel'
-import MergeButton from '@/components/MergeButton'
-import SignalNote from '@/components/SignalNote'
+import DataTable from '@/components/DataTable'
+import IssueLabel from '@/components/plan/IssueLabel'
+import SignalNote from '@/components/plan/SignalNote'
+import SourceHistory from '@/components/plan/SourceHistory'
+import SourceMerge from '@/components/plan/SourceMerge'
+import SourceStatus from '@/components/plan/SourceStatus'
+import Stamp from '@/components/Stamp'
 import Toolbar from '@/components/Toolbar'
-import { DATASET_URL } from '@/lib/datasets/constants'
 import { getDb } from '@/lib/core/db'
-import { formatTime } from '@/lib/core/format'
+import { formatCount } from '@/lib/core/format'
+import { DATASET_URL } from '@/lib/datasets/constants'
+import { PLAN_CRUMB } from '@/lib/plan/constants'
 import { labelColors } from '@/lib/plan/github'
 import { getSourceView, similarSources } from '@/lib/plan/sources'
-import styles from '@/styles/Source.module.scss'
+import styles from '@/styles/plan/Source.module.scss'
 
-function Panel({ title, count, children }: { title: string; count?: number; children: React.ReactNode }) {
+function Panel({ title, count, children }: React.PropsWithChildren<{ title: string; count?: number }>) {
   return (
     <Card>
-      <CardHeader className={styles.header}>
-        <span>{title}</span>
-        {count !== undefined && <span className="badge">{count}</span>}
+      <CardHeader>
+        {title}
+        {count !== undefined && <span className="badge">{formatCount(count)}</span>}
       </CardHeader>
       {children}
     </Card>
@@ -43,25 +44,22 @@ export default async function SourcePage({ params }: PageProps<'/plan/sources/[i
     <>
       <Toolbar
         title={source.name}
-        meta={
-          <>
-            <Link href="/plan/sources">Sources</Link> · <span className={`badge status-${source.status}`}>{source.status}</span>
-            {source.stub && <> <span className="badge">stub</span></>} ·{' '}
-            <span className="font-monospace">#{source.id}</span>
-            {source.published && (
-              <>
-                {' '}
-                · published <span className="font-monospace">{source.published}</span>
-              </>
-            )}
-          </>
-        }
-      />
+        parents={[PLAN_CRUMB, { href: '/plan/sources', label: 'Sources' }]}
+        meta={`#${source.id}`}
+      >
+        {source.published && (
+          <span className="text-body-secondary">
+            published <span className="font-monospace">{source.published}</span>
+          </span>
+        )}
+        {source.stub && <span className="badge">stub</span>}
+        <SourceStatus status={source.status} />
+      </Toolbar>
       <div className={styles.layout}>
         <div className={styles.main}>
           <Panel title="Issues" count={view.issues.length}>
             {view.issues.length > 0 && (
-              <Table className={styles.table}>
+              <DataTable kind="log">
                 <thead>
                   <tr>
                     <th>Issue</th>
@@ -77,23 +75,27 @@ export default async function SourcePage({ params }: PageProps<'/plan/sources/[i
                       <td className="font-monospace">
                         <a href={issue.url}>#{issue.number}</a>
                       </td>
-                      <td className={styles.wrap}>{issue.title}</td>
+                      <td>{issue.title}</td>
                       <td>{issue.state}</td>
-                      <td className={styles.labels}>
-                        {issue.labels.map((l) => (
-                          <IssueLabel key={l} name={l} color={colors.get(l)} />
-                        ))}
+                      <td>
+                        <span className="d-inline-flex gap-1">
+                          {issue.labels.map((l) => (
+                            <IssueLabel key={l} name={l} color={colors.get(l)} />
+                          ))}
+                        </span>
                       </td>
-                      <td className="font-monospace text-body-secondary">{formatTime(issue.github_updated_at)}</td>
+                      <td>
+                        <Stamp at={issue.github_updated_at} />
+                      </td>
                     </tr>
                   ))}
                 </tbody>
-              </Table>
+              </DataTable>
             )}
           </Panel>
           <Panel title="Datasets" count={view.datasets.length}>
             {view.datasets.length > 0 && (
-              <Table className={styles.table}>
+              <DataTable kind="log">
                 <thead>
                   <tr>
                     <th>Name</th>
@@ -110,23 +112,28 @@ export default async function SourcePage({ params }: PageProps<'/plan/sources/[i
                       <td className="font-monospace">
                         <a href={`${DATASET_URL}${dataset.name}/`}>{dataset.name}</a>
                       </td>
-                      <td className={styles.wrap}>{dataset.title}</td>
-                      <td className={styles.wrap}>{dataset.publisher_name}</td>
+                      <td>{dataset.title}</td>
+                      <td>{dataset.publisher_name}</td>
                       <td>{dataset.deprecated ? 'deprecated' : 'published'}</td>
                       <td className="font-monospace">{dataset.published_on}</td>
-                      <td className="font-monospace text-body-secondary">
+                      <td className="text-body-secondary text-nowrap">
                         {dataset.linked_by?.split('@')[0]}
-                        {dataset.linked_at && ` · ${formatTime(dataset.linked_at).slice(0, 10)}`}
+                        {dataset.linked_at && (
+                          <>
+                            {' · '}
+                            <Stamp at={dataset.linked_at} />
+                          </>
+                        )}
                       </td>
                     </tr>
                   ))}
                 </tbody>
-              </Table>
+              </DataTable>
             )}
           </Panel>
           <Panel title="Signals" count={view.signals.length}>
             {view.signals.length > 0 && (
-              <Table className={styles.table}>
+              <DataTable kind="log">
                 <thead>
                   <tr>
                     <th>Customer</th>
@@ -139,9 +146,11 @@ export default async function SourcePage({ params }: PageProps<'/plan/sources/[i
                   {view.signals.map((signal) => (
                     <tr key={signal.id}>
                       <td>
-                        <Link href={`/plan/customers/${signal.company.id}`}>{signal.company.name ?? signal.company.id}</Link>
+                        <Link href={`/plan/customers/${signal.company.id}`}>
+                          {signal.company.name ?? signal.company.id}
+                        </Link>
                       </td>
-                      <td className={styles.wrap}>
+                      <td>
                         <SignalNote id={signal.id} note={signal.note} url={signal.url} />
                       </td>
                       <td className="font-monospace">{signal.created_by.split('@')[0]}</td>
@@ -149,50 +158,54 @@ export default async function SourcePage({ params }: PageProps<'/plan/sources/[i
                     </tr>
                   ))}
                 </tbody>
-              </Table>
+              </DataTable>
             )}
           </Panel>
           <Panel title="Aliases" count={view.aliases.length}>
-            <CardBody className={styles.chips}>
-              {view.aliases.map((alias) => (
-                <span key={alias} className="badge">
-                  {alias}
-                </span>
-              ))}
-            </CardBody>
+            {view.aliases.length > 0 && (
+              <CardBody className="d-flex flex-wrap gap-2">
+                {view.aliases.map((alias) => (
+                  <span key={alias} className="badge">
+                    {alias}
+                  </span>
+                ))}
+              </CardBody>
+            )}
           </Panel>
         </div>
         <div className={styles.side}>
           <Panel title="Territories">
-            <CardBody className={styles.chips}>
-              {view.territories.map((t) => (
-                <span key={t.code} className="badge">
-                  <span className="font-monospace">{t.code}</span> {t.name}
-                </span>
-              ))}
-            </CardBody>
+            {view.territories.length > 0 && (
+              <CardBody className="d-flex flex-wrap gap-2">
+                {view.territories.map((t) => (
+                  <span key={t.code} className="badge">
+                    <span className="font-monospace">{t.code}</span> {t.name}
+                  </span>
+                ))}
+              </CardBody>
+            )}
           </Panel>
           <Panel title="Similar sources">
             {similar && similar.length > 0 && (
-              <ul className={styles.rows}>
+              <ListGroup variant="flush">
                 {similar.map((s) => (
-                  <li key={s.id} className={styles.similar}>
-                    <div>
+                  <ListGroupItem key={s.id} className="d-flex align-items-center gap-2">
+                    <div className="flex-fill">
                       <Link href={`/plan/sources/${s.id}`}>{s.name}</Link>
-                      <div className={styles.sub}>
-                        <span className={`status-${s.status}`}>{s.status}</span>
+                      <div className="small text-body-secondary">
+                        {s.status}
                         {s.issues.map((i) => ` · #${i.number}`).join('')}
                         {s.datasets.length > 0 && ` · ${s.datasets.join(', ')}`}
                       </div>
                     </div>
-                    <MergeButton target={{ id: source.id, name: source.name }} source={s} />
-                  </li>
+                    <SourceMerge target={{ id: source.id, name: source.name }} source={s} />
+                  </ListGroupItem>
                 ))}
-              </ul>
+              </ListGroup>
             )}
           </Panel>
           <Panel title="History">
-            <EventLog events={view.events} merged={new Map(view.merged.map((m) => [m.id, m.name]))} />
+            <SourceHistory events={view.events} merged={new Map(view.merged.map((m) => [m.id, m.name]))} />
           </Panel>
         </div>
       </div>

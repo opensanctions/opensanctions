@@ -13,7 +13,7 @@ export interface SideNavItem {
 export default function SideNav({ title, items }: { title: string; items: SideNavItem[] }) {
   return (
     <nav className={styles.sidenav} aria-label={title}>
-      <div className={styles.label}>{title}</div>
+      <div className="px-2 py-1 small fw-semibold text-body-secondary">{title}</div>
       {items.map((item) => (
         <Link key={item.href} href={item.href} aria-current={item.current ? 'page' : undefined}>
           {item.label}

@@ -1,17 +1,21 @@
 import Link from 'next/link'
-import Card from 'react-bootstrap/Card'
-import CardHeader from 'react-bootstrap/CardHeader'
-import Table from 'react-bootstrap/Table'
+import { Alert, Button, Card, CardBody, CardFooter, CardHeader, ListGroup, ListGroupItem } from 'react-bootstrap'
 import { z } from 'zod'
 
-import Toolbar from '@/components/Toolbar'
 import { confirmStubAction, linkStubAction } from '@/app/plan/actions'
-import { DATASET_URL } from '@/lib/datasets/constants'
+import DataTable from '@/components/DataTable'
+import Hint from '@/components/Hint'
+import Notice from '@/components/Notice'
+import Pager from '@/components/Pager'
+import Stamp from '@/components/Stamp'
+import Toolbar from '@/components/Toolbar'
 import { getDb } from '@/lib/core/db'
-import { formatCount, formatTime } from '@/lib/core/format'
-import { PAGE_SIZE, getUnlinkedDataset, listUnlinkedDatasets, similarSources } from '@/lib/plan/sources'
+import { formatCount } from '@/lib/core/format'
 import { territoryNames } from '@/lib/core/territories'
-import styles from '@/styles/Unlinked.module.scss'
+import { DATASET_URL } from '@/lib/datasets/constants'
+import { PLAN_CRUMB } from '@/lib/plan/constants'
+import { PAGE_SIZE, getUnlinkedDataset, listUnlinkedDatasets, similarSources } from '@/lib/plan/sources'
+import styles from '@/styles/plan/Unlinked.module.scss'
 
 const Params = z.object({
   dataset: z.string().optional().catch(undefined),
@@ -31,27 +35,30 @@ export default async function UnlinkedPage({ searchParams }: PageProps<'/plan/un
   const { dataset, error, page } = Params.parse(await searchParams)
   const db = getDb()
   const [list, territories] = await Promise.all([
-    listUnlinkedDatasets(db, { limit: PAGE_SIZE, offset: (page - 1) * PAGE_SIZE }),
+    listUnlinkedDatasets(db, {
+      limit: PAGE_SIZE,
+      offset: (page - 1) * PAGE_SIZE,
+    }),
     territoryNames(),
   ])
   const selected =
     list.rows.find((r) => r.name === dataset) ?? (dataset && (await getUnlinkedDataset(db, dataset))) ?? list.rows[0]
   const candidates = selected ? ((await similarSources(db, selected.source_id, 10)) ?? []) : []
-  const last = Math.min(page * PAGE_SIZE, list.total)
 
   return (
     <>
-      <Toolbar
-        title="Unlinked datasets"
-        meta={`${formatCount(list.total)} datasets whose source is a stub`}
-      />
-      {error && <div className="alert alert-danger m-3 mb-0">{error}</div>}
+      <Toolbar title="Linking queue" parents={[PLAN_CRUMB]} meta={formatCount(list.total)} />
+      {error && (
+        <Alert variant="danger" className="m-3">
+          {error}
+        </Alert>
+      )}
       {!selected ? (
-        <p className="p-4 text-body-secondary">No unlinked datasets. New ones appear after the next sync.</p>
+        <Notice>No unlinked datasets. New ones appear after the next sync.</Notice>
       ) : (
         <div className={styles.layout}>
           <div className={styles.list}>
-            <Table hover className="mb-0">
+            <DataTable>
               <thead>
                 <tr>
                   <th>Dataset</th>
@@ -62,42 +69,36 @@ export default async function UnlinkedPage({ searchParams }: PageProps<'/plan/un
                 </tr>
               </thead>
               <tbody>
-                {list.rows.map((row) => (
-                  <tr key={row.name} aria-selected={row.name === selected.name} className={styles.row}>
-                    <td className="font-monospace">
-                      <Link href={href(row.name, page)}>{row.name}</Link>
-                    </td>
-                    <td className={styles.clip}>{row.title}</td>
-                    <td className={styles.clip}>{row.publisher_name}</td>
-                    <td className="font-monospace" title={territories.get(row.publisher_country ?? '')}>
-                      {row.publisher_country}
-                    </td>
-                    <td className="font-monospace text-body-secondary">{formatTime(row.first_seen_at).slice(0, 10)}</td>
-                  </tr>
-                ))}
+                {list.rows.map((row) => {
+                  const current = row.name === selected.name
+                  return (
+                    <tr key={row.name} aria-selected={current} className={current ? 'table-active' : undefined}>
+                      <td className="font-monospace">
+                        <Link href={href(row.name, page)}>{row.name}</Link>
+                      </td>
+                      <td className={styles.clip}>{row.title}</td>
+                      <td className={styles.clip}>{row.publisher_name}</td>
+                      <td>
+                        {row.publisher_country && (
+                          <Hint text={territories.get(row.publisher_country) ?? row.publisher_country}>
+                            <span className="font-monospace">{row.publisher_country}</span>
+                          </Hint>
+                        )}
+                      </td>
+                      <td>
+                        <Stamp at={row.first_seen_at} />
+                      </td>
+                    </tr>
+                  )
+                })}
               </tbody>
-            </Table>
-            <div className={styles.foot}>
-              <span>
-                {(page - 1) * PAGE_SIZE + 1}–{last} of {formatCount(list.total)}
-              </span>
-              <div className="btn-group">
-                {page > 1 ? (
-                  <Link className="btn btn-outline-secondary btn-sm" href={href(undefined, page - 1)}>
-                    Previous
-                  </Link>
-                ) : (
-                  <span className="btn btn-outline-secondary btn-sm disabled">Previous</span>
-                )}
-                {last < list.total ? (
-                  <Link className="btn btn-outline-secondary btn-sm" href={href(undefined, page + 1)}>
-                    Next
-                  </Link>
-                ) : (
-                  <span className="btn btn-outline-secondary btn-sm disabled">Next</span>
-                )}
-              </div>
-            </div>
+            </DataTable>
+            <Pager
+              offset={(page - 1) * PAGE_SIZE}
+              limit={PAGE_SIZE}
+              total={list.total}
+              hrefFor={(offset) => href(undefined, offset / PAGE_SIZE + 1)}
+            />
           </div>
           <div className={styles.detail}>
             <div>
@@ -113,48 +114,45 @@ export default async function UnlinkedPage({ searchParams }: PageProps<'/plan/un
               </div>
             </div>
             <Card>
-              <CardHeader className={styles.header}>Candidate sources</CardHeader>
+              <CardHeader>Candidate sources</CardHeader>
               {candidates.length === 0 ? (
-                <div className="card-body text-body-secondary">No similar sources.</div>
+                <CardBody className="text-body-secondary">No similar sources.</CardBody>
               ) : (
-                <ul className={styles.rows}>
+                <ListGroup variant="flush">
                   {candidates.map((c, i) => (
-                    <li key={c.id}>
-                      <div>
+                    <ListGroupItem key={c.id} className="d-flex align-items-center gap-2">
+                      <div className="flex-fill">
                         <Link href={`/plan/sources/${c.id}`}>{c.name}</Link>
-                        <div className={styles.sub}>
-                          <span className={`status-${c.status}`}>{c.status}</span>
+                        <div className="small text-body-secondary">
                           {[
+                            c.status,
                             ...c.issues.map((issue) => `#${issue.number}`),
                             ...c.datasets,
                             c.signals > 0 && `${c.signals} signal${c.signals === 1 ? '' : 's'}`,
                           ]
                             .filter(Boolean)
-                            .map((part) => ` · ${part}`)
-                            .join('')}
+                            .join(' · ')}
                         </div>
                       </div>
                       <form action={linkStubAction.bind(null, c.id, selected.source_id)}>
-                        <button
-                          className={`btn btn-sm ${i === 0 ? 'btn-primary' : 'btn-outline-secondary'}`}
-                          type="submit"
-                          title={`Merge the stub for ${selected.name} into “${c.name}”`}
-                        >
-                          Merge into
-                        </button>
+                        <Hint text={`Merge the stub for ${selected.name} into “${c.name}”`}>
+                          <Button type="submit" size="sm" variant={i === 0 ? 'primary' : 'outline-secondary'}>
+                            Merge into
+                          </Button>
+                        </Hint>
                       </form>
-                    </li>
+                    </ListGroupItem>
                   ))}
-                </ul>
+                </ListGroup>
               )}
-              <div className={styles.footer}>
+              <CardFooter className="d-flex align-items-center justify-content-between small text-body-secondary">
                 <span>None of these?</span>
                 <form action={confirmStubAction.bind(null, selected.source_id)}>
-                  <button className="btn btn-outline-secondary btn-sm" type="submit">
+                  <Button type="submit" size="sm" variant="outline-secondary">
                     Confirm as own source
-                  </button>
+                  </Button>
                 </form>
-              </div>
+              </CardFooter>
             </Card>
           </div>
         </div>

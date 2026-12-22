@@ -1,0 +1,28 @@
+@import "./variables.scss";
+
+// The icon and the field read as one control: no border between them, and the
+// focus ring goes around both.
+.group:focus-within {
+  border-radius: $input-border-radius;
+  box-shadow: $input-focus-box-shadow;
+
+  &:global(.input-group-lg) {
+    border-radius: $input-border-radius-lg;
+  }
+
+  .icon {
+    border-color: $input-focus-border-color;
+  }
+}
+
+.icon {
+  border-right: 0;
+}
+
+.input {
+  border-left: 0;
+
+  &:focus {
+    box-shadow: none;
+  }
+}

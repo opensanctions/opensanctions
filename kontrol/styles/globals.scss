@@ -1,21 +1,7 @@
-@font-face {
-  font-family: "Mona Sans";
-  src: url("https://assets.opensanctions.org/fonts/Mona-Sans.woff2") format("woff2");
-  font-weight: 200 900; // literal: the variable font's weight axis
-  font-style: normal;
-  font-display: swap;
-}
-
-@font-face {
-  font-family: "Monaspace Argon";
-  src: url("https://assets.opensanctions.org/fonts/MonaspaceArgon.var.woff2") format("woff2");
-  font-weight: 200 800; // literal: the variable font's weight axis
-  font-style: normal;
-  font-display: swap;
-}
-
 @import "./variables.scss";
 @import "bootstrap/scss/bootstrap";
+
+@include font-faces;
 
 html {
   -webkit-font-smoothing: antialiased;
@@ -43,41 +29,35 @@ kbd,
   --bs-btn-disabled-border-color: #{$border-strong};
 }
 
+// A key is 11px in its hairline, whatever the code font beside it.
+kbd {
+  font-size: $kbd-font-size;
+  border: $border-width solid $border;
+}
+
 .badge {
   color: $fg-muted;
   background-color: $bg-inset;
 }
 
-// Text on a badge filled with a data-driven colour (GitHub labels); pick the
-// one that contrasts with the fill.
-.badge-on-light {
-  color: $fg;
+// A dialog's title, like a card's header, sits one step below the view's title.
+.modal-title {
+  @include subheading;
 }
 
-.badge-on-dark {
-  color: $on-accent;
+// A dialog opened over another: its backdrop, coming after the first dialog,
+// rises to the dialogs' level and so covers it.
+.modal ~ .modal-backdrop {
+  --bs-backdrop-zindex: #{$zindex-modal};
 }
 
-@each $status, $text, $fill in $status-colors {
-  .status-#{$status} {
-    color: $text;
-    font-weight: $font-weight-semibold;
-  }
-
-  .badge.status-#{$status} {
-    background-color: $fill;
-  }
-
-  tr.row-#{$status} {
-    --bs-table-bg: #{$fill};
-  }
-}
-
-.icon {
-  width: $icon-size;
-  height: $icon-size;
-  margin-left: $sp-4;
-  vertical-align: -0.125em; // literal: optical baseline of Bootstrap Icons
+// A card's header names it at the subheading size, with any count beside the name.
+.card-header {
+  @include subheading;
+  display: flex;
+  align-items: center;
+  gap: $sp-8;
+  min-height: px-to-rem($panel-header);
 }
 
 .table {

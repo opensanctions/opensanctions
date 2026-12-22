@@ -1,13 +1,18 @@
 import Link from 'next/link'
-import Table from 'react-bootstrap/Table'
 
-import AddSignalForm from '@/components/AddSignalForm'
+import DataTable from '@/components/DataTable'
+import EmptyState from '@/components/EmptyState'
+import Frame from '@/components/Frame'
+import Hint from '@/components/Hint'
+import Num from '@/components/Num'
+import AddSignalForm from '@/components/plan/AddSignalForm'
 import Toolbar from '@/components/Toolbar'
 import { getDb } from '@/lib/core/db'
-import type { SourceStatus } from '@/lib/core/db'
 import { formatCount } from '@/lib/core/format'
+import { PLAN_CRUMB } from '@/lib/plan/constants'
+import type { SourceStatus } from '@/lib/plan/schemas'
 import { listCustomers } from '@/lib/plan/signals'
-import styles from '@/styles/Customers.module.scss'
+import styles from '@/styles/plan/Customers.module.scss'
 
 const STATUSES: SourceStatus[] = ['live', 'pending', 'closed', 'untracked', 'deprecated']
 
@@ -25,18 +30,18 @@ export default async function CustomersPage() {
 
   return (
     <div className={styles.page}>
-      <Toolbar title="Customers" meta={`${formatCount(customers.length)} ${customers.length === 1 ? 'customer' : 'customers'} with signals`} />
+      <Toolbar title="Customers" parents={[PLAN_CRUMB]} meta={formatCount(customers.length)} />
       <div className={styles.layout}>
         <div className={styles.main}>
-          <div className={styles.frame}>
-            <Table hover className="mb-0">
+          <Frame>
+            <DataTable>
               <thead>
                 <tr>
                   <th>Customer</th>
-                  <th className={styles.num}>Signals</th>
+                  <th className="text-end">Signals</th>
                   {STATUSES.map((s) => (
-                    <th key={s} className={styles.num}>
-                      <span className={`status-${s}`}>{s.charAt(0).toUpperCase() + s.slice(1)}</span>
+                    <th key={s} className="text-end text-capitalize">
+                      {s}
                     </th>
                   ))}
                 </tr>
@@ -47,25 +52,24 @@ export default async function CustomersPage() {
                     <td>
                       <Link href={`/plan/customers/${c.id}`}>{c.name ?? c.id}</Link>
                     </td>
-                    <td className={styles.num}>{c.total}</td>
+                    <td className="text-end">
+                      <Num value={c.total} />
+                    </td>
                     {STATUSES.map((s) => (
-                      <td key={s} className={styles.num}>
+                      <td key={s} className="text-end">
                         {c.statuses[s] && (
-                          <Link className={`status-${s}`} href={`/plan/customers/${c.id}?status=${s}`} title={`Show ${s} requests`}>
-                            {c.statuses[s]}
-                          </Link>
+                          <Hint text={`Show ${s} requests`}>
+                            <Link href={`/plan/customers/${c.id}?status=${s}`}>{c.statuses[s]}</Link>
+                          </Hint>
                         )}
                       </td>
                     ))}
                   </tr>
                 ))}
               </tbody>
-            </Table>
-            {customers.length === 0 && <div className={styles.empty}>No signals recorded yet.</div>}
-            <div className={styles.foot}>
-              <span>{customers.length > 0 ? `1–${customers.length} of ${customers.length}` : '0 of 0'}</span>
-            </div>
-          </div>
+            </DataTable>
+            {customers.length === 0 && <EmptyState title="No signals recorded yet." />}
+          </Frame>
         </div>
         <aside className={styles.aside}>
           <AddSignalForm />
