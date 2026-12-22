@@ -1,13 +1,11 @@
-from hashlib import sha1
 from collections.abc import Generator
+from hashlib import sha1
 
+from followthemoney.dataset import Dataset as FollowTheMoneyDataset
 from followthemoney.dataset import Version
 from nomenklatura import duck
 
 from zavod import settings
-from zavod.logs import get_logger
-from zavod.meta import Dataset
-from zavod.entity import Entity
 from zavod.archive import (
     HASH_FILE,
     backfill_artifact,
@@ -15,6 +13,9 @@ from zavod.archive import (
     dataset_state_path,
     get_last_successful_version,
 )
+from zavod.entity import Entity
+from zavod.logs import get_logger
+from zavod.meta import Dataset
 
 log = get_logger(__name__)
 
@@ -86,6 +87,22 @@ class HashDelta:
             digest.update(prop.encode("utf-8"))
             for value in sorted(values):
                 digest.update(value.encode("utf-8"))
+        # These values are part of the serialized entity and can change while
+        # its properties stay the same. Existing hash files lack them, so the
+        # first run with this hash will emit MOD for every entity once.
+        metadata = (
+            {
+                dataset
+                for dataset in entity.datasets
+                if dataset != FollowTheMoneyDataset.UNDEFINED
+            },
+            entity.referents,
+        )
+        for metadata_values in metadata:
+            for value in sorted(metadata_values):
+                digest.update(value.encode("utf-8"))
+                digest.update(b"\x00")
+            digest.update(b"\xff")
         entity_hash = digest.hexdigest()
         self.fh.write(f"{entity.id}:{entity_hash}\n")
         self._batch.append((entity.id, entity_hash, entity))

@@ -7,6 +7,7 @@ from followthemoney.dataset import Version
 from nomenklatura.judgement import Judgement
 from nomenklatura.resolver import Resolver
 from nomenklatura.store.memory import MemoryStore
+
 from zavod.archive import DELTA_EXPORT_FILE, DELTA_INDEX_FILE, dataset_artifact_path
 from zavod.entity import Entity
 from zavod.exporters import export_dataset
@@ -136,3 +137,60 @@ def test_delta_exporter(testdataset1: Dataset, resolver: Resolver):
     _assert_delta_index_matches_expected(
         artifact(version3, DELTA_INDEX_FILE), expected_versions
     )
+
+
+def test_delta_exporter_metadata_changes(testdataset1: Dataset, resolver: Resolver):
+    testdataset1.exports = {DELTA_EXPORT_FILE}
+
+    def artifact(version: Version, name: str) -> Path:
+        return dataset_artifact_path(testdataset1.name, version, name)
+
+    def entity(entity_id: str, name: str, source_dataset: str) -> Entity:
+        result = Entity.from_data(
+            testdataset1,
+            {
+                "id": entity_id,
+                "schema": "Person",
+                "properties": {"name": [name]},
+            },
+        )
+        name_prop = result.schema.get("name")
+        assert name_prop is not None
+        # The duplicate property value preserves properties while adding a
+        # distinct statement dataset to the serialized entity metadata.
+        result.unsafe_add(name_prop, name, dataset=source_dataset, cleaned=True)
+        return resolver.apply(result)
+
+    def store(source_dataset: str) -> Store:
+        result: MemoryStore[Dataset, Entity] = MemoryStore(testdataset1, resolver)
+        result.entity_class = Entity
+        writer = result.writer()
+        writer.add_entity(entity("ED", "Dataset member", source_dataset))
+        writer.add_entity(entity("ER", "Referent member", "stable-source"))
+        writer.flush()
+        return result
+
+    identifier = resolver.decide("ER", "referent-a", Judgement.POSITIVE, user="test")
+    version = Version.new("aaa")
+    Manifest.create(testdataset1, version)
+    export_dataset(testdataset1, version, store("source-a"))
+    publish_dataset(testdataset1, version)
+
+    resolver.decide("ER", "referent-b", Judgement.POSITIVE, user="test")
+    version2 = Version.new("bbb")
+    Manifest.create(testdataset1, version2)
+    export_dataset(testdataset1, version2, store("source-b"))
+
+    with open(artifact(version2, DELTA_EXPORT_FILE)) as fh:
+        objects = [json.loads(line) for line in fh.readlines()]
+
+    assert len(objects) == 2, objects
+    by_id = {data["entity"]["id"]: data for data in objects}
+    assert by_id["ED"]["op"] == "MOD"
+    assert by_id[identifier.id]["op"] == "MOD"
+    assert by_id["ED"]["entity"]["properties"] == {"name": ["Dataset member"]}
+    assert "source-b" in by_id["ED"]["entity"]["datasets"]
+    assert "source-a" not in by_id["ED"]["entity"]["datasets"]
+    assert by_id[identifier.id]["entity"]["properties"] == {"name": ["Referent member"]}
+    assert "referent-a" in by_id[identifier.id]["entity"]["referents"]
+    assert "referent-b" in by_id[identifier.id]["entity"]["referents"]
