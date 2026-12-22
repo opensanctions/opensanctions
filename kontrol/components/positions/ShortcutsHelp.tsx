@@ -9,7 +9,7 @@ import styles from '@/styles/positions/Positions.module.scss'
 
 function Key({ keys, children }: React.PropsWithChildren<{ keys: string[] }>) {
   return (
-    <div className={styles.key}>
+    <div className="d-flex align-items-center gap-2 py-1">
       {keys.map((key) => (
         <kbd key={key}>{key}</kbd>
       ))}
@@ -34,25 +34,25 @@ export default function ShortcutsHelp() {
 
   return (
     <>
-      <button type="button" className="btn btn-sm btn-outline-secondary" onClick={() => setOpen(true)}>
+      <button type="button" className="btn btn-outline-secondary" onClick={() => setOpen(true)}>
         Shortcuts <kbd>?</kbd>
       </button>
       {open && (
         <Dialog title="Keyboard shortcuts" size="lg" onHide={() => setOpen(false)}>
           <ModalBody className={styles.keys}>
             <div>
-              <h2 className={styles.keyGroup}>Move</h2>
+              <h2 className="small fw-semibold text-body-secondary mb-1">Move</h2>
               <Key keys={['J', '↓']}>Next position</Key>
               <Key keys={['K', '↑']}>Previous position</Key>
               <Key keys={['↵']}>Open in Wikidata, or OpenSanctions</Key>
               <Key keys={['/']}>Search</Key>
-              <h2 className={`${styles.keyGroup} mt-3`}>PEP status</h2>
+              <h2 className="small fw-semibold text-body-secondary mt-3 mb-1">PEP status</h2>
               <Key keys={['X']}>Switch yes and no</Key>
               <Key keys={['U']}>Pending</Key>
             </div>
             {(['scope', 'role'] as const).map((kind) => (
               <div key={kind}>
-                <h2 className={styles.keyGroup}>{kind === 'scope' ? 'Scope, one at most' : 'Role'}</h2>
+                <h2 className="small fw-semibold text-body-secondary mb-1">{kind === 'scope' ? 'Scope, one at most' : 'Role'}</h2>
                 {TOPICS.filter((topic) => topic.kind === kind).map((topic) => (
                   <Key key={topic.code} keys={[topic.key]}>
                     {topic.label}

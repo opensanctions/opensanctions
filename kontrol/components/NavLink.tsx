@@ -16,6 +16,10 @@ export default function NavLink({
       href={href}
       className={styles.link}
       aria-current={current ? 'page' : undefined}
+      // A link clicked with the mouse gives focus up, or the next key pressed on the page draws its ring.
+      onClick={(event) => {
+        if (event.detail > 0) event.currentTarget.blur()
+      }}
     >
       {children}
     </Link>

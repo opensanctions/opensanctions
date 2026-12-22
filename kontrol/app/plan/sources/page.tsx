@@ -3,6 +3,7 @@ import { BoxArrowUpRight } from 'react-bootstrap-icons'
 
 import DataTable from '@/components/DataTable'
 import EmptyState from '@/components/EmptyState'
+import FilterBar from '@/components/FilterBar'
 import FilterMenu from '@/components/FilterMenu'
 import FilterPill from '@/components/FilterPill'
 import Frame from '@/components/Frame'
@@ -87,7 +88,7 @@ export default async function SourcesPage({ searchParams }: PageProps<'/plan/sou
             </a>
           </Hint>
         </Toolbar>
-        <div className={styles.filters}>
+        <FilterBar>
           <ListSearch
             label="Search names, aliases, hostnames"
             placeholder="Search names, aliases, hostnames"
@@ -157,7 +158,7 @@ export default async function SourcesPage({ searchParams }: PageProps<'/plan/sou
               Clear filters
             </Link>
           )}
-        </div>
+        </FilterBar>
         <div className="p-4">
           <Frame>
             <DataTable>

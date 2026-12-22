@@ -5,8 +5,9 @@ import { Table } from 'react-bootstrap'
 import { CheckSquareFill, DashSquare, Square } from 'react-bootstrap-icons'
 
 import { updatePositionAction } from '@/app/positions/actions'
+import { Field } from '@/components/Fields'
 import Hint from '@/components/Hint'
-import { formatDay, formatTime } from '@/lib/core/format'
+import { formatTime } from '@/lib/core/format'
 import { pepWord, positionLinks } from '@/lib/positions/display'
 import type { Position, PositionChanges } from '@/lib/positions/schemas'
 import { TOPICS, applyChanges } from '@/lib/positions/topics'
@@ -15,15 +16,6 @@ import styles from '@/styles/positions/Positions.module.scss'
 
 const BY_KEY = new Map<string, (typeof TOPICS)[number]>(TOPICS.map((topic) => [topic.key.toLowerCase(), topic]))
 const GROUP_STARTS: string[] = [TOPICS[0].code, TOPICS.find((topic) => topic.kind === 'role')!.code]
-
-function Field({ name, children }: React.PropsWithChildren<{ name: string }>) {
-  return (
-    <div className={styles.field}>
-      <span className={styles.fieldName}>{name}</span>
-      {children}
-    </div>
-  )
-}
 
 /**
  * Categorise a page of positions by keyboard or mouse: decide whether each is a PEP and toggle its scope and roles.
@@ -143,10 +135,6 @@ export default function PositionsTable({
                   </Hint>
                 </th>
               ))}
-              <th className={`${styles.date} ${styles.group}`} aria-sort="descending">
-                First seen
-              </th>
-              <th className={styles.date}>Modified</th>
             </tr>
           </thead>
           <tbody>
@@ -165,7 +153,7 @@ export default function PositionsTable({
                   className={isSelected ? 'table-active' : undefined}
                   onClick={() => setSelectedId(id)}
                 >
-                  <td className={styles.name}>
+                  <td className="fw-semibold">
                     <a href={positionLinks(id).main} target="_blank" rel="noopener">
                       {row.caption}
                     </a>
@@ -176,7 +164,7 @@ export default function PositionsTable({
                     <button
                       type="button"
                       role="checkbox"
-                      className={styles.pep}
+                      className={`btn btn-sm d-flex align-items-center gap-2 w-100 ${styles.pep}`}
                       aria-checked={row.is_pep === null ? 'mixed' : row.is_pep}
                       aria-label={`${row.caption} is a PEP: ${pepWord(row.is_pep)}`}
                       disabled={!!locked}
@@ -193,7 +181,7 @@ export default function PositionsTable({
                     >
                       <button
                         type="button"
-                        className={styles.toggle}
+                        className={`btn btn-sm ${row.topics.includes(topic.code) ? 'btn-primary fw-semibold' : ''} ${styles.toggle}`}
                         aria-pressed={row.topics.includes(topic.code)}
                         aria-label={`${row.caption}: ${topic.label}`}
                         disabled={!!locked}
@@ -203,10 +191,6 @@ export default function PositionsTable({
                       </button>
                     </td>
                   ))}
-                  <td className={`${styles.group} font-monospace text-body-secondary`}>{formatDay(row.created_at)}</td>
-                  <td className="font-monospace text-body-secondary">
-                    {row.modified_at && formatDay(row.modified_at)}
-                  </td>
                 </tr>
               )
             })}
@@ -226,22 +210,24 @@ export default function PositionsTable({
             )}
             {locked && <div className="small fw-normal text-body-secondary">{locked} to change positions</div>}
           </div>
-          <Field name="Entity ID">
-            <span className="font-monospace">{selected.entity_id}</span>
-          </Field>
-          <Field name="First seen">
-            <span className="font-monospace">{formatTime(selected.created_at)}</span>
-          </Field>
-          <Field name="Last seen">
-            <span className="font-monospace">{selected.last_seen ? formatTime(selected.last_seen) : 'Never'}</span>
-          </Field>
-          <Field name="Modified">
-            <span>
-              {selected.modified_at
-                ? `${formatTime(selected.modified_at)} by ${selected.modified_by?.replace(/@.*$/, '') ?? 'unknown'}`
-                : 'Not yet'}
-            </span>
-          </Field>
+          <dl className={`m-0 ${styles.facts}`}>
+            <Field label="Entity ID">
+              <span className="font-monospace">{selected.entity_id}</span>
+            </Field>
+            <Field label="First seen">
+              <span className="font-monospace">{formatTime(selected.created_at)}</span>
+            </Field>
+            <Field label="Last seen">
+              <span className="font-monospace">{selected.last_seen ? formatTime(selected.last_seen) : 'Never'}</span>
+            </Field>
+            <Field label="Modified">
+              <span>
+                {selected.modified_at
+                  ? `${formatTime(selected.modified_at)} by ${selected.modified_by?.replace(/@.*$/, '') ?? 'unknown'}`
+                  : 'Not yet'}
+              </span>
+            </Field>
+          </dl>
           <div className="d-flex gap-2">
             {links.wikidata && (
               <a className="btn btn-sm btn-outline-secondary" href={links.wikidata} target="_blank" rel="noopener">

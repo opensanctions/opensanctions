@@ -4,7 +4,7 @@
  */
 export const TOPICS = [
   { code: 'gov.national', short: 'Nat', label: 'National', key: '1', kind: 'scope' },
-  { code: 'gov.state', short: 'Subnat', label: 'Subnational', key: '2', kind: 'scope' },
+  { code: 'gov.state', short: 'Subn', label: 'Subnational', key: '2', kind: 'scope' },
   { code: 'gov.muni', short: 'Local', label: 'Local', key: '3', kind: 'scope' },
   { code: 'gov.igo', short: 'IGO', label: 'International organisation', key: '4', kind: 'scope' },
   { code: 'gov.head', short: 'Head', label: 'Head of state or government', key: 'Q', kind: 'role' },

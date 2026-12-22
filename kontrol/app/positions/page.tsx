@@ -1,4 +1,5 @@
 import EmptyState from '@/components/EmptyState'
+import FilterBar from '@/components/FilterBar'
 import FilterMenu from '@/components/FilterMenu'
 import FilterPill from '@/components/FilterPill'
 import ListSearch from '@/components/ListSearch'
@@ -66,7 +67,7 @@ export default async function PositionsPage({ searchParams }: PageProps<'/positi
       <Toolbar title="Positions" meta={formatCount(list.total)}>
         <ShortcutsHelp />
       </Toolbar>
-      <div className={styles.filters}>
+      <FilterBar>
         <ListSearch
           label="Search positions"
           placeholder="Search name or exact ID"
@@ -116,7 +117,7 @@ export default async function PositionsPage({ searchParams }: PageProps<'/positi
             }))}
           />
         )}
-      </div>
+      </FilterBar>
       <div className={styles.body}>
         <div className={styles.frame}>
           <PositionsTable

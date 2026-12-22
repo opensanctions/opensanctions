@@ -46,25 +46,30 @@ over, and its screens are rebuilt from the EP parts.
 
 ## Shell and parts
 
-Ported from EP into `kontrol/components/`, each with its module and its test
-where EP has one:
+Ported from EP into `kontrol/components/` as a screen first needs them, each
+with its module and its test where EP has one; a part EP has and kontrol does
+not yet (`DetailTabs`, `Combobox`, `DeleteButton`) arrives with the screen that
+uses it. An area's own parts live in `components/<area>/`.
 
-- Shell: `AdminShell`, `AppBar`, `NavLink`, a menu after `RegimesMenu`. The bar
-  reads "kontrol"; it links Reviews and Positions, holds a **Planning** menu
-  (Sources, Customers, Linking queue, Delivered requests), later Datasets, and shows the
+- Shell: `AppShell`, `AppBar`, `NavLink`. The bar reads "kontrol"; it holds a
+  **Planning** menu (Sources, Customers, Linking queue with its count of
+  unlinked datasets, Delivered requests), links Positions and Accounts for
+  accounts that may read them, later Reviews and Datasets, and shows the
   signed-in account as an avatar linking to `/account`.
-- View chrome: `Toolbar`, `Frame`, `DataTable`, `SortHeader`, `Pager`,
-  `SearchInput`, `ListSearch`, `EmptyState`, `Notice`, `Refused`, `DetailTabs`.
-- Filters and input: `FilterMenu`, `FilterPill`, `FilterLink`, `Combobox`,
-  `Fields`.
-- Dialogs and writes: `Dialog`, `ActionForm`, `ActionDialog`, `DeleteButton`.
-- Values: `Code`, `Stamp`, `Num`, `Missing`, `Hint`, `StatusText`,
-  `ExternalLink`; EP's `formatNumber`, `formatDay`, `formatStamp` in
+- View chrome: `Toolbar` (its breadcrumb starts at the area, e.g. "Planning /
+  Sources"), `FilterBar`, `Frame`, `DataTable`, `SortHeader`, `Pager`,
+  `SideNav`, `SearchInput`, `ListSearch`, `EmptyState`, `Notice`, `NoAccess`.
+- Filters and input: `FilterMenu`, `FilterPill`, `TerritoryFilterMenu`,
+  `Fields`, `CopyField`.
+- Dialogs and writes: `Dialog`, `ConfirmDialog`, `Locked`.
+- Values: `Code`, `Stamp`, `Num`, `Missing`, `Hint`; `plan/SourceStatus` for a
+  source's status; `formatCount`, `formatDay`, `formatTime` in
   `lib/core/format.ts`.
 
 EP's composition rules come along: screens are composed in the page file from
 small parts, props are values, an absent value is always `Missing`, every dialog
-is a `Dialog`, every write an `ActionForm` over a server action.
+is a `Dialog`. A write is a server action through `act`, which checks the
+permission and returns `{error}` for the control that called it to show.
 
 ## Screens
 
@@ -85,17 +90,21 @@ Reviews
 
 Positions
 
-4. **Positions** (`/positions`) — as the mockup: search and filters in the
-   `Toolbar`, a table filling the view with one column per scope and role, the
-   selected row's detail bar under it, `Pager` in the frame's foot. Shortcuts:
-   `j`/`k` beside the arrows, `/` for search, `?` for a help `Dialog`, Enter
-   opens the Wikidata item, a key for each of the fifteen scopes and roles. One
-   tri-state PEP control (pending, PEP, not PEP; `X` and `U`).
+4. **Positions** (`/positions`) — search and filters in a `FilterBar` under
+   the `Toolbar`, a table filling the view with one column per scope and role,
+   the selected row's bar under it (entity ID, first and last seen, modified;
+   the table has no date columns), `Pager` in the frame's foot. An unset toggle
+   is quiet text, boxed only in the hovered and selected row; a set one is
+   filled. Shortcuts: `j`/`k` beside the arrows, `/` for search, `?` for a help
+   `Dialog`, Enter opens the Wikidata item or else OpenSanctions, a key for
+   each of the fifteen scopes and roles. One tri-state PEP control (pending,
+   PEP, not PEP; `X` and `U`).
 
 Planning (gosplan's screens, same content, rebuilt on the parts)
 
 5. **Sources** (`/plan/sources`) — the list with its status, label and territory
    filters, sorting and search. The status side nav stays, as a kontrol-own part.
+   Sync sits on this screen's toolbar.
 6. **Source** (`/plan/sources/[id]`) — datasets, issues, signals, aliases,
    territories, similar sources, history; merge and confirm.
 7. **Customers** (`/plan/customers`, `/plan/customers/[id]`).
