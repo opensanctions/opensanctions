@@ -6,7 +6,7 @@ typecheck:
 	mypy --strict --exclude zavod/tests zavod/
 
 lint:
-	ruff check zavod/
+	cd .. && prek run ruff-check ruff-format --from-ref origin/main --to-ref HEAD
 
 check: test typecheck lint
 

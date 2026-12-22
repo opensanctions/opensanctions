@@ -12,10 +12,9 @@
 # Passing a dataset's YAML is enough: its crawler is looked up via the
 # entry_point and linted too. Enrichment datasets run an installed module rather
 # than dataset-local code, so for those only the YAML is checked. Paths are
-# otherwise dispatched by extension — .yml/.yaml to yamllint, .py to ruff and
-# mypy — and everything is passed to the pre-commit hooks, which own the
-# per-dataset mypy exclusions. Do not invoke ruff or mypy by hand instead of this
-# script, or you will chase findings CI does not enforce.
+# otherwise passed to the pre-commit hooks, which own the ruff and mypy
+# configuration, and YAML files also go to yamllint. Do not invoke ruff or mypy
+# by hand instead of this script, or you will chase findings CI does not enforce.
 
 set -uo pipefail
 
@@ -24,7 +23,7 @@ if [ "$#" -eq 0 ]; then
   exit 2
 fi
 
-# The ruff invocations below name a config relative to the repository root, and
+# The ruff hooks name a config relative to the repository root, and
 # crawler_code is imported as a package module, so run from the root regardless
 # of where the caller sits.
 cd "$(dirname "${BASH_SOURCE[0]}")/.." || exit 1
@@ -80,11 +79,6 @@ run() {
 
 if [ "${#yamls[@]}" -gt 0 ] && command -v yamllint >/dev/null; then
   run yamllint "${yamls[@]}"
-fi
-
-if [ "${#pythons[@]}" -gt 0 ]; then
-  run ruff check --config zavod/pyproject.toml "${pythons[@]}"
-  run ruff format --check --diff --config zavod/pyproject.toml "${pythons[@]}"
 fi
 
 # Covers check-yaml, yamllint, ruff and the mypy-datasets hook with its

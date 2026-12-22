@@ -111,17 +111,13 @@ jobs:
         working-directory: zavod
         run: |
           make typecheck
-      - name: Check zavod ruff lint
-        working-directory: zavod
-        run: |
-          make lint
 
-      # TODO: Replace mypy and ruff once prek provides equivalent coverage.
+      # TODO: Replace mypy once prek provides equivalent coverage.
       - name: Run prek pre-commit hooks on zavod/
         run: |
           set -euxo pipefail
           # Batch tracked files to stay within shell argument limits.
-          git ls-files -z zavod | xargs -0 -n 30 prek run --files
+          git ls-files -z zavod | xargs -0 -n 30 prek run --show-diff-on-failure --files
 
       - name: Run zavod tests
         working-directory: zavod
