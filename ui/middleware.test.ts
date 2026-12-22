@@ -29,4 +29,19 @@ describe('middleware', () => {
     const text = await res.text();
     expect(text).toContain('Unauthorized');
   });
+
+  it.each([
+    ['/', 401],
+    ['/review', 401],
+    ['/review/dataset/test/key', 401],
+    ['/positions', 401],
+    ['/api/translate', 401],
+    ['/readyz', 200],
+    ['/readyzfoo', 401],
+    ['/_next/static/chunks/main.js', 200],
+    ['/_next/static/../../review', 401],
+  ])('requires a login unless the path is public: %s gives %i', async (path, status) => {
+    const res = await middleware(new NextRequest(`http://localhost${path}`));
+    expect(res.status).toBe(status);
+  });
 });
