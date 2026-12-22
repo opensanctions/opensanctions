@@ -56,7 +56,6 @@ Issues = "https://github.com/opensanctions/opensanctions/issues"
 
 [project.optional-dependencies]
 dev = [
-    "isort >= 6.0.1",
     "wheel >= 0.29.0",
     "twine",
     "build",
@@ -102,14 +101,6 @@ allow-direct-references = true
 [tool.mypy]
 strict = true
 exclude = ["zavod/tests"]
-
-[tool.isort]
-profile = "black"
-use_parentheses = false
-combine_as_imports = true
-force_single_line = false
-force_alphabetical_sort_within_sections = true
-src_paths = ["zavod"]
 
 [tool.ruff.lint]
 # Pin the enforced rule set explicitly so a ruff upgrade can't opt the whole
