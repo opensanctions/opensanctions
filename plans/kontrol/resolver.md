@@ -215,10 +215,12 @@ time is shown to the minute, with the full UTC value on hover.
 ### Entry: `/resolver`
 
 - One input for an ID with an Open button; Enter submits. Any ID is accepted.
+  It is a plain form to `/resolver?id=<id>`, which redirects to the entity.
 - Below it, the newest 50 live decisions: time, user, judgement, and the two
   IDs of the pair, each a link to the viewer.
 - An ID with no decision and no statements stays on this page, with the typed
-  ID kept in the input and "Nothing known about `<id>`" in place of the list.
+  ID kept in the input and "Nothing known about `<id>`" above the list.
+  `/resolver/<unknown id>` redirects here.
 
 ### Entity: `/resolver/<canonical id>`
 
@@ -244,14 +246,18 @@ once.
   `target` and `source` columns.
 - A row that closes a loop gets a second, dimmed line under the later of its
   two IDs: "also here, listed above".
-- Columns: ID · note · schema · joined by · joined · statements · last seen ·
-  a free column.
+- Columns: ID · note · joined by · joined · statements · last seen: what the
+  resolver knows of the ID. The header stays while the lines scroll.
+- An ID stays on one line however long: it is cut with an ellipsis, whole on
+  hover, and a copy button shows on the line's hover.
 - The note is one of: canonical; connector (an `NK-` ID); canonical, connector
-  only; no statements loaded; and the word *stale* in the warning colour, for
-  a record whose statements carry another `canonical_id`.
-- A line with statements opens to show them: property · value · language ·
-  dataset · first seen · last seen. A property's name is written once for its
-  run of values. A value that cleaning changed has a dotted underline and its
+  only; and the word *stale* in the warning colour, for a record whose
+  statements carry another `canonical_id`. A record with no statements loaded
+  says "none" in the statements column.
+- A line with statements opens to show them as context, not as a second
+  table: set in under the ID, in small type on the muted fill, without a
+  header. Columns: property · value · language · schema · dataset · first and
+  last seen. A property's name is written once for its run of values. A value that cleaning changed has a dotted underline and its
   original value on hover. An entity-typed value links to the viewer. A stale
   record's statements start with a line naming the `canonical_id` they were
   loaded with.
@@ -262,10 +268,8 @@ once.
   it has a matching statement or leads to a line that has one, lines with
   matches are open, and kept lines without matches are dimmed. Loop lines are
   hidden while a filter is set.
-- A dataset belongs to a statement, not to an ID: it is a column of the
-  statements and a filter over them, and no ID is labelled or sorted by one.
-- A record merged with nothing is the same page with one line, and the table's
-  foot says no positive decision touches the ID.
+- The dataset filter is over statements, and no ID is sorted by dataset.
+- A record merged with nothing is the same page with one line.
 
 #### Not the same
 
@@ -286,20 +290,26 @@ Every decision row that touches a current member, live and deleted, newest
 first. Columns: time · user · judgement · record in this entity · other ID ·
 state.
 
-- A superseded row is folded into the row that replaced it, shown as one
-  change ("unsure → positive"), with the earlier row's time in the state
-  column.
-- State is live, superseded or removed, the last two with the `deleted_at`
-  time and muted.
+- A superseded row is folded into the row that replaced it. A pair changed
+  more than once shows every judgement it had, oldest first ("unsure →
+  negative → positive").
+- State is live or removed, the latter muted with the `deleted_at` time on
+  hover.
+- A filter on judgement also finds a change by a judgement it had before.
 - An other ID that is no longer a member is marked "not in this entity" and
   links to its own page.
 - Filters: judgement and user.
 
 ### Redirect
 
-A non-canonical ID redirects to `/resolver/<canonical>?from=<id>`. The page
-shows a notice, "`<id>` is part of this entity", with a Dismiss button, and
-that ID's line is selected, opened and scrolled into view.
+A non-canonical ID redirects to `/resolver/<canonical>?from=<id>#<id>`. The
+page shows a notice, "`<id>` is part of this entity", with a Dismiss link.
+
+The selected line is the URL's fragment: every line of the cluster has its ID
+as anchor, and the line the fragment names is highlighted, opened and scrolled
+into view. The other tabs link to a member the same way. Tab and filters are
+query parameters (`tab`, `dataset`, `prop`, `user`, `judgement`); which lines
+are open is not in the URL.
 
 ## Fit with kontrol
 

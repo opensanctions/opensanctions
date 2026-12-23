@@ -119,4 +119,21 @@ export const StatementQuery = z.object({
 })
 export type StatementQuery = z.infer<typeof StatementQuery>
 
+export const ENTITY_TABS = ['cluster', 'not', 'history'] as const
+const SHOWN = ['positive', 'negative', 'unsure'] as const
+
+/** The view of an entity's page: its tab, that tab's filters, and the ID the reader came by. */
+export const EntityView = z.object({
+  tab: z.enum(ENTITY_TABS, { error: `Parameter tab must be one of ${ENTITY_TABS.join(', ')}` }).default('cluster'),
+  dataset: z.string().optional(),
+  prop: z.string().optional(),
+  user: z.string().optional(),
+  judgement: z.enum(SHOWN, { error: `Parameter judgement must be one of ${SHOWN.join(', ')}` }).optional(),
+  from: z.string().optional(),
+})
+export type EntityView = z.infer<typeof EntityView>
+
+/** The view of the resolver's entry page: the ID its box was sent with. */
+export const EntryView = z.object({ id: z.string().trim().optional() })
+
 export const StatementList = z.object({ statements: z.array(Statement) }).meta({ id: 'ResolverStatementList' })

@@ -11,7 +11,7 @@ import styles from '@/styles/AppBar.module.scss'
  *
  * The bar itself knows no area; each area adds its own link or menu here, for accounts that may read it.
  */
-export default function AppBar({ name, plan, reviews, positions, accounts }: ShellAccess) {
+export default function AppBar({ name, plan, reviews, positions, resolver, accounts }: ShellAccess) {
   return (
     <header className={styles.bar}>
       <Link href="/" className={styles.brand}>
@@ -22,6 +22,7 @@ export default function AppBar({ name, plan, reviews, positions, accounts }: She
         {plan && <PlanNav />}
         {reviews && <NavLink href="/reviews">Reviews</NavLink>}
         {positions && <NavLink href="/positions">Positions</NavLink>}
+        {resolver && <NavLink href="/resolver">Resolver</NavLink>}
         {accounts && <NavLink href="/accounts">Accounts</NavLink>}
       </nav>
       <div className="ms-auto d-flex align-items-center gap-2">

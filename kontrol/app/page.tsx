@@ -8,6 +8,7 @@ const HOMES = [
   { resource: 'plan', href: '/plan/sources' },
   { resource: 'review', href: '/reviews' },
   { resource: 'position', href: '/positions' },
+  { resource: 'resolver', href: '/resolver' },
 ] as const
 
 export default async function HomePage() {

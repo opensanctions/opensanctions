@@ -28,6 +28,7 @@ export default async function RootLayout({ children }: Readonly<{ children: Reac
             plan={can(account, 'plan:read')}
             reviews={can(account, 'review:read')}
             positions={can(account, 'position:read')}
+            resolver={can(account, 'resolver:read')}
             accounts={can(account, 'account:read')}
           >
             {children}

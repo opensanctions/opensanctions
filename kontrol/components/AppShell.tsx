@@ -9,6 +9,8 @@ export interface ShellAccess {
   reviews: boolean
   /** Whether the account reads positions, and so gets that entry. */
   positions: boolean
+  /** Whether the account reads the resolver, and so gets that entry. */
+  resolver: boolean
   /** Whether the account manages accounts, and so gets that entry. */
   accounts: boolean
 }

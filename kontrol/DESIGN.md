@@ -187,6 +187,11 @@ every request, so a change takes effect at once.
   does.
 - **An operation returns rows, not a view.** An entity carries every decision that touches a member, live and
   deleted; which of them form the tree, which keep others apart and which are history is for the reader to say.
+- **How an entity reads is worked out apart from the page.** `lib/resolver/display.ts` turns an entity's rows into
+  the tree, the decisions against it and its history; the pages lay those out. The tree's parent and child come from
+  walking outwards from the canonical ID, since `target` and `source` only order a pair.
+- **A selected line is the URL's fragment**, so a link to a record inside an entity needs no parameter and the
+  browser does the scrolling. Which lines are open is the reader's and is not in the URL.
 - **Suggestions are not decisions.** `no_judgement` rows are left out everywhere but the decisions list, and there
   come only when asked for by name.
 - **The decisions list has no total.** It is a window on a large table read by scripts; counting it on every call

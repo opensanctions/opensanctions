@@ -362,6 +362,21 @@ $review-by-column: 184px;      // an account's name, which is an email address
 $review-source-column: 168px;
 $review-pane-min: 440px;       // the source and extraction panes sit side by side above twice this
 $review-pane-min-height: 320px;
+$resolver-table-min: 1100px;   // the resolver's tables scroll sideways below this
+$resolver-id-min: 320px;       // the least an ID keeps, indented under the ID it was joined to
+$resolver-note-column: 200px;
+$resolver-kind-column: 140px;  // what a line's record is: canonical, connector, stale
+$resolver-seen-column: 184px;  // a statement's first and last day
+$resolver-schema-column: 120px;
+$resolver-time-column: 140px;  // a time to the minute
+$resolver-count-column: 90px;
+$resolver-day-column: 100px;
+$resolver-toggle-column: 32px;
+$resolver-word-column: 200px;  // a judgement, or the judgements a pair went through
+$resolver-prop-column: 200px;
+$resolver-lang-column: 64px;
+$resolver-dataset-column: 200px;
+$resolver-id-input: 320px;     // the box an ID is pasted into
 $tab-underline: 2px;           // the line under a panel's selected tab
 
 // ── Mixins ───────────────────────────────────────────────────────────────────
