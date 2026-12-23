@@ -1,4 +1,4 @@
-title: "Canadian Listed Terrorist Entities"
+title: Canada Listed Terrorist Entities
 entry_point: crawler.py
 prefix: ca-lte
 coverage:
@@ -7,24 +7,22 @@ coverage:
   start: 2022-01-31
 load_statements: true
 summary: >-
-  The Canadian government's own list of people and organizations associated with
-  terrorism
+  Groups and individuals designated under the Criminal Code, whose property is frozen
 description: |
-  > The listing of an entity is a public means of identifying a group or individual as
-  > being associated with terrorism. The definition of an entity includes a person,
-  > group, trust, partnership or fund, or an unincorporated association or
-  > organization. The [Anti-Terrorism Act](https://laws-lois.justice.gc.ca/eng/acts/A-11.7/index.html)
-  > provides measures for the Government of Canada to create a list of entities.
+  The groups and individuals that the Government of Canada has listed as terrorist
+  entities under section 83.05 of the Criminal Code. The Governor in Council places an
+  entity on the list on the recommendation of the Minister of Public Safety, where there
+  are reasonable grounds to believe that it has knowingly carried out, attempted,
+  participated in or facilitated a terrorist activity, or knowingly acted on behalf of, at
+  the direction of or in association with such an entity. Each listing must be reviewed within five years of
+  its most recent review.
 
-  > It is not a crime to be listed. However, one of the consequences of being listed is
-  > that the entity's property can be the subject of seizure/restraint and/or forfeiture.
-  > In addition, institutions such as banks, brokerages, etc. are subject to
-  > reporting requirements with respect to an entity's property and must not allow
-  > those entities to access the property.  These institutions may not deal or
-  > otherwise dispose of the property. It is an offence to knowingly participate
-  > in or contribute to, directly or indirectly, any activity of a terrorist group.
-  > This participation is only an offence if its purpose is to enhance the ability of
-  > any terrorist group to facilitate or carry out a terrorist activity.
+  Being listed is not a crime, but the entity's property can be restrained, seized or
+  forfeited. Banks and other institutions must report its property, must not allow it to
+  access that property, and may not deal with or otherwise dispose of it.
+
+  The list contains current listings only. Entities removed from it, for example after a
+  review, are no longer included.
 url: https://www.publicsafety.gc.ca/cnt/ntnl-scrt/cntr-trrrsm/lstd-ntts/crrnt-lstd-ntts-en.aspx
 tags:
   - list.sanction
@@ -33,8 +31,10 @@ tags:
 publisher:
   name: "Public Safety Canada"
   description: |
-    The list is composed by the Minister of Public Safety, and approved by the
-    Governor in Council.
+    The federal department that coordinates the work of the federal departments and
+    agencies responsible for national security and the safety of Canadians, including
+    counter-terrorism. Its Minister recommends entities for listing to the
+    Governor in Council, which decides on each listing.
   country: ca
   url: https://www.publicsafety.gc.ca/index-en.aspx
   official: true
