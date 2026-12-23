@@ -8,6 +8,16 @@ from zavod.extract.zyte_api import fetch_html
 
 FCA_URL = "https://www.fca.org.uk/"
 
+# How the FCA marks clones in titles, as opposed to a firm called "Clone Capital".
+CLONE_PHRASES = (
+    "(clone)",
+    "- clone",
+    "clone of",
+    "clones of",
+    "clone firm",
+    "clone fca",
+    "cloned",
+)
 # Prefixes of the standard FCA disclaimer that ends the firm details.
 DISCLAIMERS = (
     "Some firms may",
@@ -119,8 +129,10 @@ def crawl_item(context: Context, item: _Element) -> None:
     entity.add("topics", "reg.warn")
     # Older pages flag clones only in the title; check raw_name, as suffixes_strip
     # removes common annotations like "(Clone of FCA authorised firm)" from title.
-    if "clone" in raw_name.lower():
+    if any(phrase in raw_name.lower() for phrase in CLONE_PHRASES):
         entity.add("topics", "corp.clone")
+    elif "clone" in raw_name.lower():
+        context.log.warning("Unclear whether title marks a clone", title=raw_name)
 
     crawl_details_page(context, entity, url)
 
