@@ -134,12 +134,10 @@ def crawl_additional_lists(context: Context) -> None:
             entity.id = context.make_id(name, country)
             entity.add("name", name)
             entity.add("country", country)
-            entity.add(
-                "citizenship", h.multi_split(row.pop("citizenship"), [";"]), quiet=True
-            )
-            entity.add("birthDate", h.multi_split(row.pop("dob"), [";"]), quiet=True)
-            entity.add("idNumber", row.pop("idNumber"), quiet=True)
-            entity.add("gender", row.pop("gender"), quiet=True)
+            entity.add("citizenship", h.multi_split(row.pop("citizenship"), [";"]))
+            entity.add("birthDate", h.multi_split(row.pop("dob"), [";"]))
+            entity.add("idNumber", row.pop("idNumber"))
+            entity.add("gender", row.pop("gender"))
 
             sanction = h.make_sanction(
                 context, entity, program_key=row.pop("program_key")
