@@ -1,7 +1,9 @@
 # kontrol
 
-Management interface for the OpenSanctions data pipeline. Today it covers dataset inclusion planning: which sources
-exist or are wanted, which customers asked for them, and where each one stands.
+Management interface for the OpenSanctions data pipeline: planning which sources to publish and who asked for them,
+categorising the positions crawlers find, and reviewing extraction results.
+
+Why it is built the way it is, from the areas to accounts and the two databases, is in [DESIGN.md](DESIGN.md).
 
 ## Setup
 
@@ -66,7 +68,7 @@ npm run account -- rotate crawler                       # prints a new one
 KONTROL_DEV_USER=you@example.org npm run dev
 ```
 
-Environment, all read in `lib/settings.ts`:
+Environment, all read in `lib/core/settings.ts`:
 
 - `KONTROL_DATABASE_URL`: PostgreSQL connection string (default `postgresql://localhost/kontrol`).
 - `ZAVOD_DATABASE_URI` (optional): PostgreSQL connection string of zavod's database, where positions live. kontrol
@@ -81,20 +83,6 @@ Environment, all read in `lib/settings.ts`:
 - `HUBSPOT_API_KEY` (optional): HubSpot private app token, needed for company lookup and for signals on companies that aren't cached yet.
 - `HUBSPOT_PORTAL_ID` (optional): id of the HubSpot portal; customer pages link to the company's HubSpot record
   when it is set.
-
-## Layout
-
-Code is divided into areas, and `npm run check-areas` keeps their imports apart:
-
-- `lib/core/`: database, authentication, the route and action adapters, errors, shared schema helpers, the OpenAPI
-  builder. Imports no area.
-- `lib/datasets/`: the mirror of the catalogs. Imports only `core`.
-- `lib/plan/`: sources, links, signals, customers and the sync. Imports `core` and `datasets`.
-- `lib/positions/`: positions in zavod's database and how they are categorised. Imports only `core`.
-- `lib/operations.ts` composes the areas' API operations.
-
-Pages and API routes follow the same names: `app/plan/…` with `/api/plan/…`, `app/positions` with
-`/api/positions/…`, and `/api/datasets/…`.
 
 ## Tests
 

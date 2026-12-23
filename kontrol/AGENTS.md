@@ -10,6 +10,8 @@ This block is written and re-added by `next dev` — verify at `node_modules/nex
 
 These rules say how new code is written. Existing code that departs from them is pointed out, not refactored, unless the task asks for it.
 
+The reasons behind them are in [DESIGN.md](DESIGN.md); read it before changing how areas, operations, accounts or the databases work.
+
 ## Architecture
 
 - Every operation is a `lib/` function taking schema-parsed input and returning a schema type; route handlers and server actions only adapt it, and every read or write the UI makes is also an API endpoint.

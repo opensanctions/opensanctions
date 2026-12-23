@@ -1,13 +1,13 @@
 ---
 description: Deployment of kontrol — one image in Artifact Registry, test and prod on Cloud Run in operations/tf/intranet, deploys from the build workflow keyed on GitHub environments, schema migrations on rollout, the move from gosplan and zavod UI and what is deleted after it, the sync job, and keeping vulnerability exposure down
-date: 2026-12-22
+date: 2026-12-23
 tags: [kontrol, deployment, terraform, cloud-run, github-environments, workload-identity, migrations, sync, security]
 ---
 
 # Deployment
 
 How kontrol is built, deployed and kept patched. The order of the work is in
-`roadmap.md` (stage 3 onward); the databases are in `database.md`.
+`roadmap.md`; why kontrol has two databases is in `kontrol/DESIGN.md`.
 
 ## Shape
 
