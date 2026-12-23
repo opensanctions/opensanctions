@@ -111,19 +111,20 @@ Every caller is an account, and every write is attributed to one.
   crawler.
 
 A permission is an action, `read` or `write`, on a whole resource: `plan`, `dataset`, `review`, `position`,
-`account`. Roles map to permissions in `lib/core/authz.ts` and nowhere else; an account stores role names, read on
+`resolver`, `account`. Roles map to permissions in `lib/core/authz.ts` and nowhere else; an account stores role names, read on
 every request, so a change takes effect at once.
 
 - **Editor roles only write.** Reading is two roles: `plan-viewer` for planning, which holds customers, and
   `data-viewer` for reviews, positions and the resolver, so a job that reviews data need not read customers. Both read
   `dataset`, which is only what the catalogs say. A user holds both from their first sign-in; a job holds what
   it is given.
-- **`dataset` has no editor role.** Only the sync writes it.
+- **`dataset` and `resolver` have no editor role.** Only the sync writes the first, and kontrol only reads the
+  second.
 - **Reading the wider world can be a write.** Looking up HubSpot companies is a `GET` that needs `plan:write`: it
   calls HubSpot and fills the company cache.
 - **Roles are free**: any non-empty set. A page whose area the account cannot read says so, and a control it
-  cannot use is shown disabled with the role it needs, so people learn what to ask for. Lockout is done by
-  disabling, not by removing the viewer roles.
+  cannot use is shown disabled with the role it needs, so people learn what to ask for. An account that does not
+  read planning opens on the first area it reads. Lockout is done by disabling, not by removing the viewer roles.
 - **kontrol is never without an enabled admin.** The change that would remove the last one is refused, under a
   lock so two changes cannot do it together. A job never holds `admin`. The first admin is granted by an operator
   with `npm run account`, so signing in first confers nothing.
@@ -173,7 +174,8 @@ every request, so a change takes effect at once.
   name is refused at any depth, because the schemas crawlers produce leave objects open and the crawler's model
   would drop an unknown field silently: a typo in a field name would otherwise look saved and be lost.
 - **The next review is in the caller's own order**, a hash of the account's name and the review's key. Two people
-  reviewing one dataset then rarely open the same review, with nothing stored to assign work.
+  reviewing one dataset then rarely open the same review, with nothing stored to assign work. Asked without a
+  review to come from, it is the first in that order, which is how a walk starts on a screen and over the API.
 - **Counts and the next review cover the dataset's latest run only**; a review a crawler no longer produces stays
   readable and writable but is not work to do.
 - **A list row never carries the source document**, which can be large; only reading one review does.
@@ -184,7 +186,13 @@ every request, so a change takes effect at once.
   over live positive rows; the largest is chosen by `lib/core/nomenklatura.ts`, so the database's collation cannot
   name a different canonical than nomenklatura does. Statements are ordered the same way, for the same reason.
 - **Any ID answers with its entity**, and the answer says which ID stands for it. The API never redirects; a page
-  does.
+  does. An ID is known when a decision, live or deleted, mentions it or a statement has it as `entity_id`; one
+  joined to nothing is an entity of one.
+- **An entity is its ID.** Names are visible only as statements: there is no caption and no search by name, and
+  the way in is an ID copied from somewhere else.
+- **An entity comes whole, without paging.** Measured on the statement table in December 2026, no entity reaches
+  2,048 statements and the most source records in one is 145, so members and statements fit one answer and one
+  page.
 - **An operation returns rows, not a view.** An entity carries every decision that touches a member, live and
   deleted; which of them form the tree, which keep others apart and which are history is for the reader to say.
 - **How an entity reads is worked out apart from the page.** `lib/resolver/display.ts` turns an entity's rows into
