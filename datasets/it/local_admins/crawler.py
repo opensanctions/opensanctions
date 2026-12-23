@@ -6,6 +6,7 @@ from dataclasses import dataclass, field
 from pathlib import Path
 
 from datapatch import Result
+from normality import squash_spaces
 from rigour.mime.types import CSV
 
 from zavod import Context, Entity
@@ -107,7 +108,9 @@ def read_rows(context: Context, path: Path, titles: int) -> Iterator[dict[str, s
         header.append(res.value)
     for cells in reader:
         assert len(cells) == len(header), (path.name, cells)
-        yield dict(zip(header, cells))
+        # Squashed: names with doubled spaces would otherwise split a person, and
+        # professions carry line breaks.
+        yield {col: squash_spaces(cell) for col, cell in zip(header, cells)}
 
 
 def get_position(
