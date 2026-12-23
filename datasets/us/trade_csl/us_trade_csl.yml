@@ -26,9 +26,12 @@ description: |
     International Traffic in Arms Regulations (ITAR).
   * Department of the Treasury, Office of Foreign Assets Control (OFAC): the
     [Specially Designated Nationals (SDN) List](/datasets/us_ofac_sdn/) and the
-    [non-SDN sanctions lists](/datasets/us_ofac_cons/), such as the Foreign Sanctions
-    Evaders, Sectoral Sanctions Identifications and Non-SDN Chinese Military-Industrial
-    Complex Companies lists.
+    [non-SDN sanctions lists](/datasets/us_ofac_cons/): the Foreign Sanctions Evaders
+    (FSE), Sectoral Sanctions Identifications (SSI), Non-SDN Palestinian Legislative
+    Council (NS-PLC), Non-SDN Chinese Military-Industrial Complex Companies (NS-CMIC)
+    and Non-SDN Menu-Based Sanctions (NS-MBS) lists, and the list of foreign financial
+    institutions subject to correspondent account or payable-through account sanctions
+    (CAPTA).
 
   The official record of these restrictions is their publication in the Federal Register
   and on the lists maintained by each department.
