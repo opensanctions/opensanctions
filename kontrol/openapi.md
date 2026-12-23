@@ -1,11 +1,12 @@
-kontrol is OpenSanctions' management interface for its data pipeline. Developers, the data manager, the product manager and customer success use it, often through an agent session working alongside them. It has four areas, which share nothing but a dataset's name:
+kontrol is OpenSanctions' management interface for its data pipeline. Developers, the data manager, the product manager and customer success use it, often through an agent session working alongside them. It has five areas, which share nothing but a dataset's name:
 
 - **Planning**, under `/api/plan/`: which data sources OpenSanctions publishes or might publish, which customers asked for them, and where each one stands.
 - **Datasets**, under `/api/datasets/`: what the catalogs say about each published dataset.
 - **Positions**, under `/api/positions`: the public offices crawlers have found, and whether holding one makes a person politically exposed.
 - **Reviews**, under `/api/reviews/`: extraction results that a crawler wants a person to check before it uses them.
+- **Resolver**, under `/api/resolver/`: which records are one entity, the decisions that say so, and what each record states. Read-only.
 
-Every request needs an account's API secret as a bearer token, and every write is attributed to that account. `GET /api/me` says which account a secret belongs to and what it may do. Reading planning needs the role `plan-viewer`, reading reviews and positions the role `data-viewer`, changing planning the role `plan-editor`, changing positions the role `position-editor`, changing reviews the role `review-editor`; each operation says what it requires, and answers 403 to an account without it. A user's secret is suspended while they haven't signed in to the web UI for over two weeks; signing in again revives it. Wherever a response names who did something, it is the account's name; `sync` is the sync. Bodies are JSON, and every non-2xx response is `{"error": "..."}`. Source, signal and event ids are integers; companies are identified by their HubSpot company id, a string of digits.
+Every request needs an account's API secret as a bearer token, and every write is attributed to that account. `GET /api/me` says which account a secret belongs to and what it may do. Reading planning needs the role `plan-viewer`, reading reviews, positions and the resolver the role `data-viewer`, changing planning the role `plan-editor`, changing positions the role `position-editor`, changing reviews the role `review-editor`; each operation says what it requires, and answers 403 to an account without it. A user's secret is suspended while they haven't signed in to the web UI for over two weeks; signing in again revives it. Wherever a response names who did something, it is the account's name; `sync` is the sync. Bodies are JSON, and every non-2xx response is `{"error": "..."}`. Source, signal and event ids are integers; companies are identified by their HubSpot company id, a string of digits.
 
 ## Planning model
 
@@ -90,3 +91,15 @@ To work through a dataset:
 5. `GET /api/reviews/datasets/{dataset}/next?after={key}` gives the key of the next review to do, in an order of the account's own; its key is null when none is left.
 
 The last save wins, so read a review just before changing it. A crawler run resets a review whose source document and extraction have both changed, and the review is then to do again.
+
+## Resolver
+
+OpenSanctions merges records about the same person, company or vessel from many datasets into one entity. The resolver holds the **decisions** behind that: each is a judgement on a pair of IDs, `positive` (the same), `negative` (different) or `unsure`. The IDs joined by live positive decisions are one **entity**, and the largest of them is its **canonical ID**: a Wikidata QID before a generated `NK-` ID before the ID of a source record. A **statement** is one value of one property of one source record. Everything here is read-only.
+
+A pair has no direction: `target` is only the larger of the two IDs. A decision is never edited; changing one sets `deleted_at` on the row and adds a new row made at the same moment, and removing one only sets `deleted_at`. Times in decisions are ISO 8601 strings in UTC.
+
+To look at one entity, get `/api/resolver/entities/{id}` with any ID. `canonical_id` is the ID that stands for it, `members` every ID in it, and `decisions` every positive, negative and unsure row that touches a member, live and deleted. The live positive ones are what holds the entity together. A live negative or unsure one names in `other_id` the ID kept apart and in `other_canonical_id` the entity that ID is in. A member whose `loaded_as` holds another ID than `canonical_id` has statements that were loaded before the resolver last changed. An ID that is joined to nothing is an entity of one; an ID nothing mentions is a 404.
+
+To read what its records say, get `/api/resolver/entities/{id}/statements`, optionally with `dataset` or `prop`. The statements of all members come at once.
+
+To analyse decisions across entities, page through `/api/resolver/decisions` with `limit` up to 10000 and a growing `offset`, until a page comes back shorter than its limit; there is no total. Filter by `id` (either side of the pair), `target`, `source`, `judgement`, `user` and `state` (`live`, `deleted`, `all`). Rows with the judgement `no_judgement` are a matcher's suggestions with a `score`, not decisions; they come only with `judgement=no_judgement`.

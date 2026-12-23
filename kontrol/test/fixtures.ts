@@ -3,6 +3,8 @@ import { vi } from 'vitest'
 import type { Account } from '../lib/core/db.ts'
 import { getDb } from '../lib/core/db.ts'
 import { signIn } from '../lib/core/accounts.ts'
+import { compareIds } from '../lib/core/nomenklatura.ts'
+import type { Judgement } from '../lib/core/nomenklatura.ts'
 
 export const db = getDb
 
@@ -217,4 +219,63 @@ export async function makeReview(
       INSERT INTO review_entity (dataset, review_key, entity_id, last_seen_version)
       VALUES (${dataset}, ${key}, ${entity}, ${version})`.execute(getDb())
   }
+}
+
+/** Insert a row of the resolver as nomenklatura would store it: the larger ID of the pair as its target. */
+export async function makeDecision(
+  a: string,
+  b: string,
+  judgement: Judgement = 'positive',
+  fields: { user?: string; created_at?: string; deleted_at?: string; score?: number } = {},
+): Promise<void> {
+  const [source, target] = [a, b].sort(compareIds)
+  await sql`
+    INSERT INTO resolver (target, source, judgement, score, "user", created_at, deleted_at)
+    VALUES (
+      ${target},
+      ${source},
+      ${judgement},
+      ${fields.score ?? null},
+      ${fields.user ?? 'ada@example.org'},
+      ${fields.created_at ?? '2026-01-01T12:00:00'},
+      ${fields.deleted_at ?? null}
+    )`.execute(getDb())
+}
+
+/** Insert one statement of a source record; the property `id` stands for the record itself and when it was seen. */
+export async function makeStatement(
+  entityId: string,
+  prop: string,
+  value: string,
+  fields: {
+    dataset?: string
+    schema?: string
+    canonical_id?: string
+    prop_type?: string
+    lang?: string
+    original_value?: string
+    external?: boolean
+    first_seen?: string
+    last_seen?: string
+  } = {},
+): Promise<void> {
+  const dataset = fields.dataset ?? 'xx_list'
+  await sql`
+    INSERT INTO statement (id, entity_id, canonical_id, prop, prop_type, schema, value, original_value, dataset, lang,
+                           external, first_seen, last_seen)
+    VALUES (
+      ${[dataset, entityId, prop, value].join(':')},
+      ${entityId},
+      ${fields.canonical_id ?? entityId},
+      ${prop},
+      ${fields.prop_type ?? 'string'},
+      ${fields.schema ?? 'Person'},
+      ${value},
+      ${fields.original_value ?? null},
+      ${dataset},
+      ${fields.lang ?? null},
+      ${fields.external ?? false},
+      ${fields.first_seen ?? '2026-01-01 00:00:00'}::timestamp,
+      ${fields.last_seen ?? '2026-06-01 00:00:00'}::timestamp
+    )`.execute(getDb())
 }

@@ -15,6 +15,7 @@ can be added beside them.
 | **Datasets** | What exists? | dataset | the dataset's `.yml`, published in the catalogs; mirrored here | the sync only |
 | **Reviews** | Which extraction results need a human? | review | zavod's database | crawlers, then reviewers |
 | **Positions** | Which positions make a PEP? | position | zavod's database | crawlers, then reviewers |
+| **Resolver** | Which records are one entity, and who decided? | decision, entity, statement | zavod's database | nomenklatura; kontrol only reads |
 
 Accounts are not an area; they belong to `core`.
 
@@ -41,6 +42,7 @@ Code follows the areas, and `npm run check-areas` keeps their imports apart:
 - `lib/datasets/`: the mirror of the catalogs. Imports only `core`.
 - `lib/plan/`: sources, links, signals, customers and the sync. Imports `core` and `datasets`.
 - `lib/positions/`, `lib/reviews/`: rows of zavod's database and how they are changed. Each imports only `core`.
+- `lib/resolver/`: nomenklatura's decisions and statements in zavod's database, read only. Imports only `core`.
 - `lib/operations.ts` composes the areas' API operations.
 
 Pages, routes, components and stylesheets carry the same names: `app/<area>/`, `app/api/<area>/`,
@@ -113,7 +115,7 @@ A permission is an action, `read` or `write`, on a whole resource: `plan`, `data
 every request, so a change takes effect at once.
 
 - **Editor roles only write.** Reading is two roles: `plan-viewer` for planning, which holds customers, and
-  `data-viewer` for reviews and positions, so a job that reviews data need not read customers. Both read
+  `data-viewer` for reviews, positions and the resolver, so a job that reviews data need not read customers. Both read
   `dataset`, which is only what the catalogs say. A user holds both from their first sign-in; a job holds what
   it is given.
 - **`dataset` has no editor role.** Only the sync writes it.
@@ -175,6 +177,20 @@ every request, so a change takes effect at once.
 - **Counts and the next review cover the dataset's latest run only**; a review a crawler no longer produces stays
   readable and writable but is not work to do.
 - **A list row never carries the source document**, which can be large; only reading one review does.
+
+### Resolver
+
+- **The canonical ID is picked in kontrol, not in SQL.** The members of an entity come from one recursive query
+  over live positive rows; the largest is chosen by `lib/core/nomenklatura.ts`, so the database's collation cannot
+  name a different canonical than nomenklatura does. Statements are ordered the same way, for the same reason.
+- **Any ID answers with its entity**, and the answer says which ID stands for it. The API never redirects; a page
+  does.
+- **An operation returns rows, not a view.** An entity carries every decision that touches a member, live and
+  deleted; which of them form the tree, which keep others apart and which are history is for the reader to say.
+- **Suggestions are not decisions.** `no_judgement` rows are left out everywhere but the decisions list, and there
+  come only when asked for by name.
+- **The decisions list has no total.** It is a window on a large table read by scripts; counting it on every call
+  would cost more than the page.
 
 ## State
 

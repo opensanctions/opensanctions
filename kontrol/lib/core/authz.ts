@@ -1,7 +1,7 @@
 import type { Account } from './db.ts'
 import { ForbiddenError } from './errors.ts'
 
-export const RESOURCES = ['plan', 'dataset', 'review', 'position', 'account'] as const
+export const RESOURCES = ['plan', 'dataset', 'review', 'position', 'resolver', 'account'] as const
 export type Resource = (typeof RESOURCES)[number]
 
 export const ACTIONS = ['read', 'write'] as const
@@ -32,9 +32,9 @@ export const ROLES: Record<string, { grants: Permission[]; group: RoleGroup; not
     note: 'Planning: sources, signals and customers',
   },
   'data-viewer': {
-    grants: ['review:read', 'position:read', 'dataset:read'],
+    grants: ['review:read', 'position:read', 'resolver:read', 'dataset:read'],
     group: 'Read',
-    note: 'Reviews and positions',
+    note: 'Reviews, positions and the resolver',
   },
   'plan-editor': {
     grants: ['plan:write'],

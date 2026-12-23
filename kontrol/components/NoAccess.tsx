@@ -7,6 +7,7 @@ const AREAS: Record<Resource, string> = {
   dataset: 'datasets',
   review: 'reviews',
   position: 'positions',
+  resolver: 'the resolver',
   account: 'accounts',
 }
 

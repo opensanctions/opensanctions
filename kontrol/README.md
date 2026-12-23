@@ -40,7 +40,7 @@ What an account may do is the union of what its roles grant (`lib/core/authz.ts`
 | Role | Grants |
 | --- | --- |
 | `plan-viewer` | read planning: sources, signals, customers |
-| `data-viewer` | read reviews and positions |
+| `data-viewer` | read reviews, positions and the resolver |
 | `plan-editor` | write planning: sources, links, signals, aliases, territories, merges, the sync, HubSpot company lookup |
 | `position-editor` | write positions: the PEP decision, scope and roles |
 | `review-editor` | write reviews: correct and accept extraction results |

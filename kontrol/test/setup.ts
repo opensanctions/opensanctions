@@ -12,7 +12,7 @@ const { getDb } = await import('../lib/core/db.ts')
 const { closeZavodDb } = await import('../lib/core/zavod.ts')
 
 beforeEach(async () => {
-  await sql`TRUNCATE account, dataset, plan_source, plan_dataset_link, plan_issue, plan_signal, plan_company, plan_territory, plan_alias, plan_event, position, review, review_entity RESTART IDENTITY CASCADE`.execute(
+  await sql`TRUNCATE account, dataset, plan_source, plan_dataset_link, plan_issue, plan_signal, plan_company, plan_territory, plan_alias, plan_event, position, review, review_entity, resolver, statement RESTART IDENTITY CASCADE`.execute(
     getDb(),
   )
 })

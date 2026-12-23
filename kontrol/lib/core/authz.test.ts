@@ -4,7 +4,7 @@ import { ForbiddenError } from './errors.ts'
 
 test.each([
   { role: 'plan-viewer', grants: ['plan:read', 'dataset:read'] },
-  { role: 'data-viewer', grants: ['review:read', 'position:read', 'dataset:read'] },
+  { role: 'data-viewer', grants: ['review:read', 'position:read', 'resolver:read', 'dataset:read'] },
   { role: 'plan-editor', grants: ['plan:write'] },
   { role: 'review-editor', grants: ['review:write'] },
   { role: 'position-editor', grants: ['position:write'] },
@@ -19,6 +19,8 @@ test.each([
       'review:write',
       'position:read',
       'position:write',
+      'resolver:read',
+      'resolver:write',
       'account:read',
       'account:write',
     ],
