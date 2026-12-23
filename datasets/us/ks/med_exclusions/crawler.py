@@ -24,9 +24,7 @@ def crawl_item(row: dict[str, str | None], context: Context) -> None:
     termination_date = row.pop("termination_date")
     comments = row.pop("comments")
     entity = context.make("LegalEntity")
-    # TODO: Re-key based on raw_names, for now we ignore the type error
-    # to avoid the re-key.
-    entity.id = context.make_id(names, row.get("npi"))  # type: ignore
+    entity.id = context.make_id(names_raw, npi)
 
     entity.add("name", names)
     entity.add("alias", h.multi_split(dba, [" / ", ", "]))
