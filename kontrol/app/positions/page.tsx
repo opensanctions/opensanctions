@@ -125,11 +125,13 @@ export default async function PositionsPage({ searchParams }: PageProps<'/positi
         ) : (
           <FilterMenu
             label="Topic"
-            options={facets.topics.map((topic) => ({
-              label: topicWord(topic.value),
-              count: topic.count,
-              href: go({ topic: topic.value }),
-            }))}
+            options={[...facets.topics]
+              .sort((a, b) => b.count - a.count)
+              .map((topic) => ({
+                label: topicWord(topic.value),
+                count: topic.count,
+                href: go({ topic: topic.value }),
+              }))}
           />
         )}
       </FilterBar>
