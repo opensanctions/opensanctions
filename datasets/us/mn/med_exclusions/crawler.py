@@ -8,12 +8,13 @@ from zavod.extract.zyte_api import fetch_html, fetch_resource
 
 def crawl_item(row: dict[str, str | None], context: Context) -> None:
     is_company = "practice_name" in row
+    zip_code = row.pop("zip_code")
 
     address = h.make_address(
         context,
         city=row.pop("city"),
         state=row.pop("state"),
-        postal_code=row.pop("zip_code"),
+        postal_code=zip_code,
         country_code="US",
         street=row.pop("address_line1"),
         street2=row.pop("address_line2"),
@@ -23,7 +24,7 @@ def crawl_item(row: dict[str, str | None], context: Context) -> None:
         entity = context.make("Company")
         entity.id = context.make_id(
             row.get("practice_name"),
-            row.get("zip_code"),
+            zip_code,
         )
         entity.add("name", row.pop("practice_name"))
     else:
@@ -32,7 +33,7 @@ def crawl_item(row: dict[str, str | None], context: Context) -> None:
             row.get("first_name"),
             row.get("middle_name"),
             row.get("last_name"),
-            row.get("zip_code"),
+            zip_code,
         )
         h.apply_name(
             entity,
