@@ -283,7 +283,7 @@ def crawl(context: Context) -> None:
         cache_days=1,
     )
     index_main = h.xpath_element(index_doc, ".//main")
-    h.assert_dom_hash(index_main, "a562fdddefe9b47fcd09b3182782a6d245bb37df")
+    h.assert_dom_hash(index_main, "855204d70de4d40e9d184b2efc528284fdeed189")
     # LIST OF LEGAL ENTITIES OR OTHER ORGANIZATIONS WITHOUT LEGAL PERSONAL STATUS THAT ARE OWNED
     # OR CONTROLLED BY A SANCTIONED ENTITY
     crawl_controllers_list(context)
