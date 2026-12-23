@@ -5,10 +5,10 @@ from pathlib import Path
 from lxml import html
 from lxml.html import HtmlElement
 from rigour.mime.types import HTML
-from zavod.extract import zyte_api
 
 from zavod import Context
 from zavod import helpers as h
+from zavod.extract import zyte_api
 
 LOCAL_PATH = Path(__file__).parent
 IN_BRACKETS = re.compile(r"\(([^\)]*)\)")
@@ -16,7 +16,6 @@ PROGRAM_KEY = "SG-TSFA2002"
 DOB = "Date of Birth:"
 PASSPORT = "Passport No."
 ADDITIONAL_LISTS_PAGE_URL = "https://www.mas.gov.sg/regulation/anti-money-laundering/targeted-financial-sanctions"
-ADDITIONAL_LISTS_DATA_URL = "https://docs.google.com/spreadsheets/d/e/2PACX-1vRb11upZ07FLqPyMrglwkgBFfnBUaRgzmSS6m4l7jKRzvsEcYfikz7tdZb-NmeA-1Eh4p1-Ls2-lc-D/pub?gid=0&single=true&output=csv"
 OTHER_MEASURES_HASHES = {
     "https://www.mas.gov.sg/regulation/notices/notice-snr-n01-1": "a8ce0ccfb530a4ec87310c851579718dfa6ce79b",
     "https://www.mas.gov.sg/regulation/notices/notice-snr-n03": "c1bea2e00ee5cae6137d7681157f9deac922cec8",
@@ -87,8 +86,7 @@ def crawl_terrorism_act(context: Context) -> None:
 
 
 def crawl_additional_lists(context: Context) -> None:
-    # Check if they've added any measures/regimes and update
-    # https://docs.google.com/spreadsheets/d/1aDFamdLabhba67A-TGSqlMdB5j4zV7h96DRKAUPkbvI/edit?gid=0#gid=0
+    # Check if they've added any measures/regimes and update mas_financial_measures.csv
     # At the time of writing there's an "Other Financial Measures" section
     # with link to a page on "Financial measures in relation to Russia".
     validator = ".//*[contains(text(), 'Targeted Financial Sanctions')]"
@@ -128,8 +126,7 @@ def crawl_additional_lists(context: Context) -> None:
     # Check if we found all the expected other measures links
     assert len(OTHER_MEASURES_HASHES) == 0, OTHER_MEASURES_HASHES.keys()
 
-    path = context.fetch_resource("source.csv", ADDITIONAL_LISTS_DATA_URL)
-    with open(path) as f:
+    with open(LOCAL_PATH / "mas_financial_measures.csv") as f:
         for row in DictReader(f):
             name = row.pop("name")
             country = row.pop("country")
