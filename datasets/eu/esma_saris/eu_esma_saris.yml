@@ -56,6 +56,22 @@ assertions:
       Organization: 3900
 
 lookups:
+  type.name:
+    options:
+      # The register publishes these names with U+FFFD in place of the original
+      # characters.
+      - match: "BCRE \uFFFD BRACK CAPITAL REAL ESTATE INVESTMENTS N.V."
+        value: "BCRE - BRACK CAPITAL REAL ESTATE INVESTMENTS N.V."
+      - match: "HELLENIC BANK PUBLIC COMPANY LTD \uFFFD CONVERTIBLE CAPITAL SECURITIES 1"
+        value: "HELLENIC BANK PUBLIC COMPANY LTD - CONVERTIBLE CAPITAL SECURITIES 1"
+      - match: "HELLENIC BANK PUBLIC COMPANY LTD \uFFFD CONVERTIBLE CAPITAL SECURITIES 2"
+        value: "HELLENIC BANK PUBLIC COMPANY LTD - CONVERTIBLE CAPITAL SECURITIES 2"
+      - match: "REHUB PLC \uFFFD Bonds 2028"
+        value: "REHUB PLC - Bonds 2028"
+      - match: "REHUB PLC \uFFFD Bonds 2030"
+        value: "REHUB PLC - Bonds 2030"
+      - match: "South East Europe Gaming \uFFFD\uFFFD\uFFFD\uFFFD\uFFFD\uFFFD \uFFFD\uFFFD\uFFFD\uFFFD\uFFFD\uFFFD\uFFFD\uFFFD\uFFFD \uFFFD\uFFFD"
+        value: "South East Europe Gaming"
   reason_topic:
     options:
       - match:

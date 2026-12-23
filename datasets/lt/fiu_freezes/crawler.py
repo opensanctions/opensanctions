@@ -11,6 +11,14 @@ from zavod.stateful.review import (
     review_extraction,
 )
 
+# TODO: remove after prod run
+# The published IDs of these companies contain row numbers that differ from the list.
+PUBLISHED_ROW_NUMBERS = {
+    "UAB „Valientė“": "17",
+    "UAB „Next Logistic“": "18",
+    "UAB „Litproduktai“": "19",
+}
+
 # The page also links XML and CSV exports of this list, but they only cover the
 # frozen entities themselves, not the sanctioned persons whose ownership or control
 # is the basis for the freeze. Those are only published in the HTML table.
@@ -214,12 +222,15 @@ def crawl_controllers_list(context: Context) -> None:
             "fizinio_ar_juridinio_asmens_kuriam_taikomos_tarptautines_sankcijos_ir_arba_nacionalines_ribojamosios_priemones_ir_kurio_nuosavybes_ar_kontroles_pagrindu_tokios_priemones_taikomos_kitam_subjektui_vardas_pavarde_arba_pavadinimas_ir_identifikaciniai_duomenys"
         )
 
+        registration_number = h.element_text(row.pop("identifikacinis_kodas"))
+
         company = context.make("Company")
-        company.id = context.make_slug(nr, company_name_raw)
+        company.id = context.make_slug(company_name_raw, registration_number)
+        # TODO: remove after prod run
+        published_nr = PUBLISHED_ROW_NUMBERS.get(company_name_raw, nr)
+        context.rekey(context.make_slug(published_nr, company_name_raw), company.id)
         company.add("name", company_name, original_value=company_name_raw)
-        company.add(
-            "registrationNumber", h.element_text(row.pop("identifikacinis_kodas"))
-        )
+        company.add("registrationNumber", registration_number)
         company.add("topics", "sanction")
         for prop, value in cleaning_props.items():
             company.add(prop, value)
@@ -270,7 +281,7 @@ def crawl_unsc_1373_list(context: Context) -> None:
         context.audit_data(data)
 
     main = h.xpath_element(doc, ".//main")
-    h.assert_dom_hash(main, "a0379f0455a3ab57f984573f6d2965e175a2d344")
+    h.assert_dom_hash(main, "6c9ac704bca11a72e9b83f5a3d3ff26f4f219a87")
 
 
 def crawl(context: Context) -> None:
@@ -283,7 +294,7 @@ def crawl(context: Context) -> None:
         cache_days=1,
     )
     index_main = h.xpath_element(index_doc, ".//main")
-    h.assert_dom_hash(index_main, "a562fdddefe9b47fcd09b3182782a6d245bb37df")
+    h.assert_dom_hash(index_main, "855204d70de4d40e9d184b2efc528284fdeed189")
     # LIST OF LEGAL ENTITIES OR OTHER ORGANIZATIONS WITHOUT LEGAL PERSONAL STATUS THAT ARE OWNED
     # OR CONTROLLED BY A SANCTIONED ENTITY
     crawl_controllers_list(context)

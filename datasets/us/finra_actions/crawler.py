@@ -25,11 +25,15 @@ Mitigations:
   been established.
 """
 
-from lxml.etree import _Element
+import re
+from html import unescape
 from secrets import token_urlsafe
 from urllib.parse import parse_qs, urlencode, urljoin, urlparse
 
-from zavod import Context, helpers as h
+from lxml.etree import _Element
+
+from zavod import Context
+from zavod import helpers as h
 from zavod.extract import zyte_api
 
 
@@ -44,7 +48,10 @@ def crawl_item(context: Context, row: dict[str, _Element]) -> None:
             context.log.warning("No name found, page structure may have changed")
             continue
         names.extend(h.split_comma_names(context, name))
-    case_summary = h.element_text(row.pop("case_summary"))
+    # The source escapes some summaries twice, so their text contains literal
+    # entities and paragraph tags.
+    case_summary = unescape(h.element_text(row.pop("case_summary")))
+    case_summary = re.sub(r"</?p>", "", case_summary)
     case_id_el = row.pop("case_id")
     case_id = h.element_text(case_id_el)
     source_url = case_id_el.get("href")

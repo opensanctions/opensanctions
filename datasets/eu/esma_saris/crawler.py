@@ -1,7 +1,7 @@
 from html import unescape
 from typing import Any
 
-from zavod import Context
+from zavod import Context, Entity
 from zavod import helpers as h
 
 PROGRAM_KEY = "EU-ESMA"
@@ -33,6 +33,13 @@ def fetch_records(context: Context) -> list[dict[str, Any]]:
     return list(records.values())
 
 
+def warn_broken_names(context: Context, entity: Entity) -> None:
+    """Warn about names with U+FFFD, which need a `type.name` lookup."""
+    for name in entity.get("name"):
+        if "\ufffd" in name:
+            context.log.warning("Name contains U+FFFD", entity_id=entity.id, name=name)
+
+
 def crawl(context: Context) -> None:
     for row in fetch_records(context):
         isin = row.pop("instrumentIdentifier")
@@ -44,6 +51,7 @@ def crawl(context: Context) -> None:
             continue
         # Unescape twice: the register double-escapes some names.
         entity.add("name", unescape(unescape(row.pop("instrumentFullName", isin))))
+        warn_broken_names(context, entity)
 
         sanction = h.make_sanction(
             context, entity, key=row.pop("id"), program_key=PROGRAM_KEY
@@ -73,6 +81,7 @@ def crawl(context: Context) -> None:
                 issuer.id = context.make_id(issuer_id)
             # Unescape twice: some names are double-escaped, e.g. `SP&amp;Oacute;ŁKA`.
             issuer.add("name", unescape(unescape(row.pop("issuerName", ""))))
+            warn_broken_names(context, issuer)
             context.emit(issuer)
             entity.add("issuer", issuer)
 
