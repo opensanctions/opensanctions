@@ -11,14 +11,6 @@ from zavod.stateful.review import (
     review_extraction,
 )
 
-# TODO: remove after prod run
-# The published IDs of these companies contain row numbers that differ from the list.
-PUBLISHED_ROW_NUMBERS = {
-    "UAB „Valientė“": "17",
-    "UAB „Next Logistic“": "18",
-    "UAB „Litproduktai“": "19",
-}
-
 # The page also links XML and CSV exports of this list, but they only cover the
 # frozen entities themselves, not the sanctioned persons whose ownership or control
 # is the basis for the freeze. Those are only published in the HTML table.
@@ -188,7 +180,6 @@ def crawl_controllers_list(context: Context) -> None:
     table = h.xpath_element(doc, './/div[@class="content-block"]//table')
     # Headers are in <td>, not <th>.
     for row in h.parse_html_table(table, header_tag="td"):
-        nr = h.element_text(row.pop("nr"))
         company_name_raw = h.element_text(
             row.pop(
                 "subjekto_kuriam_taikomos_finansines_sankcijos_vardas_pavarde_arba_pavadinimas"
@@ -226,9 +217,6 @@ def crawl_controllers_list(context: Context) -> None:
 
         company = context.make("Company")
         company.id = context.make_slug(company_name_raw, registration_number)
-        # TODO: remove after prod run
-        published_nr = PUBLISHED_ROW_NUMBERS.get(company_name_raw, nr)
-        context.rekey(context.make_slug(published_nr, company_name_raw), company.id)
         company.add("name", company_name, original_value=company_name_raw)
         company.add("registrationNumber", registration_number)
         company.add("topics", "sanction")
@@ -247,7 +235,7 @@ def crawl_controllers_list(context: Context) -> None:
         for item in controller_items:
             crawl_controller(context, item, company)
 
-        context.audit_data(row)
+        context.audit_data(row, ignore=["nr"])
 
 
 def crawl_unsc_1373_list(context: Context) -> None:
