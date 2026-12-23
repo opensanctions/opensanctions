@@ -82,6 +82,9 @@ class State:
     # earliest start date (ISO) they give, or None if one is listed without a start
     # date: the current files give no dates for presiding and deputy roles.
     held_now: dict[tuple[str | None, ...], str | None] = field(default_factory=dict)
+    # Jurisdiction labels, by (tier, codes) and by (tier, region code, name): the
+    # label from the newest source listing the jurisdiction.
+    areas: dict[tuple[str, ...], str] = field(default_factory=dict)
 
 
 def read_rows(context: Context, path: Path, titles: int) -> Iterator[dict[str, str]]:
@@ -145,13 +148,29 @@ def crawl_row(
     source: int,
 ) -> None:
     """Record what one row of the given source says about its mandates."""
+    codes = [row.pop("region_code")]
     if tier == "regione":
-        area = row.pop("region").title()
+        name = row.pop("region")
+        label = name.title()
     elif tier in ("provincia", "metro"):
-        area = row.pop("province").title()
+        codes.append(row.pop("province_code"))
+        name = row.pop("province")
+        label = name.title()
     else:
+        codes.extend([row.pop("province_code"), row.pop("municipality_code")])
+        name = row.pop("municipality")
         # Several municipalities share a name, so the province code disambiguates.
-        area = f"{row.pop('municipality').title()} ({row.pop('province_abbr')})"
+        label = f"{name.title()} ({row.pop('province_abbr')})"
+    # One label per jurisdiction across the sources, or its offices would split into
+    # positions under the old and new label, and a current mandate would also show
+    # as ended. A renamed municipality (Popoli, now Popoli Terme) keeps its codes; one
+    # moved to another province (Sardinia's reorganisations) gets new codes but keeps
+    # its name. Sources are read newest first, so either match finds the newest label.
+    by_code = (tier, *codes)
+    by_name = (tier, codes[0], name.upper())
+    area = state.areas.get(by_code) or state.areas.get(by_name) or label
+    state.areas.setdefault(by_code, area)
+    state.areas.setdefault(by_name, area)
 
     last_name = row.pop("last_name")
     first_name = row.pop("first_name")
@@ -281,11 +300,6 @@ def crawl_row(
             # the position is named after the jurisdiction's own name.
             "region",
             "province",
-            # The jurisdiction's codes; its position is named after the jurisdiction.
-            "region_code",
-            "province_code",
-            "municipality_code",
-            # Used only to tell apart municipalities that share a name.
             "province_abbr",
         ],
     )
