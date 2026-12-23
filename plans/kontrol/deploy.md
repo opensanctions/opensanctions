@@ -6,8 +6,8 @@ tags: [kontrol, deployment, terraform, cloud-run, github-environments, workload-
 
 # Deployment
 
-How kontrol is built, deployed and kept patched. The order of the work is in
-`roadmap.md`; why kontrol has two databases is in `kontrol/DESIGN.md`.
+How kontrol is built, deployed and kept patched. Why kontrol has two databases
+is in `kontrol/DESIGN.md`.
 
 ## Shape
 
@@ -139,13 +139,18 @@ A rollout, per environment, in this order:
   `kontrol-prod-clone`. That job reads gosplan's `DATABASE_URL` secret, granted
   to kontrol's prod runtime account for as long as the job exists.
 - First rollout of prod: clone, migrate, service. Of test: migrate from empty,
-  sync.
+  sync. Test never gets a copy of prod's plan data.
+- Until the switch, gosplan's sync keeps running on its own database and
+  kontrol's on its clone. People use kontrol for real reviews and positions,
+  which are the same data as zavod UI's, and read planning only: plan data in
+  kontrol is replaced at the switch.
 - The first admin is granted by `node scripts/account.ts grant …`, run once as a
   job execution.
 - The switch:
   1. stop gosplan's service and its scheduler;
   2. execute the clone job with `--replace`;
-  3. check, as `roadmap.md` lists;
+  3. check: sign in, save a review, edit a position, record a signal, call
+     `/api/me` with a secret, run the sync;
   4. replace the path matchers of plan.opensanctions.org and
      review.opensanctions.org with redirects to kontrol;
   5. re-point the agents.
@@ -232,6 +237,9 @@ Added with the deployment:
   has `/readyz/`.
 - Whether test being deployable by everyone with write access is acceptable once
   it reads the test ETL database and holds an OpenAI key.
+- Test and prod have separate account sets; whether that is wanted or a
+  nuisance.
+- Whether the final dump of gosplan's database is kept indefinitely or expires.
 
 ## Verification
 
