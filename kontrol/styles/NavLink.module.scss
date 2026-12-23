@@ -26,3 +26,27 @@
   border: 0;
   background: transparent;
 }
+
+// A link with a menu beside it reads as one entry: the halves never part or wrap, and light up together.
+.split {
+  display: inline-flex;
+  flex: none;
+  white-space: nowrap;
+  border-radius: $radius-sm;
+
+  &:hover {
+    background: $bg-muted;
+  }
+
+  .link:first-child {
+    padding-right: $sp-2;
+    border-top-right-radius: 0;
+    border-bottom-right-radius: 0;
+  }
+
+  .toggle {
+    padding: 0 $sp-8 0 $sp-2;
+    border-top-left-radius: 0;
+    border-bottom-left-radius: 0;
+  }
+}
