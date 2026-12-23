@@ -44,6 +44,11 @@ export function matchDatasets<Row extends { dataset: string }>(datasets: Row[], 
   return datasets.filter((row) => row.dataset.includes(text))
 }
 
+/** Where an account starts on a dataset's reviews: the address that opens its first review to do. */
+export function startHref(dataset: string): string {
+  return `/reviews/${encodeURIComponent(dataset)}/start`
+}
+
 /** Shorten a review's key, a 40-character hash, to its two ends. */
 export function shortKey(key: string): string {
   return key.length > 23 ? `${key.slice(0, 10)}…${key.slice(-10)}` : key

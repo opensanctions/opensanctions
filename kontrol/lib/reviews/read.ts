@@ -120,7 +120,7 @@ export async function getReview(db: Kysely<ZavodDatabase>, dataset: string, key:
 }
 
 /**
- * Find the review to do after a given one, or null when none is left.
+ * Find the review to do after a given one, or the first to do when none is given; null when none is left.
  *
  * Each account walks a dataset's reviews in an order of its own, so two reviewers rarely meet on one review, and a
  * review skipped comes back only after all the others.
@@ -128,7 +128,7 @@ export async function getReview(db: Kysely<ZavodDatabase>, dataset: string, key:
 export async function nextReviewKey(
   db: Kysely<ZavodDatabase>,
   dataset: string,
-  after: string,
+  after: string | undefined,
   account: Pick<Account, 'name'>,
 ): Promise<string | null> {
   const place = (key: unknown) => sql<string>`md5(${account.name} || ${key})`
@@ -139,7 +139,7 @@ export async function nextReviewKey(
     .where('deleted_at', 'is', null)
     .where('accepted', '=', false)
     .where('last_seen_version', '=', latestVersion(db, dataset))
-    .orderBy(sql`${place(sql.ref('key'))} > ${place(after)}`, 'desc')
+    .$if(after !== undefined, (query) => query.orderBy(sql`${place(sql.ref('key'))} > ${place(after)}`, 'desc'))
     .orderBy(place(sql.ref('key')))
     .limit(1)
     .executeTakeFirst()

@@ -1,5 +1,6 @@
 import Link from 'next/link'
 import { Table } from 'react-bootstrap'
+import { PlayFill } from 'react-bootstrap-icons'
 
 import Code from '@/components/Code'
 import EmptyState from '@/components/EmptyState'
@@ -20,7 +21,7 @@ import { formatCount, hostname } from '@/lib/core/format'
 import { parse } from '@/lib/core/schemas'
 import { viewHref } from '@/lib/core/view'
 import { zavodForPage } from '@/lib/core/zavod'
-import { shortKey } from '@/lib/reviews/display'
+import { shortKey, startHref } from '@/lib/reviews/display'
 import { listReviews, reviewDatasets } from '@/lib/reviews/read'
 import { ReviewListQuery } from '@/lib/reviews/schemas'
 import styles from '@/styles/reviews/Reviews.module.scss'
@@ -60,7 +61,13 @@ export default async function ReviewDatasetPage({ params, searchParams }: PagePr
         title={dataset}
         parents={[REVIEWS_CRUMB]}
         meta={stats && `${formatCount(stats.todo)} to review of ${formatCount(stats.total)}`}
-      />
+      >
+        {stats && stats.todo > 0 && !access.locked && (
+          <Link href={startHref(dataset)} className="btn btn-primary" prefetch={false}>
+            <PlayFill aria-hidden="true" /> Start reviews
+          </Link>
+        )}
+      </Toolbar>
       <FilterBar>
         <ListSearch
           label="Search reviews"

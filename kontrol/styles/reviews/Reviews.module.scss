@@ -1,10 +1,5 @@
 @import "../variables.scss";
 
-// The table of datasets is narrow: four short columns do not fill a window.
-.index {
-  max-width: px-to-rem($reviews-index-width);
-}
-
 // A dataset's reviews: fixed columns either side of the extraction, which takes the rest.
 .table {
   @include data-table;

@@ -44,7 +44,7 @@ export default async function ReviewsPage({ searchParams }: PageProps<'/reviews'
       <FilterBar>
         <ListSearch label="Filter datasets" placeholder="Filter datasets" path="/reviews" q={q} params={{}} />
       </FilterBar>
-      <DatasetsTable datasets={matchDatasets(datasets, q)} />
+      <DatasetsTable datasets={matchDatasets(datasets, q)} canStart={!access.locked} />
     </>
   )
 }

@@ -160,15 +160,15 @@ test.for([
   await expect(getReview(await getZavodDb(), dataset, key)).rejects.toMatchObject({ status: 404 })
 })
 
-test.for(['ada', 'bob'])('the next review follows the order of the account %s, and wraps round', async (name) => {
+test.for(['ada', 'bob'])('the next review follows the order of the account %s from its start, and wraps round', async (name) => {
   const all = ['a', 'b', 'c', 'd', 'e']
   for (const key of all) await makeReview(key)
   const order = walk(name, all)
 
   const next = []
-  for (const key of order) next.push(await nextReviewKey(await getZavodDb(), 'xx_notices', key, { name }))
+  for (const key of [undefined, ...order]) next.push(await nextReviewKey(await getZavodDb(), 'xx_notices', key, { name }))
 
-  expect(next).toEqual([...order.slice(1), order[0]])
+  expect(next).toEqual([...order, order[0]])
 })
 
 test('the next review is one still to do in the latest run', async () => {
