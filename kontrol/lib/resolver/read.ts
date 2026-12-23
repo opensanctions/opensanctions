@@ -154,7 +154,7 @@ export async function getEntity(db: Kysely<ZavodDatabase>, id: string): Promise<
 }
 
 /** Read what every record of an entity says, record by record, optionally only one dataset or one property. */
-export async function entityStatements(db: Kysely<ZavodDatabase>, id: string, query: StatementQuery): Promise<Statement[]> {
+export async function listEntityStatements(db: Kysely<ZavodDatabase>, id: string, query: StatementQuery): Promise<Statement[]> {
   const ids = await membersOf(db, id)
   let rows = db.selectFrom('statement').select(STATEMENT_COLUMNS).where('entity_id', 'in', ids).where('prop', '!=', 'id')
   if (query.dataset) rows = rows.where('dataset', '=', query.dataset)

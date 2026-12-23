@@ -92,7 +92,7 @@ export const ops = defineOperations({
     params: SourceIdParams,
     responses: { 200: { description: 'The source.', schema: SourceDetail }, 404: notFound('Source') },
   },
-  sync: {
+  syncPlan: {
     method: 'post',
     path: '/api/plan/sync',
     permission: 'plan:write',
@@ -323,7 +323,7 @@ export const ops = defineOperations({
     params: z.object({ number: z.int().describe('Planning issue number.') }),
     responses: { 200: { description: 'The issue.', schema: IssueDetail }, 404: notFound('Issue') },
   },
-  moveDataset: {
+  setDatasetSource: {
     method: 'put',
     path: '/api/plan/datasets/{name}/source',
     permission: 'plan:write',
@@ -340,7 +340,7 @@ export const ops = defineOperations({
       404: notFound('Dataset or target source'),
     },
   },
-  moveIssue: {
+  setIssueSource: {
     method: 'put',
     path: '/api/plan/issues/{number}/source',
     permission: 'plan:write',

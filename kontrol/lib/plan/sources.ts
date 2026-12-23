@@ -92,7 +92,7 @@ const SIMILAR_MIN_SCORE = 0.1
  * Scores are the cosine of the sources' term sets, each term weighted by its inverse document frequency across
  * unmerged sources, so boilerplate words like "list" or "members" count for little.
  */
-export async function similarSources(
+export async function listSimilarSources(
   db: Kysely<Database>,
   id: number,
   limit: number,
@@ -267,7 +267,7 @@ export async function unlinkedCount(db: Kysely<Database>): Promise<number> {
  * List requested, non-deprecated datasets published in the last days, newest first, with the customers who asked;
  * each customer carries the link of its latest signal that has one.
  */
-export async function deliveredDatasets(db: Kysely<Database>, days: number): Promise<DeliveredDataset[]> {
+export async function listDeliveredDatasets(db: Kysely<Database>, days: number): Promise<DeliveredDataset[]> {
   const rows = await linkedDatasets(db)
     .innerJoin('plan_source', 'plan_source.id', 'plan_dataset_link.source_id')
     .select(['dataset.name', 'dataset.title', 'dataset.published_on', 'plan_source.id as source_id', 'plan_source.name as source_name'])
@@ -339,7 +339,7 @@ async function territoryCounts(db: Kysely<Database>): Promise<{ code: string; co
 }
 
 /** Count all sources by status, issue label and territory, with the linking queue length and last sync. */
-export async function sourceFacets(db: Kysely<Database>): Promise<SourceFacets> {
+export async function getSourceFacets(db: Kysely<Database>): Promise<SourceFacets> {
   const [statuses, labels, territories, unlinked, synced_at] = await Promise.all([
     statusCounts(db),
     labelCounts(db),
@@ -364,7 +364,7 @@ export async function lastSync(db: Kysely<Database>): Promise<Date | null> {
  *
  * A tombstone's id gives the source it was merged into, so the id of the result may differ from the one asked for.
  */
-export async function getSourceView(db: Kysely<Database>, requested: number): Promise<SourceDetail> {
+export async function getSource(db: Kysely<Database>, requested: number): Promise<SourceDetail> {
   const id = await resolveSourceId(db, requested)
   if (id === null) throw new NotFoundError('Source not found')
   const source = await db

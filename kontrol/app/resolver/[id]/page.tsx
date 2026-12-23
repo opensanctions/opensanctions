@@ -21,7 +21,7 @@ import { parse } from '@/lib/core/schemas'
 import { viewHref } from '@/lib/core/view'
 import { zavodForPage } from '@/lib/core/zavod'
 import { clusterLines, entitySummary, filterLines, history, memberNote, notTheSame } from '@/lib/resolver/display'
-import { entityStatements, getEntity } from '@/lib/resolver/read'
+import { listEntityStatements, getEntity } from '@/lib/resolver/read'
 import { EntityView } from '@/lib/resolver/schemas'
 import type { Statement } from '@/lib/resolver/schemas'
 import styles from '@/styles/resolver/Resolver.module.scss'
@@ -75,7 +75,7 @@ export default async function ResolverEntityPage({ params, searchParams }: PageP
   const summary = entitySummary(entity)
   const apart = notTheSame(entity)
   const changes = history(entity)
-  const statements: Statement[] = tab === 'cluster' ? await entityStatements(zavod, id, {}) : []
+  const statements: Statement[] = tab === 'cluster' ? await listEntityStatements(zavod, id, {}) : []
   const users = tab === 'not' ? apart.flatMap((group) => group.rows) : changes
   const came = from !== undefined && from !== id && entity.members.some((member) => member.id === from)
 

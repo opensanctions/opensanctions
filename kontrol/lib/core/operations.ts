@@ -111,7 +111,7 @@ export const ops = defineOperations({
       404: notFound('Account'),
     },
   },
-  revokeSecret: {
+  revokeAccountSecret: {
     method: 'delete',
     path: '/api/accounts/{id}/secret',
     permission: 'account:write',

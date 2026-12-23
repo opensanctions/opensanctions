@@ -22,7 +22,7 @@ import { parse } from '@/lib/core/schemas'
 import { viewHref } from '@/lib/core/view'
 import { zavodForPage } from '@/lib/core/zavod'
 import { shortKey, startHref } from '@/lib/reviews/display'
-import { listReviews, reviewDatasets } from '@/lib/reviews/read'
+import { listReviews, listReviewDatasets } from '@/lib/reviews/read'
 import { ReviewListQuery } from '@/lib/reviews/schemas'
 import styles from '@/styles/reviews/Reviews.module.scss'
 
@@ -47,7 +47,7 @@ export default async function ReviewDatasetPage({ params, searchParams }: PagePr
   }
 
   const view = parse(ReviewListQuery, await searchParams)
-  const [list, datasets] = await Promise.all([listReviews(zavod, dataset, view), reviewDatasets(zavod)])
+  const [list, datasets] = await Promise.all([listReviews(zavod, dataset, view), listReviewDatasets(zavod)])
   const stats = datasets.find((row) => row.dataset === dataset)
   const path = `/reviews/${encodeURIComponent(dataset)}`
   const params_ = { status: view.status, sort: view.sort }

@@ -1,6 +1,6 @@
 import { endpoint } from '@/lib/core/api'
 import { getDb } from '@/lib/core/db'
-import { getDatasetSource, moveDataset } from '@/lib/plan/links'
+import { getDatasetSource, setDatasetSource } from '@/lib/plan/links'
 import { MoveBody } from '@/lib/plan/schemas'
 import { parseBody } from '@/lib/core/schemas'
 import { ops } from '@/lib/plan/openapi'
@@ -12,8 +12,8 @@ export const GET = endpoint(ops.getDatasetSource, async (_account, _request, ctx
   return Response.json(await getDatasetSource(getDb(), name))
 })
 
-export const PUT = endpoint(ops.moveDataset, async (account, request, ctx: RouteContext<'/api/plan/datasets/[name]/source'>) => {
+export const PUT = endpoint(ops.setDatasetSource, async (account, request, ctx: RouteContext<'/api/plan/datasets/[name]/source'>) => {
   const body = await parseBody(request, MoveBody)
   const { name } = await ctx.params
-  return Response.json(await moveDataset(getDb(), name, body.source, account))
+  return Response.json(await setDatasetSource(getDb(), name, body.source, account))
 })

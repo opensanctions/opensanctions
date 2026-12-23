@@ -1,7 +1,7 @@
 import { expect, test } from 'vitest'
 import { getZavodDb } from '../core/zavod.ts'
 import { makeDecision, makeStatement } from '../../test/fixtures.ts'
-import { entityStatements, getEntity, listDecisions } from './read.ts'
+import { listEntityStatements, getEntity, listDecisions } from './read.ts'
 import { DecisionListQuery, StatementQuery } from './schemas.ts'
 
 const zavod = () => getZavodDb('resolver', 'statement')
@@ -16,7 +16,7 @@ async function decisions(query: Record<string, string | undefined> = {}) {
 }
 
 async function statements(id: string, query: Record<string, string | undefined> = {}) {
-  return entityStatements(await zavod(), id, StatementQuery.parse(query))
+  return listEntityStatements(await zavod(), id, StatementQuery.parse(query))
 }
 
 /**

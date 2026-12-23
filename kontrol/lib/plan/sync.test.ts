@@ -1,7 +1,7 @@
 import { expect, test } from 'vitest'
 import { db, makeDataset, makeIssue, makeAccount, readSource, stubFetch, ISSUES_URL, CATALOG_URL } from '../../test/fixtures.ts'
-import { addAlias, createSource, moveDataset } from './links.ts'
-import { refreshSources, runSync } from './sync.ts'
+import { addSourceAlias, createSource, setDatasetSource } from './links.ts'
+import { refreshSources, syncPlan } from './sync.ts'
 
 function stubPipeline(): void {
   stubFetch({
@@ -68,7 +68,7 @@ test.each([
 test('the sync makes a source for each dataset and issue without one and leaves existing links alone', async () => {
   stubPipeline()
 
-  const first = await runSync(db())
+  const first = await syncPlan(db())
 
   expect(first).toEqual({ datasets: 1, issues: 1, created: { datasets: 1, issues: 1 } })
   const fromDataset = await readSource(await sourceOf('plan_dataset_link'))
@@ -76,8 +76,8 @@ test('the sync makes a source for each dataset and issue without one and leaves 
   expect(fromDataset).toMatchObject({ name: 'XX List', stub: true, status: 'live' })
   expect(fromIssue).toMatchObject({ name: 'Add YY register', stub: false, status: 'pending' })
 
-  await moveDataset(db(), 'xx_list', fromIssue.id, await makeAccount())
-  const second = await runSync(db())
+  await setDatasetSource(db(), 'xx_list', fromIssue.id, await makeAccount())
+  const second = await syncPlan(db())
 
   expect(second.created).toEqual({ datasets: 0, issues: 0 })
   expect(await sourceOf('plan_dataset_link')).toBe(fromIssue.id)
@@ -85,9 +85,9 @@ test('the sync makes a source for each dataset and issue without one and leaves 
 
 test('search text holds names, titles, publishers, hostnames and aliases', async () => {
   stubPipeline()
-  await runSync(db())
+  await syncPlan(db())
   const fromDataset = await sourceOf('plan_dataset_link')
-  await addAlias(db(), fromDataset, 'XX Blacklist', await makeAccount())
+  await addSourceAlias(db(), fromDataset, 'XX Blacklist', await makeAccount())
 
   const text = async (id: number) => (await readSource(id)).search_text.split('\n').sort()
 

@@ -18,6 +18,11 @@ for (const file of readdirSync(path.join(root, 'app', 'api'), { recursive: true,
     if (!op || `${op.method.toUpperCase()} ${op.path}` !== `${match[1]} ${route}`) {
       mismatched.push(`${match[1]} ${route} is not wrapped in endpoint() with its own operation, but ${match[2] ?? 'none'}`)
     }
+    // An operation has one name: the lib function a handler calls carries the operation's id.
+    const handler = source.slice(match.index).split(/^export /m)[1]
+    if (op && !new RegExp(`\\b${op.operationId}\\(`).test(handler)) {
+      mismatched.push(`${match[1]} ${route} does not call ${op.operationId}()`)
+    }
   }
 }
 const documented = new Set(operations.map((op) => `${op.method.toUpperCase()} ${op.path}`))

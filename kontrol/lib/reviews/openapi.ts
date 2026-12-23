@@ -83,7 +83,7 @@ export const ops = defineOperations({
       503: zavodDown,
     },
   },
-  nextReview: {
+  getNextReview: {
     method: 'get',
     path: '/api/reviews/datasets/{dataset}/next',
     permission: 'review:read',

@@ -180,7 +180,7 @@ export async function rotateSecret(db: Kysely<Database>, id: number): Promise<st
  * Replace the caller's own secret. A job may not: its secret is rotated by an admin, so one that leaked cannot
  * make its own successor.
  */
-export async function rotateOwnSecret(db: Kysely<Database>, account: Account): Promise<string> {
+export async function rotateMySecret(db: Kysely<Database>, account: Account): Promise<string> {
   if (account.kind !== 'user') throw new ForbiddenError("A job's secret is replaced by an admin, not by the job")
   return rotateSecret(db, account.id)
 }
@@ -196,7 +196,7 @@ export async function rotateJobSecret(db: Kysely<Database>, id: number): Promise
 }
 
 /** Take an account's secret away, so nothing can call the API as it until a new one is made. */
-export async function revokeSecret(db: Kysely<Database>, id: number): Promise<AccountView> {
+export async function revokeAccountSecret(db: Kysely<Database>, id: number): Promise<AccountView> {
   const account = await db
     .updateTable('account')
     .set({ secret: null, updated_at: sql`now()` })
@@ -224,7 +224,7 @@ export async function syncAccount(db: Kysely<Database>): Promise<Account> {
 }
 
 /** Describe an account to itself. */
-export async function describeMe(db: Kysely<Database>, account: Account): Promise<Me> {
+export async function getMe(db: Kysely<Database>, account: Account): Promise<Me> {
   const { id, kind, name, email, roles } = account
   return { id, kind, name, email, roles, permissions: [...permissionsOf(account)], has_secret: await hasSecret(db, id) }
 }

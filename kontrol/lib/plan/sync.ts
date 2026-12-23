@@ -301,7 +301,7 @@ export interface SyncResult {
 }
 
 /** Run the whole sync on one connection, refusing to start while another sync holds the lock. */
-export async function runSync(db: Kysely<Database>): Promise<SyncResult> {
+export async function syncPlan(db: Kysely<Database>): Promise<SyncResult> {
   return db.connection().execute(async (conn) => {
     const { rows } = await sql<{ locked: boolean }>`SELECT pg_try_advisory_lock(${SYNC_LOCK}) AS locked`.execute(conn)
     if (!rows[0].locked) throw new SyncRunningError('A sync is already running')

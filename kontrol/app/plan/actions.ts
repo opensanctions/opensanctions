@@ -5,7 +5,7 @@ import { z } from 'zod'
 
 import { act, ask } from '@/lib/core/api'
 import { getDb } from '@/lib/core/db'
-import { HubSpotNotConfiguredError, findCompanies, searchCachedCompanies } from '@/lib/plan/hubspot'
+import { HubSpotNotConfiguredError, lookupCompanies, searchCachedCompanies } from '@/lib/plan/hubspot'
 import { confirmSource, mergeSources } from '@/lib/plan/merge'
 import { MergeBody, SignalBody, SignalChangesBody } from '@/lib/plan/schemas'
 import { parse } from '@/lib/core/schemas'
@@ -13,7 +13,7 @@ import { ops } from '@/lib/plan/openapi'
 import type { Company, SourceSummary } from '@/lib/plan/schemas'
 import { createSignal, deleteSignal, listSignals, updateSignal } from '@/lib/plan/signals'
 import { lookupSources } from '@/lib/plan/sources'
-import { runSync } from '@/lib/plan/sync'
+import { syncPlan } from '@/lib/plan/sync'
 import type { SyncResult } from '@/lib/plan/sync'
 
 export type SyncState = { result?: SyncResult; error?: string } | null
@@ -23,7 +23,7 @@ const Id = z.int({ error: 'Unknown id' })
 /** Run the catalog and GitHub sync for the signed-in account and refresh every page. */
 export async function syncAction(): Promise<SyncState> {
   try {
-    return await act(ops.sync, () => runSync(getDb()))
+    return await act(ops.syncPlan, () => syncPlan(getDb()))
   } catch (error) {
     return { error: error instanceof Error ? error.message : 'Sync failed' }
   }
@@ -71,7 +71,7 @@ export async function findCompaniesAction(q: string): Promise<CompanyResults> {
   const db = getDb()
   const { result, error } = await ask(ops.lookupCompanies, async (): Promise<CompanyResults> => {
     try {
-      return { companies: await findCompanies(db, text, PICKER_LIMIT) }
+      return { companies: await lookupCompanies(db, text, PICKER_LIMIT) }
     } catch (error) {
       const companies = await searchCachedCompanies(db, text, PICKER_LIMIT)
       if (error instanceof HubSpotNotConfiguredError) return { companies, warning: 'HubSpot is not configured' }

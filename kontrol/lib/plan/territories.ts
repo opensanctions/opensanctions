@@ -27,7 +27,7 @@ export async function listTerritories(
 }
 
 /** Link a source to a territory that publishes it; linking it again changes nothing. Returns the source id. */
-export async function addTerritory(db: Kysely<Database>, id: number, given: string, account: Account): Promise<number> {
+export async function addSourceTerritory(db: Kysely<Database>, id: number, given: string, account: Account): Promise<number> {
   const code = given.trim().toLowerCase()
   const names = await territoryNames()
   if (names.size === 0) throw new TerritoriesUnavailableError('The territory list could not be loaded')
@@ -50,7 +50,7 @@ export async function addTerritory(db: Kysely<Database>, id: number, given: stri
 }
 
 /** Unlink a territory from a source, unless one of its datasets' publisher country would bring it back. */
-export async function removeTerritory(db: Kysely<Database>, id: number, given: string, account: Account): Promise<void> {
+export async function removeSourceTerritory(db: Kysely<Database>, id: number, given: string, account: Account): Promise<void> {
   const code = given.trim().toLowerCase()
   await db.transaction().execute(async (trx) => {
     const sourceId = await resolveSourceId(trx, id)

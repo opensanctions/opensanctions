@@ -6,7 +6,7 @@ import Toolbar from '@/components/Toolbar'
 import { pageAccess } from '@/lib/core/auth'
 import { UnavailableError } from '@/lib/core/errors'
 import { zavodForPage } from '@/lib/core/zavod'
-import { nextReviewKey } from '@/lib/reviews/read'
+import { getNextReview } from '@/lib/reviews/read'
 
 export const dynamic = 'force-dynamic'
 
@@ -24,6 +24,6 @@ export default async function StartReviewsPage({ params }: PageProps<'/reviews/[
       </>
     )
   }
-  const first = await nextReviewKey(zavod, dataset, undefined, access.account)
+  const first = await getNextReview(zavod, dataset, undefined, access.account)
   redirect(first === null ? '/reviews' : `/reviews/${encodeURIComponent(dataset)}/${encodeURIComponent(first)}`)
 }

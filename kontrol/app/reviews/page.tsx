@@ -10,7 +10,7 @@ import { formatCount } from '@/lib/core/format'
 import { parse } from '@/lib/core/schemas'
 import { zavodForPage } from '@/lib/core/zavod'
 import { matchDatasets } from '@/lib/reviews/display'
-import { reviewDatasets } from '@/lib/reviews/read'
+import { listReviewDatasets } from '@/lib/reviews/read'
 import { ReviewDatasetsView } from '@/lib/reviews/schemas'
 
 export const dynamic = 'force-dynamic'
@@ -29,7 +29,7 @@ export default async function ReviewsPage({ searchParams }: PageProps<'/reviews'
   }
 
   const { q } = parse(ReviewDatasetsView, await searchParams)
-  const datasets = await reviewDatasets(zavod)
+  const datasets = await listReviewDatasets(zavod)
   const open = datasets.filter((dataset) => dataset.todo > 0)
   const todo = open.reduce((sum, dataset) => sum + dataset.todo, 0)
 

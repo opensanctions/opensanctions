@@ -1,3 +1,4 @@
+import { buildOpenApi } from './core/openapi.ts'
 import type { Operation, Tag } from './core/openapi.ts'
 import * as core from './core/operations.ts'
 import * as datasets from './datasets/openapi.ts'
@@ -17,3 +18,8 @@ export const operations: Operation[] = [
 ]
 
 export const tags: Tag[] = [...plan.tags, ...positions.tags, ...reviews.tags, ...resolver.tags, ...datasets.tags, ...core.tags]
+
+/** Build the OpenAPI document of the whole API. */
+export function getOpenApi(): Record<string, unknown> {
+  return buildOpenApi(operations, tags)
+}

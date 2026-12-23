@@ -19,7 +19,7 @@ import { viewHref } from '@/lib/core/view'
 import { getZavodDb } from '@/lib/core/zavod'
 import { pepWord, territoryText } from '@/lib/positions/display'
 import { topicLabels, topicWord } from '@/lib/positions/labels'
-import { listPositions, positionFacets } from '@/lib/positions/read'
+import { listPositions, getPositionFacets } from '@/lib/positions/read'
 import { PositionListQuery } from '@/lib/positions/schemas'
 import styles from '@/styles/positions/Positions.module.scss'
 
@@ -50,7 +50,7 @@ export default async function PositionsPage({ searchParams }: PageProps<'/positi
   const view = parse(PositionListQuery, await searchParams)
   const [list, facets, names] = await Promise.all([
     listPositions(zavod, view),
-    positionFacets(zavod),
+    getPositionFacets(zavod),
     territoryNames(),
   ])
   const params = { dataset: view.dataset, country: view.country, is_pep: view.is_pep, topic: view.topic }

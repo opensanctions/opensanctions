@@ -7,7 +7,7 @@ import { act } from '@/lib/core/api'
 import { parse } from '@/lib/core/schemas'
 import { getZavodDb } from '@/lib/core/zavod'
 import { ops } from '@/lib/reviews/openapi'
-import { nextReviewKey } from '@/lib/reviews/read'
+import { getNextReview } from '@/lib/reviews/read'
 import { ReviewChanges } from '@/lib/reviews/schemas'
 import { updateReview } from '@/lib/reviews/write'
 
@@ -44,7 +44,7 @@ export async function acceptNextAction(
       { ...parse(ReviewChanges, changes), accepted: true },
       account,
     )
-    return { dataset: review.dataset, next: await nextReviewKey(zavod, review.dataset, review.key, account) }
+    return { dataset: review.dataset, next: await getNextReview(zavod, review.dataset, review.key, account) }
   })
   if (error !== undefined || result === undefined) return { error }
   redirect(result.next === null ? '/reviews' : reviewHref(result.dataset, result.next))

@@ -3,13 +3,13 @@ import { getDb } from '@/lib/core/db'
 import { renameSource } from '@/lib/plan/links'
 import { NameBody } from '@/lib/plan/schemas'
 import { parseBody } from '@/lib/core/schemas'
-import { getSourceView } from '@/lib/plan/sources'
+import { getSource } from '@/lib/plan/sources'
 import { ops } from '@/lib/plan/openapi'
 
 export const dynamic = 'force-dynamic'
 
 export const GET = endpoint(ops.getSource, async (_account, _request, ctx: RouteContext<'/api/plan/sources/[id]'>) => {
-  return Response.json(await getSourceView(getDb(), intParam((await ctx.params).id, 'Source')))
+  return Response.json(await getSource(getDb(), intParam((await ctx.params).id, 'Source')))
 })
 
 export const PATCH = endpoint(ops.renameSource, async (account, request, ctx: RouteContext<'/api/plan/sources/[id]'>) => {

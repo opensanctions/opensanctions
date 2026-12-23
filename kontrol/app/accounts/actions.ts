@@ -2,7 +2,7 @@
 
 import { z } from 'zod'
 
-import { createJob, revokeSecret, rotateJobSecret, updateAccount } from '@/lib/core/accounts'
+import { createJob, revokeAccountSecret, rotateJobSecret, updateAccount } from '@/lib/core/accounts'
 import { act } from '@/lib/core/api'
 import { getDb } from '@/lib/core/db'
 import { ops } from '@/lib/core/operations'
@@ -37,6 +37,6 @@ export async function rotateJobSecretAction(id: number): Promise<SecretResult> {
 
 /** Take an account's secret away as an admin. */
 export async function revokeSecretAction(id: number): Promise<{ error?: string }> {
-  const { error } = await act(ops.revokeSecret, () => revokeSecret(getDb(), parse(Id, id)))
+  const { error } = await act(ops.revokeAccountSecret, () => revokeAccountSecret(getDb(), parse(Id, id)))
   return { error }
 }

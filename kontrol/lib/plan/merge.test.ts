@@ -11,11 +11,11 @@ import {
   signalInput,
   stubTerritories,
 } from '../../test/fixtures.ts'
-import { addAlias, createSource, moveDataset, moveIssue, renameSource } from './links.ts'
+import { addSourceAlias, createSource, setDatasetSource, setIssueSource, renameSource } from './links.ts'
 import { MergeError, confirmSource, mergeSources } from './merge.ts'
 import { createSignal } from './signals.ts'
-import { getSourceView } from './sources.ts'
-import { addTerritory } from './territories.ts'
+import { getSource } from './sources.ts'
+import { addSourceTerritory } from './territories.ts'
 
 let account: Account
 let survivor: number
@@ -32,26 +32,26 @@ beforeEach(async () => {
   await makeDataset('d1', { source_id: merged })
   await makeIssue(3, { source_id: merged })
   await createSignal(db(), signalInput(merged, company), account)
-  await addAlias(db(), merged, 'old name', account)
-  await addTerritory(db(), merged, 'de', account)
+  await addSourceAlias(db(), merged, 'old name', account)
+  await addSourceTerritory(db(), merged, 'de', account)
 })
 
 test('merging moves every link to the survivor and leaves a tombstone', async () => {
   const summary = await mergeSources(db(), survivor, [merged], account)
 
   expect(summary).toMatchObject({ id: survivor, datasets: ['d1'], signals: 1, issues: [{ number: 3 }] })
-  expect(await getSourceView(db(), survivor)).toMatchObject({ aliases: ['old name'], territories: [{ code: 'de' }] })
+  expect(await getSource(db(), survivor)).toMatchObject({ aliases: ['old name'], territories: [{ code: 'de' }] })
   expect(await readSource(merged)).toMatchObject({ merged_into: survivor, merged_by: account.id })
 })
 
 test.each([
-  { name: 'read', run: async () => (await getSourceView(db(), merged)).source.id },
+  { name: 'read', run: async () => (await getSource(db(), merged)).source.id },
   { name: 'rename', run: async () => (await renameSource(db(), merged, 'Renamed', account)).id },
-  { name: 'alias', run: async () => (await addAlias(db(), merged, 'another', account)).id },
+  { name: 'alias', run: async () => (await addSourceAlias(db(), merged, 'another', account)).id },
   { name: 'confirm', run: async () => (await confirmSource(db(), merged, account)).id },
-  { name: 'territory', run: () => addTerritory(db(), merged, 'fr', account) },
-  { name: 'dataset move', run: async () => (await moveDataset(db(), 'd2', merged, account)).id },
-  { name: 'issue move', run: async () => (await moveIssue(db(), 4, merged, account)).id },
+  { name: 'territory', run: () => addSourceTerritory(db(), merged, 'fr', account) },
+  { name: 'dataset move', run: async () => (await setDatasetSource(db(), 'd2', merged, account)).id },
+  { name: 'issue move', run: async () => (await setIssueSource(db(), 4, merged, account)).id },
   { name: 'signal', run: async () => (await createSignal(db(), signalInput(merged, company), account)).source.id },
 ])('a tombstone given to $name acts on its survivor', async ({ run }) => {
   await makeDataset('d2')
@@ -71,8 +71,8 @@ test('a tombstone cannot be merged again', async () => {
 
 test.each([
   { name: 'cleared by merging a source into it', run: (stub: number) => mergeSources(db(), stub, [merged], account), stub: false },
-  { name: 'cleared by moving a dataset onto it', run: (stub: number) => moveDataset(db(), 'd1', stub, account), stub: false },
-  { name: 'cleared by moving an issue onto it', run: (stub: number) => moveIssue(db(), 3, stub, account), stub: false },
+  { name: 'cleared by moving a dataset onto it', run: (stub: number) => setDatasetSource(db(), 'd1', stub, account), stub: false },
+  { name: 'cleared by moving an issue onto it', run: (stub: number) => setIssueSource(db(), 3, stub, account), stub: false },
   { name: 'cleared by confirming it', run: (stub: number) => confirmSource(db(), stub, account), stub: false },
   { name: 'kept when a signal is recorded on it', run: (stub: number) => createSignal(db(), signalInput(stub, company), account), stub: true },
 ])('a stub is $name', async ({ run, stub }) => {

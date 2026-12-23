@@ -9,7 +9,7 @@ import { UnavailableError } from '@/lib/core/errors'
 import { formatCount } from '@/lib/core/format'
 import { zavodForPage } from '@/lib/core/zavod'
 import { shortKey } from '@/lib/reviews/display'
-import { getReview, nextReviewKey, reviewDatasets } from '@/lib/reviews/read'
+import { getReview, getNextReview, listReviewDatasets } from '@/lib/reviews/read'
 import styles from '@/styles/reviews/Entry.module.scss'
 
 export const dynamic = 'force-dynamic'
@@ -36,8 +36,8 @@ export default async function ReviewPage({ params }: PageProps<'/reviews/[datase
 
   const [review, datasets, next] = await Promise.all([
     found(() => getReview(zavod, dataset, key)),
-    reviewDatasets(zavod),
-    nextReviewKey(zavod, dataset, key, access.account),
+    listReviewDatasets(zavod),
+    getNextReview(zavod, dataset, key, access.account),
   ])
   const left = datasets.find((row) => row.dataset === dataset)?.todo ?? 0
 

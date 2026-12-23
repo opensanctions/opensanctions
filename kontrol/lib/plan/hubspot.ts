@@ -106,7 +106,7 @@ export async function searchCachedCompanies(db: Kysely<Database>, q: string, lim
  * Find companies by name, domain or HubSpot id: up to `limit` cached matches first, then up to `limit` more from
  * HubSpot for a numeric id or text of three characters or more.
  */
-export async function findCompanies(db: Kysely<Database>, q: string, limit: number): Promise<Company[]> {
+export async function lookupCompanies(db: Kysely<Database>, q: string, limit: number): Promise<Company[]> {
   const cached = await searchCachedCompanies(db, q, limit)
   const byId = /^\d+$/.test(q)
   if (!byId && q.length < 3) return cached

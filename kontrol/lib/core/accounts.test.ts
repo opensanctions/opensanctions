@@ -4,9 +4,9 @@ import {
   accountBySecret,
   createAccount,
   createJob,
-  revokeSecret,
+  revokeAccountSecret,
   rotateJobSecret,
-  rotateOwnSecret,
+  rotateMySecret,
   rotateSecret,
   signIn,
   syncAccount,
@@ -89,19 +89,19 @@ test("a job's secret is replaced by an admin and never by the job; a user's only
   const user = await makeAccount()
   const job = await createJob(db(), { name: 'crawler', roles: ['plan-editor'] })
 
-  await expect(rotateOwnSecret(db(), job)).rejects.toThrow('replaced by an admin')
+  await expect(rotateMySecret(db(), job)).rejects.toThrow('replaced by an admin')
   await expect(rotateJobSecret(db(), user.id)).rejects.toThrow('only be revoked')
   const fresh = await rotateJobSecret(db(), job.id)
 
   expect(await accountBySecret(db(), job.secret)).toBeNull()
   expect(await accountBySecret(db(), fresh)).toMatchObject({ id: job.id })
-  expect(await accountBySecret(db(), await rotateOwnSecret(db(), user))).toMatchObject({ id: user.id })
+  expect(await accountBySecret(db(), await rotateMySecret(db(), user))).toMatchObject({ id: user.id })
 })
 
 test('revoking leaves an account without a secret until a new one is made', async () => {
   const user = await makeAccount()
   const secret = await rotateSecret(db(), user.id)
 
-  expect(await revokeSecret(db(), user.id)).toMatchObject({ has_secret: false })
+  expect(await revokeAccountSecret(db(), user.id)).toMatchObject({ has_secret: false })
   expect(await accountBySecret(db(), secret)).toBeNull()
 })

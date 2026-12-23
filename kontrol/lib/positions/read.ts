@@ -73,7 +73,7 @@ export async function getPosition(db: Kysely<ZavodDatabase>, entityId: string): 
 }
 
 /** Count positions by each value a list can be filtered on, to fill the filter menus. */
-export async function positionFacets(db: Kysely<ZavodDatabase>): Promise<PositionFacets> {
+export async function getPositionFacets(db: Kysely<ZavodDatabase>): Promise<PositionFacets> {
   const live = db.selectFrom('position').where('deleted_at', 'is', null)
   const count = (eb: { fn: { countAll: <T>() => { as: (name: 'count') => any } } }) => eb.fn.countAll<string>().as('count')
   const [datasets, countries, topics, pep] = await Promise.all([

@@ -28,7 +28,7 @@ import { NEW_ISSUE_HINT, NEW_ISSUE_URL, PLAN_CRUMB } from '@/lib/plan/constants'
 import { labelColors } from '@/lib/plan/github'
 import { SourceListQuery } from '@/lib/plan/schemas'
 import type { SourceStatus as Status } from '@/lib/plan/schemas'
-import { listSources, sourceFacets } from '@/lib/plan/sources'
+import { listSources, getSourceFacets } from '@/lib/plan/sources'
 import { DEFAULT_SORT, SOURCES_PAGE_SIZE, nextSort, sourcesHref } from '@/lib/plan/sourcesHref'
 import type { SortKey } from '@/lib/plan/sourcesHref'
 import styles from '@/styles/plan/Sources.module.scss'
@@ -45,7 +45,7 @@ export default async function SourcesPage({ searchParams }: PageProps<'/plan/sou
   const db = getDb()
   const [list, facets, names, colors] = await Promise.all([
     listSources(db, view),
-    sourceFacets(db),
+    getSourceFacets(db),
     territoryNames(),
     labelColors(),
   ])

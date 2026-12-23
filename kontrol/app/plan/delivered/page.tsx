@@ -17,7 +17,7 @@ import { formatCount, linkLabel } from '@/lib/core/format'
 import { DATASET_URL } from '@/lib/datasets/constants'
 import { PLAN_CRUMB } from '@/lib/plan/constants'
 import { DeliveredQuery } from '@/lib/plan/schemas'
-import { deliveredDatasets } from '@/lib/plan/sources'
+import { listDeliveredDatasets } from '@/lib/plan/sources'
 
 const WINDOWS = [30, 60, 90]
 // The window the bare URL shows, which is the default of `DeliveredQuery`.
@@ -27,7 +27,7 @@ export default async function DeliveredPage({ searchParams }: PageProps<'/plan/d
   const access = await pageAccess('plan')
   if (!access) return <NoAccess resource="plan" />
   const { days } = parse(DeliveredQuery, await searchParams)
-  const rows = await deliveredDatasets(getDb(), days)
+  const rows = await listDeliveredDatasets(getDb(), days)
   const customers = new Set(rows.flatMap((r) => r.customers.map((c) => c.id))).size
 
   return (

@@ -25,7 +25,7 @@ function latestVersion(db: Kysely<ZavodDatabase>, dataset: string) {
 }
 
 /** Count, per dataset, the reviews its latest run asked for and how many are still to do; most to do first. */
-export async function reviewDatasets(db: Kysely<ZavodDatabase>): Promise<ReviewDatasetStats[]> {
+export async function listReviewDatasets(db: Kysely<ZavodDatabase>): Promise<ReviewDatasetStats[]> {
   const { rows } = await sql<{ dataset: string; total: string; todo: string }>`
     SELECT r.dataset, count(*) AS total, count(*) FILTER (WHERE NOT r.accepted) AS todo
       FROM review r
@@ -125,7 +125,7 @@ export async function getReview(db: Kysely<ZavodDatabase>, dataset: string, key:
  * Each account walks a dataset's reviews in an order of its own, so two reviewers rarely meet on one review, and a
  * review skipped comes back only after all the others.
  */
-export async function nextReviewKey(
+export async function getNextReview(
   db: Kysely<ZavodDatabase>,
   dataset: string,
   after: string | undefined,

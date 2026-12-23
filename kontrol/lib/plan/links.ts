@@ -49,7 +49,7 @@ async function moveLink(
 }
 
 /** Link a dataset to another source and return the source it now lives on. */
-export async function moveDataset(
+export async function setDatasetSource(
   db: Kysely<Database>,
   name: string,
   targetId: number,
@@ -87,7 +87,7 @@ export async function moveDataset(
 }
 
 /** Link an issue to another source and return the source it now lives on. */
-export async function moveIssue(
+export async function setIssueSource(
   db: Kysely<Database>,
   number: number,
   targetId: number,
@@ -155,7 +155,7 @@ export async function renameSource(db: Kysely<Database>, id: number, name: strin
 }
 
 /** Add a name used for the source outside OpenSanctions data; adding it again changes nothing. */
-export async function addAlias(db: Kysely<Database>, id: number, alias: string, account: Account): Promise<SourceSummary> {
+export async function addSourceAlias(db: Kysely<Database>, id: number, alias: string, account: Account): Promise<SourceSummary> {
   const sourceId = await db.transaction().execute(async (trx) => {
     const sourceId = await resolveSourceId(trx, id)
     if (sourceId === null) throw new NotFoundError('Source not found')
@@ -176,7 +176,7 @@ export async function addAlias(db: Kysely<Database>, id: number, alias: string, 
 }
 
 /** Remove an alias added by mistake. */
-export async function removeAlias(db: Kysely<Database>, id: number, alias: string, account: Account): Promise<SourceSummary> {
+export async function removeSourceAlias(db: Kysely<Database>, id: number, alias: string, account: Account): Promise<SourceSummary> {
   const sourceId = await db.transaction().execute(async (trx) => {
     const sourceId = await resolveSourceId(trx, id)
     if (sourceId === null) throw new NotFoundError('Source not found')

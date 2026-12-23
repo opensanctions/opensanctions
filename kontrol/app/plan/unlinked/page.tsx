@@ -19,7 +19,7 @@ import { territoryNames } from '@/lib/core/territories'
 import { DATASET_URL } from '@/lib/datasets/constants'
 import { PLAN_CRUMB } from '@/lib/plan/constants'
 import { UnlinkedViewParams } from '@/lib/plan/schemas'
-import { PAGE_SIZE, getUnlinkedDataset, listUnlinkedDatasets, similarSources } from '@/lib/plan/sources'
+import { PAGE_SIZE, getUnlinkedDataset, listUnlinkedDatasets, listSimilarSources } from '@/lib/plan/sources'
 import styles from '@/styles/plan/Unlinked.module.scss'
 
 export default async function UnlinkedPage({ searchParams }: PageProps<'/plan/unlinked'>) {
@@ -35,7 +35,7 @@ export default async function UnlinkedPage({ searchParams }: PageProps<'/plan/un
   ])
   const selected =
     list.rows.find((r) => r.name === dataset) ?? (dataset && (await getUnlinkedDataset(db, dataset))) ?? list.rows[0]
-  const candidates = selected ? await similarSources(db, selected.source_id, 10) : []
+  const candidates = selected ? await listSimilarSources(db, selected.source_id, 10) : []
 
   return (
     <>

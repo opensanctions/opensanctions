@@ -18,7 +18,7 @@ import { formatCount } from '@/lib/core/format'
 import { DATASET_URL } from '@/lib/datasets/constants'
 import { PLAN_CRUMB } from '@/lib/plan/constants'
 import { labelColors } from '@/lib/plan/github'
-import { getSourceView, similarSources } from '@/lib/plan/sources'
+import { getSource, listSimilarSources } from '@/lib/plan/sources'
 import styles from '@/styles/plan/Source.module.scss'
 
 function Panel({ title, count, children }: React.PropsWithChildren<{ title: string; count?: number }>) {
@@ -38,10 +38,10 @@ export default async function SourcePage({ params }: PageProps<'/plan/sources/[i
   if (!access) return <NoAccess resource="plan" />
   const { id } = await params
   const db = getDb()
-  const view = await found(async () => getSourceView(db, intParam(id, 'Source')))
+  const view = await found(async () => getSource(db, intParam(id, 'Source')))
   const { source } = view
   if (String(source.id) !== id) redirect(`/plan/sources/${source.id}`)
-  const [similar, colors] = await Promise.all([similarSources(db, source.id, 5), labelColors()])
+  const [similar, colors] = await Promise.all([listSimilarSources(db, source.id, 5), labelColors()])
 
   return (
     <>
