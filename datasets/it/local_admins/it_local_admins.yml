@@ -100,6 +100,11 @@ assertions:
       Position: 75000
 
 lookups:
+  type.date:
+    options:
+      # A placeholder for an unknown birth date (e.g. Daniele Carbone, Morsasco).
+      - match: "1900-01-01"
+        value: null
   # Maps every CSV header, from the current files and both snapshot layouts, onto a
   # slug used by the crawler. An unknown header stops the crawl.
   columns:
