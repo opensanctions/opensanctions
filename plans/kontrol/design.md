@@ -120,8 +120,10 @@ A mockup feature is built with its screen when the browser can do it with what
 the screen's operation already returns: hotkeys, controls over existing fields,
 values shown in a new place. It waits when it needs a new or wider operation:
 
-- Start review, from the index and the dataset list (a `next` without a cursor);
-- the count left to review on the entry screen.
+- Start review, from the index and the dataset list (a `next` without a cursor).
+
+The count left to review on the entry screen is built: it is the dataset's `todo`
+from the counts operation.
 
 The dataset list's To review / Accepted filter is in the list operation, and the
 Extraction column is rendered from the `extracted_data` each row carries

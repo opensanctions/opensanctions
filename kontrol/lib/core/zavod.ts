@@ -171,3 +171,16 @@ export async function getZavodDb(): Promise<Kysely<ZavodDatabase>> {
   checked = db
   return checked
 }
+
+/**
+ * Open zavod's database for a page, which shows why its area is unavailable instead of failing: the reason comes
+ * back in place of the database.
+ */
+export async function zavodForPage(): Promise<Kysely<ZavodDatabase> | UnavailableError> {
+  try {
+    return await getZavodDb()
+  } catch (error) {
+    if (error instanceof UnavailableError) return error
+    throw error
+  }
+}

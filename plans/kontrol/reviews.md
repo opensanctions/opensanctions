@@ -63,8 +63,32 @@ API only: no pages, no navigation entry, no editor, no translation.
   round; `{ key: null }` when nothing is left.
 - **Validator**: `json-schema-library` (new dependency, approved), as `ui/` uses
   it. One pure function, so the editor screen can later import the same one.
-- **Left out**: Start review (next without a cursor), the left-to-review count,
-  history, translation, pages.
+- **Left out**: Start review (next without a cursor), history, translation.
+
+## Screens
+
+Three pages on the operations above, called in-process; writes are the server
+actions in `app/reviews/actions.ts`.
+
+- `/reviews`: datasets with their counts; a filter box narrows the loaded rows.
+- `/reviews/[dataset]`: the paged list. The URL holds `q`, `status`, `sort`,
+  `limit` and `offset`, parsed with `ReviewListQuery`. The extraction column is
+  `extractionBits` (`lib/reviews/display.ts`): the fields that say something, in
+  the extraction's own order.
+- `/reviews/[dataset]/[key]`: `ReviewEntry` holds the draft YAML, the accepted
+  box and what is being looked for; the page keys it by `modified_at`, so a save
+  starts it again from what was saved. `readDraft` (`lib/reviews/draft.ts`) runs
+  the server's validator in the browser and its first problem disables saving.
+  - Accept and next saves with `accepted: true` and redirects to the caller's
+    next review, or to `/reviews` when none is left. Skip is a link to that same
+    next review.
+  - Cmd/Ctrl+S and Cmd/Ctrl+Enter are heard by the entry's root element, which
+    keeps the focus inside it; the editor has the focus on open.
+  - `text/html` sources render through `Element.setHTML`; text found in them is
+    marked with the CSS Custom Highlight API, whose rule is in `globals.scss`
+    because a module would rename the highlight.
+  - `CodeView` is the only place CodeMirror is set up.
+  - Related entities are iframes of the website's entity preview.
 
 ## Tests
 

@@ -88,9 +88,9 @@ kept, is in `deploy.md`.
 Not ordered among themselves.
 
 - The dataset page that composes the areas (`domain.md`).
-- Review operations not in zavod UI today: start review and the count left to
-  review. The status filter is built, and the extraction column is rendered in
-  the browser from the list's `extracted_data` (`reviews.md`).
+- Review operations not in zavod UI today: start review. The status filter and
+  the count left to review are built, and the extraction column is rendered from
+  the list's `extracted_data` (`reviews.md`).
 - Audit of account changes.
 
 ## Why this order

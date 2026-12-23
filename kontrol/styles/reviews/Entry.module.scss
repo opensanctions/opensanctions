@@ -1,0 +1,161 @@
+@import "../variables.scss";
+
+// The entry fills the window: the panes scroll inside their panels, the actions stay at the foot.
+.view {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+}
+
+.entry {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-height: 0;
+
+  // It takes the focus only to hear the shortcuts.
+  &:focus {
+    outline: 0;
+  }
+}
+
+.panes {
+  display: grid;
+  flex: 1;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, px-to-rem($review-pane-min)), 1fr));
+  gap: $sp-12;
+  min-height: 0;
+  padding: $sp-12 $sp-16;
+  overflow: auto;
+}
+
+.column {
+  display: flex;
+  flex-direction: column;
+  gap: $sp-12;
+  min-width: 0;
+  min-height: px-to-rem($review-pane-min-height);
+}
+
+.panel {
+  display: flex;
+  flex: 1 1 0;
+  flex-direction: column;
+  min-height: 0;
+  overflow: hidden;
+}
+
+// The related entity is a page of its own and gets the larger share under the source.
+.related {
+  flex-grow: 2;
+}
+
+// A panel's header is its tab strip, with what the panel shows and where it comes from at the end.
+.head {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: $sp-8;
+  min-height: px-to-rem($panel-header);
+  padding: 0 $sp-12;
+  border-bottom: $border-width solid $border;
+  background: $bg-muted;
+}
+
+.tabs {
+  --bs-nav-link-padding-x: 0;
+  --bs-nav-link-padding-y: #{fill-height($panel-header, $type-body-line, 2)};
+  --bs-nav-link-color: #{$fg-muted};
+  --bs-nav-link-hover-color: #{$fg};
+  --bs-nav-underline-gap: #{$sp-16};
+  --bs-nav-underline-border-width: #{$tab-underline};
+  --bs-nav-underline-link-active-color: #{$fg};
+  flex-wrap: nowrap;
+  align-self: stretch;
+  white-space: nowrap;
+}
+
+.label {
+  @include secondary-text;
+  @include clip(100%);
+  flex: 1;
+  text-align: right;
+}
+
+.body {
+  flex: 1;
+  min-height: 0;
+  overflow: auto;
+}
+
+// CodeMirror takes the code font, the row colours and the hairline from the tokens.
+.code {
+  height: 100%;
+
+  > div,
+  :global(.cm-editor) {
+    height: 100%;
+  }
+
+  :global(.cm-editor) {
+    background: $bg;
+    color: $fg;
+  }
+
+  :global(.cm-editor.cm-focused) {
+    outline: none;
+  }
+
+  :global(.cm-scroller) {
+    @include code-font;
+    line-height: px-to-rem($type-body-line);
+  }
+
+  :global(.cm-gutters) {
+    border-right: $border-width solid $border;
+    background: $bg-muted;
+    color: $fg-subtle;
+  }
+
+  :global(.cm-activeLine),
+  :global(.cm-activeLineGutter) {
+    background: $bg-selected;
+  }
+
+  :global(.cm-searchMatch) {
+    background: $mark-bg;
+  }
+}
+
+// A source web page, rendered as itself in the pane.
+.web {
+  padding: $sp-12 $sp-16;
+}
+
+.image {
+  max-width: 100%;
+  padding: $sp-12;
+}
+
+.frame {
+  display: block;
+  width: 100%;
+  height: 100%;
+  border: 0;
+}
+
+// The actions under the panes: what undoes on the left, what saves on the right.
+.strip {
+  @include strip;
+  flex: none;
+  flex-wrap: wrap;
+  min-height: px-to-rem($bar-height);
+  padding: $sp-6 $sp-16;
+  border-top: $border-width solid $border;
+  background: $bg-muted;
+}
+
+.problem {
+  flex: 1;
+  min-width: 0;
+}

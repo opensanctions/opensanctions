@@ -63,3 +63,9 @@ kbd {
 .table {
   font-variant-numeric: tabular-nums;
 }
+
+// Text found in a review's rendered source page. The name is the one its script registers, so the rule lives
+// here: a module would rename it.
+::highlight(review-find) {
+  background-color: $mark-bg;
+}
