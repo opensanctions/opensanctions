@@ -15,11 +15,11 @@ def crawl_person(context: Context, row: dict[str, str | None]) -> None:
     patronymic = row.pop("Patronymic", None)
     h.apply_name(
         entity,
-        given_name=row.pop("Name"),
+        given_name=row.pop("Name", None),
         patronymic=patronymic if patronymic != "-" else None,
-        last_name=row.pop("Surname"),
+        last_name=row.pop("Surname", None),
     )
-    h.apply_date(entity, "birthDate", row.pop("DataBirth"))
+    h.apply_date(entity, "birthDate", row.pop("DataBirth", None))
     entity.add("birthPlace", row.pop("PlaceBirth", None))
     entity.add("idNumber", row.pop("Pin", None))
     emit_target(context, entity, key=f"person-{source_id}", checksum=checksum)
@@ -63,20 +63,27 @@ def fetch_rows(
 
 
 def crawl(context: Context) -> None:
-    for row in fetch_rows(
-        context,
-        list_type="PERSON_PHYSIC",
-        tag="SanctionsListKGPhysicDto",
-        filename="source-physical.xml",
-        title="Source data (individuals)",
-    ):
+    # Read both lists before observing any record. The first run sets the baseline
+    # even if it fails, and entries it didn't reach would later look newly listed.
+    persons = list(
+        fetch_rows(
+            context,
+            list_type="PERSON_PHYSIC",
+            tag="SanctionsListKGPhysicDto",
+            filename="source-physical.xml",
+            title="Source data (individuals)",
+        )
+    )
+    legals = list(
+        fetch_rows(
+            context,
+            list_type="PERSON_LEGAL",
+            tag="SanctionsListKGLegalDto",
+            filename="source-legal.xml",
+            title="Source data (legal entities)",
+        )
+    )
+    for row in persons:
         crawl_person(context, row)
-
-    for row in fetch_rows(
-        context,
-        list_type="PERSON_LEGAL",
-        tag="SanctionsListKGLegalDto",
-        filename="source-legal.xml",
-        title="Source data (legal entities)",
-    ):
+    for row in legals:
         crawl_legal(context, row)
