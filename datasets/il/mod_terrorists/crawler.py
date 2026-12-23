@@ -4,6 +4,9 @@ import orjson
 from lxml import html
 from lxml.etree import _Element as Element
 from rigour.mime.types import JSON
+
+from zavod import Context
+from zavod import helpers as h
 from zavod.entity import Entity
 from zavod.shed.il_mod import (
     SPLITS,
@@ -17,9 +20,6 @@ from zavod.shed.il_mod import (
     pop_blocks,
     source_url,
 )
-
-from zavod import Context
-from zavod import helpers as h
 
 
 def fetch_designated(context: Context, content_type: str) -> list[LanguageVariants]:
@@ -200,6 +200,7 @@ def crawl_organization(
         comments.pop("Date of incorporation", None),
     )
     entity.add("phone", props.pop("phoneNumbers"))
+    entity.add("phone", comments.pop("Phone number", None))
     entity.add("email", props.pop("emailAddresses"))
     entity.add("website", props.pop("websites"))
     for label in ("Website", "Websites"):
@@ -213,6 +214,7 @@ def crawl_organization(
         "Telegram",
         "TikTok",
         "WhatsApp Channel",
+        "WhatsApp Group",
     ):
         for account in comments.pop(label, []):
             entity.add("notes", f"{label}: {account}")
