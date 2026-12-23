@@ -7,13 +7,13 @@ coverage:
 load_statements: true
 ci_test: false
 summary: >-
-  Individuals and entities sanctioned by the Kyrgyz financial intelligence service
+  Individuals and entities listed for terrorism or extremism, published by the Kyrgyz FIU
 description: |
   The national sanctions list of Kyrgyzstan, published by the State Financial Intelligence
   Service, the country's financial intelligence unit (FIU). It covers individuals and
-  legal entities.
+  legal entities listed in connection with terrorism or extremism.
 
-  The published list does not state why or when a subject was listed.
+  The published list does not state why or when each subject was listed.
 publisher:
   name: караштуу Финансылык чалгындоо мамлекеттик кызматы
   name_en: Financial Intelligence Kyrgyz Republic

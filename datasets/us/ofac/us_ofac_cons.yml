@@ -19,10 +19,14 @@ summary: >-
 description: |
   The sanctions lists that OFAC maintains in addition to its list of Specially
   Designated Nationals and Blocked Persons (the SDN List), published as one consolidated
-  set of data. They include the Sectoral Sanctions Identifications (SSI) List, the
-  Non-SDN Menu-Based Sanctions (NS-MBS) List and the list of foreign financial
-  institutions subject to correspondent account or payable-through account sanctions
-  (CAPTA).
+  set of data. They include:
+
+  * Sectoral Sanctions Identifications (SSI) List
+  * Non-SDN Palestinian Legislative Council (NS-PLC) List
+  * Non-SDN Chinese Military-Industrial Complex Companies (NS-CMIC) List
+  * Non-SDN Menu-Based Sanctions (NS-MBS) List
+  * List of foreign financial institutions subject to correspondent account or
+    payable-through account sanctions (CAPTA)
 
   The restrictions that apply to a listed party depend on the list and the sanctions
   program it is named under. A party on one of these lists may also appear on the
