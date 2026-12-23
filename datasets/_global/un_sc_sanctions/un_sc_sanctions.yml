@@ -54,6 +54,76 @@ assertions:
       Address: 720
       LegalEntity: 380
 
+config:
+  # Every tag in the source, so that the crawler can warn about new ones.
+  handled_tags:
+    # Structure
+    - CONSOLIDATED_LIST
+    - INDIVIDUALS
+    - INDIVIDUAL
+    - ENTITIES
+    - ENTITY
+    - VALUE
+    # Listing
+    - DATAID
+    - REFERENCE_NUMBER
+    - UN_LIST_TYPE
+    - LISTED_ON
+    - LAST_DAY_UPDATED
+    - COMMENTS1
+    - NOTE
+    # Names
+    - FIRST_NAME
+    - SECOND_NAME
+    - THIRD_NAME
+    - FOURTH_NAME
+    - NAME_ORIGINAL_SCRIPT
+    - INDIVIDUAL_ALIAS
+    - ENTITY_ALIAS
+    - ALIAS_NAME
+    - QUALITY
+    # Personal details
+    - TITLE
+    - DESIGNATION
+    - NATIONALITY
+    - INDIVIDUAL_DATE_OF_BIRTH
+    - DATE
+    - YEAR
+    - INDIVIDUAL_PLACE_OF_BIRTH
+    # Addresses
+    - INDIVIDUAL_ADDRESS
+    - ENTITY_ADDRESS
+    - STREET
+    - CITY
+    - STATE_PROVINCE
+    - ZIP_CODE
+    - COUNTRY
+    # Documents
+    - INDIVIDUAL_DOCUMENT
+    - TYPE_OF_DOCUMENT
+    - TYPE_OF_DOCUMENT2
+    - NUMBER
+    - COUNTRY_OF_ISSUE
+    - ISSUING_COUNTRY
+    - DATE_OF_ISSUE
+    # Known, but not used
+    - GENDER
+    - FROM_YEAR
+    - TO_YEAR
+    - TYPE_OF_DATE
+    - DATE_OF_BIRTH
+    - CITY_OF_BIRTH
+    - COUNTRY_OF_BIRTH
+    - CITY_OF_ISSUE
+    - DATE_OF_EXPIRY
+    - HAS_INTERPOL_LINK
+    - INTERPOL_LINK
+    - LAST_REVIEWED_ON
+    - LIST_TYPE
+    - SORT_KEY
+    - SORT_KEY_LAST_MOD
+    - VERSIONNUM
+
 lookups:
   sanction.program:
     options:

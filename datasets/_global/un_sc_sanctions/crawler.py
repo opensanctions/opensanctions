@@ -1,11 +1,11 @@
 import re
-from normality import squash_spaces
+
 from lxml.etree import _Element as Element
+from normality import squash_spaces
 
 from zavod import Context, Entity
 from zavod import helpers as h
 from zavod.shed.un_sc import get_legal_entities, get_persons
-
 
 NAME_QUALITY: dict[str, str | None] = {
     "Low": "weakAlias",
@@ -169,6 +169,10 @@ def crawl(context: Context) -> None:
     path = context.fetch_resource("source.xml", context.data_url)
     context.export_resource(path, "text/xml", title=context.SOURCE_TITLE)
     doc = context.parse_resource_xml(path)
+    handled = set(context.dataset.config["handled_tags"])
+    unhandled = {el.tag for el in doc.iter("*")} - handled
+    if len(unhandled) > 0:
+        context.log.warning("Unhandled source fields", tags=sorted(unhandled))
 
     prefix = context.dataset.prefix
     assert prefix is not None, "Dataset prefix is required"
