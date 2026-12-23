@@ -1,8 +1,8 @@
-import os
 import csv
 import json
+import os
+from datetime import UTC, datetime
 from pathlib import Path
-from datetime import datetime, timezone
 
 DATE_FMT = "%Y-%m-%dT%H:%M:%S"
 ADDR_TEXT = "Lauensteiner Str. 49, 01277 Dresden"
@@ -21,7 +21,7 @@ def test_entities_json():
     last_seen_dataset = None
     ids = set()
     targets = 0
-    with open(validation_path("entities.ftm.json"), "r") as fh:
+    with open(validation_path("entities.ftm.json")) as fh:
         while line := fh.readline():
             data = json.loads(line)
             entity_id = data["id"]
@@ -42,7 +42,7 @@ def test_entities_json():
             else:
                 assert last_seen_dataset == last_seen
             assert first_seen <= last_seen
-            assert first_seen <= datetime.now(timezone.utc)
+            assert first_seen <= datetime.now(UTC)
             assert isinstance(props, dict)
             if entity_id == "NK-JsVssJtnUWyf2Seb3yzYHN":
                 assert schema == "Person"
@@ -69,7 +69,7 @@ def test_entities_json():
 
 def test_targets_nested_json():
     targets = 0
-    with open(validation_path("targets.nested.json"), "r") as fh:
+    with open(validation_path("targets.nested.json")) as fh:
         while line := fh.readline():
             data = json.loads(line)
             assert data["id"]
@@ -97,7 +97,7 @@ def test_targets_nested_json():
 
 def test_targets_simple_csv():
     targets = 0
-    with open(validation_path("targets.simple.csv"), "r") as fh:
+    with open(validation_path("targets.simple.csv")) as fh:
         for row in csv.DictReader(fh):
             targets += 1
             assert "birth_date" in row
@@ -106,8 +106,8 @@ def test_targets_simple_csv():
 
 
 def test_names_txt():
-    with open(validation_path("names.txt"), "r") as fh:
-        names = [n.strip() for n in fh.readlines()]
+    with open(validation_path("names.txt")) as fh:
+        names = [n.strip() for n in fh]
         assert len(names) == len(set(names))
         assert len(names) > ENTITY_COUNT
         assert "John Doe" in names
@@ -115,7 +115,7 @@ def test_names_txt():
 
 
 def test_index_json():
-    with open(validation_path("index.json"), "r") as fh:
+    with open(validation_path("index.json")) as fh:
         data = json.load(fh)
         assert data["name"] == "validation"
         assert data["hidden"]

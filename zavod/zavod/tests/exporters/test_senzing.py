@@ -1,18 +1,18 @@
 from json import loads
 
 from zavod import settings
-from zavod.entity import Entity
-from zavod.meta import Dataset
 from zavod.archive import clear_data_path, dataset_artifact_directory
+from zavod.crawl import crawl_dataset
+from zavod.entity import Entity
 from zavod.exporters.senzing import (
-    canonical_id,
     SenzingExporter,
+    canonical_id,
     classify_identification,
     crypto_id_type,
     ogrn_subtype,
     stable_first,
 )
-from zavod.crawl import crawl_dataset
+from zavod.meta import Dataset
 from zavod.tests.exporters.util import harnessed_export
 
 
@@ -85,7 +85,7 @@ def test_senzing(testdataset1: Dataset):
     harnessed_export(SenzingExporter, testdataset1)
 
     with open(dataset_path / "senzing.json") as senzing_file:
-        targets = [loads(line) for line in senzing_file.readlines()]
+        targets = [loads(line) for line in senzing_file]
     # The exporter emits the single-list FEATURES schema: every feature is an object in FEATURES;
     # DATA_SOURCE/RECORD_ID/LAST_CHANGE/URL and the non-feature payload stay at the top level.
     company = [t for t in targets if t["RECORD_ID"] == "osv-umbrella-corp"][0]

@@ -1,14 +1,14 @@
 from followthemoney import registry
 from followthemoney.helpers import check_person_cutoff
-from nomenklatura.judgement import Judgement
 from nomenklatura.enrich import Enricher, EnrichmentException, make_enricher
+from nomenklatura.judgement import Judgement
 
-from zavod.meta import Dataset, get_catalog, get_multi_dataset
-from zavod.entity import Entity
 from zavod.context import Context
+from zavod.entity import Entity
+from zavod.meta import Dataset, get_catalog, get_multi_dataset
 from zavod.runner.util import check_publishability, is_analyzer_stub, should_promote
 from zavod.runtime.manifest import Manifest
-from zavod.store import get_store, View
+from zavod.store import View, get_store
 
 
 def save_match(
@@ -76,7 +76,7 @@ def enrich(context: Context) -> None:
                 for match in enricher.match_wrapped(entity):
                     save_match(context, enricher, entity, match, view)
             except EnrichmentException as exc:
-                context.log.error(f"Enrichment error {entity!r}: {str(exc)}")
+                context.log.error(f"Enrichment error {entity!r}: {exc!s}")
         context.log.info("Enrichment process complete.")
     finally:
         enricher.close()

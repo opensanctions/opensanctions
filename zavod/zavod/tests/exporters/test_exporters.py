@@ -1,29 +1,37 @@
-from csv import DictReader
 import uuid
-from followthemoney.cli.util import path_entities
-from followthemoney import Statement, ValueEntity
-from followthemoney.statement import CSV, read_path_statements
+from csv import DictReader
+from datetime import datetime
 from json import load, loads
+
+import pytest
+import structlog
+from followthemoney import Statement, ValueEntity
+from followthemoney.cli.util import path_entities
+from followthemoney.statement import CSV, read_path_statements
 from nomenklatura import Resolver
 from nomenklatura.judgement import Judgement
-from datetime import datetime
-import structlog
 from structlog.testing import capture_logs
 
 from zavod import settings
+from zavod.archive import (
+    ISSUES_FILE,
+    clear_data_path,
+    dataset_artifact_directory,
+    dataset_artifact_path,
+)
+from zavod.crawl import crawl_dataset
 from zavod.entity import Entity
-from zavod.logs import configure_logging, reset_logging
 from zavod.exporters import export_dataset
 from zavod.exporters.common import Exporter, ExportView
-from zavod.archive import ISSUES_FILE, clear_data_path, dataset_artifact_directory
-from zavod.archive import dataset_artifact_path
 from zavod.exporters.ftm import FtMExporter
 from zavod.exporters.names import NamesExporter
 from zavod.exporters.simplecsv import SimpleCSVExporter
 from zavod.exporters.statements import StatementsCSVExporter
+from zavod.logs import configure_logging, reset_logging
 from zavod.meta import Dataset, get_catalog, load_dataset_from_path
-from zavod.crawl import crawl_dataset
-from zavod.tests.conftest import DATASET_2_YML, COLLECTION_YML
+from zavod.runtime.resources import DatasetResources
+from zavod.runtime.statistics import Statistics
+from zavod.tests.conftest import COLLECTION_YML, DATASET_2_YML
 from zavod.tests.exporters.util import harnessed_export
 from zavod.tests.util import (
     finish_statements,
@@ -31,9 +39,6 @@ from zavod.tests.util import (
     get_test_view,
     make_context,
 )
-from zavod.runtime.resources import DatasetResources
-from zavod.runtime.statistics import Statistics
-import pytest
 
 TIME_SECONDS_FMT = "%Y-%m-%dT%H:%M:%S"
 
@@ -121,7 +126,7 @@ def test_export(testdataset1: Dataset):
             assert r in resources
 
     with open(dataset_path / "senzing.json") as senzing_file:
-        entities = [loads(line) for line in senzing_file.readlines()]
+        entities = [loads(line) for line in senzing_file]
         assert len(entities) == 8
         # RECORD_TYPE is a feature inside the single-list FEATURES schema, like every
         # other feature; only DATA_SOURCE/RECORD_ID/LAST_CHANGE/URL stay top-level.
@@ -138,7 +143,7 @@ def test_export(testdataset1: Dataset):
         assert statistics["target_count"] == 6
 
     with open(dataset_path / "targets.nested.json") as targets_nested_file:
-        targets = [loads(r) for r in targets_nested_file.readlines()]
+        targets = [loads(r) for r in targets_nested_file]
         assert len(targets) == 6
         for target in targets:
             assert target["schema"] in {"Person", "Organization", "Company"}
@@ -187,14 +192,14 @@ def test_custom_export_config(testdataset2_export: Dataset):
     with open(dataset_path / "index.json") as index_file:
         index = load(index_file)
         resources = {r["name"] for r in index["resources"]}
-        for r in {"names.txt", "securities.csv"}:
+        for r in ("names.txt", "securities.csv"):
             assert r in resources
         for r in default_exports - {"names.txt", "securities.csv"}:
             assert r not in resources
 
     with open(dataset_path / "resources.json") as resources_file:
         resources = {r["name"] for r in load(resources_file)["resources"]}
-        for r in {"names.txt", "securities.csv"}:
+        for r in ("names.txt", "securities.csv"):
             assert r in resources
         for r in default_exports - {"names.txt", "securities.csv"}:
             assert r not in resources

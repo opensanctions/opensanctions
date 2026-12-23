@@ -1,13 +1,13 @@
 from typing import Any, Self
-from followthemoney import model
+
+from followthemoney import Property, Schema, Statement, StatementEntity, model, registry
 from followthemoney.exc import InvalidData, InvalidModel
 from followthemoney.util import gettext
-from followthemoney import registry, Schema, Property, StatementEntity, Statement
 from followthemoney.value import string_list
 from nomenklatura.store import View
 
-from zavod.meta import Dataset
 from zavod.logs import get_logger
+from zavod.meta import Dataset
 from zavod.runtime.cleaning import value_clean
 
 log = get_logger(__name__)
@@ -18,7 +18,7 @@ class Entity(StatementEntity):
 
     Add utility methods to the [EntityProxy](https://followthemoney.tech/python/entity/#followthemoney.proxy.EntityProxy) for
     extracting data from sanctions lists and for auditing parsing errors to structured logging.
-    """  # noqa
+    """
 
     def __init__(self, dataset: Dataset, data: dict[str, Any], cleaned: bool = True):
         super().__init__(dataset, data, cleaned=cleaned)

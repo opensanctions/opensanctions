@@ -1,6 +1,7 @@
-from collections import defaultdict
 import time
+from collections import defaultdict
 from typing import Any
+
 from requests.exceptions import HTTPError
 from rigour.text import is_nullword
 
@@ -180,7 +181,7 @@ def crawl(context: Context) -> None:
     if crawl_query(context, age_query) > MAX_RESULTS:
         context.log.warn("Adjust max age", query=age_query)
 
-    for dots in range(0, 100):
+    for dots in range(100):
         pattern = f"^{'.' * dots}$"
         for field in ("name", "forename"):
             query = {field: pattern}

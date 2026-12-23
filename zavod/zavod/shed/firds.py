@@ -1,12 +1,13 @@
-from collections import defaultdict
 import os
-from collections.abc import Iterable
-from lxml import etree
-from pathlib import Path
-from zipfile import ZipFile
-from rigour.ids import ISIN
-from tempfile import TemporaryDirectory
 import re
+from collections import defaultdict
+from collections.abc import Iterable
+from pathlib import Path
+from tempfile import TemporaryDirectory
+from zipfile import ZipFile
+
+from lxml import etree
+from rigour.ids import ISIN
 
 from zavod import Context
 from zavod import helpers as h
@@ -58,15 +59,14 @@ def parse_xml_doc(context: Context, file_name: str, path: str) -> None:
 
 
 def parse_xml_file(context: Context, path: Path) -> None:
-    with TemporaryDirectory() as tmpdir:
-        with ZipFile(path) as archive:
-            for name in archive.namelist():
-                if not name.endswith(".xml"):
-                    continue
-                tmpfile = archive.extract(name, path=tmpdir)
-                context.log.info("Reading XML file", path=tmpfile)
-                parse_xml_doc(context, name, tmpfile)
-                os.unlink(tmpfile)
+    with TemporaryDirectory() as tmpdir, ZipFile(path) as archive:
+        for name in archive.namelist():
+            if not name.endswith(".xml"):
+                continue
+            tmpfile = archive.extract(name, path=tmpdir)
+            context.log.info("Reading XML file", path=tmpfile)
+            parse_xml_doc(context, name, tmpfile)
+            os.unlink(tmpfile)
 
 
 def latest_full_set(

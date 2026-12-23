@@ -5,10 +5,10 @@ from followthemoney.types import registry
 from lxml.html import HtmlElement
 from normality import squash_spaces
 from requests.exceptions import HTTPError
-from zavod.stateful.positions import categorise
 
 from zavod import Context
 from zavod import helpers as h
+from zavod.stateful.positions import categorise
 
 TITLE_REGEX = re.compile(
     r"^(Mr|MR|Ms|Miss|Mrs|Prof|Dr|Professor Sir|Professor|Er. Dr.|Er.|Ar.|Dr.|A/Prof|Clinical A/Prof|Adj A/Prof|Assoc Prof \(Ms\)|Er. Prof.| Er Prof|Justice|Venerable|Bishop)\.? (?P<name>.+)$"
@@ -61,7 +61,7 @@ PAGE_EXPECTATIONS = {
 }
 
 POSITION_REPLACEMENTS = [
-    (re.compile(p, re.I), r)
+    (re.compile(p, re.IGNORECASE), r)
     for p, r in [
         (r"Senior Statutory Board Officers & Their Personal Assistants,", ""),
         (r"Senior Management & Their Personal Assistants,", ""),

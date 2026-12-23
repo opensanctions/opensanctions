@@ -1,7 +1,7 @@
+from collections.abc import Iterator
 from datetime import datetime, timedelta
 from enum import Enum
 from functools import lru_cache
-from collections.abc import Iterator
 from typing import Any
 
 from rigour.dates import ended_before, starts_after
@@ -37,7 +37,7 @@ class PositionCategorisation:
     topics: list[str]
     """The topics linked to the position, as a list"""
 
-    __slots__ = ["topics", "is_pep"]
+    __slots__ = ["is_pep", "topics"]
 
     def __init__(self, topics: list[str], is_pep: bool | None):
         self.topics = topics

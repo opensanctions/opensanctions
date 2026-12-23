@@ -7,6 +7,7 @@ from followthemoney.dataset import Version
 from nomenklatura.judgement import Judgement
 from nomenklatura.resolver import Resolver
 from nomenklatura.store.memory import MemoryStore
+
 from zavod.archive import DELTA_EXPORT_FILE, DELTA_INDEX_FILE, dataset_artifact_path
 from zavod.entity import Entity
 from zavod.exporters import export_dataset
@@ -74,7 +75,7 @@ def test_delta_exporter(testdataset1: Dataset, resolver: Resolver):
 
     assert artifact(version, DELTA_EXPORT_FILE).exists()
     with open(artifact(version, DELTA_EXPORT_FILE)) as fh:
-        objects = [json.loads(line) for line in fh.readlines()]
+        objects = [json.loads(line) for line in fh]
         assert len(objects) == 4, objects
         for data in objects:
             assert data["op"] == "ADD"
@@ -95,7 +96,7 @@ def test_delta_exporter(testdataset1: Dataset, resolver: Resolver):
     )
     assert artifact(version2, DELTA_EXPORT_FILE).exists()
     with open(artifact(version2, DELTA_EXPORT_FILE)) as fh:
-        objects = [json.loads(line) for line in fh.readlines()]
+        objects = [json.loads(line) for line in fh]
         assert len(objects) == 3, [o["entity"]["id"] for o in objects]
         for data in objects:
             if data["entity"]["id"] == "EC":
@@ -119,7 +120,7 @@ def test_delta_exporter(testdataset1: Dataset, resolver: Resolver):
     )
     assert artifact(version3, DELTA_EXPORT_FILE).exists()
     with open(artifact(version3, DELTA_EXPORT_FILE)) as fh:
-        objects = [json.loads(line) for line in fh.readlines()]
+        objects = [json.loads(line) for line in fh]
         assert len(objects) == 3, [o["entity"]["id"] for o in objects]
         for data in objects:
             if data["entity"]["id"] == canon_id.id:

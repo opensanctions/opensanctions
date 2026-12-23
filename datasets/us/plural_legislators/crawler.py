@@ -1,13 +1,14 @@
-import re
 import os
+import re
 from typing import Any
+from urllib.parse import urlencode
 from zipfile import ZipFile
+
 from rigour.mime.types import ZIP
 from yaml import safe_load
-from urllib.parse import urlencode
 
-from zavod.context import Context
 from zavod import helpers as h
+from zavod.context import Context
 from zavod.stateful.positions import categorise
 
 API_KEY = os.environ.get("OPENSANCTIONS_PLURAL_API_KEY")
@@ -15,7 +16,7 @@ REGEX_PATH = re.compile(
     "^people-main/data/(?P<jurisdiction>[a-z]{2})/(?P<body>legislature|executive|retired)"
 )
 REGEX_JURISDICTION = re.compile(
-    ".+/(?P<type>state|district|territory):(?P<code>[a-z]{2})(?P<place>/(place|county):\w+)?(/government)?$"
+    r".+/(?P<type>state|district|territory):(?P<code>[a-z]{2})(?P<place>/(place|county):\w+)?(/government)?$"
 )
 
 

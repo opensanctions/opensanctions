@@ -107,7 +107,29 @@ exclude = ["zavod/tests"]
 # codebase into new default rules at once. E4/E7/E9/F is the pre-0.16 default;
 # UP (pyupgrade) is enabled deliberately now that the tree is clean.
 select = ["E4", "E7", "E9", "F"]
-extend-select = ["UP", "I"]
+extend-select = [
+    "UP",
+    "I",
+    "B033",    # duplicate value in set
+    "FURB122", # write() in a for loop
+    "FURB129", # readlines() in a for loop
+    "FURB167", # short regex flag alias
+    "FURB188", # slice instead of removeprefix() or removesuffix()
+    "PIE790",  # unnecessary pass
+    "PIE808",  # unnecessary range() start
+    "PLC0208", # iteration over a set literal
+    "PLR2044", # empty comment
+    "PYI041",  # redundant numeric union
+    "RUF010",  # str() or repr() call in an f-string
+    "RUF022",  # unsorted __all__
+    "RUF023",  # unsorted __slots__
+    "RUF100",  # unused noqa
+    "SIM114",  # if branches with the same body
+    "SIM905",  # split() of a string literal
+    "W605",    # invalid escape sequence
+]
+# RUF100 reports a noqa for any rule that is not enabled, except those listed here.
+external = ["BLE001"]
 
 [tool.ruff.lint.isort]
 known-first-party = ["zavod"]

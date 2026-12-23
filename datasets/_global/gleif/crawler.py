@@ -1,11 +1,11 @@
 import csv
 import re
 from collections import Counter
+from collections.abc import Generator
 from contextlib import contextmanager
 from io import TextIOWrapper
 from pathlib import Path
 from typing import IO
-from collections.abc import Generator
 from urllib.parse import urljoin
 from zipfile import ZipFile
 
@@ -17,7 +17,7 @@ from zavod import Context, Entity
 from zavod import helpers as h
 from zavod.util import Element
 
-UA = "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/111.0.0.0 Safari/537.36"  # noqa
+UA = "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/111.0.0.0 Safari/537.36"
 LEI = "http://www.gleif.org/data/schema/leidata/2016"
 RR = "http://www.gleif.org/data/schema/rr/2016"
 

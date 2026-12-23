@@ -1,6 +1,7 @@
-import orjson
 from pathlib import Path
 from typing import Any, BinaryIO
+
+import orjson
 
 from zavod.context import Context
 
@@ -13,7 +14,7 @@ AUDIT_IGNORE = [
 ]
 
 SCHEME_PROPS = {
-    "Not a valid Org-Id scheme, provided for backwards compatibility": "registrationNumber",  # noqa
+    "Not a valid Org-Id scheme, provided for backwards compatibility": "registrationNumber",
     "DK Centrale Virksomhedsregister": "registrationNumber",
     "Danish Central Business Register": "registrationNumber",
     "AF EITI 2013-2015 beneficial ownership pilot": "alias",
@@ -43,7 +44,7 @@ SCHEME_PROPS = {
     "Ministry of Justice Business Register": "registrationNumber",
     "SK Register Partnerov Verejného Sektora": "registrationNumber",
     "GB Persons Of Significant Control Register": None,
-    "GB Persons Of Significant Control Register - Registration numbers": "registrationNumber",  # noqa
+    "GB Persons Of Significant Control Register - Registration numbers": "registrationNumber",
     "OpenOwnership Register": "sourceUrl",
     "OpenCorporates": "opencorporatesUrl",
     "Global Legal Entity Identifier Index": "leiCode",

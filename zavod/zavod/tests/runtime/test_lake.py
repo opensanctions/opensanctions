@@ -300,9 +300,8 @@ def test_manifest_statements_view(testdataset1: Dataset):
 
     # A local version without its parquet artifact is an error, not a fallback:
     parquet_path.unlink()
-    with duck.connect() as conn:
-        with pytest.raises(FileNotFoundError):
-            manifest_statements_view(conn, manifest, relation="test_lake")
+    with duck.connect() as conn, pytest.raises(FileNotFoundError):
+        manifest_statements_view(conn, manifest, relation="test_lake")
 
 
 def test_pack_conversion_has_its_own_memory(testdataset1: Dataset) -> None:

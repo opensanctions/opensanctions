@@ -1,11 +1,11 @@
 import re
 import sys
-from pathlib import Path
-from types import ModuleType
-from typing import Any, cast
 from collections.abc import Callable
 from importlib import import_module, invalidate_caches
 from importlib.util import module_from_spec, spec_from_file_location
+from pathlib import Path
+from types import ModuleType
+from typing import Any, cast
 
 from zavod.meta import Dataset
 
@@ -51,4 +51,3 @@ def load_entry_point(dataset: Dataset, method: str = "crawl") -> Callable[[Any],
 
 def example_function() -> None:
     """For unit tests."""
-    pass

@@ -1,5 +1,6 @@
 import csv
 from pathlib import Path
+
 from rigour.mime.types import CSV
 
 from zavod.context import Context
@@ -56,9 +57,8 @@ def crawl_row(context: Context, row: dict[str, str]):
 
 def crawl(context: Context):
     data_path = context.get_resource_path("source.csv")
-    with open(LOCAL_PATH) as fh:
-        with open(data_path, "w") as out:
-            out.write(fh.read())
+    with open(LOCAL_PATH) as fh, open(data_path, "w") as out:
+        out.write(fh.read())
 
     if context.dataset.data is not None and context.dataset.data.format == "FAIL":
         # Used by tests to trigger a runner failure.

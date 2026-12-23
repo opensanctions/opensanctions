@@ -167,7 +167,9 @@ def reference_names(name: str) -> list[str]:
     if match is not None:
         name = match.group(1)
         names.extend([name, match.group(2)])
-    match = re.match(r"^(.*?)\s*\((?:formerly|previously) known as\s+.*\)$", name, re.I)
+    match = re.match(
+        r"^(.*?)\s*\((?:formerly|previously) known as\s+.*\)$", name, re.IGNORECASE
+    )
     if match is not None:
         names.append(match.group(1))
     return names
@@ -176,7 +178,7 @@ def reference_names(name: str) -> list[str]:
 def split_place(text: str) -> tuple[str, str | None]:
     """Split the place of incorporation off an address: "..., Grand Cayman
     (Cayman Islands)"."""
-    match = re.match(r"^(.*?)\s*\(([^()]+)\)$", text, re.S)
+    match = re.match(r"^(.*?)\s*\(([^()]+)\)$", text, re.DOTALL)
     if match is None:
         return text, None
     return match.group(1), match.group(2)
@@ -374,7 +376,7 @@ def crawl_controlled(
                     r"^(?:place of incorporation\s*:|incorporated in)?\s*(?:the\s+)?",
                     "",
                     place,
-                    flags=re.I,
+                    flags=re.IGNORECASE,
                 ),
             )
         corp.add("sourceUrl", url)
@@ -384,7 +386,7 @@ def crawl_controlled(
                 known.setdefault(key, corp)
         if direct not in ("Y", "N"):
             context.log.warning("Unknown direct interest flag", value=direct)
-        long_shares = re.search(r"Long position\s*([\d,]+)", shares, re.I)
+        long_shares = re.search(r"Long position\s*([\d,]+)", shares, re.IGNORECASE)
         rows.append(
             (
                 corp,

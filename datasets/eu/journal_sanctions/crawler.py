@@ -9,26 +9,71 @@ import requests
 from followthemoney import model
 from followthemoney.exc import InvalidData
 from followthemoney.schema import Schema
+
+from zavod import Context, Entity, settings
+from zavod import helpers as h
 from zavod.shed.ojeu import cellar
 from zavod.shed.ojeu.celex import eur_lex_url, normalize
 from zavod.stateful import programs
 from zavod.stateful.review import assert_all_accepted
 
-from zavod import Context, Entity, settings
-from zavod import helpers as h
-
 REGULATIONS_DIR = Path(__file__).parent / "data" / "regulations"
 # The header every op-log file starts with, as data/FORMAT.md fixes it.
-HEADER = (
-    "op,id,publishedDate,effectiveDate,recordId,programKey,annex,measure,"
-    "listingDate,endDate,status,schema,name,alias,weakAlias,previousName,country,"
-    "nationality,jurisdiction,birthDate,birthPlace,position,passportNumber,"
-    "gender,appearance,fatherName,motherName,incorporationDate,legalForm,sector,"
-    "registrationNumber,taxNumber,idNumber,innCode,ogrnCode,kppCode,okpoCode,"
-    "leiCode,swiftBic,ticker,cryptoWallet,imoNumber,mmsi,flag,vesselType,address,"
-    "phone,email,website,"
-    "notes,related,extra,reason"
-).split(",")
+HEADER = [
+    "op",
+    "id",
+    "publishedDate",
+    "effectiveDate",
+    "recordId",
+    "programKey",
+    "annex",
+    "measure",
+    "listingDate",
+    "endDate",
+    "status",
+    "schema",
+    "name",
+    "alias",
+    "weakAlias",
+    "previousName",
+    "country",
+    "nationality",
+    "jurisdiction",
+    "birthDate",
+    "birthPlace",
+    "position",
+    "passportNumber",
+    "gender",
+    "appearance",
+    "fatherName",
+    "motherName",
+    "incorporationDate",
+    "legalForm",
+    "sector",
+    "registrationNumber",
+    "taxNumber",
+    "idNumber",
+    "innCode",
+    "ogrnCode",
+    "kppCode",
+    "okpoCode",
+    "leiCode",
+    "swiftBic",
+    "ticker",
+    "cryptoWallet",
+    "imoNumber",
+    "mmsi",
+    "flag",
+    "vesselType",
+    "address",
+    "phone",
+    "email",
+    "website",
+    "notes",
+    "related",
+    "extra",
+    "reason",
+]
 # Columns about the designee; the rest are about the designation.
 DESIGNEE_COLUMNS = HEADER[HEADER.index("schema") : HEADER.index("reason")]
 # Columns holding one value per cell; every other content column is multi-valued.
