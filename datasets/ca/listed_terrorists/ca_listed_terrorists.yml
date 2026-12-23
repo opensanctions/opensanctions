@@ -7,19 +7,19 @@ coverage:
   start: 2022-01-31
 load_statements: true
 summary: >-
-  Groups designated under the Criminal Code, whose property can be frozen or seized
+  Groups and individuals designated under the Criminal Code, whose property is frozen
 description: |
-  The groups that the Government of Canada has listed as terrorist
+  The groups and individuals that the Government of Canada has listed as terrorist
   entities under section 83.05 of the Criminal Code. The Governor in Council places an
   entity on the list on the recommendation of the Minister of Public Safety, where there
   are reasonable grounds to believe that it has knowingly carried out, attempted,
-  participated in or facilitated a terrorist activity, or knowingly acted on behalf of or
-  in association with such an entity. Each listing must be reviewed within five years of
+  participated in or facilitated a terrorist activity, or knowingly acted on behalf of, at
+  the direction of or in association with such an entity. Each listing must be reviewed within five years of
   its most recent review.
 
   Being listed is not a crime, but the entity's property can be restrained, seized or
-  forfeited, and banks and other institutions must not allow it to access or deal with
-  its property.
+  forfeited. Banks and other institutions must report its property, must not allow it to
+  access that property, and may not deal with or otherwise dispose of it.
 
   The list contains current listings only. Entities removed from it, for example after a
   review, are no longer included.
@@ -31,8 +31,9 @@ tags:
 publisher:
   name: "Public Safety Canada"
   description: |
-    The federal department responsible for national security and the safety of Canadians,
-    including counter-terrorism. Its Minister recommends entities for listing to the
+    The federal department that coordinates the work of the federal departments and
+    agencies responsible for national security and the safety of Canadians, including
+    counter-terrorism. Its Minister recommends entities for listing to the
     Governor in Council, which decides on each listing.
   country: ca
   url: https://www.publicsafety.gc.ca/index-en.aspx

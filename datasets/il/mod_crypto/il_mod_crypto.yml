@@ -11,19 +11,18 @@ summary: >-
   Wallets and exchange accounts the Minister of Defense ordered seized or forfeited
 description: |
   Cryptocurrency wallets and exchange accounts named in orders issued by the Israeli
-  Minister of Defense against property linked to terrorist organizations, chiefly
-  under the Counter-Terrorism Law, 5776-2016. Most are forfeiture orders, which transfer
-  the property to the state; the rest are administrative seizure orders, which are valid
-  until a set date.
+  Minister of Defense under the Counter-Terrorism Law, 5776-2016, against property of
+  terrorist organizations and operatives or property connected to terrorist offenses.
+  Most are forfeiture orders; the rest are administrative seizure orders, which are valid
+  for a set period of up to two years.
 
-  The individuals and organizations named as holders of the wallets are included, as are
-  orders that are no longer in force.
+  The individuals and organizations named as holders of the wallets are included.
 
   **The initial version of this dataset was prepared by our partners at
   [Thetaray](https://www.thetaray.com/).**
 publisher:
   name: המטה הלאומי ללוחמה כלכלית בטרור
-  name_en: National Bureau for Counter Terror Financing
+  name_en: National Bureau for Counter-Terror Financing
   acronym: NBCTF
   description: |
     The National Bureau for Counter Terror Financing (NBCTF), at the Ministry of Defense,

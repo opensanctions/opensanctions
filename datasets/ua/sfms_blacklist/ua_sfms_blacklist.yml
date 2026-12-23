@@ -25,10 +25,11 @@ publisher:
   acronym: SFMS
   description: >
     The State Financial Monitoring Service of Ukraine (SFMS, Держфінмоніторинг) is
-    the country's financial intelligence unit (FIU), and the national center for
-    receiving and analyzing reports of suspicious transactions and other information
-    related to money laundering, related predicate offenses and terrorist financing,
-    and for disseminating the results of this analysis.
+    the central executive body that implements state policy on preventing and countering
+    money laundering, terrorist financing and the financing of the proliferation of
+    weapons of mass destruction. As Ukraine's financial intelligence unit (FIU), it
+    collects and analyzes information on financial transactions and refers cases to law
+    enforcement and intelligence agencies.
   url: https://fiu.gov.ua/
   country: ua
   official: true

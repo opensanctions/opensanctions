@@ -7,22 +7,23 @@ coverage:
   start: 2021-10-22
 load_statements: true
 summary: >-
-  Organizations and individuals designated under Israeli counter-terrorism laws
+  Organizations and individuals designated by Israel, including adopted UN and US listings
 description: |
-  The organizations and individuals designated by Israel as terrorist organizations,
+  The organizations and individuals designated in Israel as terrorist organizations,
   terrorist operatives or unauthorized associations, mostly by the Minister of Defense or
-  the Security Cabinet. Current designations are made under the Counter-Terrorism Law,
-  5776-2016, and earlier ones under the Prohibition on Terrorist Financing Law, 5765-2004
-  and the Prevention of Terrorism Ordinance, 5708-1948.
-  Unauthorized associations are declared under the Defence (Emergency) Regulations, 1945.
-  The lists also include designations by the UN Security Council and the United States
-  that Israel has adopted.
+  the Security Cabinet. Most of the individuals, and some of the organizations, are
+  designations by the UN Security Council or the United States that Israel has adopted.
+
+  Current designations are made under the Counter-Terrorism Law, 5776-2016, and earlier
+  ones under the Prohibition on Terrorism Financing Law, 5765-2005 and the Prevention of
+  Terrorism Ordinance, 5708-1948. Until 2016, unauthorized associations were declared
+  under the Defence (Emergency) Regulations, 1945.
 
   Cancelled designations are included. Where the source names them, links between
   designated organizations and to their key operatives are included.
 publisher:
   name: המטה הלאומי ללוחמה כלכלית בטרור
-  name_en: National Bureau for Counter Terror Financing
+  name_en: National Bureau for Counter-Terror Financing
   acronym: NBCTF
   description: |
     The National Bureau for Counter Terror Financing (NBCTF), at the Ministry of Defense,

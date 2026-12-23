@@ -7,7 +7,7 @@ coverage:
   start: 2022-02-06
 load_statements: true
 summary: >-
-  Asset freezes on UN Security Council designations, given effect under the FIC Act
+  UN Security Council designations given effect in South Africa under the FIC Act
 description: |
   The individuals and entities subject to targeted financial sanctions in South Africa.
   The list gives effect to the designations made by the United Nations Security Council
@@ -16,9 +16,9 @@ description: |
 
   Targeted financial sanctions generally restrict listed persons and entities from having
   access to funds and property under their control, and from receiving financial services
-  in relation to them. The Financial Intelligence Centre Act, 2001 (FIC Act) requires
-  accountable institutions to freeze property and transactions of listed persons and
-  entities.
+  in relation to them. Under the Financial Intelligence Centre Act, 2001 (FIC Act), no
+  person may deal with the property of listed persons and entities or provide them with
+  financial services.
 publisher:
   name: Financial Intelligence Centre
   acronym: FIC

@@ -6,7 +6,7 @@ coverage:
   start: 2022-03-21
 load_statements: true
 summary: >-
-  Terror financing designations and MAS financial measures beyond the UN list
+  Terrorist designations and MAS financial measures beyond the UN list
 description: |
   The individuals and entities subject to targeted financial sanctions imposed by
   Singapore, in addition to the [UN Security Council sanctions](/datasets/un_sc_sanctions/)
@@ -16,8 +16,8 @@ description: |
   * Individuals listed as terrorists in the First Schedule to the [Terrorism (Suppression
     of Financing) Act 2002](https://sso.agc.gov.sg/Act/TSFA2002).
   * Financial measures that the Singapore Government imposes under section 3(1) of the
-    Financial Services and Markets Act 2022, such as those in relation to Russia and to
-    violent Israeli settlers. The Monetary Authority of Singapore issues them as notices
+    Financial Services and Markets Act 2022, in relation to Russia and to violent
+    Israeli settlers. The Monetary Authority of Singapore issues them as notices
     that apply to all financial institutions in Singapore.
 publisher:
   name: Monetary Authority of Singapore
