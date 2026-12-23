@@ -28,8 +28,14 @@ export const Limit = z
       `larger values are capped at ${MAX_LIMIT}.`,
   })
 
+/** Describe a JSON request body; a field it does not name is refused, so a misnamed one cannot pass for a change. */
 export function body<T extends z.ZodRawShape>(shape: T) {
-  return z.object(shape, { error: 'Body must be a JSON object' })
+  return z.strictObject(shape, {
+    error: (issue) =>
+      issue.code === 'unrecognized_keys'
+        ? `Unknown field ${issue.keys.join(', ')}; it takes ${Object.keys(shape).join(', ')}`
+        : 'Body must be a JSON object',
+  })
 }
 
 export function requiredText(field: string) {
@@ -59,8 +65,14 @@ export async function parseBody<T extends z.ZodType>(request: Request, schema: T
   return parse(schema, await request.json().catch(() => null))
 }
 
-/** Parse query parameters with a schema; a repeated parameter becomes a list. */
-export function parseQuery<T extends z.ZodType>(params: URLSearchParams, schema: T): z.output<T> {
+/** Parse query parameters with a schema; a repeated parameter becomes a list, and one the schema lacks is refused. */
+export function parseQuery<T extends z.ZodObject>(params: URLSearchParams, schema: T): z.output<T> {
+  const known = Object.keys(schema.shape)
+  const unknown = [...new Set(params.keys())].filter((key) => !known.includes(key))
+  if (unknown.length > 0) {
+    const accepted = known.length > 0 ? `it takes ${known.join(', ')}` : 'it takes none'
+    throw new ApiError(`Unknown parameter ${unknown.join(', ')}; ${accepted}`)
+  }
   const values = Object.fromEntries(
     [...new Set(params.keys())].map((key) => {
       const all = params.getAll(key)

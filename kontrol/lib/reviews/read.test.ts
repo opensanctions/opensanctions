@@ -99,6 +99,17 @@ test.for([
   expect(await keys({ sort })).toEqual(order)
 })
 
+test('a random draw holds matching reviews in an order of its own', async () => {
+  for (let n = 10; n < 40; n++) await makeReview(`todo-${n}`)
+  await makeReview('done', { accepted: true })
+
+  const drawn = await keys({ sort: 'random', status: 'todo' })
+
+  expect(drawn).not.toEqual(await keys({ status: 'todo' }))
+  expect([...drawn].sort()).toEqual(await keys({ status: 'todo' }))
+  expect(await keys({ sort: 'random', limit: '5' })).toHaveLength(5)
+})
+
 test('pages follow one another without gap or repeat, reviews changed at once in key order', async () => {
   for (const key of ['d', 'b', 'e', 'a', 'c']) await makeReview(key)
 

@@ -73,7 +73,7 @@ To split a source that covers several publications, create a new one with `POST 
 
 ## Positions
 
-A **position** is a public office or role that a crawler found, identified by its entity id (a Wikidata QID where it comes from Wikidata). Its categorisation says whether holders are politically exposed (`is_pep`; null while undecided) and carries topics: one scope at most and any number of roles. Crawlers read the categorisation on their next run, so a change takes effect in the data then. Change it with the one field or topic that differs, never by sending the whole list back.
+A **position** is a public office or role that a crawler found, identified by its entity id (a Wikidata QID where it comes from Wikidata). Its categorisation says whether holders are politically exposed (`is_pep`; null while undecided) and carries topics: one scope at most and any number of roles. Crawlers read the categorisation on their next run, so a change takes effect in the data then. Change it by sending `is_pep`, `topics` or both; `topics` is the whole list the position should have, and of two changes to it the later one holds.
 
 ## Reviews
 

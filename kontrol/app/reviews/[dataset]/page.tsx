@@ -81,7 +81,7 @@ export default async function ReviewDatasetPage({ params, searchParams }: PagePr
                 <th className={styles.status}>Status</th>
                 <SortHeader
                   href={go({ sort: nextSort })}
-                  direction={view.sort && (view.sort === 'modified' ? 'asc' : 'desc')}
+                  direction={view.sort === 'modified' ? 'asc' : view.sort === '-modified' ? 'desc' : undefined}
                   className={styles.modified}
                 >
                   Modified

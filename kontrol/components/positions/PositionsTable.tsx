@@ -11,7 +11,7 @@ import useWindowKeys from '@/components/useWindowKeys'
 import { formatTime } from '@/lib/core/format'
 import { pepWord, positionLinks } from '@/lib/positions/display'
 import type { Position, PositionChanges } from '@/lib/positions/schemas'
-import { TOPICS, applyChanges } from '@/lib/positions/topics'
+import { TOPICS, toggleTopic } from '@/lib/positions/topics'
 import type { Topic } from '@/lib/positions/topics'
 import styles from '@/styles/positions/Positions.module.scss'
 
@@ -39,6 +39,9 @@ export default function PositionsTable({
   const [rows, setRows] = useState(() => new Map(positions.map((position) => [position.entity_id, position])))
   const [selectedId, setSelectedId] = useState<string | null>(positions[0]?.entity_id ?? null)
   const [failure, setFailure] = useState<{ id: string; text: string } | null>(null)
+  // Each row as shown, readable before the next render: a topic change sends the whole list, so one made while
+  // another is still travelling has to start from what that one asked for.
+  const shown = useRef(new Map(positions.map((position) => [position.entity_id, position])))
   // What the server last said of each row, the saves still to run for it, and how many.
   const saved = useRef(new Map(positions.map((position) => [position.entity_id, position])))
   const queues = useRef(new Map<string, Promise<void>>())
@@ -46,11 +49,15 @@ export default function PositionsTable({
   const rowRefs = useRef(new Map<string, HTMLTableRowElement>())
 
   const change = (id: string, changes: PositionChanges) => {
-    const row = rows.get(id)
+    const row = shown.current.get(id)
     if (locked || !row) return
+    const show = (position: Position) => {
+      shown.current.set(id, position)
+      setRows((current) => new Map(current).set(id, position))
+    }
     setSelectedId(id)
     setFailure((failed) => (failed?.id === id ? null : failed))
-    setRows((current) => new Map(current).set(id, { ...row, ...applyChanges(row, changes) }))
+    show({ ...row, ...changes })
     pending.current.set(id, (pending.current.get(id) ?? 0) + 1)
     const save = async () => {
       const result = await updatePositionAction(id, changes).catch((error: unknown) => ({
@@ -61,14 +68,14 @@ export default function PositionsTable({
       else setFailure({ id, text: result.error ?? 'The change was not saved' })
       const left = (pending.current.get(id) ?? 1) - 1
       pending.current.set(id, left)
-      if (left === 0) setRows((current) => new Map(current).set(id, saved.current.get(id)!))
+      if (left === 0) show(saved.current.get(id)!)
     }
     queues.current.set(id, (queues.current.get(id) ?? Promise.resolve()).then(save))
   }
 
   const toggle = (id: string, topic: Topic) => {
-    const row = rows.get(id)
-    if (row) change(id, row.topics.includes(topic) ? { remove: [topic] } : { add: [topic] })
+    const row = shown.current.get(id)
+    if (row) change(id, { topics: toggleTopic(row.topics, topic) })
   }
 
   const move = (step: number) => {

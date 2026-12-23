@@ -16,7 +16,7 @@ test('a change supersedes the live version with a new one by the editor, and kee
   const ada = await makeAccount('ada@example.org', ['position-editor'])
   await makePosition('Q1', { is_pep: null, topics: ['gov.head'], created_at: '2026-01-01 12:00:00' })
 
-  const saved = await updatePosition(await getZavodDb(), 'Q1', { is_pep: false, add: ['gov.national'] }, ada)
+  const saved = await updatePosition(await getZavodDb(), 'Q1', { is_pep: false, topics: ['gov.head', 'gov.national'] }, ada)
 
   expect(saved).toMatchObject({ is_pep: false, topics: ['gov.head', 'gov.national'], modified_by: ada.name })
   expect(saved.created_at.toISOString()).toBe('2026-01-01T12:00:00.000Z')
@@ -29,63 +29,59 @@ test('a change supersedes the live version with a new one by the editor, and kee
 })
 
 test.for([
-  { id: 'no scope before', before: ['gov.head'], add: ['gov.state'], after: ['gov.head', 'gov.state'] },
-  { id: 'one scope before', before: ['gov.national', 'gov.head'], add: ['gov.state'], after: ['gov.head', 'gov.state'] },
-  { id: 'two scopes before', before: ['gov.national', 'gov.igo'], add: ['gov.muni'], after: ['gov.muni'] },
-  { id: 'two scopes stay when a role changes', before: ['gov.national', 'gov.igo'], add: ['gov.head'], after: ['gov.national', 'gov.igo', 'gov.head'] },
-] as const)('setting a scope replaces any other scope: $id', async ({ before, add, after }) => {
+  { id: 'the list replaces the one before', before: ['gov.national', 'gov.head'], topics: ['gov.state', 'gov.soe'], after: ['gov.state', 'gov.soe'] },
+  { id: 'an empty list leaves none', before: ['gov.national', 'gov.head'], topics: [], after: [] },
+  { id: 'a topic named twice is held once', before: [], topics: ['gov.head', 'gov.head'], after: ['gov.head'] },
+  { id: "the crawler's topics stay when left out", before: ['role.pep', 'gov.head'], topics: ['gov.igo'], after: ['role.pep', 'gov.igo'] },
+  { id: "the crawler's topics may be sent back", before: ['role.pep', 'gov.head'], topics: ['role.pep', 'gov.igo'], after: ['role.pep', 'gov.igo'] },
+  { id: 'two scopes it already has may be sent back', before: ['gov.national', 'gov.igo'], topics: ['gov.national', 'gov.igo', 'gov.head'], after: ['gov.national', 'gov.igo', 'gov.head'] },
+] as const)('the topics named are the topics it has from then on: $id', async ({ before, topics, after }) => {
   const ada = await makeAccount('ada@example.org')
   await makePosition('Q1', { topics: [...before] })
 
-  const saved = await updatePosition(await getZavodDb(), 'Q1', { add: [...add] }, ada)
+  const saved = await updatePosition(await getZavodDb(), 'Q1', { topics: [...topics] }, ada)
 
   expect(saved.topics).toEqual(after)
 })
 
-test('naming two scopes at once is refused', async () => {
+test.for([
+  { id: 'two scopes', before: ['gov.national'], topics: ['gov.national', 'gov.igo'] },
+  { id: 'a topic that cannot be set here', before: [], topics: ['role.pep'] },
+] as const)('a list of topics a position may not have is refused: $id', async ({ before, topics }) => {
   const ada = await makeAccount('ada@example.org')
-  await makePosition('Q1')
+  await makePosition('Q1', { topics: [...before] })
 
-  const change = updatePosition(await getZavodDb(), 'Q1', { add: ['gov.national', 'gov.igo'] }, ada)
+  const change = updatePosition(await getZavodDb(), 'Q1', { topics: [...topics] }, ada)
 
   await expect(change).rejects.toMatchObject({ status: 400 })
   expect(await versions('Q1')).toHaveLength(1)
-})
-
-test('topics the screen does not set survive a change', async () => {
-  const ada = await makeAccount('ada@example.org')
-  await makePosition('Q1', { topics: ['role.pep', 'gov.national', 'gov.head'] })
-
-  const saved = await updatePosition(await getZavodDb(), 'Q1', { add: ['gov.igo'], remove: ['gov.head'] }, ada)
-
-  expect(saved.topics).toEqual(['role.pep', 'gov.igo'])
 })
 
 test('a change that changes nothing writes no version', async () => {
   const ada = await makeAccount('ada@example.org')
   await makePosition('Q1', { is_pep: true, topics: ['gov.head'] })
 
-  const saved = await updatePosition(await getZavodDb(), 'Q1', { is_pep: true, add: ['gov.head'], remove: ['gov.soe'] }, ada)
+  const saved = await updatePosition(await getZavodDb(), 'Q1', { is_pep: true, topics: ['gov.head'] }, ada)
 
   expect(saved).toEqual(await getPosition(await getZavodDb(), 'Q1'))
   expect(await versions('Q1')).toHaveLength(1)
 })
 
-test('changes made at once to different topics all hold', async () => {
+test('changes made at once leave one live version', async () => {
   const ada = await makeAccount('ada@example.org')
   const bob = await makeAccount('bob@example.org')
   await makePosition('Q1', { is_pep: null })
   const zavod = await getZavodDb()
 
   await Promise.all([
-    updatePosition(zavod, 'Q1', { add: ['gov.head'] }, ada),
-    updatePosition(zavod, 'Q1', { add: ['gov.soe'] }, bob),
+    updatePosition(zavod, 'Q1', { topics: ['gov.head'] }, ada),
+    updatePosition(zavod, 'Q1', { topics: ['gov.soe'] }, bob),
     updatePosition(zavod, 'Q1', { is_pep: true }, ada),
   ])
 
   const position = await getPosition(zavod, 'Q1')
   expect(position.is_pep).toBe(true)
-  expect([...position.topics].sort()).toEqual(['gov.head', 'gov.soe'])
+  expect(position.topics).toHaveLength(1)
   expect((await versions('Q1')).filter((version) => version.live)).toHaveLength(1)
 })
 

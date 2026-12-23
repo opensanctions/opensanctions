@@ -24,7 +24,7 @@ export function toPosition(row: Row): Position {
   return { ...row, subnational_areas: row.subnational_areas ?? [] }
 }
 
-/** List positions as they are categorised now, newest first. */
+/** List positions as they are categorised now, in the order the query asks for. */
 export async function listPositions(
   db: Kysely<ZavodDatabase>,
   query: PositionListQuery,
@@ -40,10 +40,16 @@ export async function listPositions(
   else if (query.is_pep) live = live.where('is_pep', '=', query.is_pep === 'true')
 
   const { count } = await live.select((eb) => eb.fn.countAll<string>().as('count')).executeTakeFirstOrThrow()
-  const rows = await live
-    .select(POSITION_COLUMNS)
-    .orderBy('created_at', 'desc')
-    .orderBy('id', 'desc')
+  const selected = live.select(POSITION_COLUMNS)
+  const ordered =
+    query.sort === 'random'
+      ? selected.orderBy(sql`random()`)
+      : query.sort === '-modified'
+        ? selected.orderBy('modified_at', (ob) => ob.desc().nullsLast())
+        : selected.orderBy('created_at', query.sort === 'created' ? 'asc' : 'desc')
+  // A change keeps a position's entity id, so positions tied in the order stay in place when one is changed.
+  const rows = await ordered
+    .orderBy('entity_id', 'asc')
     .limit(query.limit)
     .offset(query.offset)
     .execute()

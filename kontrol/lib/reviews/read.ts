@@ -68,10 +68,13 @@ export async function listReviews(
 
   const { count } = await live.select((eb) => eb.fn.countAll<string>().as('count')).executeTakeFirstOrThrow()
   let ordered = live.select(ROW_COLUMNS)
-  if (query.sort === undefined) ordered = ordered.orderBy('accepted', 'asc')
+  if (query.sort === 'random') {
+    ordered = ordered.orderBy(sql`random()`)
+  } else {
+    if (query.sort === undefined) ordered = ordered.orderBy('accepted', 'asc')
+    ordered = ordered.orderBy('modified_at', query.sort === '-modified' ? 'desc' : 'asc').orderBy('key', 'asc')
+  }
   const rows = await ordered
-    .orderBy('modified_at', query.sort === '-modified' ? 'desc' : 'asc')
-    .orderBy('key', 'asc')
     .limit(query.limit)
     .offset(query.offset)
     .execute()

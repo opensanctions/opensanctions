@@ -5,6 +5,8 @@ import { TOPIC_CODES } from './topics.ts'
 const DEFAULT_LIMIT = 50
 export const MAX_LIMIT = 1000
 
+export const POSITION_SORTS = ['created', '-created', '-modified', 'random'] as const
+
 export const Position = z
   .object({
     entity_id: z.string().describe('Id of the position entity; a Wikidata QID for positions from Wikidata.'),
@@ -32,8 +34,16 @@ const PepFilter = z
 export const PositionListQuery = z.object({
   q: z.string().trim().optional().describe('Part of the caption, or one exact entity id.'),
   dataset: z.string().optional(),
-  country: z.string().optional().describe('A country code the position must hold.'),
+  country: z.string().toLowerCase().optional().describe('A country code the position must hold, in any case.'),
   is_pep: PepFilter,
+  sort: z
+    .enum(POSITION_SORTS, { error: `Parameter sort must be one of ${POSITION_SORTS.join(', ')}` })
+    .default('-created')
+    .describe(
+      'created, -created: by when a crawler first saw the position, oldest or newest first. -modified: by when ' +
+        'the categorisation last changed, newest first, positions nobody changed last. random: a new random draw ' +
+        'of the matching positions on every request, to sample them; offset then selects nothing in particular.',
+    ),
   limit: z.coerce
     .number({ error: 'Parameter limit must be a positive integer' })
     .int({ error: 'Parameter limit must be a positive integer' })
@@ -59,17 +69,18 @@ export const PositionFacets = z
   .meta({ id: 'PositionFacets', description: 'How many positions each filter value would leave.' })
 export type PositionFacets = z.infer<typeof PositionFacets>
 
-const Topics = z.array(z.enum(TOPIC_CODES, { error: `A topic is one of ${TOPIC_CODES.join(', ')}` }), {
-  error: 'Fields add and remove must be lists of topics',
-})
-
 export const PositionChanges = body({
   is_pep: z
     .boolean({ error: 'Field is_pep must be true, false or null' })
     .nullable()
     .optional()
     .describe('true or false to decide; null to make it undecided again.'),
-  add: Topics.optional().describe('Topics to set. A scope replaces the scope the position had.'),
-  remove: Topics.optional().describe('Topics to take away.'),
+  topics: z
+    .array(z.string({ error: 'Field topics must be a list of topics' }), { error: 'Field topics must be a list of topics' })
+    .optional()
+    .describe(
+      `The position's topics from now on: ${TOPIC_CODES.join(', ')}. Other topics the position already has may ` +
+        'be listed too, and are kept either way.',
+    ),
 })
 export type PositionChanges = z.infer<typeof PositionChanges>

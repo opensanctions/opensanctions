@@ -54,10 +54,11 @@ export const ops = defineOperations({
     tag: 'Positions',
     summary: 'Change how a position is categorised',
     description:
-      'Decide whether it is a PEP, and set or take away topics. Only what the body names changes, so send the ' +
-      'one topic to toggle rather than the whole list. A position has one scope at most (gov.national, ' +
-      'gov.state, gov.muni, gov.igo): setting one replaces the scope it had, and naming two is refused. Topics ' +
-      'other than the ones listed for `add` are kept and cannot be changed here.',
+      'Decide whether it is a PEP, and say which topics it has. A field the body leaves out stays as it is; ' +
+      '`topics` replaces the whole list, so send every topic the position should have, or an empty list for ' +
+      'none. A position has one scope at most (gov.national, gov.state, gov.muni, gov.igo), and naming two is ' +
+      'refused. Topics its crawler gave it that cannot be set here are kept whether the list names them or not, ' +
+      'so the `topics` of a position as read can always be sent back.',
     params: Params,
     body: PositionChanges,
     responses: {

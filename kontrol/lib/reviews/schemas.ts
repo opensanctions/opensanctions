@@ -4,7 +4,7 @@ import { Offset, Timestamp, body } from '../core/schemas.ts'
 const DEFAULT_LIMIT = 50
 export const MAX_LIMIT = 1000
 
-export const REVIEW_SORTS = ['modified', '-modified'] as const
+export const REVIEW_SORTS = ['modified', '-modified', 'random'] as const
 export const REVIEW_STATUSES = ['todo', 'accepted'] as const
 
 const Extraction = z.record(z.string(), z.unknown())
@@ -66,7 +66,11 @@ export const ReviewListQuery = z.object({
   sort: z
     .enum(REVIEW_SORTS, { error: `Parameter sort must be one of ${REVIEW_SORTS.join(', ')}` })
     .optional()
-    .describe('By last change, oldest (modified) or newest (-modified) first. Defaults to todo first, then oldest.'),
+    .describe(
+      'modified, -modified: by last change, oldest or newest first. random: a new random draw of the matching ' +
+        'reviews on every request, to sample them; offset then selects nothing in particular. Defaults to todo ' +
+        'first, then oldest.',
+    ),
   limit: z.coerce
     .number({ error: 'Parameter limit must be a positive integer' })
     .int({ error: 'Parameter limit must be a positive integer' })

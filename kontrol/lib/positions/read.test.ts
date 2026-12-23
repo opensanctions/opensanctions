@@ -28,6 +28,7 @@ test.for([
   { id: 'part of an entity id finds nothing', query: { q: 'pos-' }, found: [] },
   { id: 'dataset', query: { dataset: 'wd_peps' }, found: ['Q1'] },
   { id: 'country, as a whole code', query: { country: 'de' }, found: ['Q1'] },
+  { id: 'country, in any case', query: { country: 'DE' }, found: ['Q1'] },
   { id: 'a code inside a longer one does not count', query: { country: 'd' }, found: [] },
   { id: 'decided to be a PEP', query: { is_pep: 'true' }, found: ['Q1'] },
   { id: 'decided not to be', query: { is_pep: 'false' }, found: ['pos-2'] },
@@ -64,6 +65,35 @@ test('a page starts at its offset and still counts every match', async () => {
   expect(page.positions.map((position) => position.entity_id)).toEqual(
     Array.from({ length: 20 }, (_, i) => `p${20 - i}`),
   )
+})
+
+test.for([
+  { id: 'newest first', sort: '-created', order: ['new', 'tie-a', 'tie-b', 'old'] },
+  { id: 'oldest first', sort: 'created', order: ['old', 'tie-a', 'tie-b', 'new'] },
+  { id: 'last changed first, the unchanged last', sort: '-modified', order: ['old', 'tie-b', 'new', 'tie-a'] },
+])('the list can be ordered, positions tied in it by entity id: $id', async ({ sort, order }) => {
+  await makePosition('tie-b', { created_at: '2026-02-01 00:00:00', modified_at: '2026-05-01 00:00:00' })
+  await makePosition('old', { created_at: '2026-01-01 00:00:00', modified_at: '2026-06-01 00:00:00' })
+  await makePosition('tie-a', { created_at: '2026-02-01 00:00:00' })
+  await makePosition('new', { created_at: '2026-03-01 00:00:00' })
+
+  expect((await list({ sort })).positions.map((position) => position.entity_id)).toEqual(order)
+})
+
+test('a random draw holds matching positions in an order of its own', async () => {
+  await sql`
+    INSERT INTO position (entity_id, caption, countries, topics, dataset, created_at)
+    SELECT 'p' || n, 'Position', '["dk"]', '[]', 'dk_pep', timestamp '2026-01-01' + n * interval '1 minute'
+      FROM generate_series(1, 40) AS n`.execute(db())
+  await makePosition('other', { dataset: 'se_pep' })
+  const ids = async (query: Record<string, string>) =>
+    (await list({ dataset: 'dk_pep', ...query })).positions.map((position) => position.entity_id)
+
+  const drawn = await ids({ sort: 'random' })
+
+  expect(drawn).not.toEqual(await ids({}))
+  expect([...drawn].sort()).toEqual((await ids({})).sort())
+  expect(await ids({ sort: 'random', limit: '5' })).toHaveLength(5)
 })
 
 test('the facets count positions as they are now by dataset, country and decision', async () => {

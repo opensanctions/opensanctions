@@ -135,12 +135,13 @@ export async function makePosition(
     topics?: string[]
     dataset?: string
     created_at?: string
+    modified_at?: string
     superseded?: boolean
   } = {},
 ): Promise<void> {
   const areas = fields.subnational_areas === undefined ? [] : fields.subnational_areas
   await sql`
-    INSERT INTO position (entity_id, caption, countries, subnational_areas, is_pep, topics, dataset, created_at, last_seen, deleted_at)
+    INSERT INTO position (entity_id, caption, countries, subnational_areas, is_pep, topics, dataset, created_at, last_seen, modified_at, deleted_at)
     VALUES (
       ${entityId},
       ${fields.caption ?? `Position ${entityId}`},
@@ -151,6 +152,7 @@ export async function makePosition(
       ${fields.dataset ?? 'dk_pep'},
       ${fields.created_at ?? '2026-01-01 12:00:00'}::timestamp,
       '2026-06-01 03:00:00'::timestamp,
+      ${fields.modified_at ?? null}::timestamp,
       ${fields.superseded ? '2026-02-01 00:00:00' : null}::timestamp
     )`.execute(getDb())
 }

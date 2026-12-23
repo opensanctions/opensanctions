@@ -3,7 +3,6 @@ import { beforeEach, expect, it, vi } from 'vitest'
 
 import PositionsTable from '@/components/positions/PositionsTable'
 import type { Position } from '@/lib/positions/schemas'
-import { applyChanges } from '@/lib/positions/topics'
 
 const { updatePositionAction } = vi.hoisted(() => ({ updatePositionAction: vi.fn() }))
 vi.mock('@/app/positions/actions', () => ({ updatePositionAction }))
@@ -37,25 +36,37 @@ const toggle = (id: string, label: string) => screen.getByRole('button', { name:
 beforeEach(() => {
   updatePositionAction.mockReset()
   updatePositionAction.mockImplementation(async (id: string, changes: object) => ({
-    position: { ...byId.get(id)!, ...applyChanges(byId.get(id)!, changes), modified_at: day, modified_by: 'ada@example.org' },
+    position: { ...byId.get(id)!, ...changes, modified_at: day, modified_by: 'ada@example.org' },
   }))
 })
 
 it.each([
   { keys: ['x'], id: 'Q1', changes: { is_pep: false } },
   { keys: ['u'], id: 'Q1', changes: { is_pep: null } },
-  { keys: ['2'], id: 'Q1', changes: { add: ['gov.state'] } },
-  { keys: ['1'], id: 'Q1', changes: { remove: ['gov.national'] } },
-  { keys: ['G'], id: 'Q1', changes: { add: ['gov.religion'] } },
+  { keys: ['2'], id: 'Q1', changes: { topics: ['gov.state'] } },
+  { keys: ['1'], id: 'Q1', changes: { topics: [] } },
+  { keys: ['G'], id: 'Q1', changes: { topics: ['gov.national', 'gov.religion'] } },
   { keys: ['j', 'x'], id: 'dk-2', changes: { is_pep: true } },
-  { keys: ['ArrowDown', 'ArrowDown', 'q'], id: 'dk-2', changes: { add: ['gov.head'] } },
-  { keys: ['j', 'k', 'a'], id: 'Q1', changes: { add: ['gov.financial'] } },
+  { keys: ['ArrowDown', 'ArrowDown', 'q'], id: 'dk-2', changes: { topics: ['gov.head'] } },
+  { keys: ['j', 'k', 'a'], id: 'Q1', changes: { topics: ['gov.national', 'gov.financial'] } },
 ])('a key changes the selected row: $keys', async ({ keys, id, changes }) => {
   show()
 
   press(...keys)
 
   await waitFor(() => expect(updatePositionAction).toHaveBeenCalledExactlyOnceWith(id, changes))
+})
+
+it('a topic changed while another change is travelling is sent with what that one asked for', async () => {
+  show()
+
+  press('2', 'q')
+
+  await waitFor(() => expect(updatePositionAction).toHaveBeenCalledTimes(2))
+  expect(updatePositionAction.mock.calls.map(([, changes]) => changes)).toEqual([
+    { topics: ['gov.state'] },
+    { topics: ['gov.state', 'gov.head'] },
+  ])
 })
 
 it('a change shows at once, a new scope taking the place of the old', async () => {

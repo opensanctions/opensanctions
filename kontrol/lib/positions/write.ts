@@ -5,16 +5,35 @@ import { ApiError, NotFoundError } from '../core/errors.ts'
 import type { ZavodDatabase } from '../core/zavod.ts'
 import { POSITION_COLUMNS, toPosition } from './read.ts'
 import type { Position, PositionChanges } from './schemas.ts'
-import { SCOPES, applyChanges } from './topics.ts'
+import { SCOPES, TOPIC_CODES } from './topics.ts'
 
 const utcNow = sql<never>`timezone('utc', now())`
 
+const MANAGED: readonly string[] = TOPIC_CODES
+
 /**
- * Change how a position is categorised: decide whether it is a PEP, and set or take away topics.
+ * The topics a position has once a change names them, or an `ApiError` if it may not.
  *
- * A change is applied to the position as it is now, so two people changing different topics both keep theirs. The
- * categorisation it replaces is kept as an older version; crawlers read only the newest. A position has one scope
- * at most, so setting one replaces the scope it had.
+ * Topics the position already has are always accepted, so what was read can be sent back: that covers topics from
+ * its crawler, which are kept whether named or not, and a second scope from before positions had one at most.
+ */
+function nextTopics(current: string[], named: string[]): string[] {
+  const foreign = current.filter((topic) => !MANAGED.includes(topic))
+  const unknown = named.filter((topic) => !MANAGED.includes(topic) && !foreign.includes(topic))
+  if (unknown.length > 0) throw new ApiError(`A topic is one of ${MANAGED.join(', ')}`)
+  const managed = [...new Set(named.filter((topic) => MANAGED.includes(topic)))]
+  const scopes = managed.filter((topic) => SCOPES.includes(topic))
+  if (scopes.length > 1 && scopes.some((scope) => !current.includes(scope))) {
+    throw new ApiError('A position has one scope at most')
+  }
+  return [...foreign, ...managed]
+}
+
+/**
+ * Change how a position is categorised: decide whether it is a PEP, and say which topics it has.
+ *
+ * The topics named replace the ones it had, so of two changes to its topics the later one holds. The categorisation
+ * a change replaces is kept as an older version; crawlers read only the newest.
  */
 export async function updatePosition(
   db: Kysely<ZavodDatabase>,
@@ -22,9 +41,6 @@ export async function updatePosition(
   changes: PositionChanges,
   account: Account,
 ): Promise<Position> {
-  if ((changes.add ?? []).filter((topic) => SCOPES.includes(topic)).length > 1) {
-    throw new ApiError('A position has one scope at most')
-  }
   return db.transaction().execute(async (trx) => {
     // Taken before reading, so a change waiting on another sees the version that one wrote.
     await sql`SELECT pg_advisory_xact_lock(hashtext(${`position:${entityId}`}))`.execute(trx)
@@ -38,7 +54,10 @@ export async function updatePosition(
       .execute()
     if (live.length === 0) throw new NotFoundError('Position not found')
     const current = live[0]
-    const next = applyChanges(current, changes)
+    const next = {
+      is_pep: changes.is_pep === undefined ? current.is_pep : changes.is_pep,
+      topics: changes.topics === undefined ? current.topics : nextTopics(current.topics, changes.topics),
+    }
     const same =
       next.is_pep === current.is_pep &&
       next.topics.length === current.topics.length &&

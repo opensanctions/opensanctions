@@ -25,18 +25,9 @@ export type Topic = (typeof TOPICS)[number]['code']
 export const TOPIC_CODES = TOPICS.map((topic) => topic.code) as [Topic, ...Topic[]]
 export const SCOPES: readonly string[] = TOPICS.filter((topic) => topic.kind === 'scope').map((topic) => topic.code)
 
-/** What a position's categorisation becomes under a change; throws nothing and checks nothing. */
-export function applyChanges(
-  current: { is_pep: boolean | null; topics: string[] },
-  changes: { is_pep?: boolean | null; add?: readonly string[]; remove?: readonly string[] },
-): { is_pep: boolean | null; topics: string[] } {
-  const add = changes.add ?? []
-  const scoped = add.some((topic) => SCOPES.includes(topic))
-  const kept = current.topics.filter(
-    (topic) => !(changes.remove ?? []).includes(topic) && !(scoped && SCOPES.includes(topic)),
-  )
-  return {
-    is_pep: changes.is_pep === undefined ? current.is_pep : changes.is_pep,
-    topics: [...kept, ...add.filter((topic) => !kept.includes(topic))],
-  }
+/** The topics a position has after one is switched: on if it was off and off if it was on, a scope taking the place of any other. */
+export function toggleTopic(topics: readonly string[], topic: Topic): string[] {
+  if (topics.includes(topic)) return topics.filter((held) => held !== topic)
+  const kept = SCOPES.includes(topic) ? topics.filter((held) => !SCOPES.includes(held)) : topics
+  return [...kept, topic]
 }
