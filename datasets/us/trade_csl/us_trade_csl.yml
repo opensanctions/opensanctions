@@ -52,7 +52,7 @@ tags:
   - sector.maritime
 url: https://www.trade.gov/consolidated-screening-list
 data:
-  url: https://api.trade.gov/static/consolidated_screening_list/consolidated.json
+  url: https://data.trade.gov/downloadable_consolidated_screening_list/v1/consolidated.json
   format: JSON
 dates:
   formats: ["%d %b %Y", "%d %B %Y", "%Y", "%b %Y", "%B %Y"]
