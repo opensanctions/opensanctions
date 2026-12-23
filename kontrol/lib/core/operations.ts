@@ -59,7 +59,7 @@ export const ops = defineOperations({
     summary: 'Create a job account',
     description:
       'Makes a job with its first secret, shown only in this response. Users are not made here: a user gets an ' +
-      'account, as a viewer, when they first sign in to the web UI.',
+      'account, reading every area, when they first sign in to the web UI.',
     body: NewJobBody,
     responses: {
       201: { description: 'The job and its secret.', schema: JobCreated },

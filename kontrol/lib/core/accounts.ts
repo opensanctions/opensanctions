@@ -1,7 +1,7 @@
 import { createHash, randomBytes } from 'node:crypto'
 import { sql } from 'kysely'
 import type { Kysely } from 'kysely'
-import { ADMIN, ROLES, permissionsOf } from './authz.ts'
+import { ADMIN, ROLES, USER_ROLES, permissionsOf } from './authz.ts'
 import type { Account, AccountKind, Database } from './db.ts'
 import { ApiError, ConflictError, ForbiddenError, NotFoundError } from './errors.ts'
 import type { AccountView, Me } from './schemas.ts'
@@ -47,14 +47,14 @@ function checkRoles(kind: AccountKind, roles: string[]): string[] {
 }
 
 /**
- * Return the user with this email, creating them as a viewer on first sign-in, and record that they signed in now.
+ * Return the user with this email, creating them to read every area on first sign-in, and record that they signed in now.
  *
  * A disabled account is returned as it is: signing in does not count for it.
  */
 export async function signIn(db: Kysely<Database>, email: string): Promise<Account> {
   return db
     .insertInto('account')
-    .values({ kind: 'user', name: email, email, roles: ['viewer'], signed_in_at: sql`now()` })
+    .values({ kind: 'user', name: email, email, roles: USER_ROLES, signed_in_at: sql`now()` })
     .onConflict((oc) => oc.column('email').doUpdateSet({ signed_in_at: sql`CASE WHEN account.disabled THEN account.signed_in_at ELSE now() END` }),
     )
     .returning(ACCOUNT_COLUMNS)

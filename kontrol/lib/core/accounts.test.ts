@@ -13,14 +13,14 @@ import {
   updateAccount,
 } from './accounts.ts'
 
-test('signing in makes a viewer the first time and changes no roles after that', async () => {
+test('signing in makes a reader of every area the first time and changes no roles after that', async () => {
   const first = await signIn(db(), 'ada@example.org')
-  await db().updateTable('account').set({ roles: ['viewer', 'plan-editor'] }).where('id', '=', first.id).execute()
+  await db().updateTable('account').set({ roles: ['data-viewer', 'review-editor'] }).where('id', '=', first.id).execute()
 
   const again = await signIn(db(), 'ada@example.org')
 
-  expect(first).toMatchObject({ kind: 'user', name: 'ada@example.org', roles: ['viewer'] })
-  expect(again).toMatchObject({ id: first.id, roles: ['viewer', 'plan-editor'] })
+  expect(first).toMatchObject({ kind: 'user', name: 'ada@example.org', roles: ['plan-viewer', 'data-viewer'] })
+  expect(again).toMatchObject({ id: first.id, roles: ['data-viewer', 'review-editor'] })
 })
 
 test('rotating gives an account a new secret and retires the old one', async () => {
@@ -51,10 +51,10 @@ test('signing in does not count for a disabled account', async () => {
 })
 
 test.each([
-  { name: 'giving up the role', change: { roles: ['viewer'] } },
+  { name: 'giving up the role', change: { roles: ['data-viewer'] } },
   { name: 'being disabled', change: { disabled: true } },
 ])('the last enabled admin is kept from $name, and an admin beside another is not', async ({ change }) => {
-  const ada = await makeAccount('ada@example.org', ['viewer', 'admin'])
+  const ada = await makeAccount('ada@example.org', ['data-viewer', 'admin'])
   const grace = await makeAccount('grace@example.org', ['admin'])
   await db().updateTable('account').set({ disabled: true }).where('id', '=', grace.id).execute()
 
@@ -65,11 +65,11 @@ test.each([
 })
 
 test.each([
-  { name: 'a role nobody defined', kind: 'user' as const, roles: ['viewer', 'superuser'], error: 'Unknown role' },
+  { name: 'a role nobody defined', kind: 'user' as const, roles: ['data-viewer', 'superuser'], error: 'Unknown role' },
   { name: 'no role at all', kind: 'user' as const, roles: [], error: 'at least one role' },
-  { name: 'admin, for a job', kind: 'job' as const, roles: ['viewer', 'admin'], error: 'job cannot hold' },
+  { name: 'admin, for a job', kind: 'job' as const, roles: ['data-viewer', 'admin'], error: 'job cannot hold' },
 ])('an account cannot be given $name', async ({ kind, roles, error }) => {
-  const existing = await createAccount(db(), { kind, name: kind === 'job' ? 'crawler' : 'ada@example.org', roles: ['viewer'] })
+  const existing = await createAccount(db(), { kind, name: kind === 'job' ? 'crawler' : 'ada@example.org', roles: ['data-viewer'] })
 
   await expect(createAccount(db(), { kind, name: kind === 'job' ? 'indexer' : 'grace@example.org', roles })).rejects.toThrow(error)
   await expect(updateAccount(db(), existing.id, { roles })).rejects.toThrow(error)
@@ -82,7 +82,7 @@ test.each([
 ])('a job cannot take a name that $name', async ({ job }) => {
   await syncAccount(db())
 
-  await expect(createJob(db(), { name: job, roles: ['viewer'] })).rejects.toThrow()
+  await expect(createJob(db(), { name: job, roles: ['data-viewer'] })).rejects.toThrow()
 })
 
 test("a job's secret is replaced by an admin and never by the job; a user's only by the user", async () => {

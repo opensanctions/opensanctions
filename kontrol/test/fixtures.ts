@@ -6,7 +6,7 @@ import { signIn } from '../lib/core/accounts.ts'
 
 export const db = getDb
 
-/** A signed-in user to act as: a viewer, unless given other roles. */
+/** A signed-in user to act as: a reader of every area, unless given other roles. */
 export async function makeAccount(email = 'ada@example.org', roles?: string[]): Promise<Account> {
   const account = await signIn(getDb(), email)
   if (roles === undefined) return account

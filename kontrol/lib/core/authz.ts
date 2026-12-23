@@ -23,13 +23,18 @@ const everything = RESOURCES.flatMap((resource) => ACTIONS.map((action): Permiss
  * The roles and what each grants. Roles exist only here: an account names its roles, and they are read on every
  * request, so a change takes effect at once.
  *
- * The editor roles only write, so that reading stays one role to grant or withhold.
+ * The editor roles only write. Reading is two roles, since planning holds customers and the data areas do not.
  */
 export const ROLES: Record<string, { grants: Permission[]; group: RoleGroup; note: string }> = {
-  viewer: {
-    grants: ['plan:read', 'dataset:read', 'review:read', 'position:read'],
+  'plan-viewer': {
+    grants: ['plan:read', 'dataset:read'],
     group: 'Read',
-    note: 'Everything except accounts',
+    note: 'Planning: sources, signals and customers',
+  },
+  'data-viewer': {
+    grants: ['review:read', 'position:read', 'dataset:read'],
+    group: 'Read',
+    note: 'Reviews and positions',
   },
   'plan-editor': {
     grants: ['plan:write'],
@@ -42,6 +47,9 @@ export const ROLES: Record<string, { grants: Permission[]; group: RoleGroup; not
 }
 
 export const ROLE_NAMES = Object.keys(ROLES)
+
+/** What a user holds from their first sign-in: they read every area. A job holds only what it is given. */
+export const USER_ROLES = ['plan-viewer', 'data-viewer']
 
 /** The roles as a form lists them: what reads, what edits, what manages. */
 export const ROLE_GROUPS = (['Read', 'Edit', 'Manage'] as const).map((group) => ({

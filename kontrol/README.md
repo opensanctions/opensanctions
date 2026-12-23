@@ -11,7 +11,7 @@ Why it is built the way it is, from the areas to accounts and the two databases,
 npm install
 createdb kontrol            # local default KONTROL_DATABASE_URL is postgresql://localhost/kontrol
 npm run migrate
-npm run account -- create you@example.org viewer,plan-editor,admin
+npm run account -- create you@example.org admin
 ```
 
 ### Starting from gosplan
@@ -31,7 +31,7 @@ until they rotate it.
 
 ## Accounts
 
-Every caller is an account: a **user**, made on first sign-in as a `viewer`, or a **job**, made by an admin.
+Every caller is an account: a **user**, made on first sign-in to read every area, or a **job**, made by an admin.
 An account holds roles and at most one API secret, which is stored only as its digest and shown once, when it is
 made. Users make or replace theirs on the Account page (`/account`, via the avatar) or with `POST /api/me/rotate`.
 
@@ -39,13 +39,15 @@ What an account may do is the union of what its roles grant (`lib/core/authz.ts`
 
 | Role | Grants |
 | --- | --- |
-| `viewer` | read everything except accounts |
+| `plan-viewer` | read planning: sources, signals, customers |
+| `data-viewer` | read reviews and positions |
 | `plan-editor` | write planning: sources, links, signals, aliases, territories, merges, the sync, HubSpot company lookup |
 | `position-editor` | write positions: the PEP decision, scope and roles |
 | `review-editor` | write reviews: correct and accept extraction results |
 | `admin` | everything, including accounts |
 
-The editor roles only write, so most accounts hold `viewer` beside them. The permission an operation needs is
+The editor roles only write, so an account holds the viewer role of the area beside them. A user starts with both
+viewer roles; a job holds only the roles it is given, so one that reviews data need not read customers. The permission an operation needs is
 written once, in its entry in the area's `openapi.ts`; its API route and any server action standing for it pass that
 entry and refuse an account without the permission, and `npm run check-access` fails on a page or server action
 that checks nothing. A refusal over the API is a 403; a page the account may not read says so, and
@@ -57,8 +59,8 @@ A job cannot be an admin or replace its own secret, and the last enabled admin c
 Accounts are never deleted: they are the authors of history.
 
 ```sh
-npm run account -- grant you@example.org viewer,admin   # nobody is an admin until an operator says so
-npm run account -- create --job crawler viewer          # prints the job's secret
+npm run account -- grant you@example.org admin                        # nobody is an admin until an operator says so
+npm run account -- create --job crawler data-viewer,review-editor     # prints the job's secret
 npm run account -- rotate crawler                       # prints a new one
 ```
 

@@ -56,10 +56,10 @@ test("re-cloning replaces planning data and keeps the accounts kontrol had", asy
 
   await on(kontrolUrl, (kontrol) =>
     sql`
-      UPDATE account SET roles = '{viewer,admin}', secret = ${sql.lit(digest("adas-new-secret"))} WHERE email = 'ada@example.org';
+      UPDATE account SET roles = '{data-viewer,admin}', secret = ${sql.lit(digest("adas-new-secret"))} WHERE email = 'ada@example.org';
       INSERT INTO account (kind, name, email, roles, secret) VALUES
-        ('job', 'crawler', NULL, '{viewer,review-editor}', ${sql.lit(digest("crawler-secret"))}),
-        ('user', 'new@example.org', 'new@example.org', '{viewer}', NULL);
+        ('job', 'crawler', NULL, '{data-viewer,review-editor}', ${sql.lit(digest("crawler-secret"))}),
+        ('user', 'new@example.org', 'new@example.org', '{data-viewer}', NULL);
       INSERT INTO plan_source (name, created_by) VALUES ('Made in kontrol before the switch', 2);
     `.execute(kontrol),
   );
@@ -105,25 +105,25 @@ test("re-cloning replaces planning data and keeps the accounts kontrol had", asy
     expect(accounts.rows).toEqual([
       {
         name: "ada@example.org",
-        roles: ["viewer", "admin"],
+        roles: ["data-viewer", "admin"],
         secret: digest("adas-new-secret"),
       },
       {
         name: "crawler",
-        roles: ["viewer", "review-editor"],
+        roles: ["data-viewer", "review-editor"],
         secret: digest("crawler-secret"),
       },
       {
         name: "grace@example.org",
-        roles: ["viewer", "plan-editor"],
+        roles: ["plan-viewer", "data-viewer", "plan-editor"],
         secret: digest("graces-token"),
       },
       {
         name: "late@example.org",
-        roles: ["viewer", "plan-editor"],
+        roles: ["plan-viewer", "data-viewer", "plan-editor"],
         secret: digest("lates-token"),
       },
-      { name: "new@example.org", roles: ["viewer"], secret: null },
+      { name: "new@example.org", roles: ["data-viewer"], secret: null },
       { name: "sync", roles: ["plan-editor"], secret: null },
     ]);
     expect(next.rows[0].id).toBe(4);

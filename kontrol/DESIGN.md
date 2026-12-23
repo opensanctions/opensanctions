@@ -93,7 +93,7 @@ Every caller is an account, and every write is attributed to one.
 
 | | User | Job |
 | --- | --- | --- |
-| Made | on first IAP sign-in, as a `viewer`; or ahead of it by an operator | by an admin or an operator |
+| Made | on first IAP sign-in, reading every area; or ahead of it by an operator | by an admin or an operator |
 | UI | yes | no |
 | API secret | optional; they make and replace it themselves; an admin can only revoke it | always; replaced by an admin, never by the job |
 | Ends | disabled by an admin; the secret is suspended when sign-ins stop | disabled by an admin |
@@ -112,14 +112,16 @@ A permission is an action, `read` or `write`, on a whole resource: `plan`, `data
 `account`. Roles map to permissions in `lib/core/authz.ts` and nowhere else; an account stores role names, read on
 every request, so a change takes effect at once.
 
-- **Editor roles only write.** Reading is one role, `viewer`, so a page that composes areas shows all of itself to
-  everyone, and what someone may read is one thing to grant or withhold.
+- **Editor roles only write.** Reading is two roles: `plan-viewer` for planning, which holds customers, and
+  `data-viewer` for reviews and positions, so a job that reviews data need not read customers. Both read
+  `dataset`, which is only what the catalogs say. A user holds both from their first sign-in; a job holds what
+  it is given.
 - **`dataset` has no editor role.** Only the sync writes it.
 - **Reading the wider world can be a write.** Looking up HubSpot companies is a `GET` that needs `plan:write`: it
   calls HubSpot and fills the company cache.
 - **Roles are free**: any non-empty set. A page whose area the account cannot read says so, and a control it
   cannot use is shown disabled with the role it needs, so people learn what to ask for. Lockout is done by
-  disabling, not by removing `viewer`.
+  disabling, not by removing the viewer roles.
 - **kontrol is never without an enabled admin.** The change that would remove the last one is refused, under a
   lock so two changes cannot do it together. A job never holds `admin`. The first admin is granted by an operator
   with `npm run account`, so signing in first confers nothing.

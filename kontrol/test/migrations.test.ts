@@ -33,8 +33,8 @@ test('migrating a gosplan database keeps its tokens, links and history', async (
     `.execute(db)
     expect(accounts.rows).toEqual([
       { id: 1, kind: 'job', name: 'sync', email: null, secret: null, roles: ['plan-editor'] },
-      { id: 2, kind: 'user', name: 'ada@example.org', email: 'ada@example.org', secret: digest('adas-token'), roles: ['viewer', 'plan-editor'] },
-      { id: 3, kind: 'user', name: 'grace@example.org', email: 'grace@example.org', secret: digest('graces-token'), roles: ['viewer', 'plan-editor'] },
+      { id: 2, kind: 'user', name: 'ada@example.org', email: 'ada@example.org', secret: digest('adas-token'), roles: ['plan-viewer', 'data-viewer', 'plan-editor'] },
+      { id: 3, kind: 'user', name: 'grace@example.org', email: 'grace@example.org', secret: digest('graces-token'), roles: ['plan-viewer', 'data-viewer', 'plan-editor'] },
     ])
 
     const links = await sql`SELECT dataset, source_id, linked_by, linked_at FROM plan_dataset_link`.execute(db)

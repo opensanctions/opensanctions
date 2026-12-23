@@ -38,7 +38,7 @@ test.each([
 })
 
 test("a job's secret works without anyone signing in", async () => {
-  const job = await createAccount(db(), { kind: 'job', name: 'crawler', roles: ['viewer'] })
+  const job = await createAccount(db(), { kind: 'job', name: 'crawler', roles: ['data-viewer'] })
   const secret = await rotateSecret(db(), job.id)
 
   expect(await authenticate(request(`Bearer ${secret}`))).toMatchObject({ id: job.id, kind: 'job' })

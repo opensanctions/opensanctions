@@ -12,14 +12,14 @@ import Dialog from '@/components/Dialog'
 export default function NewJob() {
   const [open, setOpen] = useState(false)
   const [name, setName] = useState('')
-  const [roles, setRoles] = useState(['viewer'])
+  const [roles, setRoles] = useState<string[]>([])
   const [error, setError] = useState<string>()
   const [secret, setSecret] = useState<string>()
   const [pending, startTransition] = useTransition()
   const close = () => {
     setOpen(false)
     setName('')
-    setRoles(['viewer'])
+    setRoles([])
     setError(undefined)
     setSecret(undefined)
   }

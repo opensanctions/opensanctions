@@ -5,7 +5,7 @@ import AccountRow from '@/components/accounts/AccountRow'
 
 vi.mock('@/app/accounts/actions', () => ({}))
 
-const base = { id: 1, roles: ['viewer'], disabled: false }
+const base = { id: 1, roles: ['data-viewer'], disabled: false }
 
 it.each([
   { name: 'a job', account: { ...base, kind: 'job' as const, name: 'crawler', has_secret: true }, offers: 'Replace secret…', never: 'Revoke secret…' },

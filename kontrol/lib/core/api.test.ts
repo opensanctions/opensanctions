@@ -4,7 +4,7 @@ import { act, ask } from './api.ts'
 import { ops } from './operations.ts'
 
 vi.mock('next/cache', () => ({ revalidatePath: vi.fn() }))
-vi.mock('./auth.ts', () => ({ currentAccount: () => makeAccount('ada@example.org', ['viewer']) }))
+vi.mock('./auth.ts', () => ({ currentAccount: () => makeAccount('ada@example.org', ['data-viewer']) }))
 
 test.each([
   { name: 'ask', through: ask },

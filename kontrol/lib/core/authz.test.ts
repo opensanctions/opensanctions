@@ -3,7 +3,8 @@ import { permissionsOf, require } from './authz.ts'
 import { ForbiddenError } from './errors.ts'
 
 test.each([
-  { role: 'viewer', grants: ['plan:read', 'dataset:read', 'review:read', 'position:read'] },
+  { role: 'plan-viewer', grants: ['plan:read', 'dataset:read'] },
+  { role: 'data-viewer', grants: ['review:read', 'position:read', 'dataset:read'] },
   { role: 'plan-editor', grants: ['plan:write'] },
   { role: 'review-editor', grants: ['review:write'] },
   { role: 'position-editor', grants: ['position:write'] },

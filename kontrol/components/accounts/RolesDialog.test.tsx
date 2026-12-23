@@ -7,7 +7,7 @@ it('offers to save only once the roles differ, and says what the change adds and
   const onSave = vi.fn()
   render(
     <RolesDialog
-      account={{ name: 'ada@example.org', kind: 'user', roles: ['viewer', 'plan-editor'] }}
+      account={{ name: 'ada@example.org', kind: 'user', roles: ['data-viewer', 'plan-editor'] }}
       pending={false}
       onSave={onSave}
       onHide={() => {}}
@@ -23,5 +23,5 @@ it('offers to save only once the roles differ, and says what the change adds and
 
   expect(screen.getByRole('status')).toHaveTextContent('Adds admin. Removes plan-editor')
   fireEvent.click(save)
-  expect(onSave).toHaveBeenCalledWith(['viewer', 'admin'])
+  expect(onSave).toHaveBeenCalledWith(['data-viewer', 'admin'])
 })
