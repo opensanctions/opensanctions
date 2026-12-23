@@ -210,11 +210,19 @@ def crawl_organization(
         "Facebook",
         "Instagram",
         "X Network",
+        "X network",
         "YouTube",
         "Telegram",
         "TikTok",
         "WhatsApp Channel",
         "WhatsApp Group",
+        "Pinterest",
+        "LinkedIn",
+        # App store links, some broken up by stray spaces in the source
+        "Google Play app",
+        "Apple Store app",
+        # Names of crypto tokens issued by the organization, not wallet addresses
+        "Issuer of the cryptocurrency",
     ):
         for account in comments.pop(label, []):
             entity.add("notes", f"{label}: {account}")
