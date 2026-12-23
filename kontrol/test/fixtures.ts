@@ -19,7 +19,14 @@ export async function makeAccount(email = 'ada@example.org', roles?: string[]): 
 /** Insert a catalog dataset as the sync would have mirrored it, linked to a source or not. */
 export async function makeDataset(
   name: string,
-  fields: { source_id?: number; deprecated?: boolean; publisher_country?: string; title?: string } = {},
+  fields: {
+    source_id?: number
+    deprecated?: boolean
+    publisher_country?: string
+    title?: string
+    published_on?: string
+    first_seen_at?: Date
+  } = {},
 ): Promise<void> {
   await getDb()
     .insertInto('dataset')
@@ -32,7 +39,8 @@ export async function makeDataset(
       publisher_acronym: null,
       url: null,
       deprecated: fields.deprecated ?? false,
-      published_on: null,
+      published_on: fields.published_on ?? null,
+      first_seen_at: fields.first_seen_at,
       last_seen_at: new Date(),
     })
     .execute()
@@ -47,7 +55,7 @@ export async function makeDataset(
 /** Insert a planning issue as the sync would have mirrored it, linked to a source or not. */
 export async function makeIssue(
   number: number,
-  fields: { source_id?: number; state?: 'open' | 'closed'; title?: string } = {},
+  fields: { source_id?: number; state?: 'open' | 'closed'; title?: string; labels?: string[] } = {},
 ): Promise<void> {
   const now = new Date()
   await getDb()
@@ -56,7 +64,7 @@ export async function makeIssue(
       number,
       title: fields.title ?? `Issue ${number}`,
       state: fields.state ?? 'open',
-      labels: [],
+      labels: fields.labels ?? [],
       body: null,
       github_created_at: now,
       github_updated_at: now,
