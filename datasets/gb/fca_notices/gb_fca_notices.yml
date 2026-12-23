@@ -62,6 +62,19 @@ names:
     - "(Clone of FCA firm)"
     - "(Clone of FCA recognised fund)"
     - "(Clone of previously FCA authorised firm)"
+    - "(Cloned firm)"
+    - "(Clone of authorised Schedule 5 firm)"
+    - "(Clone of FCA authorised Schedule 5 firm)"
+    - "(Clone of FCA authorised fund)"
+    - "(Clone of previously authorised appointed representative)"
+    - "(Clone of FCA recognised product)"
+    - "(Clone of an authorised firm)"
+    - "(Clone of previously EEA authorised firm)"
+    - "(Clone of EEA authorised firms)"
+    - "(Clone of FCA appointed representative)"
+    - "(Clone of trading name of FCA authorised firm)"
+    - "(Clone of UK registered limited company)"
+    - "(Clone of FCA firms)"
   schema_rules:
     LegalEntity:
       reject_chars: "/();"
@@ -112,6 +125,16 @@ lookups:
       # Telegram handles listed as websites.
       - match: ['@BG_Stephen (Telegram)', '@Elena1992818 (Telegram)']
         value: null
+      # From "Trade AvaPro 5000 (0.5)".
+      - match: "0.5"
+        value: null
+      # Double slashes in the title, e.g. "Acme //acme.com".
+      - match: /broker.gmbh/en
+        value: https://broker.gmbh/en
+      - match: /strikeint.com
+        value: https://strikeint.com
+      - match: /quickneasyloans.co.uk/
+        value: https://quickneasyloans.co.uk/
       # Not valid hostnames.
       - match: ['https://ZedaronTrader 2.6 Ai.net', 'www.holden&co.org']
         value: null
@@ -172,6 +195,11 @@ assertions:
   min:
     schema_entities:
       LegalEntity: 5000
+    property_fill_rate:
+      LegalEntity:
+        # 34% in November 2026. Only detail pages supply addresses, so this
+        # catches a layout change that stops them from being parsed.
+        address: 0.2
   max:
     schema_entities:
       LegalEntity: 30000
