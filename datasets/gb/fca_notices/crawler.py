@@ -5,6 +5,7 @@ from lxml.etree import _Element
 from zavod import Context, Entity
 from zavod import helpers as h
 from zavod.extract.zyte_api import fetch_html
+from zavod.stateful.review import assert_all_accepted
 
 FCA_URL = "https://www.fca.org.uk/"
 
@@ -183,3 +184,5 @@ def crawl(context: Context) -> None:
         context.log.error(
             "Crawl ended before the last page", page=page, last_page=last_page
         )
+
+    assert_all_accepted(context, raise_on_unaccepted=False)

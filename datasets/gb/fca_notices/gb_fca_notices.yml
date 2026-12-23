@@ -154,6 +154,14 @@ lookups:
         value: https://crypto-miner.co
       - match: https:// xrptrading.net
         value: https://xrptrading.net
+      - match: https:// wealth-sphere.com
+        value: https://wealth-sphere.com
+      - match: www. tritondex.ltd
+        value: www.tritondex.ltd
+      - match: www litebase-finances.live
+        value: www.litebase-finances.live
+      - match: "•\thttps://globalrisefinanceinvestment.com"
+        value: https://globalrisefinanceinvestment.com
       - match: https;//u-swiftfinance.org
         value: https://u-swiftfinance.org
       - match: https;//finex-trade.ltd
