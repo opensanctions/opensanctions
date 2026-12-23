@@ -121,6 +121,7 @@ export type StatementQuery = z.infer<typeof StatementQuery>
 
 export const ENTITY_TABS = ['cluster', 'not', 'history'] as const
 const SHOWN = ['positive', 'negative', 'unsure'] as const
+export const HISTORY_STATES = ['live', 'deleted'] as const
 
 /** The view of an entity's page: its tab, that tab's filters, and the ID the reader came by. */
 export const EntityView = z.object({
@@ -129,6 +130,7 @@ export const EntityView = z.object({
   prop: z.string().optional(),
   user: z.string().optional(),
   judgement: z.enum(SHOWN, { error: `Parameter judgement must be one of ${SHOWN.join(', ')}` }).optional(),
+  state: z.enum(HISTORY_STATES, { error: `Parameter state must be one of ${HISTORY_STATES.join(', ')}` }).optional(),
   from: z.string().optional(),
 })
 export type EntityView = z.infer<typeof EntityView>

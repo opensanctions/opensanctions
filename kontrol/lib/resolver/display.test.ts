@@ -164,15 +164,15 @@ test('the decisions against an entity are grouped by judgement and by the entity
   expect(notTheSame({ ...putin(), decisions: [] })).toEqual([])
 })
 
-test('history folds a replaced decision into the one that replaced it, and marks what was removed', () => {
+test('history folds a replaced decision into the one that replaced it, and marks what was deleted', () => {
   const rows = history(putin())
 
   expect(rows).toHaveLength(12)
   const changed = rows.find((row) => row.decision.created_at === '2025-06-02T03:11:45')!
   expect([...changed.earlier.map((d) => d.judgement), changed.decision.judgement]).toEqual(['unsure', 'negative', 'positive'])
   expect(changed).toMatchObject({ state: 'live', member: 'Q7747', other: 'eu-1', away: false })
-  const removed = rows.find((row) => row.decision.created_at === '2023-08-19T03:12:40')!
-  expect(removed).toMatchObject({ state: 'removed', member: NK, other: 'ru-1', away: true, earlier: [] })
+  const deleted = rows.find((row) => row.decision.created_at === '2023-08-19T03:12:40')!
+  expect(deleted).toMatchObject({ state: 'deleted', member: NK, other: 'ru-1', away: true, earlier: [] })
   expect(rows.map((row) => row.decision.created_at)).toEqual([...rows.map((row) => row.decision.created_at)].sort().reverse())
 })
 
@@ -180,8 +180,10 @@ test.for([
   { id: 'a judgement it has now', filter: { judgement: 'unsure' }, found: 2 },
   { id: 'a judgement it had before', filter: { judgement: 'negative' }, found: 4 },
   { id: 'who made the row shown', filter: { user: 'zavod/xref-auto' }, found: 1 },
-  { id: 'both', filter: { judgement: 'negative', user: 'ben@example.org' }, found: 1 },
-] as const)('history is narrowed by judgement and user: $id', ({ filter, found }) => {
+  { id: 'what was deleted', filter: { state: 'deleted' }, found: 1 },
+  { id: 'what is live', filter: { state: 'live' }, found: 11 },
+  { id: 'all three', filter: { judgement: 'negative', user: 'ben@example.org', state: 'live' }, found: 1 },
+] as const)('history is narrowed by judgement, user and state: $id', ({ filter, found }) => {
   expect(history(putin(), filter)).toHaveLength(found)
 })
 

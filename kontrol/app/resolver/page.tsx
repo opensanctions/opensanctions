@@ -50,7 +50,7 @@ export default async function ResolverPage({ searchParams }: PageProps<'/resolve
     <>
       <Toolbar title="Resolver" />
       <FilterBar>
-        <OpenIdForm label="Canonical or source ID" value={id} button />
+        <OpenIdForm label="Canonical or source ID" value={id} />
       </FilterBar>
       <div className="p-4 d-flex flex-column gap-4">
         {id && (

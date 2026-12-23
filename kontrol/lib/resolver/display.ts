@@ -154,7 +154,7 @@ export function notTheSame(entity: Entity, filter: { user?: string } = {}): { ju
 export type HistoryRow = Sided & {
   /** The rows this one replaced on the same pair, oldest first. */
   earlier: EntityDecision[]
-  state: 'live' | 'removed'
+  state: 'live' | 'deleted'
   /** The other ID is not, or no longer, in the entity. */
   away: boolean
 }
@@ -163,9 +163,12 @@ export type HistoryRow = Sided & {
  * Tell an entity's decisions as changes, newest first.
  *
  * Changing a decision deletes its row and makes another on the same pair at the same moment; such a row is
- * folded into the one that replaced it. A deleted row that nothing replaced was removed.
+ * folded into the one that replaced it. A deleted row that nothing replaced stays a row of its own, as deleted.
  */
-export function history(entity: Entity, filter: { judgement?: Judgement; user?: string } = {}): HistoryRow[] {
+export function history(
+  entity: Entity,
+  filter: { judgement?: Judgement; user?: string; state?: HistoryRow['state'] } = {},
+): HistoryRow[] {
   const pair = (d: EntityDecision) => `${d.target}\n${d.source}`
   const replacedBy = new Map<EntityDecision, EntityDecision>()
   for (const old of entity.decisions) {
@@ -183,10 +186,11 @@ export function history(entity: Entity, filter: { judgement?: Judgement; user?: 
     .map((decision) => ({
       ...sides(decision, entity),
       earlier: earlier(decision),
-      state: decision.deleted_at === null ? ('live' as const) : ('removed' as const),
+      state: decision.deleted_at === null ? ('live' as const) : ('deleted' as const),
       away: decision.other_id !== null,
     }))
     .filter((row) => !filter.user || row.decision.user === filter.user)
+    .filter((row) => !filter.state || row.state === filter.state)
     .filter((row) => !filter.judgement || [row.decision, ...row.earlier].some((d) => d.judgement === filter.judgement))
 }
 

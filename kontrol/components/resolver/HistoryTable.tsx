@@ -21,9 +21,9 @@ export default function HistoryTable({ canonicalId, rows }: { canonicalId: strin
               <th className={styles.time}>Time</th>
               <th className={styles.note}>User</th>
               <th className={styles.word}>Judgement</th>
+              <th className={styles.day}>State</th>
               <th>Record in this entity</th>
               <th>Other ID</th>
-              <th className={styles.count}>State</th>
             </tr>
           </thead>
           <tbody>
@@ -44,28 +44,26 @@ export default function HistoryTable({ canonicalId, rows }: { canonicalId: strin
                   ))}
                 </td>
                 <td>
+                  {row.decision.deleted_at === null ? (
+                    'live'
+                  ) : (
+                    <Hint text={fullTime(row.decision.deleted_at)}>
+                      <span className="text-danger">deleted</span>
+                    </Hint>
+                  )}
+                </td>
+                <td>
                   <Link href={lineHref(canonicalId, row.member)} className="font-monospace">
                     {row.member}
                   </Link>
                 </td>
                 <td>
                   {row.away ? (
-                    <>
-                      <IdLink id={row.other} /> <span className="text-body-tertiary">not in this entity</span>
-                    </>
+                    <IdLink id={row.other} />
                   ) : (
                     <Link href={lineHref(canonicalId, row.other)} className="font-monospace">
                       {row.other}
                     </Link>
-                  )}
-                </td>
-                <td className={styles.count}>
-                  {row.decision.deleted_at === null ? (
-                    'live'
-                  ) : (
-                    <Hint text={fullTime(row.decision.deleted_at)}>
-                      <span className="text-body-secondary">removed</span>
-                    </Hint>
                   )}
                 </td>
               </tr>

@@ -230,7 +230,7 @@ time is shown to the minute, with the full UTC value on hover.
   or, for a record merged with nothing, source ID
 - the schema; several schemata are listed in the warning colour
 - counts of source records, datasets and statements
-- an input to open another ID, and a link to the entity on opensanctions.org
+- a button that opens the entity on opensanctions.org; another ID is opened from the entry page, one click up the breadcrumb
 
 **Tabs**, each with a count: *Cluster* (source records) · *Not the same*
 (rows) · *History* (changes).
@@ -287,18 +287,18 @@ entity · other ID · schema · user · time.
 #### History
 
 Every decision row that touches a current member, live and deleted, newest
-first. Columns: time · user · judgement · record in this entity · other ID ·
-state.
+first. Columns: time · user · judgement · state · record in this entity ·
+other ID.
 
 - A superseded row is folded into the row that replaced it. A pair changed
   more than once shows every judgement it had, oldest first ("unsure →
   negative → positive").
-- State is live or removed, the latter muted with the `deleted_at` time on
-  hover.
+- State is live or deleted, the latter in the danger colour with the
+  `deleted_at` time on hover.
 - A filter on judgement also finds a change by a judgement it had before.
-- An other ID that is no longer a member is marked "not in this entity" and
-  links to its own page.
-- Filters: judgement and user.
+- An other ID that is not a member links to its own page; a member links to
+  its line in Cluster.
+- Filters: judgement, state and user.
 
 ### Redirect
 
@@ -308,7 +308,7 @@ page shows a notice, "`<id>` is part of this entity", with a Dismiss link.
 The selected line is the URL's fragment: every line of the cluster has its ID
 as anchor, and the line the fragment names is highlighted, opened and scrolled
 into view. The other tabs link to a member the same way. Tab and filters are
-query parameters (`tab`, `dataset`, `prop`, `user`, `judgement`); which lines
+query parameters (`tab`, `dataset`, `prop`, `user`, `judgement`, `state`); which lines
 are open is not in the URL.
 
 ## Fit with kontrol

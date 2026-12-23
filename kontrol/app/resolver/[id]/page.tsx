@@ -12,7 +12,6 @@ import CopyId from '@/components/resolver/CopyId'
 import EntityTabs from '@/components/resolver/EntityTabs'
 import HistoryTable from '@/components/resolver/HistoryTable'
 import NotTheSameTables from '@/components/resolver/NotTheSameTables'
-import OpenIdForm from '@/components/resolver/OpenIdForm'
 import { entityHref } from '@/components/resolver/parts'
 import Toolbar from '@/components/Toolbar'
 import { pageAccess } from '@/lib/core/auth'
@@ -108,7 +107,6 @@ export default async function ResolverEntityPage({ params, searchParams }: PageP
           </span>
         }
       >
-        <OpenIdForm label="Open another ID" />
         <a
           href={`https://www.opensanctions.org/entities/${encodeURIComponent(id)}/`}
           className="btn btn-outline-secondary"
@@ -197,6 +195,19 @@ export default async function ResolverEntityPage({ params, searchParams }: PageP
               <FilterMenu
                 label="Judgement"
                 options={JUDGEMENTS.map(({ value, className }) => ({ label: value, className, href: go({ judgement: value }) }))}
+              />
+            )}
+            {view.state ? (
+              <FilterPill name="State" removeHref={go({ state: undefined })}>
+                {view.state}
+              </FilterPill>
+            ) : (
+              <FilterMenu
+                label="State"
+                options={[
+                  { label: 'live', href: go({ state: 'live' }) },
+                  { label: 'deleted', className: 'text-danger', href: go({ state: 'deleted' }) },
+                ]}
               />
             )}
             {userFilter}
