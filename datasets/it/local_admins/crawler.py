@@ -9,9 +9,8 @@ from datapatch import Result
 from normality import squash_spaces
 from rigour.mime.types import CSV
 
-from zavod import Context, Entity
+from zavod import Context, Entity, settings
 from zavod import helpers as h
-from zavod import settings
 from zavod.stateful.positions import (
     OccupancyStatus,
     PositionCategorisation,
@@ -43,7 +42,6 @@ class Holder:
     last_name: str
     birth_date: str
     birth_place: str
-    gender: str
     title: str | None
     education: str
     profession: str
@@ -86,6 +84,8 @@ class State:
     # Jurisdiction labels, by (tier, codes) and by (tier, region code, name): the
     # label from the newest source listing the jurisdiction.
     areas: dict[tuple[str, ...], str] = field(default_factory=dict)
+    # Each person's gender, or None where their rows disagree (data-entry flips).
+    genders: dict[str, str | None] = field(default_factory=dict)
 
 
 def read_rows(context: Context, path: Path, titles: int) -> Iterator[dict[str, str]]:
@@ -183,6 +183,10 @@ def crawl_row(
     # name alone: they are prefecture officials who serve one municipality after
     # another, and a jurisdiction-scoped ID would split each of them.
     person_id = context.make_id(last_name, first_name, birth_date, birth_place)
+    assert person_id is not None
+    gender = row.pop("gender")
+    if gender != "" and state.genders.setdefault(person_id, gender) != gender:
+        state.genders[person_id] = None
 
     # Since 2023, a presiding or deputy role is given on the row of the holder's seat;
     # before, it had a row of its own.
@@ -233,7 +237,7 @@ def crawl_row(
     # newest source listing it, and so is the first to list it as open.
     holder: Holder | None = None
     for position, categorisation, start, end, election, citizenship in tenures:
-        assert person_id is not None and position.id is not None
+        assert position.id is not None
         key = (person_id, position.id, start)
         mandate = state.mandates.get(key)
         if mandate is None:
@@ -244,7 +248,6 @@ def crawl_row(
                     last_name=last_name,
                     birth_date=birth_date,
                     birth_place=birth_place,
-                    gender=row.pop("gender"),
                     # Only in snapshots up to 2022.
                     title=row.pop("academic_title", None),
                     education=row.pop("education"),
@@ -320,6 +323,17 @@ def emit_mandate(context: Context, state: State, mandate: Mandate) -> None:
     if end is not None and mandate.open is not None:
         if state.source_dates[mandate.open] > end:
             end = None
+    if start is not None and end is not None and end < start:
+        # A data-entry slip, e.g. the acting deputy mayor of Vigo di Cadore, 10/02/2026
+        # to 09/02/2026: the end date can't be trusted.
+        context.log.info(
+            "End date before start date",
+            person=holder.id,
+            position=position.id,
+            start=start,
+            end=end,
+        )
+        end = None
     status: OccupancyStatus | None = None
     if end is not None and mandate.seen > 0 and end > state.source_dates[0]:
         # The current files are the complete roster, so a mandate they do not list
@@ -363,7 +377,7 @@ def emit_mandate(context: Context, state: State, mandate: Mandate) -> None:
     h.apply_name(person, first_name=holder.first_name, last_name=holder.last_name)
     h.apply_date(person, "birthDate", holder.birth_date)
     person.add("birthPlace", holder.birth_place)
-    person.add("gender", holder.gender)
+    person.add("gender", state.genders.get(holder.id))
     person.add("title", holder.title)
     person.add("education", holder.education)
     person.add("profession", holder.profession)
