@@ -103,10 +103,10 @@ test.for([
   expect(memberNote(entity.members.find((m) => m.id === id)!, entity)).toEqual({ note, stale })
 })
 
-test('a generated ID that leads its entity is noted as a connector only', () => {
+test('a generated ID that leads its entity is noted as canonical', () => {
   const entity: Entity = { id: NK, canonical_id: NK, members: [member(NK), member('a-1')], decisions: [decision(NK, 'a-1', 'positive', '2024-01-01T00:00:00')] }
 
-  expect(memberNote(entity.members[0], entity).note).toBe('canonical, connector only')
+  expect(memberNote(entity.members[0], entity).note).toBe('canonical')
 })
 
 test("a record's statements read names first, each property named once per run", () => {

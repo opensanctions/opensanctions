@@ -74,11 +74,8 @@ export function clusterLines(entity: Entity): Line[] {
 export function memberNote(member: Member, entity: Entity): { note: string; stale: string[] } {
   const canonical = member.id === entity.canonical_id && entity.members.length > 1
   const connector = isNkId(member.id)
-  const parts = [
-    canonical && 'canonical',
-    connector && (canonical ? 'connector only' : 'connector'),
-  ]
-  return { note: parts.filter(Boolean).join(', '), stale: member.loaded_as.filter((id) => id !== entity.canonical_id) }
+  const note = canonical ? 'canonical' : connector ? 'connector' : ''
+  return { note, stale: member.loaded_as.filter((id) => id !== entity.canonical_id) }
 }
 
 const PROPS_FIRST = ['name', 'alias', 'birthDate', 'birthPlace', 'nationality', 'gender', 'position', 'topics']

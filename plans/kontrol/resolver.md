@@ -250,8 +250,8 @@ once.
   resolver knows of the ID. The header stays while the lines scroll.
 - An ID stays on one line however long: it is cut with an ellipsis, whole on
   hover, and a copy button shows on the line's hover.
-- The note is one of: canonical; connector (an `NK-` ID); canonical, connector
-  only; and the word *stale* in the warning colour, for a record whose
+- The note is one of: canonical; connector (an `NK-` ID that is not
+  canonical); and the word *stale* in the warning colour, for a record whose
   statements carry another `canonical_id`. A record with no statements loaded
   says "none" in the statements column.
 - A line with statements opens to show them as context, not as a second
