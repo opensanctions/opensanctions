@@ -46,7 +46,6 @@ from typing import Any
 
 from zavod import Context
 from zavod import helpers as h
-from zavod.stateful.review import assert_all_accepted
 
 
 def crawl_designation(context: Context, item: dict[str, Any]) -> None:
@@ -99,7 +98,7 @@ def crawl(context: Context) -> None:
     data = context.fetch_json(context.data_url)
     for item in data["designations"]:
         crawl_designation(context, item)
-    assert_all_accepted(context, raise_on_unaccepted=False)
+    h.assert_all_names_accepted(context, raise_on_unaccepted=False)
 ```
 
 ## Single national list
@@ -113,7 +112,6 @@ from rigour.mime.types import XLSX
 
 from zavod import Context
 from zavod import helpers as h
-from zavod.stateful.review import assert_all_accepted
 
 
 def crawl_row(context: Context, row: dict[str, str | None]) -> None:
@@ -151,7 +149,7 @@ def crawl(context: Context) -> None:
     workbook = CalamineWorkbook.from_path(path)
     for row in h.parse_xlsx_sheet(context, workbook.get_sheet_by_index(0)):
         crawl_row(context, row)
-    assert_all_accepted(context, raise_on_unaccepted=False)
+    h.assert_all_names_accepted(context, raise_on_unaccepted=False)
 ```
 
 ## Linked parties

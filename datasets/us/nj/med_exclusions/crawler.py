@@ -4,7 +4,6 @@ from urllib.parse import urlencode, urljoin
 from python_calamine import CalamineWorkbook
 from rigour.mime.types import XLSX
 from zavod.extract import zyte_api
-from zavod.stateful.review import assert_all_accepted
 
 from zavod import Context
 from zavod import helpers as h
@@ -71,4 +70,4 @@ def crawl(context: Context) -> None:
         for item in h.parse_xlsx_sheet(context, sheet, skiprows=7):
             crawl_item(item, context)
 
-    assert_all_accepted(context, raise_on_unaccepted=False)
+    h.assert_all_names_accepted(context, raise_on_unaccepted=False)

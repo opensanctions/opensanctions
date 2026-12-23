@@ -8,7 +8,7 @@ from followthemoney.dataset import Version
 
 from zavod.meta import Dataset
 from zavod.tests.util import make_context
-from zavod.stateful.model import review_table
+from zavod.stateful.model import review_entity_table, review_table
 from zavod.stateful.review import (
     HtmlSourceValue,
     Review,
@@ -29,9 +29,11 @@ def mock_source_value(key: str) -> TextSourceValue:
     )
 
 
-def get_row(conn, key):
+def get_row(conn, key, crawler_version=1):
     sel = review_table.select().where(
-        review_table.c.key == key, review_table.c.deleted_at.is_(None)
+        review_table.c.key == key,
+        review_table.c.crawler_version == crawler_version,
+        review_table.c.deleted_at.is_(None),
     )
     return conn.execute(sel).mappings().first()
 
@@ -212,7 +214,7 @@ def test_unaccepted_updates_original_extraction(testdataset1: Dataset, zavod_db)
     context2.close()
 
 
-def test_crawler_version_bump_resets_review(testdataset1: Dataset, zavod_db):
+def test_crawler_version_bump_keeps_old_review(testdataset1: Dataset, zavod_db):
     context1 = make_context(testdataset1)
     review = review_extraction(
         context1,
@@ -229,8 +231,6 @@ def test_crawler_version_bump_resets_review(testdataset1: Dataset, zavod_db):
     review.modified_by = "test@user.com"
     review.save(context1.db, new_revision=True)
     key5 = review_key("key5")
-    row = get_row(context1.db, key5)
-    assert row["modified_by"] == "test@user.com"
 
     class ClevererModel(BaseModel):
         foo: str
@@ -245,17 +245,80 @@ def test_crawler_version_bump_resets_review(testdataset1: Dataset, zavod_db):
         origin="test data",
         default_accepted=False,
     )
-    new = get_row(context2.db, key5)
-    assert new["accepted"] is False
-    assert new["original_extraction"]["foo"] == "bar"
-    assert new["original_extraction"]["baz"] == "zab"
-    assert new["extracted_data"]["foo"] == "bar"
-    assert new["extracted_data"]["baz"] == "zab"
-    assert new["modified_by"] == "zavod"
     assert review.accepted is False
-    assert len(get_all_rows(context2.db, key5)) == 3  # original, edit, reset
+    new = get_row(context2.db, key5, crawler_version=2)
+    assert new["accepted"] is False
+    assert new["extracted_data"] == {"foo": "bar", "baz": "zab"}
+    assert new["modified_by"] == "zavod"
+
+    old = get_row(context2.db, key5, crawler_version=1)
+    assert old["accepted"] is True
+    assert old["extracted_data"] == {"foo": "barrr"}
+    assert old["modified_by"] == "test@user.com"
+    # original v1, edited v1, new v2
+    assert len(get_all_rows(context2.db, key5)) == 3
+
+    # Going back to the earlier version finds the accepted review again.
+    context3 = make_context(testdataset1)
+    review = review_extraction(
+        context3,
+        crawler_version=1,
+        source_value=mock_source_value("key5"),
+        original_extraction=DummyModel(foo="bar"),
+        origin="test data",
+    )
+    assert review.accepted is True
+    assert review.extracted_data == DummyModel(foo="barrr")
+    assert len(get_all_rows(context3.db, key5)) == 3
     context1.close()
     context2.close()
+    context3.close()
+
+
+def test_count_unaccepted_per_crawler_version(testdataset1: Dataset, zavod_db):
+    context = make_context(testdataset1)
+    review_extraction(
+        context,
+        crawler_version=1,
+        source_value=mock_source_value("key-count"),
+        original_extraction=DummyModel(foo="bar"),
+        origin="test data",
+        default_accepted=True,
+    )
+    review_extraction(
+        context,
+        crawler_version=2,
+        source_value=mock_source_value("key-count"),
+        original_extraction=DummyModel(foo="bar"),
+        origin="test data",
+    )
+    dataset, version_id = context.dataset.name, context.version.id
+    assert Review.count_unaccepted(context.db, dataset, version_id, 1) == 0
+    assert Review.count_unaccepted(context.db, dataset, version_id, 2) == 1
+    assert_all_accepted(context, crawler_version=1)
+    context.close()
+
+
+def test_link_entity_per_crawler_version(testdataset1: Dataset, zavod_db):
+    context = make_context(testdataset1)
+    entity = context.make("Person")
+    entity.id = "person-1"
+    for crawler_version in (1, 2, 2):
+        review = review_extraction(
+            context,
+            crawler_version=crawler_version,
+            source_value=mock_source_value("key-link"),
+            original_extraction=DummyModel(foo="bar"),
+            origin="test data",
+        )
+        review.link_entity(context, entity)
+    links = context.db.execute(
+        review_entity_table.select().where(
+            review_entity_table.c.review_key == review_key("key-link")
+        )
+    ).mappings()
+    assert sorted(link["crawler_version"] for link in links) == [1, 2]
+    context.close()
 
 
 def test_html_source_comparison(testdataset1: Dataset):
@@ -392,7 +455,7 @@ def test_unaccepted_warning_is_skipped_by_agent(
         original_extraction=DummyModel(foo="bar"),
         origin="test data",
     )
-    assert_all_accepted(context, raise_on_unaccepted=False)
+    assert_all_accepted(context, crawler_version=1, raise_on_unaccepted=False)
     context.close()
 
     issues = list(context.issues.all())

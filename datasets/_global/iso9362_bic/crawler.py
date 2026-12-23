@@ -1,6 +1,5 @@
 from zavod import Context
 from zavod import helpers as h
-from zavod.stateful.review import assert_all_accepted
 
 STATIC_URL = "https://data.opensanctions.org/contrib/iso9362_bic/20241021/ISOBIC.pdf"
 EXTRACT_ARGS = {"text_x_tolerance_ratio": 0.6}
@@ -55,4 +54,4 @@ def crawl(context: Context) -> None:
         context.audit_data(row, ignore=["branch_address"])
         context.emit(entity)
 
-    assert_all_accepted(context, raise_on_unaccepted=False)
+    h.assert_all_names_accepted(context, raise_on_unaccepted=False)

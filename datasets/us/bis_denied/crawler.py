@@ -136,4 +136,4 @@ def crawl(context: Context) -> None:
         row = {(k.lower()): v for k, v in row.items()}
         parse_row(context, row)
 
-    assert_all_accepted(context, raise_on_unaccepted=False)
+    assert_all_accepted(context, crawler_version=2, raise_on_unaccepted=False)

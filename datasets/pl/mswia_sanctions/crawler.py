@@ -101,6 +101,7 @@ def extract_details(context: Context, entity: Entity, details: str) -> None:
         source_value=source_value,
         original_extraction=result,
         origin=DEFAULT_MODEL,
+        crawler_version=1,
     )
     if not review.accepted:
         return
@@ -264,4 +265,4 @@ def crawl(context: Context) -> None:
     for row in h.parse_html_table(table, header_tag="td"):
         crawl_row(context, h.cells_to_str(row), "podmioty")
 
-    assert_all_accepted(context, raise_on_unaccepted=False)
+    assert_all_accepted(context, crawler_version=1, raise_on_unaccepted=False)

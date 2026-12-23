@@ -101,10 +101,13 @@ review_table = Table(
 )
 
 
+# Each crawler version of a review keeps its own live row, so a new version
+# is reviewed without discarding what was accepted for an older one.
 Index(
-    "ix_review_key_dataset_unique_not_deleted",
+    "ix_review_key_dataset_crawler_version_unique_not_deleted",
     review_table.c.key,
     review_table.c.dataset,
+    review_table.c.crawler_version,
     unique=True,
     sqlite_where=text("deleted_at IS NULL"),
     postgresql_where=text("deleted_at IS NULL"),
@@ -118,13 +121,14 @@ review_entity_table = Table(
     Column("dataset", Unicode(KEY_LEN), nullable=False, index=True),
     Column("review_key", Unicode(KEY_LEN), nullable=False, index=True),
     Column("entity_id", Unicode(KEY_LEN), nullable=False),
+    Column("crawler_version", Integer, nullable=False),
     Column("last_seen_version", Unicode(KEY_LEN), nullable=False, index=True),
-    # There should only ever be one link per (review, entity, dataset).
     Index(
-        "ix_review_entity_unique_review_key_entity_id_dataset",
+        "ix_review_entity_unique_key_entity_dataset_version",
         "review_key",
         "entity_id",
         "dataset",
+        "crawler_version",
         unique=True,
     ),
 )

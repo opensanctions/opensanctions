@@ -6,7 +6,6 @@ import pdfplumber
 from normality import squash_spaces
 
 from zavod import Context, helpers as h
-from zavod.stateful.review import assert_all_accepted
 
 
 class Row(NamedTuple):
@@ -109,4 +108,4 @@ def crawl(context: Context) -> None:
     for cells in rows:
         crawl_row(context, cells, pdf_url, as_of)
 
-    assert_all_accepted(context, raise_on_unaccepted=False)
+    h.assert_all_names_accepted(context, raise_on_unaccepted=False)

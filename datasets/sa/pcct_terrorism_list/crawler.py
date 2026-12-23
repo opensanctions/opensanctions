@@ -174,6 +174,7 @@ def emit_documents(
         source_value=source_value,
         original_extraction=extraction,
         origin=DEFAULT_MODEL,
+        crawler_version=1,
     )
     if not review.accepted:
         # Keep the raw document text in notes until the extraction is accepted,
@@ -295,4 +296,4 @@ def crawl(context: Context) -> None:
 
     # Ambiguous document extractions await human review; warn rather than block
     # the run, since the documents are a secondary enrichment here.
-    assert_all_accepted(context, raise_on_unaccepted=False)
+    assert_all_accepted(context, crawler_version=1, raise_on_unaccepted=False)
