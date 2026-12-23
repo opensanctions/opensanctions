@@ -47,15 +47,15 @@ publisher:
   acronym: CAS-SIS
   description: The Anti-Terrorist Center of the Intelligence and Security Service of the Republic of Moldova
   country: md
-  url: https://antiteror.sis.md/
+  url: https://sis.md/ro/centrul-antiterorist-al-sis
   official: true
-url: https://antiteror.sis.md/advanced-page-type/listele-teroriste
+url: https://sis.md/ro/entitati
 tags:
   - list.sanction
   - risk.terror
 data:
-  url: https://antiteror.sis.md/lista-terorista-xls
-  format: HTML
+  url: https://sis.md/ro/descarcare-lista-completa-de-entitati
+  format: XLSX
 dates:
   formats: ["%d.%m.%Y", "%d %b. %Y", "%b. %Y", "%b.%Y", "%d %m %Y"]
   months:
