@@ -281,7 +281,7 @@ def crawl_unsc_1373_list(context: Context) -> None:
         context.audit_data(data)
 
     main = h.xpath_element(doc, ".//main")
-    h.assert_dom_hash(main, "a0379f0455a3ab57f984573f6d2965e175a2d344")
+    h.assert_dom_hash(main, "6c9ac704bca11a72e9b83f5a3d3ff26f4f219a87")
 
 
 def crawl(context: Context) -> None:
