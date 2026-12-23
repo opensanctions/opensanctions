@@ -6,7 +6,7 @@ import { listPositions, positionFacets } from './read.ts'
 import { PositionListQuery } from './schemas.ts'
 
 async function list(query: Record<string, string | undefined> = {}) {
-  return listPositions(await getZavodDb(), PositionListQuery.parse(query))
+  return listPositions(await getZavodDb('position'), PositionListQuery.parse(query))
 }
 
 test('the list holds each position as it is now, newest first', async () => {
@@ -105,7 +105,7 @@ test('the facets count positions as they are now by dataset, country, topic and 
   await makePosition('Q1', { countries: ['fr'], dataset: 'wd_peps', is_pep: null, superseded: true })
   await makePosition('pos-2', { countries: ['de'], is_pep: null })
 
-  expect(await positionFacets(await getZavodDb())).toEqual({
+  expect(await positionFacets(await getZavodDb('position'))).toEqual({
     datasets: [
       { value: 'dk_pep', count: 1 },
       { value: 'wd_peps', count: 1 },

@@ -21,7 +21,7 @@ The reasons behind them are in [DESIGN.md](DESIGN.md); read it before changing h
 - Two doors: a UI path accepts only the IAP sign-in, an `/api` path only a bearer secret. Both resolve to an account, and an operation cannot tell which was used.
 - Code lives in areas under `lib/`, with matching `app/<area>/` pages and `app/api/<area>/` routes. `lib/core` imports no area, `lib/datasets` only `core`, and every other area only `core` and `datasets`, never another area; run `npm run check-areas`. A dataset's name is the only thing areas share.
 - Each area keeps its own `schemas.ts` and `openapi.ts`; `lib/operations.ts` composes them.
-- Two databases: kontrol's own (`getDb`), changed only through the migrations in `migrations/`, and zavod's (`getZavodDb`), which positions and reviews read and write and which may be unavailable.
+- Two databases: kontrol's own (`getDb`), changed only through the migrations in `migrations/`, and zavod's (`getZavodDb`), which positions and reviews read and write and which may be unavailable. A caller names the tables it uses, `getZavodDb('position')`, and only those are checked; add a table of zavod's to `ZavodDatabase` and `EXPECTED` in `lib/core/zavod.ts` and to `test/zavod.sql`.
 - Words: a **source** is a publication planning tracks, never a crawler's input; a **dataset** is the pipeline thing with a name and a `.yml`; a **signal** is one customer's request for a source, and a **customer** a company with at least one; a **stub** is a source the sync made for a catalogued dataset that nobody has merged or confirmed; a **position** is an office whose holders may be PEPs.
 
 ## State

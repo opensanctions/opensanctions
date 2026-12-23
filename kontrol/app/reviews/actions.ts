@@ -20,7 +20,7 @@ export async function saveReviewAction(
   changes: z.input<typeof ReviewChanges>,
 ): Promise<{ error?: string }> {
   const { error } = await act(ops.updateReview, async (account) =>
-    updateReview(await getZavodDb(), parse(Name, dataset), parse(Name, key), parse(ReviewChanges, changes), account),
+    updateReview(await getZavodDb('review', 'review_entity'), parse(Name, dataset), parse(Name, key), parse(ReviewChanges, changes), account),
   )
   return { error }
 }
@@ -36,7 +36,7 @@ export async function acceptNextAction(
   changes: z.input<typeof ReviewChanges>,
 ): Promise<{ error?: string }> {
   const { result, error } = await act(ops.updateReview, async (account) => {
-    const zavod = await getZavodDb()
+    const zavod = await getZavodDb('review', 'review_entity')
     const review = await updateReview(
       zavod,
       parse(Name, dataset),

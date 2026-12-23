@@ -5,4 +5,4 @@ import { ops } from '@/lib/positions/openapi'
 
 export const dynamic = 'force-dynamic'
 
-export const GET = endpoint(ops.getPositionFacets, async () => Response.json(await positionFacets(await getZavodDb())))
+export const GET = endpoint(ops.getPositionFacets, async () => Response.json(await positionFacets(await getZavodDb('position'))))

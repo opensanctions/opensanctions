@@ -11,6 +11,6 @@ type Ctx = RouteContext<'/api/reviews/datasets/[dataset]/reviews'>
 
 export const GET = endpoint(ops.listReviews, async (_account, request, ctx: Ctx) => {
   const query = parseQuery(request.nextUrl.searchParams, ReviewListQuery)
-  const page = await listReviews(await getZavodDb(), (await ctx.params).dataset, query)
+  const page = await listReviews(await getZavodDb('review', 'review_entity'), (await ctx.params).dataset, query)
   return Response.json({ total: page.total, limit: query.limit, offset: query.offset, reviews: page.reviews })
 })

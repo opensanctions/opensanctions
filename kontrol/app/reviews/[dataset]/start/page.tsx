@@ -15,7 +15,7 @@ export default async function StartReviewsPage({ params }: PageProps<'/reviews/[
   const access = await pageAccess('review')
   if (!access) return <NoAccess resource="review" />
   const dataset = decodeURIComponent((await params).dataset)
-  const zavod = await zavodForPage()
+  const zavod = await zavodForPage('review', 'review_entity')
   if (zavod instanceof UnavailableError) {
     return (
       <>

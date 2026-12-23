@@ -22,7 +22,7 @@ export async function updatePositionAction(
   changes: z.input<typeof PositionChanges>,
 ): Promise<{ position?: Position; error?: string }> {
   const { result, error } = await ask(ops.updatePosition, async (account) =>
-    updatePosition(await getZavodDb(), parse(EntityId, entityId), parse(PositionChanges, changes), account),
+    updatePosition(await getZavodDb('position'), parse(EntityId, entityId), parse(PositionChanges, changes), account),
   )
   return { position: result, error }
 }

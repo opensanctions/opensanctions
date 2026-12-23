@@ -16,7 +16,7 @@ test('a change supersedes the live version with a new one by the editor, and kee
   const ada = await makeAccount('ada@example.org', ['position-editor'])
   await makePosition('Q1', { is_pep: null, topics: ['gov.head'], created_at: '2026-01-01 12:00:00' })
 
-  const saved = await updatePosition(await getZavodDb(), 'Q1', { is_pep: false, topics: ['gov.head', 'gov.national'] }, ada)
+  const saved = await updatePosition(await getZavodDb('position'), 'Q1', { is_pep: false, topics: ['gov.head', 'gov.national'] }, ada)
 
   expect(saved).toMatchObject({ is_pep: false, topics: ['gov.head', 'gov.national'], modified_by: ada.name })
   expect(saved.created_at.toISOString()).toBe('2026-01-01T12:00:00.000Z')
@@ -39,7 +39,7 @@ test.for([
   const ada = await makeAccount('ada@example.org')
   await makePosition('Q1', { topics: [...before] })
 
-  const saved = await updatePosition(await getZavodDb(), 'Q1', { topics: [...topics] }, ada)
+  const saved = await updatePosition(await getZavodDb('position'), 'Q1', { topics: [...topics] }, ada)
 
   expect(saved.topics).toEqual(after)
 })
@@ -51,7 +51,7 @@ test.for([
   const ada = await makeAccount('ada@example.org')
   await makePosition('Q1', { topics: [...before] })
 
-  const change = updatePosition(await getZavodDb(), 'Q1', { topics: [...topics] }, ada)
+  const change = updatePosition(await getZavodDb('position'), 'Q1', { topics: [...topics] }, ada)
 
   await expect(change).rejects.toMatchObject({ status: 400 })
   expect(await versions('Q1')).toHaveLength(1)
@@ -61,9 +61,9 @@ test('a change that changes nothing writes no version', async () => {
   const ada = await makeAccount('ada@example.org')
   await makePosition('Q1', { is_pep: true, topics: ['gov.head'] })
 
-  const saved = await updatePosition(await getZavodDb(), 'Q1', { is_pep: true, topics: ['gov.head'] }, ada)
+  const saved = await updatePosition(await getZavodDb('position'), 'Q1', { is_pep: true, topics: ['gov.head'] }, ada)
 
-  expect(saved).toEqual(await getPosition(await getZavodDb(), 'Q1'))
+  expect(saved).toEqual(await getPosition(await getZavodDb('position'), 'Q1'))
   expect(await versions('Q1')).toHaveLength(1)
 })
 
@@ -71,7 +71,7 @@ test('changes made at once leave one live version', async () => {
   const ada = await makeAccount('ada@example.org')
   const bob = await makeAccount('bob@example.org')
   await makePosition('Q1', { is_pep: null })
-  const zavod = await getZavodDb()
+  const zavod = await getZavodDb('position')
 
   await Promise.all([
     updatePosition(zavod, 'Q1', { topics: ['gov.head'] }, ada),
@@ -89,5 +89,5 @@ test('a position nobody has enrolled cannot be changed', async () => {
   const ada = await makeAccount('ada@example.org')
   await makePosition('Q1', { superseded: true })
 
-  await expect(updatePosition(await getZavodDb(), 'Q1', { is_pep: true }, ada)).rejects.toMatchObject({ status: 404 })
+  await expect(updatePosition(await getZavodDb('position'), 'Q1', { is_pep: true }, ada)).rejects.toMatchObject({ status: 404 })
 })

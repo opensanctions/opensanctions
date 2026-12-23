@@ -130,15 +130,20 @@ every request, so a change takes effect at once.
 
 | | kontrol's database | zavod's database |
 | --- | --- | --- |
-| Holds | accounts, plan, the dataset mirror | `review`, `review_entity`, `position` |
-| Schema owned by | the migrations in `migrations/` | zavod's Alembic chain |
-| kontrol | reads and writes | reads and writes rows, never the schema |
+| Holds | accounts, plan, the dataset mirror | `review`, `review_entity`, `position`; nomenklatura's `resolver` and `statement` |
+| Schema owned by | the migrations in `migrations/` | zavod's Alembic chain; nomenklatura for its two |
+| kontrol | reads and writes | reads and writes rows, never the schema; only reads nomenklatura's two |
 | Connection | `getDb` | `getZavodDb` |
 
 - **Two Kysely instances with separate table types**, so a query cannot name a table of the wrong database.
-- **kontrol checks the columns of zavod's tables on first use** and answers 503 for positions and reviews when they
-  have moved, or when `ZAVOD_DATABASE_URI` is unset. It does not own that schema and cannot migrate it, so the
-  failure is a clear sentence and not a broken query. Planning keeps working without zavod's database.
+- **kontrol checks the columns of zavod's tables on first use** and answers 503 when they have moved, or when
+  `ZAVOD_DATABASE_URI` is unset. It does not own that schema and cannot migrate it, so the failure is a clear
+  sentence and not a broken query. Planning keeps working without zavod's database.
+- **An area checks only the tables it uses**, by naming them to `getZavodDb`, so a table that has changed or is
+  absent stops its own area and no other. nomenklatura's `resolver` and `statement` are created outside zavod's
+  migrations and may not exist at all.
+- **A table kontrol only reads is checked for missing columns alone**, and its columns are typed so a write does
+  not compile. A column kontrol does not know matters only where a row is copied.
 - **zavod's tables are versioned by row.** A change sets `deleted_at` on the live row and inserts a whole new row
   with `modified_at` and `modified_by`. kontrol writes the same way, so a crawler reads kontrol's decisions exactly
   as it read those of the tool before it, and another tool writing the same tables is safe.

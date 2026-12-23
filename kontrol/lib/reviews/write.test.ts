@@ -15,12 +15,12 @@ async function versions(key: string) {
 
 async function save(key: string, changes: ReviewChanges, email = 'ada@example.org') {
   const account = await makeAccount(email, ['review-editor'])
-  return updateReview(await getZavodDb(), 'xx_notices', key, changes, account)
+  return updateReview(await getZavodDb('review', 'review_entity'), 'xx_notices', key, changes, account)
 }
 
 test('a save supersedes the review with a new version by the editor, and keeps the old one and what the crawler wrote', async () => {
   await makeReview('a', { original_extraction: { names: ['first'] }, source_url: 'https://example.org/a', entities: ['xx-1'] })
-  const before = await getReview(await getZavodDb(), 'xx_notices', 'a')
+  const before = await getReview(await getZavodDb('review', 'review_entity'), 'xx_notices', 'a')
 
   const saved = await save('a', { extracted_data: { names: ['Ada'] }, accepted: true })
 
@@ -83,7 +83,7 @@ test('saves made at once leave one review standing, with all of them kept as ver
   const all = await versions('a')
   expect(all).toHaveLength(4)
   expect(all.filter((version) => version.live)).toHaveLength(1)
-  expect(await getReview(await getZavodDb(), 'xx_notices', 'a')).toMatchObject({ accepted: true })
+  expect(await getReview(await getZavodDb('review', 'review_entity'), 'xx_notices', 'a')).toMatchObject({ accepted: true })
 })
 
 test('a review the latest run no longer asks for can still be saved', async () => {

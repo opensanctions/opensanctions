@@ -11,5 +11,5 @@ type Ctx = RouteContext<'/api/reviews/datasets/[dataset]/next'>
 
 export const GET = endpoint(ops.nextReview, async (account, request, ctx: Ctx) => {
   const { after } = parseQuery(request.nextUrl.searchParams, NextReviewQuery)
-  return Response.json({ key: await nextReviewKey(await getZavodDb(), (await ctx.params).dataset, after, account) })
+  return Response.json({ key: await nextReviewKey(await getZavodDb('review', 'review_entity'), (await ctx.params).dataset, after, account) })
 })

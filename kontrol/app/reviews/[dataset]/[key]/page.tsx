@@ -24,7 +24,7 @@ export default async function ReviewPage({ params }: PageProps<'/reviews/[datase
     { href: '/reviews', label: 'Reviews' },
     { href: path, label: dataset },
   ]
-  const zavod = await zavodForPage()
+  const zavod = await zavodForPage('review', 'review_entity')
   if (zavod instanceof UnavailableError) {
     return (
       <>

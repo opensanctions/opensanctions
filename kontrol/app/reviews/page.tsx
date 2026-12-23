@@ -18,7 +18,7 @@ export const dynamic = 'force-dynamic'
 export default async function ReviewsPage({ searchParams }: PageProps<'/reviews'>) {
   const access = await pageAccess('review')
   if (!access) return <NoAccess resource="review" />
-  const zavod = await zavodForPage()
+  const zavod = await zavodForPage('review', 'review_entity')
   if (zavod instanceof UnavailableError) {
     return (
       <>

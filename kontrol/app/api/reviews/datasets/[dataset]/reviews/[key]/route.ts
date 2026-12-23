@@ -12,11 +12,11 @@ type Ctx = RouteContext<'/api/reviews/datasets/[dataset]/reviews/[key]'>
 
 export const GET = endpoint(ops.getReview, async (_account, _request, ctx: Ctx) => {
   const { dataset, key } = await ctx.params
-  return Response.json(await getReview(await getZavodDb(), dataset, key))
+  return Response.json(await getReview(await getZavodDb('review', 'review_entity'), dataset, key))
 })
 
 export const PATCH = endpoint(ops.updateReview, async (account, request, ctx: Ctx) => {
   const { dataset, key } = await ctx.params
   const body = await parseBody(request, ReviewChanges)
-  return Response.json(await updateReview(await getZavodDb(), dataset, key, body, account))
+  return Response.json(await updateReview(await getZavodDb('review', 'review_entity'), dataset, key, body, account))
 })

@@ -9,6 +9,6 @@ export const dynamic = 'force-dynamic'
 
 export const GET = endpoint(ops.listPositions, async (_account, request) => {
   const query = parseQuery(request.nextUrl.searchParams, PositionListQuery)
-  const page = await listPositions(await getZavodDb(), query)
+  const page = await listPositions(await getZavodDb('position'), query)
   return Response.json({ total: page.total, limit: query.limit, offset: query.offset, positions: page.positions })
 })

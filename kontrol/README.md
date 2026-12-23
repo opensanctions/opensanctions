@@ -74,8 +74,9 @@ Environment, all read in `lib/core/settings.ts`:
 
 - `KONTROL_DATABASE_URL`: PostgreSQL connection string (default `postgresql://localhost/kontrol`).
 - `ZAVOD_DATABASE_URI` (optional): PostgreSQL connection string of zavod's database, where positions live. kontrol
-  reads and writes zavod's tables there and owns none of them; on first use it checks that they have the columns
-  it expects. Without the setting, or when the check fails, positions answer 503 and everything else works.
+  reads and writes zavod's tables there and owns none of them; on first use of a table it checks that it has the
+  columns it expects. Without the setting everything that needs zavod's database answers 503; when the check
+  fails, only the area that uses that table does.
 - `GITHUB_TOKEN` (optional): raises the GitHub rate limit for reading `opensanctions/crawler-planning`; the
   sync reads it anonymously otherwise.
 - `KONTROL_IAP_AUDIENCE`: the IAP backend service audience (`/projects/<number>/global/backendServices/<id>`) the UI
@@ -95,7 +96,7 @@ npm test
 The tests run operations against a real PostgreSQL: each run creates a database on the server named by
 `KONTROL_TEST_DATABASE_URL` (default `postgresql://localhost/postgres`), migrates it from empty and drops it at the
 end. The same database stands in for zavod's, with zavod's tables from `test/zavod.sql`; update that copy when
-zavod's migrations change a table kontrol uses. Calls to the catalogs, GitHub, HubSpot and the territory list are stubbed.
+zavod's migrations, or nomenklatura for `resolver` and `statement`, change a table kontrol uses. Calls to the catalogs, GitHub, HubSpot and the territory list are stubbed.
 
 ## Deployment
 

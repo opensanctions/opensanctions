@@ -8,7 +8,7 @@ import { ReviewListQuery } from './schemas.ts'
 const OLD = '20260501030000-abc'
 
 async function list(query: Record<string, string | undefined> = {}, dataset = 'xx_notices') {
-  return listReviews(await getZavodDb(), dataset, ReviewListQuery.parse(query))
+  return listReviews(await getZavodDb('review', 'review_entity'), dataset, ReviewListQuery.parse(query))
 }
 
 async function keys(query: Record<string, string | undefined> = {}) {
@@ -30,7 +30,7 @@ test("counts cover each dataset's latest run as it stands, the dataset with most
   await makeReview('b', { dataset: 'xx_many' })
   await makeReview('a', { dataset: 'xx_done', accepted: true })
 
-  expect(await reviewDatasets(await getZavodDb())).toEqual([
+  expect(await reviewDatasets(await getZavodDb('review', 'review_entity'))).toEqual([
     { dataset: 'xx_many', total: 2, todo: 2, accepted: 0 },
     { dataset: 'xx_few', total: 2, todo: 1, accepted: 1 },
     { dataset: 'xx_done', total: 1, todo: 0, accepted: 1 },
@@ -133,7 +133,7 @@ test.for([
   await makeReview('latest')
   await makeReview('a', { dataset: 'xx_other', entities: ['xx-other'] })
 
-  const review = await getReview(await getZavodDb(), 'xx_notices', 'a')
+  const review = await getReview(await getZavodDb('review', 'review_entity'), 'xx_notices', 'a')
 
   expect(review).toMatchObject({
     key: 'a',
@@ -157,7 +157,7 @@ test.for([
   await makeReview('a')
   await makeReview('old', { superseded: true })
 
-  await expect(getReview(await getZavodDb(), dataset, key)).rejects.toMatchObject({ status: 404 })
+  await expect(getReview(await getZavodDb('review', 'review_entity'), dataset, key)).rejects.toMatchObject({ status: 404 })
 })
 
 test.for(['ada', 'bob'])('the next review follows the order of the account %s from its start, and wraps round', async (name) => {
@@ -166,7 +166,7 @@ test.for(['ada', 'bob'])('the next review follows the order of the account %s fr
   const order = walk(name, all)
 
   const next = []
-  for (const key of [undefined, ...order]) next.push(await nextReviewKey(await getZavodDb(), 'xx_notices', key, { name }))
+  for (const key of [undefined, ...order]) next.push(await nextReviewKey(await getZavodDb('review', 'review_entity'), 'xx_notices', key, { name }))
 
   expect(next).toEqual([...order, order[0]])
 })
@@ -182,11 +182,11 @@ test('the next review is one still to do in the latest run', async () => {
   await makeReview(other, { dataset: 'xx_other' })
   await makeReview(next)
 
-  expect(await nextReviewKey(await getZavodDb(), 'xx_notices', from, { name: 'ada' })).toBe(next)
+  expect(await nextReviewKey(await getZavodDb('review', 'review_entity'), 'xx_notices', from, { name: 'ada' })).toBe(next)
 })
 
 test('there is no next review when none is left to do', async () => {
   await makeReview('a', { accepted: true })
 
-  expect(await nextReviewKey(await getZavodDb(), 'xx_notices', 'a', { name: 'ada' })).toBeNull()
+  expect(await nextReviewKey(await getZavodDb('review', 'review_entity'), 'xx_notices', 'a', { name: 'ada' })).toBeNull()
 })

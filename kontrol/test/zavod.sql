@@ -60,3 +60,49 @@ CREATE INDEX ix_review_entity_dataset ON review_entity USING btree (dataset);
 CREATE INDEX ix_review_entity_last_seen_version ON review_entity USING btree (last_seen_version);
 CREATE INDEX ix_review_entity_review_key ON review_entity USING btree (review_key);
 CREATE UNIQUE INDEX ix_review_entity_unique_review_key_entity_id_dataset ON review_entity USING btree (review_key, entity_id, dataset);
+-- nomenklatura's tables, which no migration of zavod's creates: as its `Resolver` and `make_statement_table` do.
+CREATE TABLE resolver (
+    id integer NOT NULL,
+    target character varying(512),
+    source character varying(512),
+    judgement character varying(14) NOT NULL,
+    score double precision,
+    "user" character varying(512) NOT NULL,
+    created_at character varying(28),
+    deleted_at character varying(28)
+);
+CREATE SEQUENCE resolver_id_seq AS integer START WITH 1 INCREMENT BY 1 NO MINVALUE NO MAXVALUE CACHE 1;
+ALTER SEQUENCE resolver_id_seq OWNED BY resolver.id;
+ALTER TABLE ONLY resolver ALTER COLUMN id SET DEFAULT nextval('resolver_id_seq'::regclass);
+ALTER TABLE ONLY resolver ADD CONSTRAINT resolver_pkey PRIMARY KEY (id);
+CREATE INDEX ix_resolver_created_at ON resolver USING btree (created_at);
+CREATE INDEX ix_resolver_deleted_at ON resolver USING btree (deleted_at);
+CREATE INDEX ix_resolver_source ON resolver USING btree (source);
+CREATE INDEX ix_resolver_target ON resolver USING btree (target);
+CREATE INDEX resolver_judgement_score ON resolver USING btree (judgement, score);
+CREATE UNIQUE INDEX resolver_source_target_uniq ON resolver USING btree (source, target) WHERE (deleted_at IS NULL);
+CREATE TABLE statement (
+    id character varying(255) NOT NULL,
+    entity_id character varying(255) NOT NULL,
+    canonical_id character varying(255) NOT NULL,
+    prop character varying(255) NOT NULL,
+    prop_type character varying(255) NOT NULL,
+    schema character varying(255) NOT NULL,
+    value character varying(65535) NOT NULL,
+    original_value character varying(65535),
+    dataset character varying(255),
+    origin character varying(255),
+    lang character varying(255),
+    external boolean NOT NULL,
+    first_seen timestamp without time zone,
+    last_seen timestamp without time zone
+);
+ALTER TABLE ONLY statement ADD CONSTRAINT statement_pkey PRIMARY KEY (id);
+CREATE INDEX ix_statement_canonical_id ON statement USING btree (canonical_id);
+CREATE INDEX ix_statement_dataset ON statement USING btree (dataset);
+CREATE INDEX ix_statement_entity_id ON statement USING btree (entity_id);
+CREATE INDEX ix_statement_origin ON statement USING btree (origin);
+CREATE INDEX ix_statement_prop ON statement USING btree (prop);
+CREATE INDEX ix_statement_prop_type ON statement USING btree (prop_type);
+CREATE INDEX ix_statement_schema ON statement USING btree (schema);
+CREATE INDEX ix_statement_value_entity ON statement USING btree (value) WHERE ((prop_type)::text = 'entity'::text);
