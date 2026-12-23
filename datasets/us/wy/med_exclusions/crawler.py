@@ -29,7 +29,7 @@ def crawl_item(row: dict[str, str | None], context: Context) -> None:
 
     if last_name:
         person = context.make("Person")
-        person.id = context.make_id(row.get("first_name"), last_name, provider_number)
+        person.id = context.make_id(first_name, last_name, provider_number)
         h.apply_name(person, first_name=first_name, last_name=last_name)
         h.apply_address(context, person, address)
         person.add("sector", sector)
