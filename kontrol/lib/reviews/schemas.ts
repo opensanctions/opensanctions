@@ -100,9 +100,10 @@ export type ReviewChanges = z.infer<typeof ReviewChanges>
 
 export const NextReviewQuery = z.object({
   after: z
-    .string({ error: 'Parameter after is required' })
-    .min(1, 'Parameter after is required')
-    .describe('Key of the review the caller is on.'),
+    .string()
+    .min(1, 'Parameter after must not be empty')
+    .optional()
+    .describe('Key of the review the caller is on. Without it, the answer is the first review to do.'),
 })
 
 export const NextReview = z

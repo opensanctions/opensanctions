@@ -90,7 +90,8 @@ export const ops = defineOperations({
     tag: 'Reviews',
     summary: 'Find the next review to do',
     description:
-      "The key of the review to do after the one named, among those of the dataset's latest run. Each account " +
+      "The key of the review to do after the one named, or of the first to do when none is named, among those " +
+      "of the dataset's latest run. Each account " +
       'is led through them in an order of its own, so two reviewers rarely meet on one review, and the order ' +
       'wraps round: a review that was skipped comes back after the others. The key is null when none is left.',
     params: DatasetParams,
