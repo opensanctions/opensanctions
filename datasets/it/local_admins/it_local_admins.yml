@@ -40,10 +40,10 @@ coverage:
 load_statements: true
 # Downloads about 600 MB of year-end snapshots on every run.
 ci_test: false
-# Building the statements after the crawl peaks at about 2.3 GB RSS with DuckDB capped
-# at 1 GB.
+# Peaks at about 2.8 GB RSS with DuckDB capped at 1 GB: every mandate is held in memory
+# until the last source is read.
 deploy:
-  memory: "2500Mi"
+  memory: "3000Mi"
   memory_limit: "4000Mi"
 summary: >-
   Officials of Italian regions, provinces, metropolitan cities and municipalities
@@ -90,7 +90,7 @@ assertions:
       Position: 29000
   max:
     schema_entities:
-      Person: 400000
+      Person: 250000
       Position: 75000
 
 lookups:
@@ -195,8 +195,12 @@ lookups:
         name: "President of the Region of {area}"
         topics: [gov.state, gov.executive]
         citizenship: true
+      # The bare title also names external vice presidents (e.g. in Liguria and Abruzzo),
+      # so no citizenship: elected ones get it from their council seat.
+      - match: "regione: Vicepresidente della regione"
+        name: "Vice President of the Region of {area}"
+        topics: [gov.state, gov.executive]
       - match:
-          - "regione: Vicepresidente della regione"
           - "regione: Vicepresidente della regione di origine elettiva"
           - "regione: Vicepresidente Reggente della regione di origine elettiva"
         name: "Vice President of the Region of {area}"
