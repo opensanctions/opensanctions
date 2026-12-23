@@ -1,13 +1,12 @@
 from lxml.html import HtmlElement
-
 from rigour.names import remove_person_prefixes
 
-from zavod.stateful.positions import categorise
+from zavod import Context
+from zavod import helpers as h
 from zavod.extract.zyte_api import fetch_html
-from zavod import Context, helpers as h
+from zavod.stateful.positions import categorise
 
-
-NAME_XPATH = ".//div[contains(@class, '__title')]"
+NAME_XPATH = ".//div[contains(@class, '_title')]"
 ROLE_XPATH = ".//p[contains(@class, 'fw-normal')]"
 
 
@@ -59,7 +58,7 @@ def crawl(context: Context) -> None:
 
         persons = h.xpath_elements(main_container, ".//div[@class='col']")
         for person in persons:
-            name = h.xpath_string(person, ".//div[contains(@class, '__title')]/text()")
+            name = h.xpath_string(person, ".//div[contains(@class, '_title')]/text()")
             role = h.xpath_string(person, ".//p[contains(@class, 'fw-normal')]/text()")
             if not name or not role:
                 context.log.warning("Name or role not found")
