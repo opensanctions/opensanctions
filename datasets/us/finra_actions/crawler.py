@@ -25,12 +25,20 @@ Mitigations:
   been established.
 """
 
-from lxml.etree import _Element
+import re
 from secrets import token_urlsafe
 from urllib.parse import parse_qs, urlencode, urljoin, urlparse
 
-from zavod import Context, helpers as h
+from lxml import html
+from lxml.etree import _Element
+
+from zavod import Context
+from zavod import helpers as h
 from zavod.extract import zyte_api
+
+# Some case summaries are double-escaped at the source, so they render as
+# literal `<p>...</p>` markup (with `&amp;` entities) in the table cell.
+ESCAPED_PARAGRAPH_RE = re.compile(r"</?p>", re.IGNORECASE)
 
 
 def crawl_item(context: Context, row: dict[str, _Element]) -> None:
@@ -45,6 +53,9 @@ def crawl_item(context: Context, row: dict[str, _Element]) -> None:
             continue
         names.extend(h.split_comma_names(context, name))
     case_summary = h.element_text(row.pop("case_summary"))
+    if ESCAPED_PARAGRAPH_RE.search(case_summary) is not None:
+        fragment = html.fragment_fromstring(case_summary, create_parent="div")
+        case_summary = h.element_text(fragment)
     case_id_el = row.pop("case_id")
     case_id = h.element_text(case_id_el)
     source_url = case_id_el.get("href")
