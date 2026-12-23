@@ -10,8 +10,8 @@ from zavod.entity import Entity
 from zavod.extract.llm import run_typed_text_prompt
 from zavod.stateful.review import (
     JSONSourceValue,
-    review_extraction,
     assert_all_accepted,
+    review_extraction,
 )
 
 LLM_MODEL_VERSION = "openai:gpt-5.4"

@@ -141,6 +141,10 @@ lookups:
         values:
           - 长春市中韩（长春）国际合作示范区德贤路与尚德大街交汇长德智能装备产业园6号楼A幢417室
           - Room 417, Building A, No. 6, Changde Intelligent Equipment Industrial Park, Intersection of Dexian Road and Shangde Avenue, Sino-Korea (Changchun) International Cooperation Demonstration Zone, Changchun City, China
+      - match: "Avenida Tancredo Neves, n°. 1033, Edif:Ferreira Ferraz, sala 1409, Caminho das Arvores, CEP 41.820-020, Salvador -Bahia (Avenida Tancredo Neves, No. 1033, Ferreira Ferraz Building, Room 1409, Caminho das Árvores, Postal Code 41.820-020, Salvador, Bahia, Brazil)"
+        values:
+          - Avenida Tancredo Neves, n°. 1033, Edif. Ferreira Ferraz, sala 1409, Caminho das Arvores, CEP 41.820-020, Salvador, Bahia
+          - Avenida Tancredo Neves, No. 1033, Ferreira Ferraz Building, Room 1409, Caminho das Árvores, Postal Code 41.820-020, Salvador, Bahia, Brazil
   type.country:
     lowercase: true
     normalize: true
