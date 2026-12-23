@@ -422,6 +422,9 @@ lookups:
           - Colore Politico non pervenuto
           - "- Lista non Pervenuta -"
           - LISTA LOCALE
+          - LISTA CIVICA
+          # Left of "LISTA CIVICA: -" once the list-type prefix is stripped.
+          - "-"
         value: null
 
   type.gender:
