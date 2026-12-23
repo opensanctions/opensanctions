@@ -174,6 +174,38 @@ Changes outside the resolver area that this needs:
 - `DESIGN.md` ("Two databases") and `README.md`: what zavod's database holds,
   and the per-area check
 
+## Read operations
+
+The area `lib/resolver/`, behind `resolver:read`, which `data-viewer` holds.
+The pages call these in-process; the API exposes the same three.
+
+| Operation | Route | Returns |
+| --- | --- | --- |
+| `listDecisions` | `GET /api/resolver/decisions` | rows of the resolver as stored, filtered, sorted and paged |
+| `getEntity` | `GET /api/resolver/entities/{id}` | the entity any ID belongs to: canonical ID, members, decisions |
+| `entityStatements` | `GET /api/resolver/entities/{id}/statements` | the statements of all its members |
+
+- **Any ID is accepted and none redirects.** The entity names its
+  `canonical_id`; the page redirects when that is not the ID asked for.
+- **An ID is known** when a decision, live or deleted, mentions it or a
+  statement has it as `entity_id`. A known ID joined to nothing is an entity
+  of one; any other is a 404, "Nothing known about `<id>`".
+- **An entity carries every decision that touches a member**, live and
+  deleted, newest first, each with the ID outside the entity and that ID's
+  own canonical. The tree, "Not the same" and History are three readings of
+  that one list, made by the page.
+- **A member is summed up from its statements**: their count, schemata,
+  datasets, when the record was first and last seen, and the canonical IDs
+  they were loaded with, which is how a stale record is told.
+- **Statements come all at once**, ordered by member and property, with
+  `dataset` and `prop` as filters.
+- **The decisions list** filters by `id` (either side), `target`, `source`,
+  `judgement`, `user` and `state`, sorts by creation or deletion time, and
+  pages by `limit` (up to 10,000) and `offset` without a total. It is the
+  entry page's list and the way in for analysis.
+- **Suggestions** are returned only by the decisions list and only for
+  `judgement=no_judgement`; the pages never ask for them.
+
 ## Screens
 
 Names are not shown anywhere: an entity is its ID, and names are visible only
