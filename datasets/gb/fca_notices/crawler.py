@@ -1,4 +1,3 @@
-import re
 from urllib.parse import parse_qs, urlencode, urljoin, urlparse
 
 from lxml.etree import _Element
@@ -8,9 +7,6 @@ from zavod import helpers as h
 from zavod.extract.zyte_api import fetch_html
 
 FCA_URL = "https://www.fca.org.uk/"
-# The FCA's clone annotation, e.g. "(clone)" or "(Clone of FCA authorised firm)",
-# but not a firm that merely has "clone" in its name.
-CLONE_ANNOTATION = re.compile(r"\(clone\b[^)]*\)", re.IGNORECASE)
 
 # Prefixes of the standard FCA disclaimer that ends the firm details.
 DISCLAIMERS = (
@@ -18,7 +14,36 @@ DISCLAIMERS = (
     "They may also",
     "Scammers may",
 )
-SECTION_XPATH = ".//section[@id='section-unauthorised-firm-details' or @id='section-clone-firm-details']"
+SECTION_XPATH = (
+    ".//*[@id='section-unauthorised-firm-details' or @id='section-clone-firm-details']"
+)
+
+
+def is_website(part: str) -> bool:
+    return "." in part and " " not in part and not part.startswith("@")
+
+
+def apply_title_names(context: Context, entity: Entity, title: str) -> None:
+    """Split a title like "Acme / Acme Ltd / @acme / acme.com" into its parts."""
+    # "Acme (www.acme.com)"
+    name, _, bracketed = title.removesuffix(")").rpartition(" (")
+    if name and is_website(bracketed):
+        title = f"{name} / {bracketed}"
+
+    # Needs a space on one side, to spare "t/a" and URLs.
+    parts = h.multi_split(title, [" / ", "/ ", " /"])
+    # A separator inside brackets: leave the whole title to review.
+    if any(part.count("(") != part.count(")") for part in parts):
+        parts = [title]
+    websites = [part for part in parts if is_website(part)]
+    handles = [part for part in parts if part.startswith("@")]
+    names = [part for part in parts if part not in websites + handles]
+    if names:
+        entity.add("website", websites)
+        entity.add("weakAlias", handles)
+    # Some firms are only known by their domain or handle, which is then the name.
+    for name in names or parts:
+        h.apply_reviewed_name_string(context, entity, string=name, llm_cleaning=True)
 
 
 def apply_prop(context: Context, entity: Entity, label: str, value: str) -> None:
@@ -73,9 +98,9 @@ def crawl_item(context: Context, item: _Element) -> None:
     if not links:
         return
     raw_name = h.element_text(links[0])
-    name = h.strip_name_titles(context, raw_name)
+    title = h.strip_name_titles(context, raw_name)
     href = links[0].get("href")
-    if not name or not href:
+    if not title or not href:
         return
     url = urljoin(FCA_URL, href)
     if not url.startswith(FCA_URL):
@@ -89,12 +114,12 @@ def crawl_item(context: Context, item: _Element) -> None:
 
     entity = context.make("LegalEntity")
     entity.id = context.make_id(url)
-    h.apply_reviewed_name_string(context, entity, string=name, llm_cleaning=True)
+    apply_title_names(context, entity, title)
     entity.add("sourceUrl", url)
     entity.add("topics", "reg.warn")
     # Older pages flag clones only in the title; check raw_name, as suffixes_strip
-    # removes common annotations like "(Clone of FCA authorised firm)" from name.
-    if CLONE_ANNOTATION.search(raw_name):
+    # removes common annotations like "(Clone of FCA authorised firm)" from title.
+    if "clone" in raw_name.lower():
         entity.add("topics", "corp.clone")
 
     crawl_details_page(context, entity, url)
