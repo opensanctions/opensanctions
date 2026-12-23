@@ -26,6 +26,10 @@
 #   date but the current files do not list is emitted as ended, without an end date
 #   (the source does not give one). It is dropped once the next source omitting it is
 #   older than the after-office period.
+# - Known gap: the current files leave out some jurisdictions the snapshots list (as of
+#   08/2026: Marche, the Emilia-Romagna council, Genova metropolitan city, a dozen
+#   municipalities such as Castegnero and Mazzarino). Their latest mandates are emitted
+#   as ended, though they may still be held. Accepted rather than special-cased.
 # - The provincial snapshots include the metropolitan cities (since 2015); a province code
 #   is treated as a metropolitan city in a snapshot that lists a "Sindaco metropolitano"
 #   for it. A metropolitan city run by a commissioner at the end of a year has no such
@@ -53,9 +57,11 @@ description: |
   locali e regionali) kept by the Ministry of the Interior. It covers the presidents,
   executive members (assessori) and councillors of the regions; the presidents and
   councillors of the provinces; the metropolitan mayors and councillors of the
-  metropolitan cities; and the mayors, deputy mayors, assessori and councillors of every
-  municipality (comune), including the commissioners appointed to run a municipality
-  whose council has been dissolved.
+  metropolitan cities; and the mayors, deputy mayors, assessori and councillors of the
+  municipalities (comuni), including the commissioners appointed to run a municipality
+  whose council has been dissolved. The registry does not list every jurisdiction's
+  current office-holders: for some regions and municipalities, only those of an earlier
+  year are known.
 
   Former office-holders of recent years come from the ministry's year-end records, which
   do not always give the date someone left office.

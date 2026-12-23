@@ -333,10 +333,16 @@ def emit_mandate(context: Context, state: State, mandate: Mandate) -> None:
         held_key = (holder.id, position.id)
         if held_key in state.held_now:
             current_start = state.held_now[held_key]
-            # The open mandate the current files list, undated or with another start
-            # date (a re-election the current files do not record yet, or a
-            # correction). An earlier term ended before the current one began.
-            if current_start is None or start is None or start >= current_start:
+            if current_start is None:
+                # Undated in the current files (presiding and deputy roles): the term
+                # the newest snapshot lists is that same one. Older ones are earlier
+                # terms.
+                if mandate.seen == 1:
+                    return
+            # The open mandate the current files list, with another start date (a
+            # re-election the current files do not record yet, or a correction). An
+            # earlier term ended before the current one began.
+            elif start is None or start >= current_start:
                 return
         # The current files are the complete roster, so an open mandate they do not
         # list has ended, at some point before the next source omitting it. An
