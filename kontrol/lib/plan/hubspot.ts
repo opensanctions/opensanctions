@@ -2,7 +2,7 @@ import type { Kysely } from 'kysely'
 import type { Database } from '../core/db.ts'
 import { UnavailableError } from '../core/errors.ts'
 import type { Company } from './schemas.ts'
-import { HUBSPOT_API_KEY } from '../core/settings.ts'
+import { HUBSPOT_API_KEY, HUBSPOT_PORTAL_ID } from '../core/settings.ts'
 
 const COMPANIES_URL = 'https://api.hubapi.com/crm/v3/objects/companies'
 const PROPERTIES = ['name', 'domain']
@@ -113,4 +113,10 @@ export async function lookupCompanies(db: Kysely<Database>, q: string, limit: nu
   const live = byId ? [await fetchCompany(db, q)].filter((c) => c !== null) : await searchCompanies(db, q, limit)
   const seen = new Set(cached.map((c) => c.id))
   return [...cached, ...live.filter((c) => !seen.has(c.id))]
+}
+
+/** Link to a company record in the configured HubSpot portal, or null when no portal is configured. */
+export function hubspotCompanyUrl(id: string): string | null {
+  if (!HUBSPOT_PORTAL_ID) return null
+  return `https://app.hubspot.com/contacts/${HUBSPOT_PORTAL_ID}/company/${encodeURIComponent(id)}`
 }

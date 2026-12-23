@@ -1,4 +1,4 @@
-import { readFileSync, readdirSync } from 'node:fs'
+import { existsSync, readFileSync, readdirSync } from 'node:fs'
 import path from 'node:path'
 
 // What each directory under lib/ may import from, besides itself. An area missing here may import core and datasets.
@@ -42,6 +42,40 @@ for (const file of readdirSync(components, { recursive: true, encoding: 'utf8' }
   const source = readFileSync(path.join(components, file), 'utf8')
   for (const match of source.matchAll(/from '@\/lib\/([^/']+)\//g)) {
     if (!allowed.has(match[1])) problems.push(`components/${file} imports from lib/${match[1]}`)
+  }
+}
+
+// What the browser must never be sent: the settings read from the environment, and the databases.
+const SERVER_ONLY = ['lib/core/settings.ts', 'lib/core/db.ts', 'lib/core/zavod.ts']
+const root = path.join(import.meta.dirname, '..')
+
+function resolveImport(from: string, spec: string): string | null {
+  if (!spec.startsWith('.') && !spec.startsWith('@/')) return null
+  const base = spec.startsWith('@/') ? spec.slice(2) : path.join(path.dirname(from), spec)
+  return ['', '.ts', '.tsx'].map((ext) => base + ext).find((file) => /\.tsx?$/.test(file) && existsSync(path.join(root, file))) ?? null
+}
+
+// Follow what a client component imports at run time; a 'use server' file is called, not bundled, so it ends a path.
+function serverPath(file: string, seen: Set<string>): string[] | null {
+  if (SERVER_ONLY.includes(file)) return [file]
+  if (seen.has(file)) return null
+  seen.add(file)
+  const source = readFileSync(path.join(root, file), 'utf8')
+  if (/^['"]use server['"]/m.test(source)) return null
+  for (const match of source.matchAll(/^(?:import|export) (?!type\b)[^'\n]*from '([^']+)'/gm)) {
+    const target = resolveImport(file, match[1])
+    const found = target && serverPath(target, seen)
+    if (found) return [file, ...found]
+  }
+  return null
+}
+
+for (const dir of ['app', 'components']) {
+  for (const name of readdirSync(path.join(root, dir), { recursive: true, encoding: 'utf8' })) {
+    const file = path.join(dir, name)
+    if (!/\.tsx?$/.test(file) || !/^['"]use client['"]/m.test(readFileSync(path.join(root, file), 'utf8'))) continue
+    const found = serverPath(file, new Set())
+    if (found) problems.push(`client component reaches server code: ${found.join(' -> ')}`)
   }
 }
 
