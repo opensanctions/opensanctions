@@ -1,4 +1,4 @@
-title: "Australian Sanctions Consolidated List"
+title: Australia DFAT Sanctions Consolidated List
 entry_point: crawler.py
 prefix: au-dfat
 coverage:
@@ -7,12 +7,11 @@ coverage:
   start: 2018-04-11
 load_statements: true
 summary: >-
-  The Consolidated List is a list of all persons and entities who are subject to
-  targeted financial sanctions under Australian sanctions law
+  Individuals, entities and vessels under UN and Australian autonomous sanctions
 description: |
-  The Consolidated List is a list of all persons and entities who are subject to
-  targeted financial sanctions under Australian sanctions law. Those listed may be
-  Australian citizens, foreign nationals, or residents in Australia or overseas.
+  The Consolidated List names all individuals, entities and vessels subject to Australian
+  sanctions, including targeted financial sanctions, travel bans, arms embargoes and
+  maritime sanctions. It is maintained by the Australian Sanctions Office (ASO).
 
   Australia implements two types of sanctions:
 
@@ -20,9 +19,7 @@ description: |
     a member of the UN.
   * Australian autonomous sanctions, which are imposed as a matter of Australian
     foreign policy.
-
-  ASO maintains the list and updates it regularly.
-url: https://www.dfat.gov.au/international-relations/security/sanctions/Pages/sanctions
+url: https://www.dfat.gov.au/international-relations/security/sanctions/consolidated-list
 tags:
   - list.sanction
   - publisher.mnfu
@@ -34,7 +31,7 @@ publisher:
     regulator. It sits within DFAT’s Legal Division in the International Security,
     Humanitarian and Consular Group.
   country: au
-  url: http://dfat.gov.au/
+  url: https://www.dfat.gov.au/
   official: true
 data:
   url: "https://www.dfat.gov.au/sites/default/files/Australian_Sanctions_Consolidated_List.xlsx"

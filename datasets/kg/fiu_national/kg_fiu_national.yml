@@ -1,4 +1,4 @@
-title: Kyrgyz National List
+title: Kyrgyzstan National Sanctions List
 entry_point: crawler.py
 prefix: kg-fiu
 coverage:
@@ -6,17 +6,21 @@ coverage:
   start: 2021-01-31
 load_statements: true
 ci_test: false
-summary: >
-  A simple list of sanctioned individuals and entities published by the
-  Kyrgyz' State Financial Intelligence Service.
+summary: >-
+  Individuals and entities sanctioned by the Kyrgyz financial intelligence service
 description: |
-  Published by the State Financial Intelligence Service (the Financial Intelligence
-  Unit - FIU) under the Cabinet of Ministers of Kyrgyzstan. The list is minimalistic
-  and has limited quality.
+  The national sanctions list of Kyrgyzstan, published by the State Financial Intelligence
+  Service, the country's financial intelligence unit (FIU). It covers individuals and
+  legal entities.
+
+  The published list does not state why or when a subject was listed.
 publisher:
   name: караштуу Финансылык чалгындоо мамлекеттик кызматы
   name_en: Financial Intelligence Kyrgyz Republic
   acronym: FIU
+  description: |
+    The State Financial Intelligence Service is the financial intelligence unit of
+    Kyrgyzstan and operates under the country's Cabinet of Ministers.
   url: https://fiu.gov.kg/
   country: kg
   official: true

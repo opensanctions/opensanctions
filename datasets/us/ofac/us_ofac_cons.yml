@@ -14,19 +14,19 @@ deploy:
   memory_limit: "2Gi"
   cpu: "200m"
 load_statements: true
-summary: >
-  OFAC is providing all of its non-SDN sanctions lists in a consolidated set
-  of data called "the Consolidated Sanctions List".
+summary: >-
+  US sanctions lists kept separate from the SDN List, including sectoral sanctions
 description: |
-  In order to make it easier to comply with OFAC's sanctions regulations, OFAC is
-  offering all of its non-SDN sanctions lists in a consolidated set of data
-  files called "the Consolidated Sanctions List".
+  The sanctions lists that OFAC maintains in addition to its list of Specially
+  Designated Nationals and Blocked Persons (the SDN List), published as one consolidated
+  set of data. They include the Sectoral Sanctions Identifications (SSI) List, the
+  Non-SDN Menu-Based Sanctions (NS-MBS) List and the list of foreign financial
+  institutions subject to correspondent account or payable-through account sanctions
+  (CAPTA).
 
-  In the future, if OFAC creates a new non-SDN style list, the office will add
-  the new data associated with that list to these consolidated data files if
-  appropriate. While the consolidated sanctions list data files are not part of OFAC's
-  list of Specially Designated Nationals and Blocked Persons "the SDN List," the records
-  in these consolidated files may also appear on the SDN List.
+  The restrictions that apply to a listed party depend on the list and the sanctions
+  program it is named under. A party on one of these lists may also appear on the
+  [SDN List](/datasets/us_ofac_sdn/).
 publisher:
   name: Office of Foreign Assets Control
   acronym: OFAC
@@ -46,7 +46,7 @@ tags:
   - sector.maritime
   - sector.energy
   - sector.securities
-url: https://www.treasury.gov/resource-center/sanctions/Pages/default.aspx
+url: https://sanctionslist.ofac.treas.gov/Home/ConsolidatedList
 data:
   url: https://www.treasury.gov/ofac/downloads/sanctions/1.0/cons_advanced.xml
   format: XML
