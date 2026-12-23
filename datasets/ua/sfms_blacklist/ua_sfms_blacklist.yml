@@ -5,34 +5,35 @@ coverage:
   frequency: daily
   start: 2021-02-12
 load_statements: true
-summary: >
-  Ukraine's financial intelligence unit publishes this list of sanctioned
-  individuals.
+summary: >-
+  Individuals and entities linked to terrorism or subject to UN Security Council sanctions
 description: |
-  The Ukrainian sanctions list appaears to largely mirror the UN main list, but
-  does not retain a lot of the detail contained in the original list.
+  The list of persons related to terrorist activity or subject to international
+  sanctions (Перелік осіб, пов’язаних з провадженням терористичної діяльності або
+  стосовно яких застосовано міжнародні санкції), compiled by Ukraine's State Financial
+  Monitoring Service (SFMS), the country's financial intelligence unit. The procedure
+  for compiling it is set by Cabinet of Ministers Resolution No. 622 of 22 July 2020.
 
-  Title on their web site: "An up-to-date list of persons involved in terrorist
-  activities or subject to international sanctions" (Актуальний перелік осіб,
-  пов’язаних з провадженням терористичної діяльності або стосовно яких застосовано
-  міжнародні санкції)
-
-  A PDF version is [available here](https://fiu.gov.ua/assets/userfiles/Terror/BlackListFull.pdf).
+  Most entries implement United Nations Security Council sanctions designations, which
+  the SFMS receives from the UN and the Ministry of Foreign Affairs. The list also
+  includes organisations on Ukraine's list of terrorist organisations (groups), and
+  persons listed by an administrative court decision under the criteria set by UN
+  Security Council resolutions.
 publisher:
-  name: State Finance Monitoring Service
+  name: Державна служба фінансового моніторингу України
+  name_en: State Financial Monitoring Service of Ukraine
   acronym: SFMS
   description: >
-    The State Finance Monitoring Service (SFMS, Державна служба фінансового моніторингу
-    України (Держфінмоніторинг) is a national center for receiving and
-    analyzing reports of suspicious transactions and other information related to money
-    laundering related to predicate offenses and terrorist financing, and to disseminate
-    the results of this analysis.
+    The State Financial Monitoring Service of Ukraine (SFMS, Держфінмоніторинг) is
+    the country's financial intelligence unit (FIU), and the national center for
+    receiving and analyzing reports of suspicious transactions and other information
+    related to money laundering, related predicate offenses and terrorist financing,
+    and for disseminating the results of this analysis.
   url: https://fiu.gov.ua/
   country: ua
   official: true
 url: https://fiu.gov.ua/en/pages/dijalnist/protidija-terorizmu/perelik-teroristiv
 data:
-  # url: https://fiu.gov.ua/assets/userfiles/Terror/zBlackListFull.xml
   url: https://fiu.gov.ua/assets/userfiles/Terror/BlackListFull.xml
   format: XML
 ci_test: false

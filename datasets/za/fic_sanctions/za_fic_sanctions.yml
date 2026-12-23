@@ -6,20 +6,19 @@ coverage:
   frequency: daily
   start: 2022-02-06
 load_statements: true
-summary: >
-  The South African FIC sanctions list, largely based on UN Security Council sanctions.
+summary: >-
+  Asset freezes on UN Security Council designations, given effect under the FIC Act
 description: |
-  South African sanctions are largely based on the [UN Security Council sanctions
-  list](/datasets/un_sc_sanctions/), with some additions.
+  The individuals and entities subject to targeted financial sanctions in South Africa.
+  The list gives effect to the designations made by the United Nations Security Council
+  and its sanctions committees, which are also published in the [UN Security Council
+  sanctions list](/datasets/un_sc_sanctions/).
 
-  > Sanctions impose restrictions on activities that relate to particular countries,
-  > goods and services, or persons and entities. Targeted Financial Sanctions (TFS)
-  > measures generally restrict sanctioned persons and entities from having access
-  > to funds and property under their control and from receiving financial services
-  > in relation to such funds and property.  In order for these sanctions to be given
-  > effect, the FIC Act requires Accountable Institutions to freeze property and
-  > transactions pursuant to financial sanctions imposed in the United Nations
-  > Security Council Resolutions.
+  Targeted financial sanctions generally restrict listed persons and entities from having
+  access to funds and property under their control, and from receiving financial services
+  in relation to them. The Financial Intelligence Centre Act, 2001 (FIC Act) requires
+  accountable institutions to freeze property and transactions of listed persons and
+  entities.
 publisher:
   name: Financial Intelligence Centre
   acronym: FIC
@@ -30,13 +29,13 @@ publisher:
     by working towards fulfilling its mandate of assisting in identifying the
     proceeds of crime, combating money laundering, the financing of terrorism
     and the proliferation of weapons of mass destruction.
-  url: "https://www.fic.gov.za/aboutus/Pages/WhoWeAre.aspx"
+  url: https://www.fic.gov.za/
   country: za
   official: true
 tags:
   - list.sanction
   - sector.financial
-url: "https://www.fic.gov.za/International/sanctions/SitePages/Home.aspx"
+url: https://www.fic.gov.za/targeted-financial-sanctions/
 data:
   url: https://tfs.fic.gov.za/Pages/TFSListDownload?fileType=xml
   format: XML

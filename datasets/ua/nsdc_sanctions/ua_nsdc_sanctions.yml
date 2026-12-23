@@ -10,13 +10,21 @@ deploy:
   memory_limit: "3000Mi"
 load_statements: true
 ci_test: false
-summary: >
-  List of individuals and legal entities subject to restrictive measures.
+summary: >-
+  Personal sanctions on individuals and legal entities, enacted by presidential decree
 description: |
-  This dataset is derived from the State Register of Sanctions run by NSDC. The
-  published sanctions list is based on press statements by the security council.
+  Individuals and legal entities subject to personal sanctions under the Law of Ukraine
+  "On Sanctions" (No. 1644-VII). The National Security and Defense Council (NSDC) decides
+  on personal sanctions, and each decision takes effect once it is enacted by a decree of
+  the President of Ukraine. The measures are set per person in the decision, and can
+  include blocking of assets, restrictions on trade operations and the suspension of
+  licences.
+
+  The register also records sanctions that have expired or been lifted. The persons
+  concerned are included, but not marked as sanctioned.
 publisher:
-  name: National Security and Defense Council
+  name: Рада національної безпеки і оборони України
+  name_en: National Security and Defense Council of Ukraine
   acronym: NSDC
   description: >
     The National Security and Defense Council (Рада національної безпеки і оборони

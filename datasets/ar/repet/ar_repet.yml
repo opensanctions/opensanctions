@@ -6,20 +6,35 @@ coverage:
   frequency: daily
   start: 2022-02-06
 load_statements: true
-summary: >
-  Public Registry of Persons and Entities linked to acts of Terrorism and their Financing
+summary: >-
+  UN Security Council listings and Argentina's own terrorism designations
 description: |
-  The RePET registry does not provide much in the way of a policy background, but the data
-  structure is a perfect reproduction of the [UN Security Council sanctions
-  list](/datasets/un_sc_sanctions/), so it is tempting to assume it is a simple
-  reproduction of that list.
+  The Public Registry of Persons and Entities linked to acts of Terrorism and their
+  Financing (Registro Público de Personas y Entidades vinculadas a actos de Terrorismo y
+  su Financiamiento, RePET) is Argentina's register of terrorism-related designations. It
+  was created by Decree 489/2019 within Decree 918/2012, which implements UN Security
+  Council asset freezes, and was extended by Decree 496/2024.
+
+  The register includes the listings of the [UN Security Council Consolidated
+  List](/datasets/un_sc_sanctions/). It also names persons and entities designated by
+  Argentina itself: those charged by a court or prosecutor with terrorism or terrorist
+  financing, those whose assets the Financial Intelligence Unit (UIF) has frozen, and,
+  since 2024, those that the Ministries of Security and Foreign Affairs jointly link to a
+  threat to national security. Some of these national entries cite a foreign list, such
+  as the US OFAC SDN List, as their source.
+
+  Registration obliges reporting entities to report the listed parties' transactions to
+  the UIF, which can freeze their assets, and bars listed foreigners from entering
+  Argentina.
 publisher:
   name: Ministerio de Justicia
-  name_en: Ministry of Justice and Human Rights
+  name_en: Ministry of Justice
   description: |
-    The Ministerio de Justicia y Derechos Humanos
+    Argentina's national Ministry of Justice, formerly the Ministry of Justice and Human
+    Rights (Ministerio de Justicia y Derechos Humanos). The RePET register operates within
+    the ministry.
   country: ar
-  url: "https://www.argentina.gob.ar/justicia/institucional"
+  url: https://www.argentina.gob.ar/justicia
   official: true
 url: "https://repet.jus.gob.ar/"
 data:
