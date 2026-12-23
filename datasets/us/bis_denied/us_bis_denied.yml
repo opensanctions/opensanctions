@@ -7,9 +7,8 @@ coverage:
   start: "2015-12-05"
 load_statements: true
 ci_test: false  # GPT key not available in CI
-summary: >
-  The Bureau of Industry and Security publishes this list of entities which
-  are relevant with regards to export controls.
+summary: >-
+  Parties denied the privilege of exporting or receiving goods subject to US rules
 description: |
   The Denied Persons List is a list of people and companies whose export
   privileges have been denied by the Department of Commerce's Bureau of
@@ -17,8 +16,8 @@ description: |
   participate in an export transaction with an individual or company on the
   Denied Persons List.
 
-  The Denied Persons List is also included in the [US Trade Consolidated List](/datasets/us_trade_csl/),
-  so we may want to remove this crawler at some point.
+  The Denied Persons List is also included in the
+  [US Trade Consolidated Screening List](/datasets/us_trade_csl/).
 publisher:
   name: Bureau of Industry and Security
   acronym: BIS

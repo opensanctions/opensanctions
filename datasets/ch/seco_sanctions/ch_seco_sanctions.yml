@@ -23,8 +23,8 @@ description: |
   application went live on 27 November 2012. For these, we use that date as
   the listing and start date.
 
-  * [List of enforcement measures](https://www.seco.admin.ch/seco/de/home/Aussenwirtschaftspolitik_Wirtschaftliche_Zusammenarbeit/Wirtschaftsbeziehungen/exportkontrollen-und-sanktionen/sanktionen-embargos/sanktionsmassnahmen.html)
-  * [Switzerland's role in international sanctions](https://www.seco.admin.ch/seco/de/home/Aussenwirtschaftspolitik_Wirtschaftliche_Zusammenarbeit/Wirtschaftsbeziehungen/exportkontrollen-und-sanktionen/sanktionen-embargos/die-schweiz-und-internationale-sanktionen.html)
+  * [List of sanctions ordinances (in German)](https://www.seco.admin.ch/de/sanktionsverordnungen)
+  * [Switzerland and international sanctions (in German)](https://www.seco.admin.ch/de/schweiz-und-internationale-sanktionen)
 publisher:
   name: State Secretariat for Economic Affairs
   acronym: SECO
@@ -32,13 +32,13 @@ publisher:
     The State Secretariat for Economic Affairs is the Swiss government's
     centre of competence for economic, labour and trade matters.
   country: ch
-  url: https://www.seco.admin.ch/
+  url: https://www.seco.admin.ch/en
   official: true
 tags:
   - list.sanction
   - publisher.mnfu
   - sector.maritime
-url: https://www.seco.admin.ch/seco/en/home/Aussenwirtschaftspolitik_Wirtschaftliche_Zusammenarbeit/Wirtschaftsbeziehungen/exportkontrollen-und-sanktionen/sanktionen-embargos.html
+url: https://www.seco.admin.ch/en/searching-for-subjects-sanctions
 data:
   url: https://www.sesam.search.admin.ch/sesam-search-web/pages/downloadXmlGesamtliste.xhtml?lang=en&action=downloadXmlGesamtlisteAction
   format: XML

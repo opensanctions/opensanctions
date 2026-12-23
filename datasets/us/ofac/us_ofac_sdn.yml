@@ -14,8 +14,8 @@ deploy:
   memory_limit: "4000Mi"
   cpu: "800m"
 load_statements: true
-summary: >
-  The primary United States' sanctions list, specially designated nationals (SDN) part.
+summary: >-
+  Primary US list of sanctioned persons and entities whose assets are blocked
 description: |
   As part of its enforcement efforts, OFAC publishes a list of individuals and
   companies owned or controlled by, or acting for or on behalf of, targeted
@@ -44,7 +44,7 @@ tags:
   - sector.crypto
   - sector.energy
   - sector.securities
-url: https://www.treasury.gov/resource-center/sanctions/Pages/default.aspx
+url: https://sanctionslist.ofac.treas.gov/Home/SdnList
 data:
   url: https://www.treasury.gov/ofac/downloads/sanctions/1.0/sdn_advanced.xml
   format: XML
