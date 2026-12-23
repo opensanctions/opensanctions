@@ -1,5 +1,4 @@
 import csv
-import hashlib
 import io
 import re
 from collections.abc import Iterator
@@ -32,11 +31,35 @@ SNAPSHOT_TIERS = {"regioni": "regione", "province": "provincia", "comuni": "comu
 FIRST_SNAPSHOT_YEAR = 1986
 
 
+@dataclass(frozen=True, slots=True)
+class Holder:
+    """The person details on the row that first lists a mandate. Kept as given, and
+    added to the person each time one of their mandates is emitted, so a person's
+    details are the union over the rows that first list their emitted mandates."""
+
+    id: str
+    first_name: str
+    last_name: str
+    birth_date: str
+    birth_place: str
+    gender: str
+    title: str | None
+    education: str
+    profession: str
+    lists: str
+
+
 @dataclass(slots=True)
 class Mandate:
     """What the sources say about one mandate (person, position, start date). Sources
     are numbered newest first: 0 is the current files, then the snapshots."""
 
+    holder: Holder
+    position: Entity
+    categorisation: PositionCategorisation
+    start_date: str | None
+    election_date: str | None
+    citizenship: bool
     seen: int
     """The newest source listing the mandate."""
     open: int | None = None
@@ -53,16 +76,12 @@ class State:
     offices: dict[str, Result | None] = field(default_factory=dict)
     # The reference date (ISO) of each source, newest first.
     source_dates: list[str] = field(default_factory=list)
-    # Mandates not emitted yet.
-    mandates: dict[bytes, Mandate] = field(default_factory=dict)
+    # Every mandate the sources list, by (person, position, start date).
+    mandates: dict[tuple[str | None, ...], Mandate] = field(default_factory=dict)
     # (person, position) keys of the open mandates in the current files, with the
     # earliest start date (ISO) they give, or None if one is listed without a start
     # date: the current files give no dates for presiding and deputy roles.
-    held_now: dict[bytes, str | None] = field(default_factory=dict)
-
-
-def tenure_key(*parts: str | None) -> bytes:
-    return hashlib.sha1("|".join(p or "" for p in parts).encode("utf-8")).digest()
+    held_now: dict[tuple[str | None, ...], str | None] = field(default_factory=dict)
 
 
 def read_rows(context: Context, path: Path, titles: int) -> Iterator[dict[str, str]]:
@@ -124,10 +143,8 @@ def crawl_row(
     tier: str,
     row: dict[str, str],
     source: int,
-    emit: bool,
 ) -> None:
-    """Read one row from the given source. With `emit=False`, record what the row says
-    about its mandates; otherwise emit the person and every mandate not emitted yet."""
+    """Record what one row of the given source says about its mandates."""
     if tier == "regione":
         area = row.pop("region").title()
     elif tier in ("provincia", "metro"):
@@ -190,144 +207,53 @@ def crawl_row(
                 )
             )
 
-    if not emit:
-        # Sources are read newest first, so the first one to list a mandate is the
-        # newest, and so is the first to list it as open.
-        for position, _, start, end, _, _ in tenures:
-            key = tenure_key(person_id, position.id, start)
-            mandate = state.mandates.get(key)
-            if mandate is None:
-                mandate = state.mandates[key] = Mandate(seen=source)
-            if end is None:
-                if mandate.open is None:
-                    mandate.open = source
-                if source == 0:
-                    held_key = tenure_key(person_id, position.id)
-                    held_start = start
-                    if held_key not in state.held_now:
-                        state.held_now[held_key] = held_start
-                    else:
-                        earliest = state.held_now[held_key]
-                        if earliest is not None and (
-                            held_start is None or held_start < earliest
-                        ):
-                            state.held_now[held_key] = held_start
-            elif mandate.end_date is None or end > mandate.end_date:
-                mandate.end_date = end
-        return
-
-    pending: list[
-        tuple[
-            Entity,
-            PositionCategorisation,
-            str | None,
-            str | None,
-            str | None,
-            OccupancyStatus | None,
-            bool,
-        ]
-    ] = []
-    for position, categorisation, start, _, election, citizenship in tenures:
-        mandate = state.mandates.pop(tenure_key(person_id, position.id, start), None)
+    # Sources are read newest first, so the first row to list a mandate is from the
+    # newest source listing it, and so is the first to list it as open.
+    holder: Holder | None = None
+    for position, categorisation, start, end, election, citizenship in tenures:
+        assert person_id is not None and position.id is not None
+        key = (person_id, position.id, start)
+        mandate = state.mandates.get(key)
         if mandate is None:
-            # Emitted from a newer source or an earlier row.
-            continue
-        end = mandate.end_date
-        # A source dated after the end date still lists the mandate as open: a council
-        # reinstated after its dissolution (REINTEGRAZIONE). A snapshot extracted
-        # before the end date was recorded is not such a source.
-        if (
-            end is not None
-            and mandate.open is not None
-            and state.source_dates[mandate.open] > end
-        ):
-            end = None
-        status: OccupancyStatus | None = None
-        if end is not None and mandate.seen > 0 and end > state.source_dates[0]:
-            # The current files are the complete roster, so a mandate they do not list
-            # cannot still be held, whatever end date a snapshot gives.
-            context.log.warning(
-                "Mandate missing from the current files ends after them",
-                person=person_id,
-                position=position.id,
-                start=start,
-                end=end,
+            if holder is None:
+                holder = Holder(
+                    id=person_id,
+                    first_name=first_name,
+                    last_name=last_name,
+                    birth_date=birth_date,
+                    birth_place=birth_place,
+                    gender=row.pop("gender"),
+                    # Only in snapshots up to 2022.
+                    title=row.pop("academic_title", None),
+                    education=row.pop("education"),
+                    profession=row.pop("profession"),
+                    lists=row.pop("lists"),
+                )
+            mandate = state.mandates[key] = Mandate(
+                holder=holder,
+                position=position,
+                categorisation=categorisation,
+                start_date=start,
+                election_date=election,
+                citizenship=citizenship,
+                seen=source,
             )
-            status = OccupancyStatus.ENDED
-        if end is None and mandate.seen > 0:
-            held_key = tenure_key(person_id, position.id)
-            if held_key in state.held_now:
-                current_start = state.held_now[held_key]
-                # The open mandate the current files list, undated or with another
-                # start date (a re-election the current files do not record yet, or
-                # a correction). An earlier term ended before the current one began.
-                if current_start is None or start is None or start >= current_start:
-                    continue
-            # The current files are the complete roster, so an open mandate they do
-            # not list has ended, at some point before the next source omitting it.
-            # An explicit status skips make_occupancy's after-office check, so apply
-            # it here from that source's date. It also skips the death and age checks,
-            # which is fine: the source gives no death dates.
-            after_office = get_after_office(categorisation.topics)
-            cutoff = (settings.RUN_TIME - after_office).date().isoformat()
-            if state.source_dates[mandate.seen - 1] < cutoff:
-                continue
-            status = OccupancyStatus.ENDED
-        pending.append(
-            (position, categorisation, start, end, election, status, citizenship)
-        )
-
-    if len(pending) == 0:
+        if end is None:
+            if mandate.open is None:
+                mandate.open = source
+            if source == 0:
+                held_key = (person_id, position.id)
+                if held_key not in state.held_now:
+                    state.held_now[held_key] = start
+                else:
+                    earliest = state.held_now[held_key]
+                    if earliest is not None and (start is None or start < earliest):
+                        state.held_now[held_key] = start
+        elif mandate.end_date is None or end > mandate.end_date:
+            mandate.end_date = end
+    if holder is None:
+        # No PEP position on the row, or a newer row listed each of its mandates.
         return
-
-    # Newest wins: the person's properties come only from rows that emit a mandate not
-    # emitted from a newer source, so details from older rows of the same person are
-    # dropped.
-    person = context.make("Person")
-    person.id = person_id
-    h.apply_name(person, first_name=first_name, last_name=last_name)
-    h.apply_date(person, "birthDate", birth_date)
-    person.add("birthPlace", birth_place)
-    person.add("gender", row.pop("gender"))
-    # Only in snapshots up to 2022.
-    person.add("title", row.pop("academic_title", None))
-    person.add("education", row.pop("education"))
-    person.add("profession", row.pop("profession"))
-    for party in row.pop("lists").split("|"):
-        # Snapshots up to 2022 prefix lists with their kind, typos included; later
-        # ones do not.
-        party = re.sub(
-            r"^(LISTA|LSITA) (CIVICA|CIVIA|COMPOSITA|LOCALE|REGIONALE|AUTONOMISTA)\s*:",
-            "",
-            party.strip(),
-        ).strip()
-        res = context.lookup("political", party)
-        person.add("political", party if res is None else res.value)
-    # Citizenship only for the offices reserved to Italian citizens (`citizenship` in
-    # the `position` lookup): EU citizens can sit on municipal councils and executives.
-    person.add("country", "it")
-
-    emitted = False
-    for position, categorisation, start, end, election, status, citizenship in pending:
-        occupancy = h.make_occupancy(
-            context,
-            person,
-            position,
-            start_date=start,
-            end_date=end,
-            election_date=election,
-            categorisation=categorisation,
-            status=status,
-        )
-        if occupancy is None:
-            continue
-        context.emit(occupancy)
-        context.emit(position)
-        if citizenship:
-            person.add("citizenship", "it")
-        emitted = True
-    if emitted:
-        context.emit(person)
 
     context.audit_data(
         row,
@@ -363,6 +289,92 @@ def crawl_row(
             "province_abbr",
         ],
     )
+
+
+def emit_mandate(context: Context, state: State, mandate: Mandate) -> None:
+    """Emit a mandate from all the sources say about it, with its holder."""
+    position = mandate.position
+    holder = mandate.holder
+    start = mandate.start_date
+    end = mandate.end_date
+    # A source dated after the end date still lists the mandate as open: a council
+    # reinstated after its dissolution (REINTEGRAZIONE). A snapshot extracted before
+    # the end date was recorded is not such a source.
+    if end is not None and mandate.open is not None:
+        if state.source_dates[mandate.open] > end:
+            end = None
+    status: OccupancyStatus | None = None
+    if end is not None and mandate.seen > 0 and end > state.source_dates[0]:
+        # The current files are the complete roster, so a mandate they do not list
+        # cannot still be held, whatever end date a snapshot gives.
+        context.log.warning(
+            "Mandate missing from the current files ends after them",
+            person=holder.id,
+            position=position.id,
+            start=start,
+            end=end,
+        )
+        status = OccupancyStatus.ENDED
+    if end is None and mandate.seen > 0:
+        held_key = (holder.id, position.id)
+        if held_key in state.held_now:
+            current_start = state.held_now[held_key]
+            # The open mandate the current files list, undated or with another start
+            # date (a re-election the current files do not record yet, or a
+            # correction). An earlier term ended before the current one began.
+            if current_start is None or start is None or start >= current_start:
+                return
+        # The current files are the complete roster, so an open mandate they do not
+        # list has ended, at some point before the next source omitting it. An
+        # explicit status skips make_occupancy's after-office check, so apply it here
+        # from that source's date. It also skips the death and age checks, which is
+        # fine: the source gives no death dates.
+        after_office = get_after_office(mandate.categorisation.topics)
+        cutoff = (settings.RUN_TIME - after_office).date().isoformat()
+        if state.source_dates[mandate.seen - 1] < cutoff:
+            return
+        status = OccupancyStatus.ENDED
+
+    person = context.make("Person")
+    person.id = holder.id
+    h.apply_name(person, first_name=holder.first_name, last_name=holder.last_name)
+    h.apply_date(person, "birthDate", holder.birth_date)
+    person.add("birthPlace", holder.birth_place)
+    person.add("gender", holder.gender)
+    person.add("title", holder.title)
+    person.add("education", holder.education)
+    person.add("profession", holder.profession)
+    for party in holder.lists.split("|"):
+        # Snapshots up to 2022 prefix lists with their kind, typos included; later
+        # ones do not.
+        party = re.sub(
+            r"^(LISTA|LSITA) (CIVICA|CIVIA|COMPOSITA|LOCALE|REGIONALE|AUTONOMISTA)\s*:",
+            "",
+            party.strip(),
+        ).strip()
+        res = context.lookup("political", party)
+        person.add("political", party if res is None else res.value)
+    person.add("country", "it")
+    # Citizenship only for the offices reserved to Italian citizens (`citizenship` in
+    # the `position` lookup): EU citizens can sit on municipal councils and executives.
+    if mandate.citizenship:
+        person.add("citizenship", "it")
+
+    occupancy = h.make_occupancy(
+        context,
+        person,
+        position,
+        start_date=start,
+        end_date=end,
+        election_date=mandate.election_date,
+        categorisation=mandate.categorisation,
+        status=status,
+    )
+    if occupancy is None:
+        return
+    context.emit(occupancy)
+    context.emit(position)
+    context.emit(person)
 
 
 def incumbent_files(context: Context) -> tuple[dict[str, Path], str]:
@@ -468,16 +480,17 @@ def crawl(context: Context) -> None:
     # A snapshot's end dates are as complete as the date it was extracted, and later
     # snapshots were sometimes extracted earlier than older ones. Read every source
     # first, so that each mandate is emitted once from all they say about it.
-    for emit in (False, True):
-        for source, (files, metro) in enumerate(sources):
-            for tier, path in files.items():
-                rows = 0
-                # The current files start with a title and an update date.
-                for row in read_rows(context, path, titles=2 if source == 0 else 0):
-                    rows += 1
-                    if tier == "provincia" and row["province_code"] in metro:
-                        row_tier = "metro"
-                    else:
-                        row_tier = tier
-                    crawl_row(context, state, row_tier, row, source, emit)
-                assert source == 0 or rows > 0, path.name
+    for source, (files, metro) in enumerate(sources):
+        for tier, path in files.items():
+            rows = 0
+            # The current files start with a title and an update date.
+            for row in read_rows(context, path, titles=2 if source == 0 else 0):
+                rows += 1
+                if tier == "provincia" and row["province_code"] in metro:
+                    row_tier = "metro"
+                else:
+                    row_tier = tier
+                crawl_row(context, state, row_tier, row, source)
+            assert source == 0 or rows > 0, path.name
+    for mandate in state.mandates.values():
+        emit_mandate(context, state, mandate)
