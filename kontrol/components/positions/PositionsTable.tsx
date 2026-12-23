@@ -28,12 +28,15 @@ const GROUP_STARTS: string[] = [TOPICS[0].code, TOPICS.find((topic) => topic.kin
 export default function PositionsTable({
   positions,
   territories,
+  topicLabels,
   locked,
   children,
 }: React.PropsWithChildren<{
   positions: Position[]
   /** Each position's territory as one phrase, by entity id. */
   territories: Record<string, string>
+  /** Each topic's label, by code. */
+  topicLabels: Record<string, string>
   locked?: string
 }>) {
   const [rows, setRows] = useState(() => new Map(positions.map((position) => [position.entity_id, position])))
@@ -130,7 +133,7 @@ export default function PositionsTable({
                   <span className={styles.groupName}>
                     {GROUP_STARTS.includes(topic.code) && (topic.kind === 'scope' ? 'Scope' : 'Role')}
                   </span>
-                  <Hint text={topic.label}>
+                  <Hint text={topicLabels[topic.code] ?? topic.code}>
                     <kbd>{topic.key}</kbd>
                   </Hint>
                 </th>
@@ -183,7 +186,7 @@ export default function PositionsTable({
                         type="button"
                         className={`btn btn-sm ${row.topics.includes(topic.code) ? 'btn-primary fw-semibold' : ''} ${styles.toggle}`}
                         aria-pressed={row.topics.includes(topic.code)}
-                        aria-label={`${row.caption}: ${topic.label}`}
+                        aria-label={`${row.caption}: ${topicLabels[topic.code] ?? topic.code}`}
                         disabled={!!locked}
                         onClick={() => toggle(id, topic.code)}
                       >

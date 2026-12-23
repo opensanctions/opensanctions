@@ -5,7 +5,10 @@ import { TOPIC_CODES } from './topics.ts'
 const DEFAULT_LIMIT = 50
 export const MAX_LIMIT = 1000
 
-export const POSITION_SORTS = ['created', '-created', '-modified', 'random'] as const
+export const POSITION_SORTS = ['created', '-created', 'modified', '-modified', 'random'] as const
+
+/** The value of the topic filter that asks for positions without any topic. */
+export const NO_TOPIC = 'none'
 
 export const Position = z
   .object({
@@ -36,13 +39,18 @@ export const PositionListQuery = z.object({
   dataset: z.string().optional(),
   country: z.string().toLowerCase().optional().describe('A country code the position must hold, in any case.'),
   is_pep: PepFilter,
+  topic: z
+    .string()
+    .optional()
+    .describe(`A topic the position must have, e.g. gov.national; ${NO_TOPIC} for positions without any topic.`),
   sort: z
     .enum(POSITION_SORTS, { error: `Parameter sort must be one of ${POSITION_SORTS.join(', ')}` })
     .default('-created')
     .describe(
-      'created, -created: by when a crawler first saw the position, oldest or newest first. -modified: by when ' +
-        'the categorisation last changed, newest first, positions nobody changed last. random: a new random draw ' +
-        'of the matching positions on every request, to sample them; offset then selects nothing in particular.',
+      'created, -created: by when a crawler first saw the position, oldest or newest first. modified, ' +
+        '-modified: by when the categorisation last changed, oldest or newest first, positions nobody changed ' +
+        'last. random: a new random draw of the matching positions on every request, to sample them; offset then ' +
+        'selects nothing in particular.',
     ),
   limit: z.coerce
     .number({ error: 'Parameter limit must be a positive integer' })
@@ -64,6 +72,9 @@ export const PositionFacets = z
   .object({
     datasets: z.array(Count),
     countries: z.array(Count),
+    topics: z
+      .array(Count)
+      .describe(`Per topic any position has; the value ${NO_TOPIC} counts the positions without any topic.`),
     is_pep: z.object({ true: z.int(), false: z.int(), null: z.int() }),
   })
   .meta({ id: 'PositionFacets', description: 'How many positions each filter value would leave.' })

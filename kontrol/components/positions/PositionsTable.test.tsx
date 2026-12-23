@@ -2,6 +2,7 @@ import { fireEvent, render, screen, waitFor, within } from '@testing-library/rea
 import { beforeEach, expect, it, vi } from 'vitest'
 
 import PositionsTable from '@/components/positions/PositionsTable'
+import { topicLabels } from '@/lib/positions/labels'
 import type { Position } from '@/lib/positions/schemas'
 
 const { updatePositionAction } = vi.hoisted(() => ({ updatePositionAction: vi.fn() }))
@@ -28,7 +29,7 @@ const positions = [position('Q1'), position('dk-2', { is_pep: null, topics: [] }
 const byId = new Map(positions.map((p) => [p.entity_id, p]))
 
 function show(locked?: string) {
-  render(<PositionsTable positions={positions} territories={{ Q1: 'Denmark', 'dk-2': 'Denmark' }} locked={locked} />)
+  render(<PositionsTable positions={positions} territories={{ Q1: 'Denmark', 'dk-2': 'Denmark' }} topicLabels={topicLabels()} locked={locked} />)
 }
 const press = (...keys: string[]) => keys.forEach((key) => fireEvent.keyDown(document.body, { key }))
 const toggle = (id: string, label: string) => screen.getByRole('button', { name: `Position ${id}: ${label}` })
@@ -75,9 +76,9 @@ it('a change shows at once, a new scope taking the place of the old', async () =
 
   press('2', 'q')
 
-  expect(toggle('Q1', 'Subnational')).toHaveAttribute('aria-pressed', 'true')
-  expect(toggle('Q1', 'National')).toHaveAttribute('aria-pressed', 'false')
-  expect(toggle('Q1', 'Head of state or government')).toHaveAttribute('aria-pressed', 'true')
+  expect(toggle('Q1', 'State government')).toHaveAttribute('aria-pressed', 'true')
+  expect(toggle('Q1', 'National government')).toHaveAttribute('aria-pressed', 'false')
+  expect(toggle('Q1', 'Head of government or state')).toHaveAttribute('aria-pressed', 'true')
 })
 
 it('clicking the PEP box steps through pending, yes and no', async () => {
@@ -101,7 +102,7 @@ it('a failed save puts the row back and says why', async () => {
   press('q')
 
   expect(await screen.findByRole('alert')).toHaveTextContent('Not saved: Account ada may not write position')
-  expect(toggle('Q1', 'Head of state or government')).toHaveAttribute('aria-pressed', 'false')
+  expect(toggle('Q1', 'Head of government or state')).toHaveAttribute('aria-pressed', 'false')
 })
 
 it('a reader can move through the rows but not change them', () => {
@@ -111,7 +112,7 @@ it('a reader can move through the rows but not change them', () => {
 
   expect(updatePositionAction).not.toHaveBeenCalled()
   expect(screen.getByRole('row', { selected: true })).toHaveTextContent('Position dk-2')
-  expect(toggle('dk-2', 'National')).toBeDisabled()
+  expect(toggle('dk-2', 'National government')).toBeDisabled()
   expect(screen.getByLabelText('Selected position')).toHaveTextContent('Needs the position-editor role')
 })
 

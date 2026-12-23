@@ -75,6 +75,8 @@ To split a source that covers several publications, create a new one with `POST 
 
 A **position** is a public office or role that a crawler found, identified by its entity id (a Wikidata QID where it comes from Wikidata). Its categorisation says whether holders are politically exposed (`is_pep`; null while undecided) and carries topics: one scope at most and any number of roles. Crawlers read the categorisation on their next run, so a change takes effect in the data then. Change it by sending `is_pep`, `topics` or both; `topics` is the whole list the position should have, and of two changes to it the later one holds.
 
+To work through the positions still to categorise, list them with `topic=none` (no topic yet) or `is_pep=null` (undecided) at `offset=0` in the default order, change each, and list again until `total` is 0: a changed position leaves the list, so a growing offset would skip some.
+
 ## Reviews
 
 A **review** is one source document (a notice, a table cell, a web page) with what a crawler extracted from it, identified by its dataset and a key. The crawler uses the extraction only once the review is accepted, and reads it on its next run. `original_extraction` is what the crawler extracted; `extracted_data` is the same with any corrections, and must match the review's `extraction_schema`. Lists and counts cover the reviews a dataset's latest run asked for.

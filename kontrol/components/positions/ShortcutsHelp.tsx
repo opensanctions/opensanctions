@@ -20,7 +20,7 @@ function Key({ keys, children }: React.PropsWithChildren<{ keys: string[] }>) {
 }
 
 /** List the keys of the positions table, from a button in its toolbar or on `?`. */
-export default function ShortcutsHelp() {
+export default function ShortcutsHelp({ topicLabels }: { topicLabels: Record<string, string> }) {
   const [open, setOpen] = useState(false)
   useWindowKeys((event) => {
     if (event.key !== '?') return
@@ -51,7 +51,7 @@ export default function ShortcutsHelp() {
                 <h2 className="small fw-semibold text-body-secondary mb-1">{kind === 'scope' ? 'Scope, one at most' : 'Role'}</h2>
                 {TOPICS.filter((topic) => topic.kind === kind).map((topic) => (
                   <Key key={topic.code} keys={[topic.key]}>
-                    {topic.label}
+                    {topicLabels[topic.code] ?? topic.code}
                   </Key>
                 ))}
               </div>

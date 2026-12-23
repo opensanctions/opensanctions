@@ -25,3 +25,9 @@ test('a body field the schema lacks is refused, naming the ones it takes', () =>
     expect.objectContaining({ status: 400, message: 'Unknown field add; it takes is_pep, topics' }),
   )
 })
+
+test('a query parameter that takes one value is refused when repeated', () => {
+  const parse = () => parseQuery(new URLSearchParams('q=mayor&q=judge&tag=a&tag=b'), Query)
+
+  expect(parse).toThrow(expect.objectContaining({ status: 400, message: 'Parameter q may be given only once' }))
+})

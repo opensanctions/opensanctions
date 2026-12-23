@@ -33,10 +33,13 @@ test.for([
   { id: 'decided to be a PEP', query: { is_pep: 'true' }, found: ['Q1'] },
   { id: 'decided not to be', query: { is_pep: 'false' }, found: ['pos-2'] },
   { id: 'undecided', query: { is_pep: 'null' }, found: ['pos-3'] },
+  { id: 'a topic it has', query: { topic: 'gov.head' }, found: ['Q1'] },
+  { id: 'a topic from its crawler', query: { topic: 'role.pep' }, found: ['pos-2'] },
+  { id: 'no topic at all', query: { topic: 'none' }, found: ['pos-3'] },
   { id: 'filters together', query: { q: 'minister', is_pep: 'false' }, found: ['pos-2'] },
 ])('a filter narrows the list: $id', async ({ query, found }) => {
-  await makePosition('Q1', { caption: 'Minister of Finance', countries: ['de', 'eu'], dataset: 'wd_peps', is_pep: true })
-  await makePosition('pos-2', { caption: 'Deputy minister', countries: ['dk'], is_pep: false })
+  await makePosition('Q1', { caption: 'Minister of Finance', countries: ['de', 'eu'], dataset: 'wd_peps', is_pep: true, topics: ['gov.national', 'gov.head'] })
+  await makePosition('pos-2', { caption: 'Deputy minister', countries: ['dk'], is_pep: false, topics: ['role.pep'] })
   await makePosition('pos-3', { caption: 'Mayor', countries: ['dk-fo'], is_pep: null })
 
   const page = await list(query)
@@ -71,6 +74,7 @@ test.for([
   { id: 'newest first', sort: '-created', order: ['new', 'tie-a', 'tie-b', 'old'] },
   { id: 'oldest first', sort: 'created', order: ['old', 'tie-a', 'tie-b', 'new'] },
   { id: 'last changed first, the unchanged last', sort: '-modified', order: ['old', 'tie-b', 'new', 'tie-a'] },
+  { id: 'longest unchanged first, the unchanged last', sort: 'modified', order: ['tie-b', 'old', 'new', 'tie-a'] },
 ])('the list can be ordered, positions tied in it by entity id: $id', async ({ sort, order }) => {
   await makePosition('tie-b', { created_at: '2026-02-01 00:00:00', modified_at: '2026-05-01 00:00:00' })
   await makePosition('old', { created_at: '2026-01-01 00:00:00', modified_at: '2026-06-01 00:00:00' })
@@ -96,8 +100,8 @@ test('a random draw holds matching positions in an order of its own', async () =
   expect(await ids({ sort: 'random', limit: '5' })).toHaveLength(5)
 })
 
-test('the facets count positions as they are now by dataset, country and decision', async () => {
-  await makePosition('Q1', { countries: ['de', 'eu'], dataset: 'wd_peps', is_pep: true })
+test('the facets count positions as they are now by dataset, country, topic and decision', async () => {
+  await makePosition('Q1', { countries: ['de', 'eu'], dataset: 'wd_peps', is_pep: true, topics: ['gov.national', 'gov.head'] })
   await makePosition('Q1', { countries: ['fr'], dataset: 'wd_peps', is_pep: null, superseded: true })
   await makePosition('pos-2', { countries: ['de'], is_pep: null })
 
@@ -109,6 +113,11 @@ test('the facets count positions as they are now by dataset, country and decisio
     countries: [
       { value: 'de', count: 2 },
       { value: 'eu', count: 1 },
+    ],
+    topics: [
+      { value: 'none', count: 1 },
+      { value: 'gov.head', count: 1 },
+      { value: 'gov.national', count: 1 },
     ],
     is_pep: { true: 1, false: 0, null: 1 },
   })

@@ -34,7 +34,7 @@ export const ops = defineOperations({
     permission: 'position:read',
     tag: 'Positions',
     summary: 'Count positions by filter value',
-    description: 'How many positions there are per dataset, per country and per PEP decision.',
+    description: 'How many positions there are per dataset, per country, per topic and per PEP decision.',
     responses: { 200: { description: 'The counts.', schema: PositionFacets }, 503: zavodDown },
   },
   getPosition: {

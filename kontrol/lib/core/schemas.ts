@@ -65,7 +65,18 @@ export async function parseBody<T extends z.ZodType>(request: Request, schema: T
   return parse(schema, await request.json().catch(() => null))
 }
 
-/** Parse query parameters with a schema; a repeated parameter becomes a list, and one the schema lacks is refused. */
+/** Whether a query parameter's schema reads a list, so that the parameter may be repeated. */
+function takesList(field: z.ZodType): boolean {
+  if (field instanceof z.ZodOptional || field instanceof z.ZodDefault) return takesList(field.unwrap() as z.ZodType)
+  // `z.preprocess` is how a schema gathers a repeated parameter into a list.
+  return field instanceof z.ZodArray || (field instanceof z.ZodPipe && field.in instanceof z.ZodTransform)
+}
+
+/**
+ * Parse query parameters with a schema; a repeated parameter becomes a list.
+ *
+ * A parameter the schema lacks is refused, and so is one repeated where the schema reads a single value.
+ */
 export function parseQuery<T extends z.ZodObject>(params: URLSearchParams, schema: T): z.output<T> {
   const known = Object.keys(schema.shape)
   const unknown = [...new Set(params.keys())].filter((key) => !known.includes(key))
@@ -73,6 +84,8 @@ export function parseQuery<T extends z.ZodObject>(params: URLSearchParams, schem
     const accepted = known.length > 0 ? `it takes ${known.join(', ')}` : 'it takes none'
     throw new ApiError(`Unknown parameter ${unknown.join(', ')}; ${accepted}`)
   }
+  const twice = known.filter((key) => params.getAll(key).length > 1 && !takesList(schema.shape[key] as z.ZodType))
+  if (twice.length > 0) throw new ApiError(`Parameter ${twice.join(', ')} may be given only once`)
   const values = Object.fromEntries(
     [...new Set(params.keys())].map((key) => {
       const all = params.getAll(key)

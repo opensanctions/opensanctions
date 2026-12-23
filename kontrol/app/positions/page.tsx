@@ -18,6 +18,7 @@ import { territoryNames } from '@/lib/core/territories'
 import { viewHref } from '@/lib/core/view'
 import { getZavodDb } from '@/lib/core/zavod'
 import { pepWord, territoryText } from '@/lib/positions/display'
+import { topicLabels, topicWord } from '@/lib/positions/labels'
 import { listPositions, positionFacets } from '@/lib/positions/read'
 import { PositionListQuery } from '@/lib/positions/schemas'
 import styles from '@/styles/positions/Positions.module.scss'
@@ -52,7 +53,7 @@ export default async function PositionsPage({ searchParams }: PageProps<'/positi
     positionFacets(zavod),
     territoryNames(),
   ])
-  const params = { dataset: view.dataset, country: view.country, is_pep: view.is_pep }
+  const params = { dataset: view.dataset, country: view.country, is_pep: view.is_pep, topic: view.topic }
   const go = (next: Partial<PositionListQuery>) =>
     viewHref('/positions', { q: view.q, ...params, ...next })
   const territories = Object.fromEntries(
@@ -65,7 +66,7 @@ export default async function PositionsPage({ searchParams }: PageProps<'/positi
   return (
     <div className={styles.view}>
       <Toolbar title="Positions" meta={formatCount(list.total)}>
-        <ShortcutsHelp />
+        <ShortcutsHelp topicLabels={topicLabels()} />
       </Toolbar>
       <FilterBar>
         <ListSearch
@@ -117,12 +118,27 @@ export default async function PositionsPage({ searchParams }: PageProps<'/positi
             }))}
           />
         )}
+        {view.topic ? (
+          <FilterPill name="Topic" removeHref={go({ topic: undefined })}>
+            {topicWord(view.topic)}
+          </FilterPill>
+        ) : (
+          <FilterMenu
+            label="Topic"
+            options={facets.topics.map((topic) => ({
+              label: topicWord(topic.value),
+              count: topic.count,
+              href: go({ topic: topic.value }),
+            }))}
+          />
+        )}
       </FilterBar>
       <div className={styles.body}>
         <div className={styles.frame}>
           <PositionsTable
             key={go({ offset: view.offset })}
             positions={list.positions}
+            topicLabels={topicLabels()}
             territories={territories}
             locked={access.locked}
           >
