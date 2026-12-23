@@ -1,5 +1,5 @@
 import { fireEvent, render, screen, waitFor, within } from '@testing-library/react'
-import { beforeEach, expect, it, vi } from 'vitest'
+import { beforeEach, expect, test, vi } from 'vitest'
 
 import PositionsTable from '@/components/positions/PositionsTable'
 import { topicLabels } from '@/lib/positions/labels'
@@ -41,7 +41,7 @@ beforeEach(() => {
   }))
 })
 
-it.each([
+test.for([
   { keys: ['x'], id: 'Q1', changes: { is_pep: false } },
   { keys: ['u'], id: 'Q1', changes: { is_pep: null } },
   { keys: ['2'], id: 'Q1', changes: { topics: ['gov.state'] } },
@@ -58,7 +58,7 @@ it.each([
   await waitFor(() => expect(updatePositionAction).toHaveBeenCalledExactlyOnceWith(id, changes))
 })
 
-it('a topic changed while another change is travelling is sent with what that one asked for', async () => {
+test('a second change builds on one still travelling', async () => {
   show()
 
   press('2', 'q')
@@ -70,18 +70,19 @@ it('a topic changed while another change is travelling is sent with what that on
   ])
 })
 
-it('a change shows at once, a new scope taking the place of the old', async () => {
+test('a change shows at once', async () => {
   updatePositionAction.mockReturnValue(new Promise(() => {}))
   show()
 
   press('2', 'q')
 
+  // a new scope takes the place of the old
   expect(toggle('Q1', 'State government')).toHaveAttribute('aria-pressed', 'true')
   expect(toggle('Q1', 'National government')).toHaveAttribute('aria-pressed', 'false')
   expect(toggle('Q1', 'Head of government or state')).toHaveAttribute('aria-pressed', 'true')
 })
 
-it('clicking the PEP box steps through pending, yes and no', async () => {
+test('clicking the PEP box steps through pending, yes and no', async () => {
   show()
 
   fireEvent.click(screen.getByRole('checkbox', { name: 'Position dk-2 is a PEP: Pending' }))
@@ -95,7 +96,7 @@ it('clicking the PEP box steps through pending, yes and no', async () => {
   ]))
 })
 
-it('a failed save puts the row back and says why', async () => {
+test('a failed save puts the row back and says why', async () => {
   updatePositionAction.mockResolvedValue({ error: 'Account ada may not write position' })
   show()
 
@@ -105,7 +106,7 @@ it('a failed save puts the row back and says why', async () => {
   expect(toggle('Q1', 'Head of government or state')).toHaveAttribute('aria-pressed', 'false')
 })
 
-it('a reader can move through the rows but not change them', () => {
+test('a reader can move through the rows but not change them', () => {
   show('Needs the position-editor role')
 
   press('j', 'x', 'q')
@@ -116,7 +117,7 @@ it('a reader can move through the rows but not change them', () => {
   expect(screen.getByLabelText('Selected position')).toHaveTextContent('Needs the position-editor role')
 })
 
-it.each([
+test.for([
   { keys: [], opens: 'https://www.wikidata.org/wiki/Q1', buttons: ['Wikidata ↵', 'OpenSanctions'] },
   { keys: ['j'], opens: 'https://www.opensanctions.org/entities/dk-2/', buttons: ['OpenSanctions ↵'] },
 ])('Enter opens the selected position where it is described: $opens', ({ keys, opens, buttons }) => {
@@ -130,7 +131,7 @@ it.each([
   expect(bar.getAllByRole('link').map((link) => link.textContent?.trim())).toEqual(buttons)
 })
 
-it('keys typed into a field are left alone', () => {
+test('keys typed into a field are left alone', () => {
   show()
   const field = document.body.appendChild(document.createElement('input'))
 

@@ -4,7 +4,7 @@ import { ConflictError } from '../core/errors.ts'
 import { createSource } from './links.ts'
 import { addSourceTerritory, listTerritories, removeSourceTerritory } from './territories.ts'
 
-test("a territory can be unlinked unless it is the publisher country of one of the source's datasets", async () => {
+test('a territory can be unlinked unless a dataset is published there', async () => {
   const account = await makeAccount()
   stubTerritories()
   const source = await createSource(db(), 'A source', account)

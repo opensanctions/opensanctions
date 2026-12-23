@@ -11,16 +11,18 @@ test.for([
   expect(parseQuery(new URLSearchParams(url), Query)).toEqual(parsed)
 })
 
-test('a query parameter the schema lacks is refused, naming the ones it takes', () => {
+test('a query parameter the schema lacks is refused', () => {
   const parse = () => parseQuery(new URLSearchParams('q=mayor&topic=gov.soe'), Query)
 
+  // the refusal names the ones it takes
   expect(parse).toThrow(expect.objectContaining({ status: 400, message: 'Unknown parameter topic; it takes q, tag' }))
 })
 
-test('a body field the schema lacks is refused, naming the ones it takes', () => {
+test('a body field the schema lacks is refused', () => {
   const Changes = body({ is_pep: z.boolean().optional(), topics: z.array(z.string()).optional() })
 
   expect(parse(Changes, { topics: [] })).toEqual({ topics: [] })
+  // the refusal names the ones it takes
   expect(() => parse(Changes, { add: ['gov.head'] })).toThrow(
     expect.objectContaining({ status: 400, message: 'Unknown field add; it takes is_pep, topics' }),
   )

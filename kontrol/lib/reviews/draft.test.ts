@@ -13,9 +13,10 @@ test.for([
   { id: 'one value where a list belongs', text: 'names: Ada', says: 'array' },
   { id: 'a field the schema does not name', text: 'names: []\nname: Ada', says: 'name' },
   { id: 'nothing at all', text: '', says: 'object' },
-])('a draft that could not be saved says why, and gives no data: $id', ({ text, says }) => {
+])('a draft that could not be saved says why: $id', ({ text, says }) => {
   const read = readDraft(REVIEW_SCHEMA, text)
 
+  // it gives no data
   expect(read.data).toBeUndefined()
   expect(read.problems.join(' ')).toContain(says)
 })

@@ -36,24 +36,25 @@ beforeEach(async () => {
   await addSourceTerritory(db(), merged, 'de', account)
 })
 
-test('merging moves every link to the survivor and leaves a tombstone', async () => {
+test('merging moves every link to the survivor', async () => {
   const summary = await mergeSources(db(), survivor, [merged], account)
 
   expect(summary).toMatchObject({ id: survivor, datasets: ['d1'], signals: 1, issues: [{ number: 3 }] })
   expect(await getSource(db(), survivor)).toMatchObject({ aliases: ['old name'], territories: [{ code: 'de' }] })
+  // the merged source stays as a tombstone
   expect(await readSource(merged)).toMatchObject({ merged_into: survivor, merged_by: account.id })
 })
 
-test.each([
-  { name: 'read', run: async () => (await getSource(db(), merged)).source.id },
-  { name: 'rename', run: async () => (await renameSource(db(), merged, 'Renamed', account)).id },
-  { name: 'alias', run: async () => (await addSourceAlias(db(), merged, 'another', account)).id },
-  { name: 'confirm', run: async () => (await confirmSource(db(), merged, account)).id },
-  { name: 'territory', run: () => addSourceTerritory(db(), merged, 'fr', account) },
-  { name: 'dataset move', run: async () => (await setDatasetSource(db(), 'd2', merged, account)).id },
-  { name: 'issue move', run: async () => (await setIssueSource(db(), 4, merged, account)).id },
-  { name: 'signal', run: async () => (await createSignal(db(), signalInput(merged, company), account)).source.id },
-])('a tombstone given to $name acts on its survivor', async ({ run }) => {
+test.for([
+  { id: 'read', run: async () => (await getSource(db(), merged)).source.id },
+  { id: 'rename', run: async () => (await renameSource(db(), merged, 'Renamed', account)).id },
+  { id: 'alias', run: async () => (await addSourceAlias(db(), merged, 'another', account)).id },
+  { id: 'confirm', run: async () => (await confirmSource(db(), merged, account)).id },
+  { id: 'territory', run: () => addSourceTerritory(db(), merged, 'fr', account) },
+  { id: 'dataset move', run: async () => (await setDatasetSource(db(), 'd2', merged, account)).id },
+  { id: 'issue move', run: async () => (await setIssueSource(db(), 4, merged, account)).id },
+  { id: 'signal', run: async () => (await createSignal(db(), signalInput(merged, company), account)).source.id },
+])('a tombstone acts as its survivor: $id', async ({ run }) => {
   await makeDataset('d2')
   await makeIssue(4)
   await mergeSources(db(), survivor, [merged], account)
@@ -69,13 +70,13 @@ test('a tombstone cannot be merged again', async () => {
   await expect(mergeSources(db(), merged, [third], account)).rejects.toThrow(MergeError)
 })
 
-test.each([
-  { name: 'cleared by merging a source into it', run: (stub: number) => mergeSources(db(), stub, [merged], account), stub: false },
-  { name: 'cleared by moving a dataset onto it', run: (stub: number) => setDatasetSource(db(), 'd1', stub, account), stub: false },
-  { name: 'cleared by moving an issue onto it', run: (stub: number) => setIssueSource(db(), 3, stub, account), stub: false },
-  { name: 'cleared by confirming it', run: (stub: number) => confirmSource(db(), stub, account), stub: false },
-  { name: 'kept when a signal is recorded on it', run: (stub: number) => createSignal(db(), signalInput(stub, company), account), stub: true },
-])('a stub is $name', async ({ run, stub }) => {
+test.for([
+  { id: 'cleared by merging a source into it', run: (stub: number) => mergeSources(db(), stub, [merged], account), stub: false },
+  { id: 'cleared by moving a dataset onto it', run: (stub: number) => setDatasetSource(db(), 'd1', stub, account), stub: false },
+  { id: 'cleared by moving an issue onto it', run: (stub: number) => setIssueSource(db(), 3, stub, account), stub: false },
+  { id: 'cleared by confirming it', run: (stub: number) => confirmSource(db(), stub, account), stub: false },
+  { id: 'kept when a signal is recorded on it', run: (stub: number) => createSignal(db(), signalInput(stub, company), account), stub: true },
+])('a stub stays one until it is linked or confirmed: $id', async ({ run, stub }) => {
   const id = await makeStub('Stub', account)
 
   await run(id)

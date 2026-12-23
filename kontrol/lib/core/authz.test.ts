@@ -2,7 +2,7 @@ import { expect, test } from 'vitest'
 import { permissionsOf, require } from './authz.ts'
 import { ForbiddenError } from './errors.ts'
 
-test.each([
+test.for([
   { role: 'plan-viewer', grants: ['plan:read', 'dataset:read'] },
   { role: 'data-viewer', grants: ['review:read', 'position:read', 'resolver:read', 'dataset:read'] },
   { role: 'plan-editor', grants: ['plan:write'] },
@@ -29,9 +29,10 @@ test.each([
   expect([...permissionsOf({ roles: [role] })].sort()).toEqual([...grants].sort())
 })
 
-test('an account may do what any of its roles grants, and a role nobody defined grants nothing', () => {
+test('an account may do what any of its roles grants', () => {
   const account = { name: 'ada', roles: ['plan-editor', 'review-editor', 'retired-role'] }
 
+  // a role nobody defined grants nothing
   expect([...permissionsOf(account)].sort()).toEqual(['plan:write', 'review:write'])
   expect(() => require(account, 'plan:write')).not.toThrow()
   expect(() => require(account, 'any')).not.toThrow()

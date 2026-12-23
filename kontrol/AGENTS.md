@@ -49,6 +49,14 @@ The reasoning behind each rule is in the comments of `styles/variables.scss`.
 - Screens are composed in the page file from parts. `components/` and `styles/` hold the shared ones (`Toolbar`, `FilterBar`, `Frame`, `DataTable`, `Pager`, `Dialog` and the rest); an area's own go in `components/<area>/` and `styles/<area>/`, and `components/accounts/` imports only `lib/core`. A pattern becomes a shared part when a third place needs it.
 - A status is a word in its status colour (`text-success`, `text-warning`, …), never colour alone; a table whose point is the mix of statuses may tint each row with the status's `table-*` class. Nothing casts a shadow at rest, and nothing is larger than the view's one title.
 
+## Tests
+
+- A test states one rule of a function or module and may assert several facts about it. Its name is the rule in one clause; a fact the name does not carry gets a one-line comment above its assertion.
+- Cases that differ by input are rows of one `test.for`, each an object told apart by its `id`, under the title `'<rule>: $id'`. A new case is a row in the test of its rule; a new `test` is a new rule.
+- Tests are flat `test(…)` calls without `describe`, one file beside the module or component it tests.
+- An operation is tested against the database through `test/fixtures.ts`, calling the `lib/` function with input parsed by its schema. A pure helper is tested by a table. A rule is tested once, where it is enforced.
+- Nothing in a test says how the code came to be: no history, no bug it once had.
+
 <!-- BEGIN:nextjs-agent-upgrade -->
 
 ## Next.js upgrade reminders

@@ -51,7 +51,7 @@ afterEach(async () => {
   await dropDatabase(KONTROL);
 });
 
-test("re-cloning replaces planning data and keeps the accounts kontrol had", async () => {
+test("re-cloning replaces planning data", async () => {
   await cloneGosplan(gosplanUrl, kontrolUrl);
 
   await on(kontrolUrl, (kontrol) =>
@@ -102,6 +102,7 @@ test("re-cloning replaces planning data and keeps the accounts kontrol had", asy
       "Survivor",
       "Added in gosplan since",
     ]);
+    // the accounts kontrol had keep their roles and secrets
     expect(accounts.rows).toEqual([
       {
         name: "ada@example.org",

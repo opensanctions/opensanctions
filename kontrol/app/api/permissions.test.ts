@@ -30,11 +30,11 @@ async function call(op: (typeof operations)[number], secret: string | null): Pro
   )
 }
 
-test.each(rows)('$id refuses a caller without an account', async ({ op }) => {
+test.for(rows)('an operation refuses a caller without an account: $id', async ({ op }) => {
   expect(await call(op, null)).toBe(401)
 })
 
-test.each(rows)('$id is refused exactly when the caller\'s roles lack its permission', async ({ op }) => {
+test.for(rows)("an operation is refused exactly when the caller's roles lack its permission: $id", async ({ op }) => {
   const refused: Record<string, boolean> = {}
   const expected: Record<string, boolean> = {}
   for (const role of ROLE_NAMES) {

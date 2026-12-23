@@ -1,5 +1,5 @@
 import { fireEvent, render, screen } from '@testing-library/react'
-import { expect, it, vi } from 'vitest'
+import { expect, test, vi } from 'vitest'
 
 import AccountRow from '@/components/accounts/AccountRow'
 
@@ -7,11 +7,11 @@ vi.mock('@/app/accounts/actions', () => ({}))
 
 const base = { id: 1, roles: ['data-viewer'], disabled: false }
 
-it.each([
-  { name: 'a job', account: { ...base, kind: 'job' as const, name: 'crawler', has_secret: true }, offers: 'Replace secret…', never: 'Revoke secret…' },
-  { name: 'a user with a secret', account: { ...base, kind: 'user' as const, name: 'ada@example.org', has_secret: true }, offers: 'Revoke secret…', never: 'Replace secret…' },
-  { name: 'a user without one', account: { ...base, kind: 'user' as const, name: 'ada@example.org', has_secret: false }, offers: 'Change roles…', never: 'Revoke secret…' },
-])("$name's menu offers $offers and never $never", async ({ account, offers, never }) => {
+test.for([
+  { id: 'a job', account: { ...base, kind: 'job' as const, name: 'crawler', has_secret: true }, offers: 'Replace secret…', never: 'Revoke secret…' },
+  { id: 'a user with a secret', account: { ...base, kind: 'user' as const, name: 'ada@example.org', has_secret: true }, offers: 'Revoke secret…', never: 'Replace secret…' },
+  { id: 'a user without one', account: { ...base, kind: 'user' as const, name: 'ada@example.org', has_secret: false }, offers: 'Change roles…', never: 'Revoke secret…' },
+])("$id's menu offers $offers and never $never", async ({ account, offers, never }) => {
   render(
     <table>
       <tbody>

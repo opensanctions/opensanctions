@@ -1,9 +1,9 @@
 import { fireEvent, render, screen } from '@testing-library/react'
-import { expect, it, vi } from 'vitest'
+import { expect, test, vi } from 'vitest'
 
 import RolesDialog from '@/components/accounts/RolesDialog'
 
-it('offers to save only once the roles differ, and says what the change adds and removes', async () => {
+test('roles are saved only once they differ', async () => {
   const onSave = vi.fn()
   render(
     <RolesDialog
@@ -21,6 +21,7 @@ it('offers to save only once the roles differ, and says what the change adds and
   fireEvent.click(screen.getByRole('checkbox', { name: /admin/ }))
   fireEvent.click(screen.getByRole('checkbox', { name: /plan-editor/ }))
 
+  // the change says what it adds and removes
   expect(screen.getByRole('status')).toHaveTextContent('Adds admin. Removes plan-editor')
   fireEvent.click(save)
   expect(onSave).toHaveBeenCalledWith(['data-viewer', 'admin'])

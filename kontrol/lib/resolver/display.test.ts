@@ -57,9 +57,10 @@ test('a resolver time is shown as its own text', () => {
   expect(fullTime('2025-06-02T03:11:45.123456')).toBe('2025-06-02 03:11:45.123456 UTC')
 })
 
-test('the cluster is a tree under the canonical ID, each positive decision once, a loop as a second line', () => {
+test('the cluster is a tree under the canonical ID', () => {
   const lines = clusterLines(putin())
 
+  // a loop shows as a second line
   expect(lines.map((line) => `${'  '.repeat(line.depth)}${line.id}${line.again ? ' again' : ''}`)).toEqual([
     'Q7747',
     `  ${NK}`,
@@ -80,6 +81,7 @@ test('the cluster is a tree under the canonical ID, each positive decision once,
     '2025-07-01T08:00:00',
     '2025-06-04T10:02:19',
   ])
+  // each positive decision appears once
   const positive = putin().decisions.filter((d) => d.judgement === 'positive' && d.deleted_at === null && d.other_id === null)
   expect(lines.filter((line) => line.decision !== null)).toHaveLength(positive.length)
 })
@@ -97,7 +99,7 @@ test.for([
   { id: 'old-1', note: '', stale: [] },
   { id: 'ofac-1', note: '', stale: [] },
   { id: 'gb-hmt-1', note: '', stale: [NK] },
-])('a member is noted for what it is, and for statements loaded under another ID: $id', ({ id, note, stale }) => {
+])('a member is noted for what it is: $id', ({ id, note, stale }) => {
   const entity = putin()
 
   expect(memberNote(entity.members.find((m) => m.id === id)!, entity)).toEqual({ note, stale })
@@ -109,7 +111,7 @@ test('a generated ID that leads its entity is noted as canonical', () => {
   expect(memberNote(entity.members[0], entity).note).toBe('canonical')
 })
 
-test("a record's statements read names first, each property named once per run", () => {
+test("a record's statements read names first", () => {
   const rows = recordStatements([
     statement('a', 'topics', 'sanction'),
     statement('a', 'address', 'Moscow'),
@@ -121,6 +123,7 @@ test("a record's statements read names first, each property named once per run",
     statement('a', 'alias', 'VVP'),
   ])
 
+  // a property is named once per run
   expect(rows.map((row) => [row.label, row.value])).toEqual([
     ['name', 'Zed'],
     ['', 'Putin'],
@@ -153,9 +156,10 @@ test.for([
   expect(lines.map((line) => `${line.id}${line.again ? ' again' : ''} ${line.statements.length}${line.dimmed ? ' dimmed' : ''}`)).toEqual(kept)
 })
 
-test('the decisions against an entity are grouped by judgement and by the entity they lead to', () => {
+test('the decisions against an entity are grouped by judgement', () => {
   const groups = notTheSame(putin())
 
+  // within a judgement, by the entity they lead to
   expect(groups.map((group) => [group.judgement, group.rows.map((row) => [row.otherCanonical, row.lead, row.member, row.other])])).toEqual([
     ['negative', [['Q999', true, 'ofac-1', 'xx-9'], ['Q999', false, 'eu-1', 'xx-8'], ['ru-1', true, 'Q7747', 'ru-1']]],
     ['unsure', [['zz-1', true, 'gb-hmt-1', 'zz-1']]],
@@ -164,13 +168,14 @@ test('the decisions against an entity are grouped by judgement and by the entity
   expect(notTheSame({ ...putin(), decisions: [] })).toEqual([])
 })
 
-test('history folds a replaced decision into the one that replaced it, and marks what was deleted', () => {
+test('history folds a replaced decision into the one that replaced it', () => {
   const rows = history(putin())
 
   expect(rows).toHaveLength(12)
   const changed = rows.find((row) => row.decision.created_at === '2025-06-02T03:11:45')!
   expect([...changed.earlier.map((d) => d.judgement), changed.decision.judgement]).toEqual(['unsure', 'negative', 'positive'])
   expect(changed).toMatchObject({ state: 'live', member: 'Q7747', other: 'eu-1', away: false })
+  // a deleted decision is marked
   const deleted = rows.find((row) => row.decision.created_at === '2023-08-19T03:12:40')!
   expect(deleted).toMatchObject({ state: 'deleted', member: NK, other: 'ru-1', away: true, earlier: [] })
   expect(rows.map((row) => row.decision.created_at)).toEqual([...rows.map((row) => row.decision.created_at)].sort().reverse())
@@ -187,7 +192,7 @@ test.for([
   expect(history(putin(), filter)).toHaveLength(found)
 })
 
-test('an entity is summed up by the kind of its ID, its schemata and what its records hold', () => {
+test('an entity is summed up from its ID and records', () => {
   expect(entitySummary(putin())).toEqual({
     kind: 'Wikidata ID',
     schemata: ['LegalEntity', 'Person'],

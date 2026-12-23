@@ -9,24 +9,24 @@ function request(authorization: string | null): Request {
   return new Request('http://kontrol.test/api/me', { headers: authorization === null ? {} : { authorization } })
 }
 
-test.each([
-  { name: 'resolves its account', change: {}, header: (secret: string) => `Bearer ${secret}`, ok: true },
+test.for([
+  { id: 'a current secret', change: {}, header: (secret: string) => `Bearer ${secret}`, ok: true },
   {
-    name: 'still works when its user signed in within two weeks',
+    id: 'its user signed in within two weeks',
     change: { signed_in_at: new Date(Date.now() - 13 * DAY) },
     header: (secret: string) => `Bearer ${secret}`,
     ok: true,
   },
   {
-    name: 'is refused once its user has been idle for over two weeks',
+    id: 'refused once its user has been idle for over two weeks',
     change: { signed_in_at: new Date(Date.now() - 15 * DAY) },
     header: (secret: string) => `Bearer ${secret}`,
     ok: false,
   },
-  { name: 'is refused for a disabled account', change: { disabled: true }, header: (secret: string) => `Bearer ${secret}`, ok: false },
-  { name: 'is refused when unknown', change: {}, header: () => 'Bearer nobody', ok: false },
-  { name: 'is refused when missing', change: {}, header: () => null, ok: false },
-])('a bearer secret $name', async ({ change, header, ok }) => {
+  { id: 'refused for a disabled account', change: { disabled: true }, header: (secret: string) => `Bearer ${secret}`, ok: false },
+  { id: 'refused when unknown', change: {}, header: () => 'Bearer nobody', ok: false },
+  { id: 'refused when missing', change: {}, header: () => null, ok: false },
+])('a bearer secret resolves its account: $id', async ({ change, header, ok }) => {
   const account = await makeAccount()
   const secret = await rotateSecret(db(), account.id)
   if (Object.keys(change).length > 0) await db().updateTable('account').set(change).where('id', '=', account.id).execute()

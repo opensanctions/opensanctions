@@ -30,8 +30,9 @@ afterEach(() => {
   window.location.hash = ''
 })
 
-test('lines start as the page asks, and each opens and closes on its own', () => {
+test('each line opens and closes on its own', () => {
   show(false)
+  // lines start as the page asks
   expect(shown()).toEqual([])
 
   fireEvent.click(opener('a-1'))
@@ -42,10 +43,11 @@ test('lines start as the page asks, and each opens and closes on its own', () =>
   expect(shown()).toEqual([])
 })
 
-test('expand all and collapse all set every line, whatever was opened by hand', () => {
+test('expand all and collapse all set every line', () => {
   show(true)
   expect(shown()).toEqual(['Statements of Q1', 'Statements of a-1'])
 
+  // whatever was opened by hand
   fireEvent.click(opener('Q1'))
   fireEvent.click(screen.getByRole('button', { name: 'Collapse all' }))
   expect(shown()).toEqual([])
@@ -63,9 +65,10 @@ test("the line the URL's fragment names is selected and open", () => {
   expect(document.getElementById('Q1')).not.toHaveClass('table-active')
 })
 
-test('a line says what its record is, and only a record with something to show can be opened', () => {
+test('a line says what its record is', () => {
   show(true)
 
+  // only a record with something to show can be opened
   expect(screen.queryByRole('button', { name: 'Statements of NK-abc' })).toBeNull()
   expect(document.getElementById('NK-abc')).toHaveTextContent('connector')
   expect(document.getElementById('b-1')).toHaveTextContent('stale')

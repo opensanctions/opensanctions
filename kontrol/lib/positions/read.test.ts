@@ -75,7 +75,8 @@ test.for([
   { id: 'oldest first', sort: 'created', order: ['old', 'tie-a', 'tie-b', 'new'] },
   { id: 'last changed first, the unchanged last', sort: '-modified', order: ['old', 'tie-b', 'new', 'tie-a'] },
   { id: 'longest unchanged first, the unchanged last', sort: 'modified', order: ['tie-b', 'old', 'new', 'tie-a'] },
-])('the list can be ordered, positions tied in it by entity id: $id', async ({ sort, order }) => {
+])('the list can be ordered: $id', async ({ sort, order }) => {
+  // positions tied in the order follow by entity id
   await makePosition('tie-b', { created_at: '2026-02-01 00:00:00', modified_at: '2026-05-01 00:00:00' })
   await makePosition('old', { created_at: '2026-01-01 00:00:00', modified_at: '2026-06-01 00:00:00' })
   await makePosition('tie-a', { created_at: '2026-02-01 00:00:00' })
@@ -100,7 +101,7 @@ test('a random draw holds matching positions in an order of its own', async () =
   expect(await ids({ sort: 'random', limit: '5' })).toHaveLength(5)
 })
 
-test('the facets count positions as they are now by dataset, country, topic and decision', async () => {
+test('the facets count positions as they are now', async () => {
   await makePosition('Q1', { countries: ['de', 'eu'], dataset: 'wd_peps', is_pep: true, topics: ['gov.national', 'gov.head'] })
   await makePosition('Q1', { countries: ['fr'], dataset: 'wd_peps', is_pep: null, superseded: true })
   await makePosition('pos-2', { countries: ['de'], is_pep: null })

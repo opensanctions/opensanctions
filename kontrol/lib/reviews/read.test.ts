@@ -21,7 +21,7 @@ function walk(name: string, all: string[]): string[] {
   return [...all].sort((a, b) => (place(a) < place(b) ? -1 : 1))
 }
 
-test("counts cover each dataset's latest run as it stands, the dataset with most to do first", async () => {
+test("counts cover each dataset's latest run", async () => {
   await makeReview('a', { dataset: 'xx_few', accepted: true })
   await makeReview('b', { dataset: 'xx_few' })
   await makeReview('gone', { dataset: 'xx_few', version: OLD })
@@ -30,6 +30,7 @@ test("counts cover each dataset's latest run as it stands, the dataset with most
   await makeReview('b', { dataset: 'xx_many' })
   await makeReview('a', { dataset: 'xx_done', accepted: true })
 
+  // the dataset with most to do comes first
   expect(await listReviewDatasets(await getZavodDb('review', 'review_entity'))).toEqual([
     { dataset: 'xx_many', total: 2, todo: 2, accepted: 0 },
     { dataset: 'xx_few', total: 2, todo: 1, accepted: 1 },
@@ -37,7 +38,7 @@ test("counts cover each dataset's latest run as it stands, the dataset with most
   ])
 })
 
-test("the list holds the reviews of the dataset's latest run as they stand, those to do first, then the longest unchanged", async () => {
+test("the list holds the reviews of the dataset's latest run", async () => {
   await makeReview('done-early', { accepted: true, modified_at: '2026-01-01 00:00:00' })
   await makeReview('todo-late', { modified_at: '2026-03-01 00:00:00' })
   await makeReview('todo-early', { modified_at: '2026-02-01 00:00:00', extracted_data: { names: ['now'] } })
@@ -48,7 +49,9 @@ test("the list holds the reviews of the dataset's latest run as they stand, thos
   const page = await list()
 
   expect(page.total).toBe(3)
+  // those to do first, then the longest unchanged
   expect(page.reviews.map((review) => review.key)).toEqual(['todo-early', 'todo-late', 'done-early'])
+  // each as it stands now
   expect(page.reviews[0]).toMatchObject({ accepted: false, modified_by: 'zavod', extracted_data: { names: ['now'] } })
   expect(page.reviews[0].modified_at.toISOString()).toBe('2026-02-01T00:00:00.000Z')
 })
@@ -110,12 +113,13 @@ test('a random draw holds matching reviews in an order of its own', async () => 
   expect(await keys({ sort: 'random', limit: '5' })).toHaveLength(5)
 })
 
-test('pages follow one another without gap or repeat, reviews changed at once in key order', async () => {
+test('pages follow one another without gap or repeat', async () => {
   for (const key of ['d', 'b', 'e', 'a', 'c']) await makeReview(key)
 
   const pages = [await list({ limit: '2' }), await list({ limit: '2', offset: '2' }), await list({ limit: '2', offset: '4' })]
 
   expect(pages.map((page) => page.total)).toEqual([5, 5, 5])
+  // reviews changed at once come in key order
   expect(pages.map((page) => page.reviews.map((review) => review.key))).toEqual([['a', 'b'], ['c', 'd'], ['e']])
 })
 
@@ -160,7 +164,7 @@ test.for([
   await expect(getReview(await getZavodDb('review', 'review_entity'), dataset, key)).rejects.toMatchObject({ status: 404 })
 })
 
-test.for(['ada', 'bob'])('the next review follows the order of the account %s from its start, and wraps round', async (name) => {
+test.for([{ id: 'ada' }, { id: 'bob' }])("the next review follows the account's own order: $id", async ({ id: name }) => {
   const all = ['a', 'b', 'c', 'd', 'e']
   for (const key of all) await makeReview(key)
   const order = walk(name, all)
@@ -168,6 +172,7 @@ test.for(['ada', 'bob'])('the next review follows the order of the account %s fr
   const next = []
   for (const key of [undefined, ...order]) next.push(await getNextReview(await getZavodDb('review', 'review_entity'), 'xx_notices', key, { name }))
 
+  // from its start, and round again
   expect(next).toEqual([...order, order[0]])
 })
 

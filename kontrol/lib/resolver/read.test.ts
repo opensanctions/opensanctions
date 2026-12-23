@@ -68,12 +68,13 @@ test.for([
   { id: 'a record joined to the canonical ID', asked: 'eu-1' },
   { id: 'a record reached through another record', asked: 'ch-1' },
   { id: 'a record without statements', asked: 'old-1' },
-])("any member's ID leads to the same entity, named by its largest ID: $id", async ({ asked }) => {
+])("any member's ID leads to the same entity: $id", async ({ asked }) => {
   await putin()
 
   const found = await entity(asked)
 
   expect(found.id).toBe(asked)
+  // the entity is named by its largest ID
   expect(found.canonical_id).toBe('Q7747')
   expect(found.members.map((member) => member.id)).toEqual(MEMBERS)
 })
@@ -115,7 +116,7 @@ test.for([
   }
 })
 
-test('a member is summed up from its statements, and says what it was loaded as', async () => {
+test('a member is summed up from its statements', async () => {
   await putin()
 
   const members = Object.fromEntries((await entity('Q7747')).members.map((member) => [member.id, member]))
@@ -137,11 +138,12 @@ test('a member is summed up from its statements, and says what it was loaded as'
   expect(members['old-1']).toEqual({ id: 'old-1', ...none })
 })
 
-test("an entity's decisions are all that touch a member, newest first, each naming the outside ID and its entity", async () => {
+test("an entity's decisions are all that touch a member", async () => {
   await putin()
 
   const found = (await entity('ofac-1')).decisions
 
+  // newest first, each naming the outside ID and its entity
   expect(found.map((d) => [d.judgement, d.target, d.source, d.deleted_at, d.other_id, d.other_canonical_id])).toEqual([
     ['positive', 'ofac-1', 'eu-1', null, null, null],
     ['positive', 'eu-1', 'ch-1', null, null, null],
@@ -197,13 +199,14 @@ test('a statement is returned as it is stored', async () => {
   })
 })
 
-test('the decisions list holds live decisions, newest first, by default', async () => {
+test('the decisions list holds live decisions by default', async () => {
   await putin()
 
   const rows = await decisions()
 
   expect(rows).toHaveLength(11)
   expect(rows.every((row) => row.deleted_at === null && row.judgement !== 'no_judgement')).toBe(true)
+  // newest first
   expect(rows.slice(0, 3).map((row) => row.created_at)).toEqual(['2025-07-01T08:00:00', '2025-06-04T10:02:19', '2025-06-02T03:11:45'])
   expect(rows[2]).toEqual({
     id: expect.any(Number),

@@ -4,7 +4,7 @@ import { NotFoundError } from '../core/errors.ts'
 import { createSource } from './links.ts'
 import { createSignal, deleteSignal, listSignals, updateSignal } from './signals.ts'
 
-test('a signal can be moved, corrected and removed after it is recorded', async () => {
+test('a recorded signal can be changed', async () => {
   const account = await makeAccount()
   const editor = await makeAccount('grace@example.org')
   const company = await makeCompany()
@@ -20,7 +20,9 @@ test('a signal can be moved, corrected and removed after it is recorded', async 
     editor,
   )
 
+  // moved to another source
   expect(moved.source.id).toBe(second.id)
+  // corrected, by another account
   expect(corrected).toMatchObject({
     source: { id: second.id, signals: 1 },
     note: 'their wording',
@@ -30,6 +32,7 @@ test('a signal can be moved, corrected and removed after it is recorded', async 
     updated_by: editor.email,
   })
 
+  // removed, once
   await deleteSignal(db(), signal.id, editor)
 
   expect((await listSignals(db(), {}, 10, 0)).total).toBe(0)

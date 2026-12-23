@@ -12,7 +12,7 @@ async function versions(entityId: string) {
   return rows
 }
 
-test('a change supersedes the live version with a new one by the editor, and keeps the old one', async () => {
+test('a change supersedes the live version', async () => {
   const ada = await makeAccount('ada@example.org', ['position-editor'])
   await makePosition('Q1', { is_pep: null, topics: ['gov.head'], created_at: '2026-01-01 12:00:00' })
 
@@ -22,6 +22,7 @@ test('a change supersedes the live version with a new one by the editor, and kee
   expect(saved.created_at.toISOString()).toBe('2026-01-01T12:00:00.000Z')
   expect(saved.last_seen?.toISOString()).toBe('2026-06-01T03:00:00.000Z')
   expect(Math.abs(Date.now() - saved.modified_at!.getTime())).toBeLessThan(60_000)
+  // the old version is kept
   expect(await versions('Q1')).toEqual([
     { topics: ['gov.head'], is_pep: null, live: false, modified_by: null },
     { topics: ['gov.head', 'gov.national'], is_pep: false, live: true, modified_by: ada.name },

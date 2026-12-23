@@ -6,10 +6,10 @@ import { ops } from './operations.ts'
 vi.mock('next/cache', () => ({ revalidatePath: vi.fn() }))
 vi.mock('./auth.ts', () => ({ currentAccount: () => makeAccount('ada@example.org', ['data-viewer']) }))
 
-test.each([
-  { name: 'ask', through: ask },
-  { name: 'act', through: act },
-])('$name runs a server action only for an account holding its operation\'s permission', async ({ through }) => {
+test.for([
+  { id: 'ask', through: ask },
+  { id: 'act', through: act },
+])("a server action runs only for an account holding its operation's permission: $id", async ({ through }) => {
   const run = vi.fn(async () => 'done')
 
   const refused = await through(ops.createJob, run)

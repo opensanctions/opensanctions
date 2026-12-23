@@ -49,13 +49,13 @@ async function sourceOf(table: 'plan_dataset_link' | 'plan_issue'): Promise<numb
   return row.source_id!
 }
 
-test.each([
+test.for([
   { status: 'live', datasets: [false, true], issues: ['open'] },
   { status: 'deprecated', datasets: [true], issues: ['open'] },
   { status: 'pending', datasets: [], issues: ['closed', 'open'] },
   { status: 'closed', datasets: [], issues: ['closed'] },
   { status: 'untracked', datasets: [], issues: [] },
-] as const)('a source with its links is $status', async ({ status, datasets, issues }) => {
+] as const)("a source's status follows its links: $status", async ({ status, datasets, issues }) => {
   const source = await createSource(db(), 'A source', await makeAccount())
   for (const [i, deprecated] of datasets.entries()) await makeDataset(`d${i}`, { source_id: source.id, deprecated })
   for (const [i, state] of issues.entries()) await makeIssue(i + 1, { source_id: source.id, state })
@@ -65,7 +65,7 @@ test.each([
   expect((await readSource(source.id)).status).toBe(status)
 })
 
-test('the sync makes a source for each dataset and issue without one and leaves existing links alone', async () => {
+test('the sync makes a source for each dataset and issue without one', async () => {
   stubPipeline()
 
   const first = await syncPlan(db())
@@ -76,6 +76,7 @@ test('the sync makes a source for each dataset and issue without one and leaves 
   expect(fromDataset).toMatchObject({ name: 'XX List', stub: true, status: 'live' })
   expect(fromIssue).toMatchObject({ name: 'Add YY register', stub: false, status: 'pending' })
 
+  // a second sync leaves existing links alone
   await setDatasetSource(db(), 'xx_list', fromIssue.id, await makeAccount())
   const second = await syncPlan(db())
 

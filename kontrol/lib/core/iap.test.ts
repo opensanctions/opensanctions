@@ -32,19 +32,19 @@ function assertion(claims: Record<string, unknown> = {}, header: Record<string, 
   return `${signed}.${signature.toString('base64url')}`
 }
 
-test.each([
-  ['a current assertion', {}, {}, true],
-  ['one that expired within the clock skew', { exp: NOW / 1000 - 20 }, {}, true],
-  ['one issued ahead of this clock within the skew', { iat: NOW / 1000 + 20 }, {}, true],
-  ['one that expired', { exp: NOW / 1000 - 60 }, {}, false],
-  ['one issued in the future', { iat: NOW / 1000 + 60 }, {}, false],
-  ['one without an issue time', { iat: undefined }, {}, false],
-  ['one for another audience', { aud: '/projects/1/global/backendServices/3' }, {}, false],
-  ['one from another issuer', { iss: 'https://accounts.google.com' }, {}, false],
-  ['one without an email', { email: undefined }, {}, false],
-  ['one naming an unknown key', {}, { kid: 'other' }, false],
-  ['one that is not signed with ES256', {}, { alg: 'none' }, false],
-])('an assertion signs in only when it is valid: %s', async (_, claims, header, valid) => {
+test.for([
+  { id: 'a current assertion', claims: {}, header: {}, valid: true },
+  { id: 'one that expired within the clock skew', claims: { exp: NOW / 1000 - 20 }, header: {}, valid: true },
+  { id: 'one issued ahead of this clock within the skew', claims: { iat: NOW / 1000 + 20 }, header: {}, valid: true },
+  { id: 'one that expired', claims: { exp: NOW / 1000 - 60 }, header: {}, valid: false },
+  { id: 'one issued in the future', claims: { iat: NOW / 1000 + 60 }, header: {}, valid: false },
+  { id: 'one without an issue time', claims: { iat: undefined }, header: {}, valid: false },
+  { id: 'one for another audience', claims: { aud: '/projects/1/global/backendServices/3' }, header: {}, valid: false },
+  { id: 'one from another issuer', claims: { iss: 'https://accounts.google.com' }, header: {}, valid: false },
+  { id: 'one without an email', claims: { email: undefined }, header: {}, valid: false },
+  { id: 'one naming an unknown key', claims: {}, header: { kid: 'other' }, valid: false },
+  { id: 'one that is not signed with ES256', claims: {}, header: { alg: 'none' }, valid: false },
+])('an assertion signs in only when it is valid: $id', async ({ claims, header, valid }) => {
   expect(await verifyIapAssertion(assertion(claims, header), AUDIENCE)).toBe(valid ? 'ada@example.org' : null)
 })
 
@@ -54,7 +54,8 @@ test('an assertion with a tampered payload does not sign in', async () => {
   expect(await verifyIapAssertion(`${header}.${payload}.${signature}`, AUDIENCE)).toBeNull()
 })
 
-test('the signing keys are fetched once in five minutes, whatever keys assertions name', async () => {
+test('the signing keys are fetched once in five minutes', async () => {
+  // whatever keys the assertions name
   await Promise.all([verifyIapAssertion(assertion(), AUDIENCE), verifyIapAssertion(assertion({}, { kid: 'other' }), AUDIENCE)])
   await verifyIapAssertion(assertion({}, { kid: 'another' }), AUDIENCE)
   expect(fetchKeys).toHaveBeenCalledTimes(1)

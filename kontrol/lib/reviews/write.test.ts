@@ -18,14 +18,16 @@ async function save(key: string, changes: ReviewChanges, email = 'ada@example.or
   return updateReview(await getZavodDb('review', 'review_entity'), 'xx_notices', key, changes, account)
 }
 
-test('a save supersedes the review with a new version by the editor, and keeps the old one and what the crawler wrote', async () => {
+test('a save supersedes the review', async () => {
   await makeReview('a', { original_extraction: { names: ['first'] }, source_url: 'https://example.org/a', entities: ['xx-1'] })
   const before = await getReview(await getZavodDb('review', 'review_entity'), 'xx_notices', 'a')
 
   const saved = await save('a', { extracted_data: { names: ['Ada'] }, accepted: true })
 
+  // what the crawler wrote is untouched
   expect(saved).toEqual({ ...before, extracted_data: { names: ['Ada'] }, accepted: true, modified_by: 'ada@example.org', modified_at: saved.modified_at })
   expect(Math.abs(Date.now() - saved.modified_at.getTime())).toBeLessThan(60_000)
+  // the old version is kept
   expect(await versions('a')).toEqual([
     { extracted_data: { names: ['a'] }, accepted: false, live: false, modified_by: 'zavod' },
     { extracted_data: { names: ['Ada'] }, accepted: true, live: true, modified_by: 'ada@example.org' },
@@ -62,16 +64,17 @@ test.for([
   { id: 'a required field missing', data: { owner: null } },
   { id: 'one value where a list belongs', data: { names: 'Ada' } },
   { id: 'a field the schema does not name', data: { names: ['Ada'], name: 'Ada' } },
-])('a correction that does not match the schema is refused and nothing is written: $id', async ({ data }) => {
+])('a correction that does not match the schema is refused: $id', async ({ data }) => {
   await makeReview('a')
 
   const change = save('a', { extracted_data: data, accepted: true })
 
   await expect(change).rejects.toMatchObject({ status: 400, message: expect.stringContaining('does not match the schema') })
+  // nothing is written
   expect(await versions('a')).toEqual([{ extracted_data: { names: ['a'] }, accepted: false, live: true, modified_by: 'zavod' }])
 })
 
-test('saves made at once leave one review standing, with all of them kept as versions', async () => {
+test('saves made at once leave one review standing', async () => {
   await makeReview('a')
 
   await Promise.all([
@@ -81,6 +84,7 @@ test('saves made at once leave one review standing, with all of them kept as ver
   ])
 
   const all = await versions('a')
+  // each save is kept as a version
   expect(all).toHaveLength(4)
   expect(all.filter((version) => version.live)).toHaveLength(1)
   expect(await getReview(await getZavodDb('review', 'review_entity'), 'xx_notices', 'a')).toMatchObject({ accepted: true })
