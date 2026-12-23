@@ -101,7 +101,7 @@ export default async function ReviewDatasetPage({ params, searchParams }: PagePr
                   <td>
                     <ExtractionBits data={review.extracted_data} />
                   </td>
-                  <td className={review.accepted ? 'text-success' : 'text-warning fw-semibold'}>
+                  <td className={`fw-semibold ${review.accepted ? 'text-success' : 'text-warning'}`}>
                     {review.accepted ? 'Accepted' : 'To review'}
                   </td>
                   <td>

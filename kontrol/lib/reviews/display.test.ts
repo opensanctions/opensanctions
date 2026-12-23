@@ -1,5 +1,5 @@
 import { expect, test } from 'vitest'
-import { extractionBits, shortKey } from './display.ts'
+import { extractionBits, matchDatasets, shortKey } from './display.ts'
 
 const bit = (label: string, value = '') => ({ label, value })
 
@@ -13,15 +13,25 @@ test.for([
     bits: [bit('status', 'Filed')],
   },
   {
-    id: 'a list of objects under its field, later ones numbered',
+    id: 'the objects of a list by their own fields, a dot between them',
     data: { defendants: [{ name: 'Acme', aliases: [] }, { name: 'Ada', status: 'Other' }] },
-    bits: [bit('defendants'), bit('name', 'Acme'), bit('[1]'), bit('name', 'Ada'), bit('status', 'Other')],
+    bits: [bit('name', 'Acme'), bit('·'), bit('name', 'Ada'), bit('status', 'Other')],
   },
-  { id: 'an object under its field', data: { owner: { name: 'Ada' } }, bits: [bit('owner'), bit('name', 'Ada')] },
+  { id: 'an object by its own fields', data: { owner: { name: 'Ada' } }, bits: [bit('name', 'Ada')] },
   { id: 'an object holding only defaults is left out', data: { owner: { name: null }, items: [{ a: [] }] }, bits: [] },
   { id: 'anything but an object has no fields', data: ['Acme'], bits: [] },
 ])('an extraction is shown as its fields that say something: $id', ({ data, bits }) => {
   expect(extractionBits(data)).toEqual(bits)
+})
+
+test.for([
+  { id: 'nothing typed keeps every dataset', q: undefined, names: ['us_sec_litigation', 'ch_seco_sanctions'] },
+  { id: 'part of a name', q: 'seco', names: ['ch_seco_sanctions'] },
+  { id: 'case and outer spaces are ignored', q: ' US_ ', names: ['us_sec_litigation'] },
+  { id: 'no match keeps none', q: 'zz', names: [] },
+])('the index filter keeps the datasets whose name contains the text: $id', ({ q, names }) => {
+  const datasets = [{ dataset: 'us_sec_litigation' }, { dataset: 'ch_seco_sanctions' }]
+  expect(matchDatasets(datasets, q).map((row) => row.dataset)).toEqual(names)
 })
 
 test.for([

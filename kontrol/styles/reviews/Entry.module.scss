@@ -50,16 +50,13 @@
   flex-grow: 2;
 }
 
-// A panel's header is its tab strip, with what the panel shows and where it comes from at the end.
+// A panel's card header is its tab strip, with what the panel shows and where it comes from at the end. Tabs
+// are controls, not a title, so they read at body size and weight.
 .head {
-  display: flex;
+  --bs-card-cap-padding-y: 0;
   flex: none;
-  align-items: center;
-  gap: $sp-8;
-  min-height: px-to-rem($panel-header);
-  padding: 0 $sp-12;
-  border-bottom: $border-width solid $border;
-  background: $bg-muted;
+  font-size: $font-size-base;
+  font-weight: $font-weight-normal;
 }
 
 .tabs {

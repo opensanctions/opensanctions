@@ -1,4 +1,4 @@
-import { Nav } from 'react-bootstrap'
+import { CardHeader, Nav } from 'react-bootstrap'
 
 import styles from '@/styles/reviews/Entry.module.scss'
 
@@ -20,7 +20,7 @@ export default function PanelTabs<Key extends string>({
   onSelect: (key: Key) => void
 }>) {
   return (
-    <div className={styles.head}>
+    <CardHeader className={styles.head}>
       <Nav
         variant="underline"
         className={styles.tabs}
@@ -36,6 +36,6 @@ export default function PanelTabs<Key extends string>({
         ))}
       </Nav>
       {children}
-    </div>
+    </CardHeader>
   )
 }

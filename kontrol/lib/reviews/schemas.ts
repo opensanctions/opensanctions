@@ -47,6 +47,9 @@ export const Review = ReviewRow.extend({
 }).meta({ id: 'Review', description: 'A review with its source document.' })
 export type Review = z.infer<typeof Review>
 
+/** The view of the index of datasets: the text its filter box holds. */
+export const ReviewDatasetsView = z.object({ q: z.string().optional() })
+
 export const ReviewListQuery = z.object({
   q: z
     .string()

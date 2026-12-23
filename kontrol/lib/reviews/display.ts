@@ -1,4 +1,4 @@
-/** One field of an extraction as a list row shows it; a field holding further fields has no value of its own. */
+/** One field of an extraction as a list row shows it; a `·` with no value parts the objects of a list. */
 export interface ExtractionBit {
   label: string
   value: string
@@ -15,7 +15,8 @@ const isEmpty = (value: unknown): boolean =>
 /**
  * Lay an extraction out as the fields that say something, in its own order, to show it on a line or two of a list.
  *
- * Whatever a crawler's model defaults to (null, false, an empty text, list or object) is left out. No field is
+ * Only a field with a value of its own is named: one that holds further fields gives way to them. Whatever a
+ * crawler's model defaults to (null, false, an empty text, list or object) is left out. No field is
  * taken for a title: every extraction has a shape of its own.
  */
 export function extractionBits(data: unknown): ExtractionBit[] {
@@ -28,16 +29,19 @@ function fieldBits(label: string, value: unknown): ExtractionBit[] {
   if (Array.isArray(value)) {
     const items = value.filter((item) => !isEmpty(item))
     if (items.every((item) => typeof item !== 'object')) return items.map((item) => ({ label, value: String(item) }))
-    return [
-      { label, value: '' },
-      ...items.flatMap((item, index) => [
-        ...(index > 0 ? [{ label: `[${index}]`, value: '' }] : []),
-        ...(typeof item === 'object' ? extractionBits(item) : [{ label, value: String(item) }]),
-      ]),
-    ]
+    return items.flatMap((item, index) => [
+      ...(index > 0 ? [{ label: '·', value: '' }] : []),
+      ...(typeof item === 'object' ? extractionBits(item) : [{ label, value: String(item) }]),
+    ])
   }
-  if (typeof value === 'object') return [{ label, value: '' }, ...extractionBits(value)]
+  if (typeof value === 'object') return extractionBits(value)
   return [{ label, value: String(value) }]
+}
+
+/** Keep the datasets whose name contains the text typed into the index's filter, whatever its case. */
+export function matchDatasets<Row extends { dataset: string }>(datasets: Row[], q: string | undefined): Row[] {
+  const text = (q ?? '').trim().toLowerCase()
+  return datasets.filter((row) => row.dataset.includes(text))
 }
 
 /** Shorten a review's key, a 40-character hash, to its two ends. */

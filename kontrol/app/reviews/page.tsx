@@ -1,3 +1,5 @@
+import FilterBar from '@/components/FilterBar'
+import ListSearch from '@/components/ListSearch'
 import NoAccess from '@/components/NoAccess'
 import Notice from '@/components/Notice'
 import DatasetsTable from '@/components/reviews/DatasetsTable'
@@ -5,12 +7,15 @@ import Toolbar from '@/components/Toolbar'
 import { pageAccess } from '@/lib/core/auth'
 import { UnavailableError } from '@/lib/core/errors'
 import { formatCount } from '@/lib/core/format'
+import { parse } from '@/lib/core/schemas'
 import { zavodForPage } from '@/lib/core/zavod'
+import { matchDatasets } from '@/lib/reviews/display'
 import { reviewDatasets } from '@/lib/reviews/read'
+import { ReviewDatasetsView } from '@/lib/reviews/schemas'
 
 export const dynamic = 'force-dynamic'
 
-export default async function ReviewsPage() {
+export default async function ReviewsPage({ searchParams }: PageProps<'/reviews'>) {
   const access = await pageAccess('review')
   if (!access) return <NoAccess resource="review" />
   const zavod = await zavodForPage()
@@ -23,6 +28,7 @@ export default async function ReviewsPage() {
     )
   }
 
+  const { q } = parse(ReviewDatasetsView, await searchParams)
   const datasets = await reviewDatasets(zavod)
   const open = datasets.filter((dataset) => dataset.todo > 0)
   const todo = open.reduce((sum, dataset) => sum + dataset.todo, 0)
@@ -35,7 +41,10 @@ export default async function ReviewsPage() {
           dataset only
         </span>
       </Toolbar>
-      <DatasetsTable datasets={datasets} />
+      <FilterBar>
+        <ListSearch label="Filter datasets" placeholder="Filter datasets" path="/reviews" q={q} params={{}} />
+      </FilterBar>
+      <DatasetsTable datasets={matchDatasets(datasets, q)} />
     </>
   )
 }

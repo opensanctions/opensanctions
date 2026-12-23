@@ -100,11 +100,12 @@
     --bs-btn-hover-color: #{$fg};
     --bs-btn-hover-border-color: #{$border-strong};
     --bs-btn-disabled-color: #{$fg-subtle};
+    // A bare btn names no border for its disabled state, and would fall back to the text colour.
+    --bs-btn-disabled-border-color: transparent;
 
     tr:hover &,
     tr[aria-selected="true"] & {
       --bs-btn-border-color: #{$border};
-      --bs-btn-disabled-border-color: #{$border};
     }
   }
 
@@ -118,6 +119,7 @@
   --bs-btn-padding-x: #{$sp-4};
   --bs-btn-color: #{$fg-muted};
   --bs-btn-hover-bg: #{$bg-inset};
+  --bs-btn-disabled-border-color: transparent;
   white-space: nowrap;
 
   &[aria-checked="true"] {
