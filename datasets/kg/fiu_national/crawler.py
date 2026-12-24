@@ -22,7 +22,9 @@ def crawl_person(context: Context, row: dict[str, str | None]) -> None:
     h.apply_date(entity, "birthDate", row.pop("DataBirth", None))
     entity.add("birthPlace", row.pop("PlaceBirth", None))
     entity.add("idNumber", row.pop("Pin", None))
-    emit_target(context, entity, key=f"person-{source_id}", checksum=checksum)
+    emit_target(
+        context, entity, sanction_key=f"person-{source_id}", sanction_checksum=checksum
+    )
     context.audit_data(row)
 
 
@@ -36,15 +38,19 @@ def crawl_legal(context: Context, row: dict[str, str | None]) -> None:
     assert source_id is not None, "Legal entity without Id"
     entity.id = context.make_slug("legal", source_id)
     entity.add("name", names.split(", "))
-    emit_target(context, entity, key=f"legal-{source_id}", checksum=checksum)
+    emit_target(
+        context, entity, sanction_key=f"legal-{source_id}", sanction_checksum=checksum
+    )
     context.audit_data(row)
 
 
-def emit_target(context: Context, entity: Entity, key: str, checksum: str) -> None:
+def emit_target(
+    context: Context, entity: Entity, *, sanction_key: str, sanction_checksum: str
+) -> None:
     sanction = h.make_sanction(context, entity)
     entity.add("topics", "sanction")
     # The source dates neither listings nor amendments, so observe both.
-    h.finalize_sanction(context, sanction, key=key, checksum=checksum)
+    h.finalize_sanction(context, sanction, key=sanction_key, checksum=sanction_checksum)
     context.emit(entity)
     context.emit(sanction)
 
