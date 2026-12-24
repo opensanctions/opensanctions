@@ -22,6 +22,9 @@ export const HUBSPOT_PORTAL_ID = process.env.HUBSPOT_PORTAL_ID || null
 /** Raises the GitHub rate limit for reading planning issues; they are read anonymously without it. */
 export const GITHUB_TOKEN = process.env.GITHUB_TOKEN || undefined
 
+/** Requested after each scheduled sync that succeeded, so that a monitor can alert when they stop. */
+export const SYNC_HEARTBEAT_URL = process.env.KONTROL_SYNC_HEARTBEAT_URL || null
+
 /**
  * PostgreSQL connection string of zavod's database, which holds positions and reviews. Read when first needed:
  * without it those areas are unavailable and the rest of kontrol works.
