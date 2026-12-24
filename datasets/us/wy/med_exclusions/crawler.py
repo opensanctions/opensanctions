@@ -1,9 +1,10 @@
-from rigour.mime.types import PDF
 import re
 
-from zavod import Context, helpers as h
-from zavod.extract.zyte_api import fetch_html, fetch_resource
+from rigour.mime.types import PDF
 
+from zavod import Context
+from zavod import helpers as h
+from zavod.extract.zyte_api import fetch_html, fetch_resource
 
 AKA_PATTERN = r"\ba\.?k\.?a[\. -]*"
 PAGE_SETTINGS = {"join_y_tolerance": 100}
@@ -22,7 +23,9 @@ def crawl_item(row: dict[str, str | None], context: Context) -> None:
     business_name = row.pop("business_name")
 
     if not last_name and (first_name and business_name):
-        context.log.info("Fixing shifted names", [last_name, first_name, business_name])
+        context.log.info(
+            f"Fixing shifted names: {[last_name, first_name, business_name]}"
+        )
         last_name = first_name
         first_name = business_name
         business_name = None

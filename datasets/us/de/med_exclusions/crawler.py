@@ -1,9 +1,11 @@
-from rigour.mime.types import PDF
 import re
 
-from zavod import Context, helpers as h
-from zavod.extract.zyte_api import fetch_resource
 from normality import squash_spaces
+from rigour.mime.types import PDF
+
+from zavod import Context
+from zavod import helpers as h
+from zavod.extract.zyte_api import fetch_resource
 
 REGEX_AKA = re.compile(r"\baka\b|a\.k\.a\.?", re.IGNORECASE)
 # Ruth Diane Jones, DO
@@ -31,7 +33,7 @@ def crawl_item(row: dict[str, str | None], context: Context) -> None:
         if result is not None:
             name, dba = result.values[0], result.values[1]
         else:
-            context.log.warning("No lookups found for", name)
+            context.log.warning(f"No lookups found for: {name}")
 
     entity = context.make("LegalEntity")
     entity.id = context.make_id(raw_name, npi)

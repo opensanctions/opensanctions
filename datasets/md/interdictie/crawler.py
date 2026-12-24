@@ -1,5 +1,6 @@
 import re
 from collections.abc import Iterator
+
 from lxml import html
 from rigour.mime.types import HTML
 
@@ -134,7 +135,7 @@ def clean_control_string(text: str) -> str:
 def crawl_control(
     context: Context, entity: Entity, date: str | None, text: str
 ) -> None:
-    entities = []
+    related_entities = []
     text = clean_control_string(text)
     match = re.match(REGEX_MEMBER_GROUPS, text)
 
@@ -166,11 +167,11 @@ def crawl_control(
                 else:
                     members.append(unknown)
 
-        entities += list(make_ownerships(context, entity, date, owners))
-        entities += list(make_members(context, entity, date, members))
+        related_entities += list(make_ownerships(context, entity, date, owners))
+        related_entities += list(make_members(context, entity, date, members))
 
-    for entity in entities:
-        context.emit(entity)
+    for related_entity in related_entities:
+        context.emit(related_entity)
 
 
 def make_ownerships(

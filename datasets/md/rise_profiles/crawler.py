@@ -1,5 +1,6 @@
 from typing import Any
-from urllib.parse import urljoin, urlencode
+from urllib.parse import urlencode, urljoin
+
 from normality import collapse_spaces, slugify
 
 from zavod import Context, Entity
@@ -67,7 +68,7 @@ def crawl_entity(
     elif entity_type.value == "company":
         entity = make_company(context, url, name, attributes)
     else:
-        context.log.warn("Unhandled entity type", url, type_str)
+        context.log.warn(f"Unhandled entity type: {type_str} ({url})")
         return None
 
     if follow_relations and entity is not None:
@@ -270,7 +271,7 @@ def make_relation(
 def crawl(context: Context) -> None:
     query: dict[str, Any] = {"br": 0, "lang": "rom"}
     while True:
-        context.log.debug("Crawling index offset ", query)
+        context.log.debug(f"Crawling index offset: {query}")
         url = f"{context.data_url}?{urlencode(query)}"
         doc = context.fetch_html(url)
         profiles = doc.findall('.//div[@class="profileWindow"]//a')

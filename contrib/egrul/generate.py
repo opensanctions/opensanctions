@@ -711,7 +711,7 @@ def get_archive_date_from_blob_url(blob_url: BlobURL) -> date:
 
     dirname = path_parts[-2]  # Get the directory name before the zip file
     # 01-01 has a _FULL suffix
-    dirname = dirname.rstrip("_FULL")
+    dirname = dirname.removesuffix("_FULL")
     return datetime.strptime(dirname, "%d.%m.%Y").date()
 
 

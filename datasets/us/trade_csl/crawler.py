@@ -1,10 +1,11 @@
 import json
-from typing import Any
-from collections.abc import Generator
-from banal import ensure_list
-from rigour.mime.types import JSON
-from followthemoney.types import registry
 import re
+from collections.abc import Generator
+from typing import Any
+
+from banal import ensure_list
+from followthemoney.types import registry
+from rigour.mime.types import JSON
 
 from zavod import Context, Entity
 from zavod import helpers as h
@@ -117,18 +118,11 @@ def parse_addresses(
         postal_code, po_box = h.postcode_pobox(address.get("postal_code"))
         state = address.get("state")
 
-        def contains_parts(addr: str) -> bool:
-            return (
-                (city is None or city in addr)
-                and (postal_code is None or postal_code in addr)
-                and (po_box is None or po_box in addr)
-                and (state is None or state in addr)
-            )
-
+        parts = [p for p in (city, postal_code, po_box, state) if p is not None]
         address_str = address.get("address")
         splits = h.multi_split(address_str, ["; and", "; "])
 
-        if len(splits) > 0 and all([contains_parts(addr) for addr in splits]):
+        if len(splits) > 0 and all(part in addr for addr in splits for part in parts):
             for split_addr in splits:
                 addr = h.make_address(
                     context,

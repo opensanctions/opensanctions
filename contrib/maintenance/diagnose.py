@@ -13,7 +13,7 @@ import argparse
 import json
 import subprocess
 import sys
-from datetime import datetime, timedelta, UTC
+from datetime import UTC, datetime, timedelta
 from pathlib import Path
 from typing import Any
 
@@ -377,6 +377,7 @@ def _history_section(yaml_path: str) -> list[str]:
             text=True,
             timeout=10,
             cwd=repo_path,
+            check=False,
         )
         if shallow.stdout.strip() == "true":
             return [
@@ -399,6 +400,7 @@ def _history_section(yaml_path: str) -> list[str]:
             text=True,
             timeout=10,
             cwd=repo_path,
+            check=False,
         )
     except (OSError, subprocess.SubprocessError):
         return []

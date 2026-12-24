@@ -27,7 +27,6 @@ import json
 from pathlib import Path
 
 import click
-
 import ruamel.yaml
 from datapatch import Lookup
 from datapatch.option import Option
@@ -52,9 +51,9 @@ def main(dataset_path: Path, unused_options_path: Path, lookup_name: str):
         unused_options = json.loads(unused_options_path.read_text())
         lookup_names = [lookup_name] if lookup_name else unused_options.keys()
 
-        for lookup_name in lookup_names:
-            lookup_config = doc["lookups"][lookup_name]
-            lookup = Lookup(lookup_name, copy.deepcopy(lookup_config))
+        for name in lookup_names:
+            lookup_config = doc["lookups"][name]
+            lookup = Lookup(name, copy.deepcopy(lookup_config))
             for option_config in lookup_config["options"]:
                 option = Option(lookup, copy.deepcopy(option_config))
                 if option.regex.pattern in unused_options:
