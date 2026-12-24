@@ -223,13 +223,13 @@ def crawl_person(
         if email.startswith("https://"):
             person.add("website", email)
         else:
-            for email in email.split("; "):
-                email = email.replace(" ", "").strip()
+            for email_part in email.split("; "):
+                email_part = email_part.replace(" ", "").strip()
                 # Silence warnings about broken emails, there are too many
                 # TODO: Clean this up, see https://github.com/opensanctions/opensanctions/issues/1896
-                email_clean = registry.email.clean(email)
+                email_clean = registry.email.clean(email_part)
                 if email_clean is not None:
-                    person.add("email", email)
+                    person.add("email", email_part)
 
     position = h.make_position(context, name=position_name, country="sg")
     categorisation = categorise(context, position, default_is_pep=pep_status)

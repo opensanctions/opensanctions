@@ -7,7 +7,6 @@ from zavod import helpers as h
 from zavod.extract import zyte_api
 from zavod.stateful.review import assert_all_accepted
 
-
 REGEX_PASSPORT = re.compile(r"^[A-Z0-9-]{6,20}$")
 PASSPORT_LABELS = {"passport", "numero de passeport", "número de pasaporte"}
 ADDRESS_SPLITS = [
@@ -116,8 +115,8 @@ def crawl_row(context: Context, data: dict[str, str], key: str, checksum: str) -
         entity.add("idNumber", ids)
 
     if entity.schema.is_a("LegalEntity"):
-        address = data.pop("EntityAddress", None)
-        for address in h.multi_split(address, ADDRESS_SPLITS):
+        addresses = data.pop("EntityAddress", None)
+        for address in h.multi_split(addresses, ADDRESS_SPLITS):
             address = address.rstrip(",")
             entity.add("address", address)
         parse_aliases(names, data.pop("EntityAlias", None))

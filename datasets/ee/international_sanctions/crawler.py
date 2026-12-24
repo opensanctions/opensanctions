@@ -79,7 +79,7 @@ def crawl_item_rus(context: Context, source_url: str, raw_name: str) -> None:
         name = parts[0].strip()
         alias = parts[1].rstrip(")") if len(parts) > 1 else ""
     else:
-        context.log.warning("Could not parse name", raw_name)
+        context.log.warning(f"Could not parse name: {raw_name}")
 
     entity = context.make("Person")
     entity.id = context.make_id(name)

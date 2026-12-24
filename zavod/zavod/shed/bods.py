@@ -126,7 +126,7 @@ def parse_statement(context: Context, data: dict[str, Any]) -> None:
             proxy.add("endDate", inter.pop("endDate", None))
 
     else:
-        context.log.warn("Unknown statement type", statement_type)
+        context.log.warn(f"Unknown statement type: {statement_type}")
 
     for addr in data.pop("addresses", []):
         proxy.add("address", addr.pop("address"))

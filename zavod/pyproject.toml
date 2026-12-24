@@ -110,8 +110,6 @@ extend-select = ["E4", "E7", "F", "UP"]
 # the code is clean.
 ignore = [
     "B005",    # strip-with-duplicate-characters
-    "B020",    # loop-variable-overrides-iterator
-    "B023",    # function-uses-loop-variable
     "BLE001",  # catch-exception-or-base-exception
     "C401",    # unnecessary-generator-set
     "C402",    # unnecessary-generator-dict
@@ -131,8 +129,6 @@ ignore = [
     "PERF402", # manual-list-copy
     "PIE810",  # multiple-starts-ends-with
     "PLC0414", # useless-import-alias
-    "PLE1205", # logging-too-many-arguments
-    "PLR1704", # redefined-parameter-from-local
     "PLW0127", # self-assigning-variable
     "PLW1508", # invalid-envvar-default
     "PLW1510", # subprocess-run-without-check
