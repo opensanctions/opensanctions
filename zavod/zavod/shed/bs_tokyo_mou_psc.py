@@ -14,11 +14,13 @@ This module is shared between two MoU crawlers:
 """
 
 import re
+
 from lxml import html
 from rigour.text import is_nullword
 from urllib3 import Retry
 
-from zavod import Context, helpers as h
+from zavod import Context
+from zavod import helpers as h
 
 
 def make_search_data(page: int, search_data: dict[str, str]) -> dict[str, str]:
@@ -218,6 +220,9 @@ def crawl_psc_records(
             context.log.warn("Not enough shipuids found, double check the logic.")
         for shipuid in shipuids:
             crawl_vessel_page(context, str(shipuid), headers, getships_url)
+        # Commit the cache after each listing page, so the database transaction
+        # doesn't stay open for the whole crawl.
+        context.flush()
         # Extract total pages
         total_pages = parse_total_pages(doc)
         assert total_pages is not None, "Failed to parse total pages"
