@@ -1,6 +1,5 @@
-name: de_abgeordnetenwatch
 title: "German Legislators from AbgeordnetenWatch"
-url: https://www.abgeordnetenwatch.de
+url: https://www.abgeordnetenwatch.de/api
 entry_point: crawler
 prefix: de-aw
 coverage:
@@ -14,8 +13,6 @@ description: |
   Members of the German national legislature (The Bundestag)
   and state legislatures (Landtag) and the positions they occupy
   in the legislature, provided by the [Abgeordenetenwatch API](https://www.abgeordnetenwatch.de/api).
-
-  Data released under CC0 1.0 license.
 tags:
   - list.pep
 publisher:
@@ -27,7 +24,8 @@ publisher:
     investigative research and support their demands towards politics for more
     transparency.
   country: de
-  url: https://www.abgeordnetenwatch.de/ueber-uns/impressum
+  url: https://www.abgeordnetenwatch.de
+# The source publishes the data under the CC0 1.0 licence.
 data:
   url: "https://api.abgeordnetenwatch.de/api/v2/candidacies-mandates?type=mandate"
   format: JSON
