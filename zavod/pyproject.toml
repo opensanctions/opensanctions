@@ -110,6 +110,7 @@ extend-select = [
     "E7",
     "F",
     "UP",
+    "DTZ006", # call-datetime-fromtimestamp
     "LOG004", # logging-exception-outside-except-handler
     "PGH004", # blanket-noqa
     "RUF043", # pytest-raises-ambiguous-pattern
