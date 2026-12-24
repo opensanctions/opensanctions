@@ -100,6 +100,8 @@ and use `LIMIT`. Useful tables:
 - `resolver`: deduplication judgements (`source`, `target`, `judgement`, `user`,
   `deleted_at`). Shows why an entity was merged with another one or got a new ID.
   Filter on `source` or `target`.
+  Write `"user"` with double quotes: in Postgres, a bare `user` is the current
+  database user.
 - `review` and `review_entity`: the extraction reviews of `zavod.stateful.review`.
   Show which reviews are not accepted, what was extracted, and which entities come
   from a review. Filter on `dataset`.
