@@ -1,37 +1,33 @@
-title: Germany Members of the Bundestag and State Parliaments
-url: https://www.abgeordnetenwatch.de/api
-entry_point: crawler.py
+name: de_abgeordnetenwatch
+title: "German Legislators from AbgeordnetenWatch"
+url: https://www.abgeordnetenwatch.de
+entry_point: crawler
 prefix: de-aw
 coverage:
   frequency: daily
   start: 2023-08-24
 load_statements: true
-summary: >-
-  Federal and state legislators, as recorded by the watchdog site abgeordnetenwatch.de
+summary: >
+  Members of the German national legislature (The Bundestag)
+  and state legislatures (Landtag).
 description: |
-  Current members of the German Bundestag, the federal parliament, and of the
-  parliaments of Germany's sixteen states. The Bundestag passes federal laws, approves
-  the federal budget and elects the Chancellor. The state parliaments pass laws in the
-  areas that the constitution leaves to the states, such as education and policing, and
-  elect the heads of the state governments. Most are called Landtag. In Berlin the
-  parliament is the Abgeordnetenhaus, and in Bremen and Hamburg it is the Bürgerschaft.
+  Members of the German national legislature (The Bundestag)
+  and state legislatures (Landtag) and the positions they occupy
+  in the legislature, provided by the [Abgeordenetenwatch API](https://www.abgeordnetenwatch.de/api).
 
-  The data is compiled by a non-governmental organization, not by the parliaments.
-  German members of the European Parliament and members who have left office are not
-  included.
+  Data released under CC0 1.0 license.
 tags:
   - list.pep
 publisher:
   name: Parlamentwatch e.V.
   official: false
   description: |
-    Parlamentwatch is a registered association in Germany that runs the website
-    abgeordnetenwatch.de ("member of parliament watch"). The public can use the site to
-    look up elected representatives and ask them questions. The association also
-    publishes investigative research and campaigns for more transparency in politics.
+    On abgeordnetenwatch.de (which translates as “member of parliament watch”)
+    users can find all politicial representatives and ask them questions, read
+    investigative research and support their demands towards politics for more
+    transparency.
   country: de
-  url: https://www.abgeordnetenwatch.de
-# The source publishes the data under the CC0 1.0 licence.
+  url: https://www.abgeordnetenwatch.de/ueber-uns/impressum
 data:
   url: "https://api.abgeordnetenwatch.de/api/v2/candidacies-mandates?type=mandate"
   format: JSON
