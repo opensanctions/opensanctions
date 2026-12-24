@@ -19,6 +19,7 @@ from typing import get_args
 import click
 import requests
 from rigour.ids.imo import IMO
+
 from zavod.shed.ojeu.cellar import cli_client
 from zavod.stateful.programs import Measure, get_program_by_key
 
@@ -74,10 +75,16 @@ NUMBER_COLUMNS = ("innCode", "ogrnCode", "kppCode", "okpoCode")
 NAME_FRAGMENT_RE = re.compile(r"^(?:Ltd|Limited|LLC|JSC|Inc|Co)\.?$", re.IGNORECASE)
 # Printed labels in notes whose values have a column of their own.
 NOTES_LABELS = {
-    "fatherName": re.compile(r"\b(?:Father[’']?s name|Name of father)\s*:", re.I),
-    "motherName": re.compile(r"\b(?:Mother[’']?s name|Name of mother)\s*:", re.I),
-    "appearance": re.compile(r"\bPhysical description\s*:", re.I),
-    "related": re.compile(r"\bAssociated (?:entit|individual|person)\w*\s*:", re.I),
+    "fatherName": re.compile(
+        r"\b(?:Father[’']?s name|Name of father)\s*:", re.IGNORECASE
+    ),
+    "motherName": re.compile(
+        r"\b(?:Mother[’']?s name|Name of mother)\s*:", re.IGNORECASE
+    ),
+    "appearance": re.compile(r"\bPhysical description\s*:", re.IGNORECASE),
+    "related": re.compile(
+        r"\bAssociated (?:entit|individual|person)\w*\s*:", re.IGNORECASE
+    ),
 }
 # Columns whose values the source often lists with "; ", which separates them.
 LISTED_COLUMNS = (

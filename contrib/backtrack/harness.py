@@ -21,10 +21,10 @@ from tempfile import TemporaryDirectory
 
 from nomenklatura.db import Session, get_engine, make_session
 from sqlalchemy import select
-from zavod.stateful.model import observation_table
-from zavod.stateful.observations import observe
 
 from zavod import settings
+from zavod.stateful.model import observation_table
+from zavod.stateful.observations import observe
 
 
 def iter_versions(dataset: str, resource: str) -> Iterator[tuple[datetime, Path]]:
@@ -53,7 +53,7 @@ def iter_versions(dataset: str, resource: str) -> Iterator[tuple[datetime, Path]
                 shutil.copyfileobj(src, dst)
             stamp, _ = member.name.split("-", 1)
             # Naive UTC, like settings.RUN_TIME and the observation columns.
-            yield datetime.strptime(stamp, "%Y%m%d%H%M%S"), path  # noqa: DTZ007
+            yield datetime.strptime(stamp, "%Y%m%d%H%M%S"), path
             path.unlink()
 
 

@@ -87,8 +87,7 @@ def fetch_bulk(context: Context, name: str, url: str) -> Path:
                 if total is None:
                     total = int(res.headers["Content-Length"])
                 with open(partial, "ab") as fh:
-                    for chunk in res.iter_content(chunk_size=1 << 20):
-                        fh.write(chunk)
+                    fh.writelines(res.iter_content(chunk_size=1 << 20))
         except (req_exc.ChunkedEncodingError, req_exc.ConnectionError) as exc:
             size = partial.stat().st_size if partial.exists() else 0
             context.log.info(
@@ -398,13 +397,13 @@ EX21_MISSING_CACHE_DAYS = 30
 # The SEC throttles sustained crawling well below its published request limit.
 SEC_MIN_INTERVAL = 1.0
 EX21_ROW = re.compile(r"^\s*21(\.\d+)?\b")
-SUBSIDIARY_RE = re.compile(r"subsidiar", re.I)
-NAME_HEAD = re.compile(r"\b(name|subsidiar|entity|entities)", re.I)
+SUBSIDIARY_RE = re.compile(r"subsidiar", re.IGNORECASE)
+NAME_HEAD = re.compile(r"\b(name|subsidiar|entity|entities)", re.IGNORECASE)
 JUR_HEAD = re.compile(
     r"(jurisdiction|incorporat|organi[sz]|state|country|domicile|formation|laws of|location)",
-    re.I,
+    re.IGNORECASE,
 )
-PCT_HEAD = re.compile(r"(%|percent|owner|interest|held)", re.I)
+PCT_HEAD = re.compile(r"(%|percent|owner|interest|held)", re.IGNORECASE)
 PCT_CELL = re.compile(r"^(\d{1,3}(?:\.\d+)?)\s*%")
 # A share without the percent sign, in a column headed "% held".
 PCT_BARE = re.compile(r"^(\d{1,3}(?:\.\d+)?)$")
@@ -412,13 +411,13 @@ FOOTNOTE = re.compile(r"(?:\s*(?:\*|\(\d{1,2}\)|\(\w\)|\d\)))+\s*$")
 ENUM_CELL = re.compile(r"^(\(?\d{1,4}[.)]?|\(?[a-zA-Z][.)]|[●•·▪\-–*+†‡]+)$")
 JUR_PREFIX = re.compile(
     r"^(an?\s+|the\s+)?((state|commonwealth|province|republic|kingdom)\s+of\s+)?",
-    re.I,
+    re.IGNORECASE,
 )
 # "incorporated on June 23, 1994 in TX", "a corporation of Delaware"
 JUR_PHRASE = re.compile(
     r"\b(?:incorporated|organized|formed|chartered)\b.*?\bin\s+(?:the\s+)?(.+?)"
     r"(?:\s+and\b.*)?$|\b(?:corporation|company|partnership)\s+of\s+(.+)$",
-    re.I,
+    re.IGNORECASE,
 )
 # Separators between a name and its jurisdiction within a single cell.
 NAME_PLACE_SEP = re.compile(r"\s*\(|,\s+|\s+[-–]\s+")
@@ -426,13 +425,13 @@ JUR_SUFFIX = re.compile(
     r"\s+(limited liability company|limited partnership|general partnership|"
     r"corporation|partnership|company|statutory trust|business trust|trust|"
     r"limited|llc|lp|corp\.?|inc\.?)\b.*$",
-    re.I,
+    re.IGNORECASE,
 )
 TRAILING_PAREN = re.compile(r"^(.*\S)\s*\(([^()]+)\)\s*$")
-OWNED_TAIL = re.compile(r",?\s+an?\s+[\d.]+\s*%[- ]?owned\b.*$", re.I)
+OWNED_TAIL = re.compile(r",?\s+an?\s+[\d.]+\s*%[- ]?owned\b.*$", re.IGNORECASE)
 # The cover page of a Form 10-K, which some filers link to in place of its EX-21.
 ANNUAL_REPORT_COVER = re.compile(
-    r"annual\s+report\s+pursuant\s+to\s+section\s+13\s+or\s+15\s*\(d\)", re.I
+    r"annual\s+report\s+pursuant\s+to\s+section\s+13\s+or\s+15\s*\(d\)", re.IGNORECASE
 )
 # Elements that start a new line within a table cell.
 LINE_TAGS = {"p", "div", "br", "li", "h1", "h2", "h3", "h4", "h5", "h6"}
@@ -445,7 +444,7 @@ NAME_MARK = re.compile(
     r"^\(?\s*("
     + "|".join(re.escape(m) for m in sorted(NAME_MARKERS, key=len, reverse=True))
     + r")(?![\w/])[\s:]*",
-    re.I,
+    re.IGNORECASE,
 )
 # Rejected rows that are sentences, e.g. notes on ownership below the table.
 PROSE = re.compile(r"\b(is|are|was|were|has|have|our|we)\b")

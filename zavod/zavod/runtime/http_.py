@@ -1,8 +1,8 @@
 import warnings
-from typing import Any
-from collections.abc import Mapping, Iterable
+from collections.abc import Iterable, Mapping
 from functools import partial
 from pathlib import Path
+from typing import Any
 
 from banal import hash_data
 from requests import Session
@@ -113,6 +113,5 @@ def fetch_file(
     ) as res:
         res.raise_for_status()
         with open(out_path, "wb") as fh:
-            for chunk in res.iter_content(chunk_size=8192 * 10):
-                fh.write(chunk)
+            fh.writelines(res.iter_content(chunk_size=8192 * 10))
     return out_path

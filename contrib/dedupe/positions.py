@@ -1,23 +1,25 @@
 import re
 import sys
-from pathlib import Path
-from typing import Dict, Set, Optional
 from collections import defaultdict
 from itertools import combinations
+from pathlib import Path
+
+from nomenklatura.db import make_session
 from nomenklatura.matching.compat import clean_name_ascii
 from nomenklatura.stream import StreamEntity
-from nomenklatura.db import make_session
 from rigour.text.distance import levenshtein_similarity
 
-from zavod.meta import Dataset
-from zavod.integration import get_resolver
-from zavod.store import get_view, clear_store
 from zavod.cli import _load_datasets
+from zavod.integration import get_resolver
+from zavod.meta import Dataset
+from zavod.store import clear_store, get_view
 
-STOPWORDS = re.compile(r"[\W](of|and|&|for|in|the|a|an|at|on|by|with|from)[\W$]", re.U)
+STOPWORDS = re.compile(
+    r"[\W](of|and|&|for|in|the|a|an|at|on|by|with|from)[\W$]", re.UNICODE
+)
 
 
-def norm_name(name: str) -> Optional[str]:
+def norm_name(name: str) -> str | None:
     # name = name.lower()
     cleaned = clean_name_ascii(name)
     if cleaned is None:
@@ -36,7 +38,7 @@ def crossref_positions(dataset: Dataset) -> None:
     with make_session() as session:
         resolver = get_resolver(session)
         resolver.prune()
-        countries: Dict[str, Dict[str, Set[StreamEntity]]] = defaultdict(
+        countries: dict[str, dict[str, set[StreamEntity]]] = defaultdict(
             lambda: defaultdict(set)
         )
 

@@ -70,7 +70,7 @@ SANCTION_FEATURES = {
     "Additional Program Tags -": "program",
     "HKAA Section 6 Information:": "summary",
     "Secondary sanctions risk:": "summary",
-    "Transactions Prohibited For Persons Owned or Controlled By U.S. Financial Institutions:": "summary",  # noqa
+    "Transactions Prohibited For Persons Owned or Controlled By U.S. Financial Institutions:": "summary",
     "IFCA Determination -": "summary",
     "PEESA Information:": "summary",
     "PAIPA Section 2 Information:": "summary",  # e.g. "BLOCKING OF PROPERTY (entity). ..."

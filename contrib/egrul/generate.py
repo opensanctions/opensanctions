@@ -1,44 +1,43 @@
+import os
+import tempfile
 from collections import defaultdict
+from collections.abc import Generator, Iterable
+from dataclasses import dataclass
 from datetime import date, datetime
 from functools import reduce
-import os
 from pathlib import Path
-import tempfile
-from collections.abc import Generator, Iterable
 from zipfile import ZipFile
-from dataclasses import dataclass
 
 import numpy as np
 import pandas
+from egrul_xml import parse_xml
+from google.cloud.storage import Client  # type: ignore
+from parse_context import ParseContext
 from pyspark import StorageLevel
 from pyspark.sql import Column, SparkSession, Window
 from pyspark.sql.dataframe import DataFrame
-from pyspark.sql.types import DateType, StructField, StructType
 from pyspark.sql.functions import (
     array_distinct,
     array_sort,
+    coalesce,
+    col,
     collect_list,
     concat,
     concat_ws,
     date_sub,
+    explode,
+    explode_outer,
     lit,
-    max as spark_max,
-    min as spark_min,
     row_number,
     transform,
     when,
-    col,
-    coalesce,
-    explode_outer,
-    explode,
 )
-from google.cloud.storage import Client  # type: ignore
-
-from egrul_xml import parse_xml
-from parse_context import ParseContext
+from pyspark.sql.functions import max as spark_max
+from pyspark.sql.functions import min as spark_min
+from pyspark.sql.types import DateType, StructField, StructType
 from schema import company_record_schema
-from zavod import Context, settings
-from zavod import Dataset
+
+from zavod import Context, Dataset, settings
 from zavod.runtime.manifest import Manifest
 
 LOCAL_BUCKET_CACHE_DIR = Path(
@@ -641,7 +640,6 @@ def write_companies_df_to_csv(df: DataFrame, path_prefix: Path) -> None:
     ).select("directorship.*")
     # Keep directors around for later before we drop it from the directorships table
     directors_df = directorships_df.select("director.*")
-    #
     directorships_df = directorships_df.withColumn(
         "director_id", col("director.id")
     ).drop("director")

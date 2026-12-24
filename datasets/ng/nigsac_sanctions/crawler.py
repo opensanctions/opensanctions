@@ -27,9 +27,7 @@ def parse_page(context: Context, url: str) -> dict[str, str | None]:
     for dt in doc.findall(".//dt"):
         key = slugify(h.element_text(dt))
         next = dt.getnext()
-        if next is None:
-            value = None
-        elif next.tag == "dt":
+        if next is None or next.tag == "dt":
             value = None
         elif next.tag == "dd":
             value = h.element_text(next) or None

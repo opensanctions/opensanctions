@@ -1,7 +1,5 @@
 import orjson
-
 from followthemoney import model
-from followthemoney.types import registry
 
 
 def check_id_lengths():

@@ -1,7 +1,8 @@
-from typing import Any
 import re
-from lxml import html
 from time import sleep
+from typing import Any
+
+from lxml import html
 
 from zavod import Context
 from zavod import helpers as h
@@ -140,7 +141,7 @@ def crawl_page(
     assert response is not None
     _, raw_payload = response.split("(", 1)
     raw_payload = raw_payload.strip("()")
-    matches = re.search(r"'result':'(.*)'", raw_payload, re.M | re.S)
+    matches = re.search(r"'result':'(.*)'", raw_payload, re.MULTILINE | re.DOTALL)
     assert matches is not None, raw_payload
 
     # The DevExpress callback wraps the HTML in a JSON-style escaped string

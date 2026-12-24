@@ -1,21 +1,22 @@
 from collections.abc import Generator, Iterator, Sequence
 from datetime import datetime
 from typing import Any
+
 from datapatch import Lookup
 from normality import slugify_text, stringify
+from openpyxl.worksheet.worksheet import Worksheet
+from python_calamine import CalamineSheet
 from rigour.time import datetime_iso
 from xlrd import (
+    XL_CELL_BLANK,
     XL_CELL_DATE,
     XL_CELL_EMPTY,
     XL_CELL_ERROR,
-    XL_CELL_BLANK,
     XL_CELL_NUMBER,
 )
 from xlrd.book import Book
 from xlrd.sheet import Cell, Sheet
 from xlrd.xldate import xldate_as_datetime
-from openpyxl.worksheet.worksheet import Worksheet
-from python_calamine import CalamineSheet
 
 from zavod.context import Context
 
@@ -47,7 +48,7 @@ def convert_excel_cell(book: Book, cell: Cell) -> str | None:
         return str(cell.value)
 
 
-def convert_excel_date(value: str | int | float | None) -> str | None:
+def convert_excel_date(value: str | float | None) -> str | None:
     """Convert an Excel date to a string.
 
     Args:

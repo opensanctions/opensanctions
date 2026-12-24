@@ -180,9 +180,11 @@ def parse_entry(context: Context, entry: Element) -> None:
             if "low quality" in lremark or "lo quality" in lremark:
                 is_weak = True
                 remark = None
-            elif "ood quality" in lremark or "god quality" in lremark:
-                remark = None
-            elif "high quality" in lremark:
+            elif (
+                "ood quality" in lremark
+                or "god quality" in lremark
+                or "high quality" in lremark
+            ):
                 remark = None
             elif "quality" in lremark:
                 context.log.warning("Unknown quality", remark=remark)

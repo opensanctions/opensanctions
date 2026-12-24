@@ -10,19 +10,20 @@
 #     - Non-person names that might match a person first/last name should usually be added as alias
 #       rather than a primary name.
 
-import io
 import csv
+import io
 import time
+from collections.abc import Generator
 from datetime import date
 from pathlib import Path
 from typing import Any
-from collections.abc import Generator
-from zipfile import ZipFile
 from urllib.parse import urljoin
-from rigour.mime.types import ZIP
-from rigour.text import is_nullword
+from zipfile import ZipFile
+
 from followthemoney import model
 from followthemoney.exc import InvalidData
+from rigour.mime.types import ZIP
+from rigour.text import is_nullword
 
 from zavod import Context
 from zavod import helpers as h
@@ -277,8 +278,7 @@ def crawl(context: Context) -> None:
         # records.
         npi = row.pop("NPI")
         if npi is not None and len(npi):
-            if npi.endswith(".0"):
-                npi = npi[:-2]
+            npi = npi.removesuffix(".0")
             entity.add("npiCode", npi)
 
         name = h.make_name(

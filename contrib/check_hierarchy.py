@@ -1,9 +1,9 @@
-import click
 import logging
 from pathlib import Path
-from typing import Set
 
-from zavod.logs import get_logger, configure_logging
+import click
+
+from zavod.logs import configure_logging, get_logger
 from zavod.meta import Dataset, load_directory_catalog
 
 log = get_logger("check_hierarchy")
@@ -17,8 +17,8 @@ def main(datasets_path: Path | None):
     configure_logging(level=logging.INFO)
     catalog = load_directory_catalog(datasets_path)
 
-    collections: Set[Dataset] = set()
-    children: Set[Dataset] = set()
+    collections: set[Dataset] = set()
+    children: set[Dataset] = set()
     for dataset in catalog.datasets:
         if not len(dataset.model.children) and dataset.model.entry_point is None:
             log.warn(

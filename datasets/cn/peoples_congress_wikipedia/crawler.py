@@ -1,16 +1,17 @@
+import re
 from collections import defaultdict
+from collections.abc import Generator
 from dataclasses import dataclass
 from typing import cast
-from collections.abc import Generator
-from normality import squash_spaces
+
 from lxml.html import HtmlElement
-import re
+from normality import squash_spaces
 
-from zavod import Context, helpers as h
-from zavod.stateful.positions import categorise
+from zavod import Context
+from zavod import helpers as h
 from zavod.shed.trans import apply_translit_full_name
+from zavod.stateful.positions import categorise
 from zavod.util import LangText
-
 
 REGEX_DELEGATION_HEADING = re.compile(r"(\w+)（\d+名）$")
 REGEX_BRACKETS = re.compile(r"\[.*?\]")
@@ -25,9 +26,7 @@ REGEX_STRIP_NOTE = re.compile(r"\[註 \d+\]")
 SKIP_SUBHEADERS = {
     "中央提名",
     "四川省提名",
-    "中央提名",
     "西藏自治区提名",
-    "中央提名",
     "陕西省提名",
     "江苏省提名",
 }

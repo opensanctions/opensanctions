@@ -14,11 +14,12 @@ Archive semantics this module encodes:
 """
 
 import json
+from collections.abc import Generator
 from dataclasses import dataclass
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from functools import lru_cache
 from itertools import islice
-from typing import TYPE_CHECKING, Any, Generator
+from typing import TYPE_CHECKING, Any
 
 from . import session
 
@@ -65,7 +66,7 @@ def version_timestamp(version_id: str) -> datetime | None:
     """Parse the run timestamp encoded in a version ID like `20260709103756-gpp`."""
     try:
         stamp = version_id.split("-", 1)[0]
-        return datetime.strptime(stamp, "%Y%m%d%H%M%S").replace(tzinfo=timezone.utc)
+        return datetime.strptime(stamp, "%Y%m%d%H%M%S").replace(tzinfo=UTC)
     except ValueError:
         return None
 
