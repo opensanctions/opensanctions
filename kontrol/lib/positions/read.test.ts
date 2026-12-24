@@ -2,7 +2,7 @@ import { sql } from 'kysely'
 import { expect, test } from 'vitest'
 import { getZavodDb } from '../core/zavod.ts'
 import { db, makePosition } from '../../test/fixtures.ts'
-import { listPositions, getPositionFacets } from './read.ts'
+import { listPositions, countPositionFacets } from './read.ts'
 import { PositionListQuery } from './schemas.ts'
 
 async function list(query: Record<string, string | undefined> = {}) {
@@ -46,6 +46,18 @@ test.for([
 
   expect(page.positions.map((position) => position.entity_id).sort()).toEqual([...found].sort())
   expect(page.total).toBe(found.length)
+})
+
+test.for([
+  { id: 'the whole list takes its total from them', query: {}, total: 7 },
+  { id: 'a narrowed list counts its own matches', query: { dataset: 'dk_pep' }, total: 1 },
+])('a list given facets: $id', async ({ query, total }) => {
+  await makePosition('pos-1')
+  const facets = { datasets: [], countries: [], topics: [], is_pep: { true: 4, false: 2, null: 1 } }
+
+  const page = await listPositions(await getZavodDb('position'), PositionListQuery.parse(query), facets)
+
+  expect(page.total).toBe(total)
 })
 
 test.for([
@@ -106,7 +118,7 @@ test('the facets count positions as they are now', async () => {
   await makePosition('Q1', { countries: ['fr'], dataset: 'wd_peps', is_pep: null, superseded: true })
   await makePosition('pos-2', { countries: ['de'], is_pep: null })
 
-  expect(await getPositionFacets(await getZavodDb('position'))).toEqual({
+  expect(await countPositionFacets(await getZavodDb('position'))).toEqual({
     datasets: [
       { value: 'dk_pep', count: 1 },
       { value: 'wd_peps', count: 1 },
