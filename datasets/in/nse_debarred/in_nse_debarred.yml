@@ -191,6 +191,8 @@ lookups:
       # cannot resolve to a public URL, so drop them.
       - contains: C:\\Users
         value: null
+      - contains: D:\SEBI ORDER and Morning activity
+        value: null
   type.identifier:
     options:
       - match: NA
