@@ -106,6 +106,7 @@ exclude = ["zavod/tests"]
 # Without `select`, ruff enforces its default rules. These rules are added
 # because the defaults do not contain all of them.
 extend-select = [
+    "B034", # re-sub-positional-arguments
     "E4",
     "E7",
     "F",
