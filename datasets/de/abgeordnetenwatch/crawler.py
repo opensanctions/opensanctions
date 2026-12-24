@@ -1,82 +1,95 @@
+import re
 from typing import Any
+from urllib.parse import urljoin
 
 from rigour.ids.wikidata import is_qid
-from zavod.stateful.positions import categorise
 
 from zavod import Context, Entity
 from zavod import helpers as h
-from zavod.extract import zyte_api
+from zavod.stateful.positions import categorise
 
-CACHE_MEDIUM = 7
-CACHE_LONG = 30
+
+def fetch_records(
+    context: Context, endpoint: str, params: dict[str, Any]
+) -> dict[int, dict[str, Any]]:
+    """Fetch all records of an endpoint matching a query, keyed by their ID."""
+    url = urljoin(context.data_url, endpoint)
+    response = context.fetch_json(url, params=params)
+    records = {record["id"]: record for record in response["data"]}
+    total = response["meta"]["result"]["total"]
+    assert len(records) == total, (url, len(records), total)
+    return records
 
 
 def make_position(
-    context: Context, parliamentary_period: dict[str, Any]
+    context: Context,
+    period_record: dict[str, Any],
+    parliaments: dict[int, dict[str, Any]],
 ) -> Entity | None:
-    parliament_detail = zyte_api.fetch_json(
-        context,
-        parliamentary_period["parliament"]["api_url"],
-        cache_days=CACHE_LONG,
-    ).pop("data")
-    parliament_label = parliamentary_period["parliament"]["label"]
-    parliament_label_long = parliament_detail["label_external_long"]
+    parliament_label = period_record["parliament"]["label"]
+    parliament_label_long = parliaments[period_record["parliament"]["id"]][
+        "label_external_long"
+    ]
 
     # Don't get Members of EU-Parlament
     if "EU" in parliament_label:
         return None
 
-    # Create position
     subnational_area = parliament_label if parliament_label != "Bundestag" else None
     return h.make_position(
         context,
         name=f"Member of the {parliament_label_long}",
         country="Germany",
         subnational_area=subnational_area,
+        lang="eng",
     )
 
 
-def crawl_mandate(context: Context, mandate: dict[str, Any]) -> None:
-    politician = mandate.pop("politician")
-    period = mandate.pop("parliament_period")
-    period_detail = zyte_api.fetch_json(
-        context,
-        period["api_url"],
-        cache_days=CACHE_MEDIUM,
-    ).pop("data")
-    position = make_position(context, period_detail)
+def crawl_mandate(
+    context: Context,
+    mandate: dict[str, Any],
+    politician_record: dict[str, Any],
+    period_record: dict[str, Any],
+    parliaments: dict[int, dict[str, Any]],
+) -> None:
+    position = make_position(context, period_record, parliaments)
     if not position:
         return
 
-    politician_url = politician.pop("api_url")
-    context.log.info(f"Getting politician {politician_url}")
-    politician_detail = zyte_api.fetch_json(
-        context,
-        politician_url,
-        cache_days=CACHE_LONG,
-    ).pop("data")
-
     # Person
     person = context.make("Person")
-    wikidata_id = politician_detail.pop("qid_wikidata")
+    wikidata_id = politician_record.pop("qid_wikidata")
     if wikidata_id is not None and is_qid(wikidata_id):
         person.id = wikidata_id
     else:
-        person.id = context.make_id(politician.pop("id"))
+        person.id = context.make_id(politician_record.pop("id"))
 
+    # Bundestag members must be German: Federal Elections Act (BWahlG), § 15(1) no. 1,
+    # https://www.gesetze-im-internet.de/bwahlg/__15.html
+    # State authority in the states can also be held only by Germans: Basic Law,
+    # Art. 20(2) and 28(1), as interpreted in BVerfGE 83, 37 (headnote 4),
+    # https://www.servat.unibe.ch/dfr/bv083037.html
     person.add("citizenship", "de")
     person.add("wikidataId", wikidata_id)
-    person.add("birthDate", politician_detail.pop("year_of_birth"))
+    person.add("birthDate", politician_record.pop("year_of_birth"))
     h.apply_name(
         person,
-        full=politician_detail.pop("label"),
-        first_name=politician_detail.pop("first_name"),
-        last_name=politician_detail.pop("last_name"),
-        maiden_name=politician_detail.pop("birth_name"),
+        full=politician_record.pop("label"),
+        first_name=politician_record.pop("first_name"),
+        last_name=politician_record.pop("last_name"),
+        maiden_name=politician_record.pop("birth_name"),
     )
-    person.add("political", politician_detail["party"]["label"])
-    person.add("sourceUrl", politician_detail.pop("abgeordnetenwatch_url"))
-    person.add("education", politician_detail.pop("education"))
+    person.add("political", politician_record["party"]["label"])
+    person.add("gender", politician_record.pop("sex"))
+    # The API gives profile links on its own host, where they return HTTP 404.
+    profile_url = politician_record.pop("abgeordnetenwatch_url")
+    person.add(
+        "sourceUrl",
+        profile_url.replace(
+            "https://api.abgeordnetenwatch.de/", "https://www.abgeordnetenwatch.de/"
+        ),
+    )
+    person.add("education", politician_record.pop("education"))
 
     # Occupancy
     categorisation = categorise(context, position)
@@ -86,13 +99,24 @@ def crawl_mandate(context: Context, mandate: dict[str, Any]) -> None:
         context,
         person,
         position,
-        period_start=period_detail["start_date_period"],
+        period_start=period_record["start_date_period"],
         start_date=mandate.pop("start_date"),
-        period_end=period_detail["end_date_period"],
+        period_end=period_record["end_date_period"],
         end_date=mandate.pop("end_date"),
         categorisation=categorisation,
     )
+    electoral_data = mandate.pop("electoral_data")
+    constituency = electoral_data.pop("constituency")
+    # The API leaves this key out for some mandates.
+    memberships = mandate.pop("fraction_membership", [])
     if occupancy:
+        # "SPD (Bundestag 2025 - 2029)" -> "SPD": strip the final parenthesised period
+        if constituency is not None:
+            label = re.sub(r" \([^()]+\)$", "", constituency["label"])
+            occupancy.add("constituency", label)
+        for membership in memberships:
+            label = re.sub(r" \([^()]+\)$", "", membership["fraction"]["label"])
+            occupancy.add("politicalGroup", label)
         context.emit(person)
         context.emit(position)
         context.emit(occupancy)
@@ -109,20 +133,32 @@ def crawl_mandate(context: Context, mandate: dict[str, Any]) -> None:
             "id_external_administration_description",
             "type",
             "info",
-            "electoral_data",
-            "fraction_membership",
+            "politician",
+            "parliament_period",
+        ],
+    )
+    context.audit_data(
+        electoral_data,
+        ignore=[
+            "id",
+            "entity_type",
+            "label",
+            "electoral_list",
+            "list_position",
+            "constituency_result",
+            "constituency_result_count",
+            "mandate_won",
         ],
     )
 
     # Audit
     context.audit_data(
-        politician_detail,
+        politician_record,
         ignore=[
             "id",
             "entity_type",
             "label",
             "api_url",
-            "sex",
             "party",
             "party_past",
             "residence",
@@ -136,18 +172,46 @@ def crawl_mandate(context: Context, mandate: dict[str, Any]) -> None:
 
 
 def crawl(context: Context) -> None:
-    # Fetch the source data URL specified in the metadata to a local path:
+    parliaments = fetch_records(context, "parliaments", {"range_end": 1000})
+    periods = fetch_records(
+        context,
+        "parliament-periods",
+        {"type": "legislature", "range_end": 1000},
+    )
+
     total_mandates = None
     range_start = 0
-    page_size = 100  # consider updating flush rate when changing this
+    # The API allows 30 requests per minute. Pages of this size, with one politicians
+    # request each, keep the whole crawl below that.
+    page_size = 500
 
     while total_mandates is None or range_start < total_mandates:
         context.log.info(f"Get {page_size} mandates from {range_start}")
         # range_end really seems to mean "page size"
-        url = f"{context.data_url}&range_start={range_start}&range_end={page_size}"
-        api_response = zyte_api.fetch_json(context, url)
-        total_mandates = api_response["meta"]["result"]["total"]
-        for mandate in api_response.get("data"):
-            crawl_mandate(context, mandate)
+        response = context.fetch_json(
+            context.data_url,
+            params={"range_start": range_start, "range_end": page_size},
+        )
+        total_mandates = response["meta"]["result"]["total"]
+        mandates = response["data"]
+        politician_ids = {mandate["politician"]["id"] for mandate in mandates}
+        politicians = fetch_records(
+            context,
+            "politicians",
+            {
+                "id[in]": f"[{','.join(map(str, sorted(politician_ids)))}]",
+                "range_end": page_size,
+            },
+        )
+        for mandate in mandates:
+            crawl_mandate(
+                context,
+                mandate,
+                # Copied because crawl_mandate consumes the record, and a politician can
+                # hold several mandates.
+                dict(politicians[mandate["politician"]["id"]]),
+                periods[mandate["parliament_period"]["id"]],
+                parliaments,
+            )
         range_start += page_size
         context.flush()
