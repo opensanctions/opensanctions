@@ -39,45 +39,31 @@ assertions:
     schema_entities:
       Company: 200
       Person: 4500
+    # schema_entities counts Things only, and a Sanction is not one, so assert
+    # the Sanction count through a property every Sanction carries.
+    entities_with_prop:
+      Sanction:
+        entity: 5000
   max:
     schema_entities:
       Company: 400
       Person: 6000
+    entities_with_prop:
+      Sanction:
+        entity: 8000
 
 lookups:
-  # The CAO column only carries a Pennsylvania county, or an out-of-state marker
-  # with a state code. Records with an empty CAO fall back to the bare state code
-  # "PA", and the out-of-state markers without parentheses leave a bare state code
-  # too. These are real places, so they are allow-listed here rather than dropped.
   type.address:
     options:
-      - match: PA
-        value: PA
-      - match: NJ
-        value: NJ
-      - match: DE
-        value: DE
-      - match: FL
-        value: FL
-      - match: GA
-        value: GA
-      - match: IL
-        value: IL
-      - match: MD
-        value: MD
-      - match: MO
-        value: MO
-      - match: NY
-        value: NY
-      - match: TX
-        value: TX
-      - match: WV
-        value: WV
-      # From "Out of State WVA" and "Out of State -MO".
-      - match: WVA
-        value: WVA
-      - match: -MO
-        value: -MO
+      # NPIs pasted into the CAO column, and an explicit blank.
+      - match:
+          - "1336232297"
+          - "1437362878"
+          - Unknown
+        value: null
+      # Elk County, short enough to trip the address length check.
+      - match: Elk
+        value: Elk
   type.identifier:
     options:
       - match:
