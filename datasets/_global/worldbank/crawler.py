@@ -3,31 +3,28 @@ import re
 from zavod import Context
 from zavod import helpers as h
 
-SPLITS = r"(a\.k\.a\.?|aka|f/k/a|also known as|\(formerly |, also d\.b\.a\.|\(currently (d/b/a)?|d/b/a|\(name change from|, as the successor or assign to)"
+# The word boundaries keep markers from matching inside names, such as "aka" in
+# "MAKAWI".
+SPLITS = re.compile(
+    r"\ba\.k\.a\.?|\baka\b|\bf/k/a\b|\balso known as\b|\(formerly (?:known as )?"
+    r"|, also d\.b\.a\.|\(currently (?:d/b/a)?|\bd/b/a\b|\(name change from\b"
+    r"|, as the successor or assign to\b",
+    re.IGNORECASE,
+)
 
 
 def clean_name(text: str) -> list[str]:
     text = text.replace("M/S", "MS")
-    parts = re.split(SPLITS, text, re.IGNORECASE)
-    names = []
-    keep = True
-    for part in parts:
-        if part is None:
-            continue
-        if keep:
-            names.append(part)
-            keep = False
-        else:
-            keep = True
-
     clean_names = []
-    for name in names:
+    for name in SPLITS.split(text):
         if "*" in name:
             name, _ = name.rsplit("*", 1)
         # name = re.sub(r'\* *\d{1,4}$', '', name)
         name = name.strip(")").strip("(").strip(",")
         name = name.strip()
-        clean_names.append(name)
+        # A name that starts with a marker has no text before it.
+        if name:
+            clean_names.append(name)
     return clean_names
 
 
