@@ -14,21 +14,6 @@ npm run migrate
 npm run account -- create you@example.org admin
 ```
 
-### Starting from gosplan
-
-kontrol continues gosplan's database. `clone` copies a gosplan database into kontrol's and brings it up to kontrol's
-schema; gosplan's is only read.
-
-```sh
-npm run clone -- postgresql://…/gosplan postgresql://localhost/kontrol
-npm run clone -- postgresql://…/gosplan postgresql://localhost/kontrol --replace   # again, later
-```
-
-With `--replace`, everything in the kontrol database is replaced by gosplan's current state, so nothing may have been
-planned in kontrol in between. Accounts are the exception: those kontrol already had keep their roles, secrets and
-disabled flags, and people or jobs added in kontrol are kept. A gosplan API token keeps working as its owner's secret
-until they rotate it.
-
 ## Accounts
 
 Every caller is an account: a **user**, made on first sign-in to read every area, or a **job**, made by an admin.

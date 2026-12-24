@@ -138,70 +138,45 @@ A rollout, per environment, in this order:
   plan data of its own, so nothing is lost. A manual job, `kontrol-test-reset`,
   does it.
 
-## Moving over from gosplan and zavod UI
+## Moved over from gosplan
 
-- `scripts/clone.ts` copies over two Postgres connections, without `pg_dump`,
-  so it runs in the same image as a Cloud Run job inside the VPC:
-  `kontrol-prod-clone`. That job reads gosplan's `DATABASE_URL` secret, granted
-  to kontrol's prod runtime account for as long as the job exists.
-- First rollout of prod: clone, migrate, service. Of test: migrate from empty,
-  sync. Test never gets a copy of prod's plan data.
-- Until the switch, gosplan's sync keeps running on its own database and
-  kontrol's on its clone. People use kontrol for real reviews and positions,
-  which are the same data as zavod UI's, and read planning only: plan data in
-  kontrol is replaced at the switch.
-- The first admin is granted by `node scripts/account.ts grant …`, run once as a
-  job execution.
-- The switch:
-  1. stop gosplan's service and its scheduler;
-  2. execute the clone job with `--replace`;
-  3. check: sign in, save a review, edit a position, record a signal, call
-     `/api/me` with a secret, run the sync;
-  4. replace the path matchers of plan.opensanctions.org and
-     review.opensanctions.org with redirects to kontrol;
-  5. re-point the agents.
-- Going back: start gosplan, restore its path matcher. Its database was only
-  read.
+Done on 2026-12-24, as one cut-over without a period of running both:
 
-## Thrown away after the migration
+- gosplan was stopped, its database dumped to
+  `gs://resolver-backups.opensanctions.org/gosplan/` and copied into kontrol's
+  prod database; plan.opensanctions.org redirects to kontrol under `/plan/`.
+- gosplan's code, workflow, service, jobs, secrets, database and images are
+  deleted, and so is the clone tool that kontrol carried for the move.
+- Migrations `0001` to `0012` stay: they are the start of kontrol's chain.
+- API clients do not follow the redirect with their credentials and the paths
+  moved under `/api/plan/`: each is pointed at kontrol. Tokens are unchanged.
 
-Two weeks after the switch, if nobody went back.
+## Still to move: zavod UI
 
-Deleted:
+Reviews and positions are the same data in zavod's database, so there is
+nothing to copy.
 
-- in `opensanctions`: `ui/`, `build-ui.yml`, `ui-deps-refresh.yml`, the `/ui`
-  dependabot entries, the `ghcr.io/opensanctions/zavod-ui` package;
-- in `operations`: `gosplan/`, `build-gosplan.yml`, `deploy-zavod-ui.yml`,
-  `tf/intranet/gosplan.tf` and `zavod_ui.tf` with their services, jobs,
-  scheduler, runtime accounts, secrets and backends;
-- gosplan's database and user, after a dump to the backup bucket;
-- the 1Password items `gosplan_prod`, `zavod_ui_test` and `zavod_ui_prod`, once
-  their values are in kontrol's;
-- in kontrol: the `kontrol-prod-clone` job and its grant on gosplan's secret,
-  `scripts/clone.ts`, `lib/clone.ts` and its test, the README's "Starting from
-  gosplan".
+- Replace the path matchers of review.opensanctions.org and
+  review.test.opensanctions.org with redirects to kontrol.
+- Then delete, in `opensanctions`: `ui/`, `build-ui.yml`, `ui-deps-refresh.yml`,
+  the `/ui` dependabot entries, the `ghcr.io/opensanctions/zavod-ui` package;
+- in `operations`: `deploy-zavod-ui.yml` and `tf/intranet/zavod_ui.tf` with its
+  services, runtime accounts, secrets and backends;
+- the 1Password items `zavod_ui_test` and `zavod_ui_prod`.
 
-Kept:
-
-- certificates and DNS for plan.opensanctions.org and review.opensanctions.org,
-  which now serve redirects;
-- the url map's default redirect, pointed at kontrol in place of gosplan;
-- `intranet_scheduler`, the intranet subnet and its firewall rules;
-- migrations `0001` to `0012`: they are the start of kontrol's chain;
-- the `opensanctions-ghcr` mirror and the operations deploy App: zavod's
-  `build.yml` and `tf/etl` still use them.
+Kept: the certificates and DNS of the redirecting names, and the
+`opensanctions-ghcr` mirror and the operations deploy App, which zavod's
+`build.yml` and `tf/etl` still use.
 
 ## Sync job
 
 - `kontrol-<env>-sync` runs `node scripts/sync.ts` hourly from Cloud Scheduler,
-  at another minute than gosplan's `23`, and writes as the job account `sync`.
+  and writes as the job account `sync`.
 - It reads the catalogs, the crawler-planning issues and the territory list over
   the public internet, and writes only kontrol's database.
 - A run that overlaps another exits cleanly: the sync holds an advisory lock and
   the second run reports the first. There are no retries; the next hour is the
   retry.
-- Until the switch, gosplan's sync and kontrol's run side by side, each on its
-  own database.
 - The same operation is `POST /api/plan/sync`, for a `plan-editor`.
 
 ## Keeping exposure down
@@ -247,7 +222,6 @@ Added with the deployment:
   has `/readyz/`.
 - Whether test being deployable by everyone with write access is acceptable once
   it reads the test ETL database and holds an OpenAI key.
-- Whether the final dump of gosplan's database is kept indefinitely or expires.
 
 ## Verification
 
