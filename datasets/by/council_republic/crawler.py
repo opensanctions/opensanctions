@@ -5,10 +5,10 @@ from zavod import helpers as h
 from zavod.extract import zyte_api
 from zavod.stateful.positions import PositionCategorisation, categorise
 
-# The biography opens with a "Born ..." sentence carrying the date of birth. The
-# wording varies ("Born ...", "Born on ...", "Born in Minsk June 20, 1962."),
-# so we anchor on the sentence and capture the date-shaped token anywhere within it.
-BORN_DATE = re.compile(r"^Born\b[^\n]*?\b([A-Z][a-z]+ \d{1,2}, \d{4})\b", re.MULTILINE)
+# The biography has a sentence like "Родился 28 января 1965 года в городе Минске."
+BORN_DATE = re.compile(
+    r"^Родил(?:ся|ась)\b[^\n]*?\b(\d{1,2} \w+ \d{4})\b", re.MULTILINE
+)
 
 
 def crawl_member(
@@ -30,7 +30,7 @@ def crawl_member(
 
     person = context.make("Person")
     person.id = context.make_id(name, source_url)
-    person.add("name", name, lang="eng")
+    person.add("name", name, lang="rus")
     person.add("sourceUrl", source_url)
     # Members of the Council of the Republic must be citizens of Belarus (Constitution
     # of the Republic of Belarus, Article 92).
@@ -38,13 +38,13 @@ def crawl_member(
     person.add("citizenship", "by")
 
     paragraphs = [
-        p.strip()
-        for p in h.xpath_strings(detail_page, '//div[@id="biography_info"]//p/text()')
-        if p.strip()
+        text
+        for p in h.xpath_elements(detail_page, '//div[@id="biography_info"]//p')
+        if (text := h.element_text(p))
     ]
     if len(paragraphs) != 0:
         biography = "\n".join(paragraphs)
-        person.add("notes", biography, lang="eng")
+        person.add("notes", biography, lang="rus")
 
         matches = BORN_DATE.findall(biography)
         if len(matches) == 1:
@@ -74,7 +74,7 @@ def crawl(context: Context) -> None:
     context.emit(position)
 
     # sovrep.gov.by times out connections from outside Belarus, so go via Zyte.
-    xpath = '//a[contains(@href, "/senators-en/view/")]/@href'
+    xpath = '//a[@class="senator_item_title"]/@href'
     doc = zyte_api.fetch_html(
         context,
         context.data_url,

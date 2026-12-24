@@ -16,7 +16,7 @@ description: |
   city of Minsk, plus eight appointed by the President — and, together with the House
   of Representatives, hold the country's legislative power, including passing laws and
   approving the budget.
-url: https://sovrep.gov.by/en/senators-en/
+url: https://sovrep.gov.by/ru/senators-ru/
 publisher:
   name: Council of the Republic of the National Assembly of Belarus
   description: >
@@ -26,13 +26,26 @@ publisher:
   country: by
   official: true
 data:
-  url: https://sovrep.gov.by/en/senators-en/
+  url: https://sovrep.gov.by/ru/senators-ru/
   format: HTML
-  lang: eng
+  lang: rus
 
-# Birth dates in the biography are written like "May 12, 1959".
+# Birth dates in the biography are written like "28 января 1965".
 dates:
-  formats: ["%B %d, %Y"]
+  formats: ["%d %B %Y"]
+  months:
+    January: января
+    February: февраля
+    March: марта
+    April: апреля
+    May: мая
+    June: июня
+    July: июля
+    August: августа
+    September: сентября
+    October: октября
+    November: ноября
+    December: декабря
 
 tags:
   - list.pep
