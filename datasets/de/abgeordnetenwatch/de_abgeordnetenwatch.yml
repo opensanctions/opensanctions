@@ -9,7 +9,7 @@ load_statements: true
 summary: >-
   Federal and state legislators, as recorded by the watchdog site abgeordnetenwatch.de
 description: |
-  Current members of the German Bundestag, the federal parliament, and of the
+  Current and former members of the German Bundestag, the federal parliament, and of the
   parliaments of Germany's sixteen states. The Bundestag passes federal laws, approves
   the federal budget and elects the Chancellor. The state parliaments pass laws in the
   areas that the constitution leaves to the states, such as education and policing, and
@@ -17,8 +17,8 @@ description: |
   parliament is the Abgeordnetenhaus, and in Bremen and Hamburg it is the Bürgerschaft.
 
   The data is compiled by a non-governmental organization, not by the parliaments.
-  German members of the European Parliament and members who have left office are not
-  included.
+  Former members are included for a limited time after they leave office. German members
+  of the European Parliament are not included.
 tags:
   - list.pep
 publisher:
@@ -33,7 +33,7 @@ publisher:
   url: https://www.abgeordnetenwatch.de
 # The source publishes the data under the CC0 1.0 licence.
 data:
-  url: "https://api.abgeordnetenwatch.de/api/v2/candidacies-mandates?type=mandate"
+  url: "https://api.abgeordnetenwatch.de/api/v2/candidacies-mandates?type=mandate&current_on=all"
   format: JSON
   lang: deu
 ci_test: false
@@ -41,16 +41,19 @@ ci_test: false
 assertions:
   min:
     schema_entities:
-      Person: 2200
+      Person: 3100
       Position: 12
   max:
     schema_entities:
-      # We kinda wanna see when we need to bump the minimum but it's been fluctuating
-      # inexplicably so we want it a bit tighter than usual
-      Person: 3000
+      Person: 10000
       Position: 30
 
 lookups:
+  type.date:
+    options:
+      # Year of birth with an extra digit
+      - match: "19966"
+        value: null
   type.string:
     options:
       # politicalGroup of members who belong to no parliamentary group

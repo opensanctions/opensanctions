@@ -1,4 +1,5 @@
 import re
+from itertools import batched
 from typing import Any
 from urllib.parse import urljoin
 
@@ -35,12 +36,13 @@ def make_position(
     if "EU" in parliament_label:
         return None
 
-    subnational_area = parliament_label if parliament_label != "Bundestag" else None
+    is_national = parliament_label == "Bundestag"
     return h.make_position(
         context,
         name=f"Member of the {parliament_label_long}",
         country="Germany",
-        subnational_area=subnational_area,
+        topics=["gov.legislative", "gov.national" if is_national else "gov.state"],
+        subnational_area=None if is_national else parliament_label,
         lang="eng",
     )
 
@@ -79,7 +81,9 @@ def crawl_mandate(
         last_name=politician_record.pop("last_name"),
         maiden_name=politician_record.pop("birth_name"),
     )
-    person.add("political", politician_record["party"]["label"])
+    party = politician_record.pop("party")
+    if party is not None:
+        person.add("political", party["label"])
     person.add("gender", politician_record.pop("sex"))
     # The API gives profile links on its own host, where they return HTTP 404.
     profile_url = politician_record.pop("abgeordnetenwatch_url")
@@ -95,12 +99,17 @@ def crawl_mandate(
     categorisation = categorise(context, position)
     if not categorisation.is_pep:
         return
+    # In older terms, the source often gives the date when the person first entered the
+    # parliament, not when the mandate of this term began.
+    start_date = mandate.pop("start_date")
+    if start_date is not None and start_date < period_record["start_date_period"]:
+        start_date = None
     occupancy = h.make_occupancy(
         context,
         person,
         position,
         period_start=period_record["start_date_period"],
-        start_date=mandate.pop("start_date"),
+        start_date=start_date,
         period_end=period_record["end_date_period"],
         end_date=mandate.pop("end_date"),
         categorisation=categorisation,
@@ -159,7 +168,6 @@ def crawl_mandate(
             "entity_type",
             "label",
             "api_url",
-            "party",
             "party_past",
             "residence",
             "occupation",
@@ -179,39 +187,38 @@ def crawl(context: Context) -> None:
         {"type": "legislature", "range_end": 1000},
     )
 
+    mandates: list[dict[str, Any]] = []
     total_mandates = None
-    range_start = 0
-    # The API allows 30 requests per minute. Pages of this size, with one politicians
-    # request each, keep the whole crawl below that.
-    page_size = 500
-
-    while total_mandates is None or range_start < total_mandates:
-        context.log.info(f"Get {page_size} mandates from {range_start}")
+    while total_mandates is None or len(mandates) < total_mandates:
+        context.log.info(f"Get mandates from {len(mandates)}")
         # range_end really seems to mean "page size"
         response = context.fetch_json(
             context.data_url,
-            params={"range_start": range_start, "range_end": page_size},
+            params={"range_start": len(mandates), "range_end": 1000},
         )
         total_mandates = response["meta"]["result"]["total"]
-        mandates = response["data"]
-        politician_ids = {mandate["politician"]["id"] for mandate in mandates}
-        politicians = fetch_records(
-            context,
-            "politicians",
-            {
-                "id[in]": f"[{','.join(map(str, sorted(politician_ids)))}]",
-                "range_end": page_size,
-            },
-        )
-        for mandate in mandates:
-            crawl_mandate(
-                context,
-                mandate,
-                # Copied because crawl_mandate consumes the record, and a politician can
-                # hold several mandates.
-                dict(politicians[mandate["politician"]["id"]]),
-                periods[mandate["parliament_period"]["id"]],
-                parliaments,
+        assert response["data"], (len(mandates), total_mandates)
+        mandates.extend(response["data"])
+
+    # The API allows 30 requests per minute, so fetch each politician only once and in
+    # bulk. It rejects the URL for 1000 IDs as too long.
+    politician_ids = {mandate["politician"]["id"] for mandate in mandates}
+    politicians: dict[int, dict[str, Any]] = {}
+    for id_batch in batched(sorted(politician_ids), 500):
+        id_filter = f"[{','.join(map(str, id_batch))}]"
+        politicians.update(
+            fetch_records(
+                context, "politicians", {"id[in]": id_filter, "range_end": 500}
             )
-        range_start += page_size
-        context.flush()
+        )
+
+    for mandate in mandates:
+        crawl_mandate(
+            context,
+            mandate,
+            # Copied because crawl_mandate consumes the record, and a politician can
+            # hold several mandates.
+            dict(politicians[mandate["politician"]["id"]]),
+            periods[mandate["parliament_period"]["id"]],
+            parliaments,
+        )
