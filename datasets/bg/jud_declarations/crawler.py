@@ -1,12 +1,14 @@
 import re
-import pdfplumber
-from requests.exceptions import HTTPError
-from rigour.text.distance import levenshtein_similarity
-from rigour.env import MAX_NAME_LENGTH
-from normality import normalize, slugify
 from collections.abc import Iterator
 
-from zavod import Context, helpers as h
+import pdfplumber
+from normality import normalize, slugify
+from requests.exceptions import HTTPError
+from rigour.env import MAX_NAME_LENGTH
+from rigour.text.distance import levenshtein_similarity
+
+from zavod import Context
+from zavod import helpers as h
 from zavod.stateful.positions import categorise
 from zavod.util import Element
 
@@ -80,7 +82,7 @@ def extract_judicial_declaration(
 
 def parse_html_table(
     table: Element,
-    headers: list[str] = [],
+    headers: list[str],
 ) -> Iterator[dict[str, Element]]:
     first_row = table.find(".//tr[1]")
     assert first_row is not None, "Table has no rows"

@@ -1,4 +1,4 @@
-from collections.abc import Iterator
+from collections.abc import Iterator, Sequence
 from datetime import datetime, timedelta
 from enum import Enum
 from functools import lru_cache
@@ -142,7 +142,7 @@ def categorised_position_qids(context: Context) -> Iterator[tuple[str, bool]]:
             yield row.entity_id, row.is_pep
 
 
-def get_after_office(topics: list[str]) -> timedelta:
+def get_after_office(topics: Sequence[str]) -> timedelta:
     if "gov.national" in topics:
         if "gov.head" in topics:
             return NO_EXPIRATION
