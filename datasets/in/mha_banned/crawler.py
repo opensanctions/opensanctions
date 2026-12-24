@@ -1,15 +1,15 @@
-from rigour.mime.types import PDF
 import re
-from normality import squash_spaces
 from urllib.parse import urljoin
 
+from normality import squash_spaces
+from rigour.mime.types import PDF
+
 from zavod import Context
-from zavod.entity import Entity
 from zavod import helpers as h
+from zavod.entity import Entity
+from zavod.extract.zyte_api import fetch_html, fetch_resource
 from zavod.stateful.review import assert_all_accepted
 from zavod.util import Element
-from zavod.extract.zyte_api import fetch_html, fetch_resource
-
 
 ASSOCIATIONS_LABEL = "UNLAWFUL ASSOCIATIONS UNDER SECTION 3 OF UNLAWFUL ACTIVITIES (PREVENTION) ACT, 1967"
 ORGANISATIONS_LABEL = "TERRORIST ORGANISATIONS LISTED IN THE FIRST SCHEDULE OF THE UNLAWFUL ACTIVITIES (PREVENTION) ACT, 1967"
@@ -206,9 +206,14 @@ def crawl_individuals(context: Context, url: str, program: str) -> None:
 
 
 def get_link_by_label(doc: Element, label: str) -> str:
-    label_xpath = f"{RECORD_TITLE_XPATH}[contains(text(), '{label}')]"
-    title_el = h.xpath_element(doc, label_xpath)
-    row = h.xpath_element(title_el, "./ancestor::div[contains(@class, 'row')][1]")
+    # The source changes the capitalisation of its titles between versions.
+    title_els = [
+        el
+        for el in h.xpath_elements(doc, RECORD_TITLE_XPATH)
+        if label.casefold() in h.element_text(el).casefold()
+    ]
+    assert len(title_els) == 1, (label, len(title_els))
+    row = h.xpath_element(title_els[0], "./ancestor::div[contains(@class, 'row')][1]")
     return h.xpath_strings(row, ".//a/@href", expect_exactly=1)[0]
 
 
@@ -217,7 +222,7 @@ def crawl(context: Context) -> None:
     doc = fetch_html(
         context,
         context.data_url,
-        f"{RECORD_TITLE_XPATH}[contains(text(), '{ORGANISATIONS_LABEL}')]",
+        RECORD_TITLE_XPATH,
         html_source="httpResponseBody",
         cache_days=1,
         absolute_links=True,
