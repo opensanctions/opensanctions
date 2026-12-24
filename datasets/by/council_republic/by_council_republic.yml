@@ -10,12 +10,12 @@ ci_test: false
 summary: >-
   Upper chamber of the National Assembly, indirectly elected and presidentially appointed
 description: |
-  Current members of the Council of the Republic (Совет Республики), the upper chamber
-  of the bicameral National Assembly of Belarus. Its 64 members serve four-year terms —
-  eight indirectly elected by the local councils of each of the six regions and the
-  city of Minsk, plus eight appointed by the President — and, together with the House
-  of Representatives, hold the country's legislative power, including passing laws and
-  approving the budget.
+  Current and historical members of the Council of the Republic (Совет Республики),
+  the upper chamber of the bicameral National Assembly of Belarus. Its 64 members
+  serve four-year terms — eight indirectly elected by the local councils of each of
+  the six regions and the city of Minsk, plus eight appointed by the President — and,
+  together with the House of Representatives, hold the country's legislative power,
+  including passing laws and approving the budget.
 url: https://sovrep.gov.by/ru/senators-ru/
 publisher:
   name: Council of the Republic of the National Assembly of Belarus
@@ -26,13 +26,13 @@ publisher:
   country: by
   official: true
 data:
-  url: https://sovrep.gov.by/ru/senators-ru/
+  url: https://sovrep.gov.by/ru/sozyvy-ru/
   format: HTML
   lang: rus
 
-# Birth dates in the biography are written like "28 января 1965".
+# Birth dates are written like "28 января 1965", mandate dates like "12.04.2024".
 dates:
-  formats: ["%d %B %Y"]
+  formats: ["%d %B %Y", "%d.%m.%Y"]
   months:
     January: января
     February: февраля
@@ -53,11 +53,11 @@ tags:
 assertions:
   min:
     schema_entities:
-      Person: 45
+      Person: 230
       Position: 1
     country_entities:
-      by: 45
+      by: 230
   max:
     schema_entities:
-      Person: 70
+      Person: 380
       Position: 1
