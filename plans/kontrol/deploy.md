@@ -89,7 +89,7 @@ In the repository's settings on GitHub, which Terraform does not manage:
 | Caller | Test | Prod |
 | --- | --- | --- |
 | push to `main`, daily schedule | yes | yes, the digest test just took |
-| dispatch from a branch | yes | no |
+| dispatch from a branch, by a person or by the weekly dependency refresh | yes | no |
 | pull request, from a branch or a fork | no | no |
 
 - Deploying is running any image as the environment's runtime account, so it is
@@ -218,8 +218,11 @@ Added with the deployment:
 - **Registry cleanup**, so old images stop reporting the vulnerabilities of the
   day they were built. Artifact Registry scanning is already on for the project
   (`tf/cloud/services.tf`).
-- **A weekly rolling dependency PR** for `kontrol/`, after `ui-deps-refresh.yml`:
-  it reaches the transitive fixes Dependabot cannot.
+- **A weekly rolling dependency PR** for `kontrol/`, from
+  `kontrol-deps-refresh.yml`, after `ui-deps-refresh.yml`: it reaches the
+  transitive fixes Dependabot cannot. It dispatches `build-kontrol.yml` on its
+  branch, so the PR arrives checked and running on test. It takes only versions
+  published at least 7 days ago, since they run on test unreviewed.
 - **Pinned actions** in the deploy jobs, kept moving by the `github-actions`
   dependabot entry.
 - **No stored Google credential**: each run exchanges its identity for a
