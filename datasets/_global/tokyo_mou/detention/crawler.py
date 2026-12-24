@@ -1,9 +1,10 @@
-from datetime import datetime
 import re
+from datetime import UTC, datetime
 
 from lxml.html import HtmlElement
 
-from zavod import Context, helpers as h
+from zavod import Context
+from zavod import helpers as h
 
 START_YEAR = 2019
 START_MONTH = 1
@@ -122,7 +123,7 @@ def crawl_row(
 
 
 def crawl(context: Context) -> None:
-    now = datetime.utcnow()
+    now = datetime.now(UTC)
     year = START_YEAR
     month = START_MONTH
     while (year, month) <= (now.year, now.month):

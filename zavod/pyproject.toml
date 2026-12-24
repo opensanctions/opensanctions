@@ -111,6 +111,7 @@ extend-select = [
     "F",
     "UP",
     "LOG004", # logging-exception-outside-except-handler
+    "PGH004", # blanket-noqa
     "RUF043", # pytest-raises-ambiguous-pattern
 ]
 # Default rules that the codebase violates. Remove a rule from this list when
@@ -125,7 +126,6 @@ ignore = [
     "C417",    # unnecessary-map
     "C419",    # unnecessary-comprehension-in-any-or-all
     "DTZ002",  # call-datetime-today
-    "DTZ003",  # call-datetime-utcnow
     "EXE001",  # non-executable-file-with-shebang
     "FLY002",  # unnecessary-str-join
     "G010",    # logging-warn
@@ -136,7 +136,6 @@ ignore = [
     "PIE810",  # multiple-starts-ends-with
     "PLC0414", # useless-import-alias
     "PLW1508", # invalid-envvar-default
-    "PLW1510", # subprocess-run-without-check
     "PYI025",  # unaliased-collections-abc-set-import
     "RET501",  # unnecessary-return-none
     "RUF007",  # zip-instead-of-pairwise

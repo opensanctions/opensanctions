@@ -14,7 +14,7 @@
 
 import re
 from itertools import product
-from pprint import pprint  # noqa
+from pprint import pprint  # noqa: F401
 from typing import Any
 
 from followthemoney import registry
