@@ -1,8 +1,8 @@
 from os import environ as env
 from pathlib import Path
 
-from banal import as_bool
 import nomenklatura.settings
+from banal import as_bool
 from followthemoney.dataset import Version
 from rigour.env import env_str
 from rigour.time import datetime_iso
@@ -82,11 +82,11 @@ HTTP_TIMEOUT = 60
 # below Zyte's own budget just burns the work it already did and, because
 # configure_session retries the POST, multiplies one slow page into a long stall.
 # Overridable per-dataset via the `http.zyte_timeout` metadata option.
-ZYTE_TIMEOUT = int(env.get("ZAVOD_ZYTE_TIMEOUT", 300))
-HTTP_RETRY_TOTAL = int(env.get("ZAVOD_HTTP_RETRY_TOTAL", 3))
-HTTP_RETRY_BACKOFF_FACTOR = float(env.get("ZAVOD_HTTP_RETRY_BACKOFF_FACTOR", 1.0))
+ZYTE_TIMEOUT = int(env.get("ZAVOD_ZYTE_TIMEOUT", "300"))
+HTTP_RETRY_TOTAL = int(env.get("ZAVOD_HTTP_RETRY_TOTAL", "3"))
+HTTP_RETRY_BACKOFF_FACTOR = float(env.get("ZAVOD_HTTP_RETRY_BACKOFF_FACTOR", "1.0"))
 # urllib.util.Retry.DEFAULT_BACKOFF_MAX is 120
-HTTP_RETRY_BACKOFF_MAX = int(env.get("ZAVOD_HTTP_RETRY_BACKOFF_MAX", 120))
+HTTP_RETRY_BACKOFF_MAX = int(env.get("ZAVOD_HTTP_RETRY_BACKOFF_MAX", "120"))
 
 # Database-backed cache settings
 nk.DB_URL = f"sqlite:///{DATA_PATH.joinpath('zavod.sqlite3').as_posix()}"

@@ -67,8 +67,10 @@ def _verdict_section(
         return [
             f"# {name} — NOT IN THE PRODUCTION ARCHIVE",
             "",
-            "No versions.json found — the dataset has never been deployed "
-            "(or the name is misspelled). Remote sections are skipped.",
+            (
+                "No versions.json found — the dataset has never been deployed "
+                "(or the name is misspelled). Remote sections are skipped."
+            ),
         ]
 
     lines: list[str] = []
@@ -338,8 +340,10 @@ def _assertions_section(
         ]
 
     lines = [
-        f"## Assertions vs statistics of the last successful run "
-        f"({versions.last_successful})",
+        (
+            "## Assertions vs statistics of the last successful run "
+            f"({versions.last_successful})"
+        ),
         "",
         "| metric | key | bound | threshold | last-good value | status |",
         "|---|---|---|---|---|---|",

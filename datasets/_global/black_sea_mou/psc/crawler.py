@@ -1,14 +1,15 @@
 import tempfile
-from datetime import datetime, timedelta
+from datetime import UTC, datetime, timedelta
 from pathlib import Path
 from urllib.parse import urljoin
 
-from zavod import Context, helpers as h
+from zavod import Context
+from zavod import helpers as h
 from zavod.extract.llm import run_image_prompt
-from zavod.stateful.positions import YEAR_DAYS
 from zavod.shed.bs_tokyo_mou_psc import crawl_psc_records
+from zavod.stateful.positions import YEAR_DAYS
 
-TODAY = datetime.today()
+TODAY = datetime.now(UTC)
 HEADERS = {
     "Content-Type": "application/x-www-form-urlencoded",
     "Referer": "https://bsis.bsmou.org/public/?action=login",

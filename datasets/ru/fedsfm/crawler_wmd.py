@@ -1,9 +1,10 @@
 import string
-from lxml import html
-from rigour.mime.types import HTML
-from normality import collapse_spaces
+
 from followthemoney import model
 from followthemoney.types import registry
+from lxml import html
+from normality import collapse_spaces
+from rigour.mime.types import HTML
 
 from zavod import Context
 from zavod import helpers as h
@@ -57,13 +58,13 @@ def crawl(context: Context) -> None:
         entity.add_cast("Person", "gender", gender)
         body, location = maybe_rsplit(body, "местонахождение:")
         entity.add_cast("LegalEntity", "country", location)
-        body, imo_num = maybe_rsplit(body, "Присвоенный ИМО номер компании:")
-        body, imo_num = maybe_rsplit(body, "Номер ИМО:")
+        body, _imo_num = maybe_rsplit(body, "Присвоенный ИМО номер компании:")
+        body, _imo_num = maybe_rsplit(body, "Номер ИМО:")
         body, emails = maybe_rsplit(body, "Адрес эл. почты:")
         for email in letter_split(emails):
             entity.add_cast("LegalEntity", "email", email)
-        body, fax = maybe_rsplit(body, "Номер факса:")
-        body, fax = maybe_rsplit(body, "Факс:")
+        body, _fax = maybe_rsplit(body, "Номер факса:")
+        body, _fax = maybe_rsplit(body, "Факс:")
         body, phones = maybe_rsplit(body, "Номера телефонов:")
         for phone in letter_split(phones):
             entity.add_cast("LegalEntity", "phone", phone)
@@ -104,7 +105,7 @@ def crawl(context: Context) -> None:
         strong_aka_key = "На основании достоверных источников также известен как:"
         body, strong_aka = maybe_rsplit(body, strong_aka_key)
         entity.add("alias", letter_split(strong_aka))
-        body, rik_no = maybe_rsplit(body, "Р.И.К.:")
+        body, _rik_no = maybe_rsplit(body, "Р.И.К.:")
 
         body, birth_place = maybe_rsplit(body, "Место рождения:")
         entity.add_cast("Person", "birthPlace", birth_place)

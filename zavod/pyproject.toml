@@ -127,24 +127,18 @@ ignore = [
     "C408",    # unnecessary-collection-call
     "C417",    # unnecessary-map
     "C419",    # unnecessary-comprehension-in-any-or-all
-    "DTZ002",  # call-datetime-today
     "EXE001",  # non-executable-file-with-shebang
     "FLY002",  # unnecessary-str-join
     "G010",    # logging-warn
-    "ISC004",  # implicit-string-concatenation-in-collection-literal
-    "LOG015",  # root-logger-call
     "PERF102", # incorrect-dict-iterator
     "PERF402", # manual-list-copy
     "PIE810",  # multiple-starts-ends-with
     "PLC0414", # useless-import-alias
-    "PLW1508", # invalid-envvar-default
     "PYI025",  # unaliased-collections-abc-set-import
     "RET501",  # unnecessary-return-none
     "RUF007",  # zip-instead-of-pairwise
     "RUF012",  # mutable-class-default
     "RUF015",  # unnecessary-iterable-allocation-for-first-element
-    "RUF018",  # assignment-in-assert
-    "RUF059",  # unused-unpacked-variable
     "SIM102",  # collapsible-if
     "SIM115",  # open-file-without-context-manager
     "SIM117",  # multiple-with-statements
@@ -153,8 +147,6 @@ ignore = [
     "SIM210",  # if-expr-with-true-false
     "TRY002",  # raise-exception-or-base-exception
     "TRY004",  # type-check-without-type-error
-    "TRY201",  # verbose-raise
-    "TRY203",  # useless-try-except
     "TRY401",  # redundant-exception-in-logging-message
 ]
 # RUF100 reports a noqa for any rule that is not enabled, except those listed here.
