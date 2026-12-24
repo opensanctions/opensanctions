@@ -1,5 +1,5 @@
 import logging
-from collections.abc import Generator, Iterator
+from collections.abc import Generator, Iterator, Sequence
 
 from followthemoney import model, registry
 from followthemoney.helpers import check_person_cutoff
@@ -121,7 +121,7 @@ class LocalEnricher(BaseEnricher[Dataset]):
             yield proxy
 
     def _traverse_nested(
-        self, entity: Entity, path: list[str] = []
+        self, entity: Entity, path: Sequence[str] = ()
     ) -> Generator[Entity, None, None]:
         """Expand starting from a match, recursing to related non-edge entities"""
         assert entity.id is not None

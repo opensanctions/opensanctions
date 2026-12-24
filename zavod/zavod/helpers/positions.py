@@ -1,5 +1,5 @@
+from collections.abc import Iterable, Sequence
 from datetime import datetime
-from collections.abc import Iterable
 
 from banal import ensure_list
 
@@ -8,7 +8,6 @@ from zavod import settings
 from zavod.constants import ORIGIN_INFERRED
 from zavod.context import Context
 from zavod.entity import Entity
-from zavod.util import LangText
 from zavod.stateful.positions import (
     DEFAULT_AFTER_OFFICE,
     OccupancyStatus,
@@ -16,6 +15,7 @@ from zavod.stateful.positions import (
     get_after_office,
     occupancy_status,
 )
+from zavod.util import LangText
 
 
 def make_position(
@@ -256,7 +256,7 @@ def make_occupancy(
     return occupancy
 
 
-def earliest_term_start(topics: list[str] = ["gov.national"]) -> str:
+def earliest_term_start(topics: Sequence[str] = ("gov.national",)) -> str:
     """Returns a date that can be used as a cut-off date for parliamentary or government terms
     when crawling historical data. For example, if a dataset is known to include data from the
     inception of a country, but we only want to consider people as PEPs if they held a position

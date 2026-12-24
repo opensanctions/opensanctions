@@ -1,7 +1,9 @@
 import uuid
+from collections.abc import Mapping
 from csv import DictReader
 from datetime import datetime
 from json import load, loads
+from types import MappingProxyType
 
 import pytest
 import structlog
@@ -66,14 +68,14 @@ def emit_entity(
     ds: Dataset,
     schema: str,
     id_: str | None = None,
-    properties: dict[str, list[str]] = {},
+    properties: Mapping[str, list[str]] = MappingProxyType({}),
 ) -> Entity:
     context = make_context(ds)
     context.begin()
 
     entity = Entity.from_data(
         context.dataset,
-        {"schema": schema, "id": id_ or uuid.uuid4(), "properties": properties},
+        {"schema": schema, "id": id_ or uuid.uuid4(), "properties": dict(properties)},
     )
     context.emit(entity)
 
