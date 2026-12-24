@@ -76,9 +76,11 @@ def crawl_item(row: dict[str, str | None], context: Context) -> None:
             entity.add("idNumber", squash_spaces(license_num))
 
     sanction = h.make_sanction(context, entity)
-    assert (comments := row.pop("comments")) is not None
+    comments = row.pop("comments")
+    assert comments is not None
     sanction.add("description", squash_spaces(comments))
-    assert (authority := row.pop("oig_medicaid_sanction")) is not None
+    authority = row.pop("oig_medicaid_sanction")
+    assert authority is not None
     sanction.set("authority", squash_spaces(authority))
 
     h.apply_date(

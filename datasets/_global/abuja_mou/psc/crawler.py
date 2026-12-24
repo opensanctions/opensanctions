@@ -1,9 +1,10 @@
-from datetime import datetime, timedelta
+from datetime import UTC, datetime, timedelta
 from urllib.parse import urlencode
 
-from zavod import Context, helpers as h
+from zavod import Context
+from zavod import helpers as h
 
-TODAY = datetime.today()
+TODAY = datetime.now(UTC)
 HEADERS = {
     "Content-Type": "application/x-www-form-urlencoded",
     "Referer": "https://abuja.marinet.ru/",

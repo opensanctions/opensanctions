@@ -109,11 +109,8 @@ def get_relation_schema(party_schema: Schema | None, range: Schema | None) -> Sc
         company = model.get("Company")
         assert company is not None
         return company
-    try:
-        model.common_schema(party_schema, range)
-        return range
-    except InvalidData:
-        raise
+    model.common_schema(party_schema, range)
+    return range
 
 
 def get_ref_element(refs: Element, type_: str, id: str | None) -> Element:

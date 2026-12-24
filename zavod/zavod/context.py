@@ -448,9 +448,9 @@ class Context:
             if absolute_links and isinstance(doc, html.HtmlElement):
                 cast(html.HtmlElement, doc).make_links_absolute(url, params)
             return doc
-        except Exception as exc:
+        except Exception:
             self.clear_url(url, params=params, auth=auth, method=method, data=data)
-            raise exc
+            raise
 
     def clear_url(
         self,

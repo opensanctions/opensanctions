@@ -10,6 +10,7 @@ from pathlib import Path
 import click
 import pytest
 from lxml import html
+
 from zavod.shed.ojeu.cellar import RelatedAct
 
 from . import act, check, common, lookup, migrate
@@ -1061,8 +1062,10 @@ def test_a_judgment_that_does_not_name_the_designee_warns(
     assert found == [
         (
             "warning",
-            "name not in the judgment: 'Bob Jones'; "
-            "check that it annuls this designation",
+            (
+                "name not in the judgment: 'Bob Jones'; "
+                "check that it annuls this designation"
+            ),
         )
     ]
 

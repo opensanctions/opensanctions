@@ -3,12 +3,12 @@ import os
 
 import zavod
 from zavod import Dataset, settings
-from zavod.archive import dataset_artifact_path, ISSUES_FILE
-from zavod.tests.util import make_context
+from zavod.archive import ISSUES_FILE, dataset_artifact_path
 from zavod.logs import (
     RedactingProcessor,
     configure_redactor,
 )
+from zavod.tests.util import make_context
 
 
 def test_redact_str():
@@ -114,7 +114,9 @@ def test_redacts_issue_logger(testdataset1: Dataset):
             ),
         )
         # Non-structlog logs take a slightly different path
-        logging.warning("This is a python logging warning to correcthorsebatterystaple")
+        logging.getLogger(__name__).warning(
+            "This is a python logging warning to correcthorsebatterystaple"
+        )
         context.close()
 
         assert issues_path.exists()

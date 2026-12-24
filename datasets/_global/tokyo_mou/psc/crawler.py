@@ -1,12 +1,13 @@
 import re
-from datetime import datetime, timedelta
+from datetime import UTC, datetime, timedelta
 from urllib.parse import urljoin
 
-from zavod import Context, helpers as h
-from zavod.stateful.positions import YEAR_DAYS
+from zavod import Context
+from zavod import helpers as h
 from zavod.shed.bs_tokyo_mou_psc import crawl_psc_records
+from zavod.stateful.positions import YEAR_DAYS
 
-TODAY = datetime.today()
+TODAY = datetime.now(UTC)
 HEADERS = {
     "Content-Type": "application/x-www-form-urlencoded",
     "Referer": "https://apcis.tmou.org/public/",
