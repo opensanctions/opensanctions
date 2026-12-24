@@ -103,32 +103,57 @@ strict = true
 exclude = ["zavod/tests"]
 
 [tool.ruff.lint]
-# Pin the enforced rule set explicitly so a ruff upgrade can't opt the whole
-# codebase into new default rules at once. E4/E7/E9/F is the pre-0.16 default;
-# UP (pyupgrade) is enabled deliberately now that the tree is clean.
-select = ["E4", "E7", "E9", "F"]
-extend-select = [
-    "UP",
-    "I",
-    "B006",    # mutable default argument
-    "B015",    # comparison without effect
-    "B033",    # duplicate value in set
-    "FURB122", # write() in a for loop
-    "FURB129", # readlines() in a for loop
-    "FURB167", # short regex flag alias
-    "FURB188", # slice instead of removeprefix() or removesuffix()
-    "PIE790",  # unnecessary pass
-    "PIE808",  # unnecessary range() start
-    "PLC0208", # iteration over a set literal
-    "PLR2044", # empty comment
-    "PYI041",  # redundant numeric union
-    "RUF010",  # str() or repr() call in an f-string
-    "RUF022",  # unsorted __all__
-    "RUF023",  # unsorted __slots__
-    "RUF100",  # unused noqa
-    "SIM114",  # if branches with the same body
-    "SIM905",  # split() of a string literal
-    "W605",    # invalid escape sequence
+# Without `select`, ruff enforces its default rules. These rules are added
+# because the defaults do not contain all of them.
+extend-select = ["E4", "E7", "F", "UP"]
+# Default rules that the codebase violates. Remove a rule from this list when
+# the code is clean.
+ignore = [
+    "B005",    # strip-with-duplicate-characters
+    "B020",    # loop-variable-overrides-iterator
+    "B023",    # function-uses-loop-variable
+    "BLE001",  # catch-exception-or-base-exception
+    "C401",    # unnecessary-generator-set
+    "C402",    # unnecessary-generator-dict
+    "C403",    # unnecessary-list-comprehension-set
+    "C405",    # unnecessary-literal-set
+    "C408",    # unnecessary-collection-call
+    "C417",    # unnecessary-map
+    "C419",    # unnecessary-comprehension-in-any-or-all
+    "DTZ002",  # call-datetime-today
+    "DTZ003",  # call-datetime-utcnow
+    "EXE001",  # non-executable-file-with-shebang
+    "FLY002",  # unnecessary-str-join
+    "G010",    # logging-warn
+    "ISC004",  # implicit-string-concatenation-in-collection-literal
+    "LOG015",  # root-logger-call
+    "PERF102", # incorrect-dict-iterator
+    "PERF402", # manual-list-copy
+    "PIE810",  # multiple-starts-ends-with
+    "PLC0414", # useless-import-alias
+    "PLE1205", # logging-too-many-arguments
+    "PLR1704", # redefined-parameter-from-local
+    "PLW0127", # self-assigning-variable
+    "PLW1508", # invalid-envvar-default
+    "PLW1510", # subprocess-run-without-check
+    "PYI025",  # unaliased-collections-abc-set-import
+    "RET501",  # unnecessary-return-none
+    "RUF007",  # zip-instead-of-pairwise
+    "RUF012",  # mutable-class-default
+    "RUF015",  # unnecessary-iterable-allocation-for-first-element
+    "RUF018",  # assignment-in-assert
+    "RUF059",  # unused-unpacked-variable
+    "SIM102",  # collapsible-if
+    "SIM115",  # open-file-without-context-manager
+    "SIM117",  # multiple-with-statements
+    "SIM118",  # in-dict-keys
+    "SIM201",  # negate-equal-op
+    "SIM210",  # if-expr-with-true-false
+    "TRY002",  # raise-exception-or-base-exception
+    "TRY004",  # type-check-without-type-error
+    "TRY201",  # verbose-raise
+    "TRY203",  # useless-try-except
+    "TRY401",  # redundant-exception-in-logging-message
 ]
 # RUF100 reports a noqa for any rule that is not enabled, except those listed here.
 external = ["BLE001"]
