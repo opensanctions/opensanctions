@@ -29,10 +29,10 @@ jobs:
     runs-on: ubuntu-latest
     env:
       # These versions run on test before anyone has read the diff, so only
-      # take what has been public for a week. npm fails when package.json
+      # take what has been public for three days. npm fails when package.json
       # already asks for something newer than that; the run then names the
-      # package and next week's picks it up.
-      NPM_CONFIG_MIN_RELEASE_AGE: 7
+      # package and a later run picks it up.
+      NPM_CONFIG_MIN_RELEASE_AGE: 3
     defaults:
       run:
         working-directory: kontrol
@@ -43,7 +43,7 @@ jobs:
         with:
           node-version: "26"
       - name: Bump package.json ranges to latest minor
-        run: npx --yes npm-check-updates --upgrade --target minor --cooldown 7
+        run: npx --yes npm-check-updates --upgrade --target minor --cooldown 3
       # This job can write to the repository, so it only resolves versions and
       # runs no package's install script. Packages first execute in
       # build-kontrol's check job, which can only read.
@@ -67,7 +67,7 @@ jobs:
             minor and patch bumps of `package.json` ranges, a full lockfile
             refresh within those ranges (covers transitive security fixes that
             Dependabot cannot resolve), and `npm audit fix`. Only versions
-            published at least 7 days ago are taken.
+            published at least 3 days ago are taken.
 
             The checks on this PR come from a `Build kontrol` run dispatched on
             its branch. When they pass, that run rolls the branch out to

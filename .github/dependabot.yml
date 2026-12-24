@@ -38,6 +38,10 @@ updates:
     versioning-strategy: increase-if-necessary
     schedule:
       interval: "weekly"
+    # As long as kontrol-deps-refresh.yml waits, which fails on a package.json
+    # that asks for a version younger than this.
+    cooldown:
+      default-days: 3
     groups:
       dev-dependencies:
         dependency-type: "development"

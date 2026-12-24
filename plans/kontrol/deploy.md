@@ -222,7 +222,8 @@ Added with the deployment:
   `kontrol-deps-refresh.yml`, after `ui-deps-refresh.yml`: it reaches the
   transitive fixes Dependabot cannot. It dispatches `build-kontrol.yml` on its
   branch, so the PR arrives checked and running on test. It takes only versions
-  published at least 7 days ago, since they run on test unreviewed.
+  published at least 3 days ago, since they run on test unreviewed; Dependabot
+  waits as long, so it does not ask for a version the refresh then refuses.
 - **Pinned actions** in the deploy jobs, kept moving by the `github-actions`
   dependabot entry.
 - **No stored Google credential**: each run exchanges its identity for a
