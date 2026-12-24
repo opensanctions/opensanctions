@@ -24,8 +24,9 @@ is in `kontrol/DESIGN.md`.
 
 ## In `operations/tf/intranet`
 
-A new `kontrol.tf`, with `zavod_ui.tf`'s `for_each` over environments and
-`gosplan.tf`'s contents:
+New files prefixed `kontrol_`, one concern each (`common`, `db`, `secrets`,
+`service`, `jobs`, `network`, `registry`), with `zavod_ui.tf`'s `for_each` over
+environments and `gosplan.tf`'s contents:
 
 - `kontrol_envs`: test at kontrol.test.opensanctions.org, prod at
   kontrol.opensanctions.org, each with its zavod database (`var.etl_test_db_name`,
@@ -46,7 +47,8 @@ A new `kontrol.tf`, with `zavod_ui.tf`'s `for_each` over environments and
 - Service: ingress only from the load balancer, direct VPC egress on the
   `intranet` subnet, port 3000.
 - `ignore_changes` on the image of the service and of the jobs: the workflow
-  sets both.
+  sets both. Terraform creates them on Google's placeholder images, so the
+  first apply does not need an image in the registry.
 - Two backends per environment: `-ui` with IAP for `var.intranet_iap_members`,
   `-api` without.
 - `network.tf`: a host rule and path matcher per environment (`/api/` to the api
@@ -65,9 +67,11 @@ A new `kontrol_github.tf`, after `tf/everypolitician/github.tf`:
 - A workload identity pool and provider for the opensanctions repository,
   matched on `repository_id` (47451451), not on its name.
 - The mapping adds `attribute.environment`. Condition: the environment is
-  `kontrol-test`, or it is `kontrol-prod` and the ref is `refs/heads/main`. The
-  ref check repeats GitHub's branch rule, so a changed repository setting alone
-  cannot open prod.
+  `kontrol-test`, or it is `kontrol-prod`, the ref is `refs/heads/main` and the
+  job's workflow is `build-kontrol.yml` on `main`. The ref and workflow checks
+  repeat GitHub's branch rule, so a changed repository setting alone cannot
+  open prod, and no other workflow on `main` can declare the environment and
+  get the account.
 - Two deploy accounts, each bound to one environment's principal set, each with
   `run.developer` on its own service and jobs, `serviceAccountUser` on its own
   runtime account, and writer on the kontrol registry.
@@ -76,35 +80,37 @@ In the repository's settings on GitHub, which Terraform does not manage:
 
 - environment `kontrol-prod`, deployment branches `main` only;
 - environment `kontrol-test`, any branch;
-- repository variables for the provider and the two accounts. No secrets.
+- in each environment, the variables `GCP_WIF_PROVIDER` and `GCP_DEPLOY_SA`,
+  from the Terraform outputs. A job reads only its own environment's, so it
+  cannot name the other account. No secrets.
 
 ## Who can deploy what
 
 | Caller | Test | Prod |
 | --- | --- | --- |
 | push to `main`, daily schedule | yes | yes, the digest test just took |
-| dispatch from a branch, or a PR labelled `deploy-test` | yes | no |
-| PR from a fork | no | no |
+| dispatch from a branch | yes | no |
+| pull request, from a branch or a fork | no | no |
 
 - Deploying is running any image as the environment's runtime account, so it is
   worth that environment's secrets. Test is open to everyone with write access;
   prod to whoever can change `main`.
-- A fork's PR gets no identity token, labelled or not. `pull_request_target` is
-  never used.
+- A pull request run declares no environment and so gets no identity.
+  `pull_request_target` is never used.
 
 ## Workflow
 
 `build-kontrol.yml`:
 
-- Triggers: push to `main`, pull request, a pull request labelled `deploy-test`,
-  `workflow_dispatch`, a daily `schedule`.
+- Triggers: push to `main`, pull request, `workflow_dispatch`, a daily
+  `schedule`.
 - `check`: as now, without `id-token`.
-- `image`: on a plain pull request, build without pushing, in no environment.
-- `deploy-test`, in `kontrol-test`: on `main`, the schedule, a dispatch, or a
-  labelled pull request from a branch of the repository. Authenticate, build,
-  push, roll out.
-- `deploy-prod`, in `kontrol-prod`, after `deploy-test`, on `main` and the
-  schedule only: roll out the digest `deploy-test` built. Nothing is rebuilt.
+- `image`: on a pull request, build without pushing, in no environment.
+- `deploy-test`, in `kontrol-test`: on `main`, the schedule or a dispatch.
+  Authenticate, build, push, roll out.
+- `deploy-prod`, in `kontrol-prod`, after `deploy-test`, on `main` only: roll
+  out the digest `deploy-test` built. Nothing is rebuilt.
+- Both roll out with `kontrol/scripts/rollout.sh <env> <digest>`.
 - One concurrency group per environment, never cancelled: a run may be inside a
   migration.
 - `id-token: write` on the two deploy jobs only, and the actions in them pinned
@@ -237,15 +243,13 @@ Added with the deployment:
   has `/readyz/`.
 - Whether test being deployable by everyone with write access is acceptable once
   it reads the test ETL database and holds an OpenAI key.
-- Test and prod have separate account sets; whether that is wanted or a
-  nuisance.
 - Whether the final dump of gosplan's database is kept indefinitely or expires.
 
 ## Verification
 
 - A run on another branch than `main` that declares `kontrol-prod` is refused by
   GitHub, and by Google when the branch rule is taken away.
-- A labelled pull request from a fork gets no token.
+- A pull request run requests no token.
 - A dispatch from a branch deploys test and not prod; a push to `main` leaves
   both on one digest.
 - A migration made to fail on test leaves prod's service and database as they
