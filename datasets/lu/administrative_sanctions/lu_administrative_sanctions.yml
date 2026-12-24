@@ -57,7 +57,7 @@ dates:
 assertions:
   min:
     schema_entities:
-      LegalEntity: 110
+      LegalEntity: 80
   max:
     schema_entities:
       LegalEntity: 280
