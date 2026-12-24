@@ -181,12 +181,10 @@ def crawl_row(context: Context, row: dict[str, Element], index_url: str) -> None
         return
     # Common pattern: "organization - city"
     parts = h.multi_split(organization, [" - ", " – "])
+    city = None
     if len(parts) == 2:
         organization = parts[0].strip()
         city = parts[1].strip()
-    else:
-        organization = organization
-        city = None
 
     position_name = f"{role}, {organization}"
     person = context.make("Person")

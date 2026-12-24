@@ -46,7 +46,7 @@ def test_context_helpers(testdataset1: Dataset):
     assert entity.schema.name == "Person"
     assert entity.dataset == testdataset1
 
-    with pytest.raises(ValueError, match="Entity has no ID.+"):
+    with pytest.raises(ValueError, match=r"Entity has no ID.+"):
         context.emit(entity)
 
     # no properties:
@@ -247,7 +247,7 @@ def test_context_post_fetchers(testdataset1: Dataset):
 def test_context_fetchers_exceptions(testdataset1: Dataset):
     context = make_context(testdataset1)
 
-    with pytest.raises(ValueError, match="Unsupported HTTP method.+"):
+    with pytest.raises(ValueError, match=r"Unsupported HTTP method.+"):
         context.fetch_text("https://test.com/bla", cache_days=0, method="PLOP")
 
     params = {"query": "test"}
@@ -256,7 +256,7 @@ def test_context_fetchers_exceptions(testdataset1: Dataset):
     # Test that JSON decode failure clears its cache entry
 
     context.cache.clear()
-    with pytest.raises(orjson.JSONDecodeError, match="unexpected.+"):
+    with pytest.raises(orjson.JSONDecodeError, match=r"unexpected.+"):
         with requests_mock.Mocker() as m:
             m.post("/bla", text='{"msg": "Jason who? The object doesn\'t close."')
 
