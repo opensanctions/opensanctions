@@ -7,16 +7,6 @@ from zavod.extract import zyte_api
 from zavod.stateful.positions import PositionCategorisation, categorise
 
 TOPICS = ["gov.national", "gov.legislative"]
-# The biography has a sentence like "Родился 28 января 1965 года в городе Минске."
-BORN_DATE = re.compile(
-    r"^Родил(?:ся|ась)\b[^\n]*?\b(\d{1,2} \w+ \d{4})\b", re.MULTILINE
-)
-# "Седьмой созыв (с 06.12.2019 по 12.04.2024)"
-TERM_DATES = re.compile(r"\(с (\d{2}\.\d{2}\.\d{4}) по (.+)\)$")
-# "(Дата досрочного прекращения полномочий: 22.01.2026)"
-EARLY_END = re.compile(
-    r"\(Дата досрочного прекращения полномочий: (\d{2}\.\d{2}\.\d{4})\)"
-)
 
 
 @dataclass(frozen=True)
@@ -47,7 +37,10 @@ def crawl_terms(context: Context) -> list[Term]:
     terms = []
     for link in h.xpath_elements(doc, xpath):
         label = h.element_text(link)
-        match = TERM_DATES.search(label)
+        # Labels look like "Седьмой созыв (с 06.12.2019 по 12.04.2024)", and the sitting
+        # term has "по настоящее время" in place of the end date. Capture the start date
+        # and whatever stands in the place of the end date.
+        match = re.search(r"\(с (\d{2}\.\d{2}\.\d{4}) по (.+)\)$", label)
         assert match is not None, label
         start, end = match.groups()
         terms.append(
@@ -89,7 +82,12 @@ def crawl_member(
         if (text := h.element_text(p))
     ]
     biography = "\n".join(paragraphs)
-    born_dates = BORN_DATE.findall(biography)
+    # One line of the biography, usually the first, looks like "Родился 28 января 1965
+    # года в городе Минске." ("Родилась" for women). Capture the day, month name and year
+    # from a line which starts with that verb, so that no other date in the text matches.
+    born_dates = re.findall(
+        r"^Родил(?:ся|ась)\b[^\n]*?\b(\d{1,2} \w+ \d{4})\b", biography, re.MULTILINE
+    )
     birth_date = parse_date(context, born_dates[0]) if len(born_dates) == 1 else None
 
     person = context.make("Person")
@@ -141,8 +139,14 @@ def crawl_term(
     for link in h.xpath_elements(doc, xpath):
         member_url = h.xpath_string(link, "./@href")
         item_text = h.element_text(h.xpath_element(link, "./.."))
+        # Members who left before the end of the term have a note like "(Дата досрочного
+        # прекращения полномочий: 22.01.2026)" next to their name. Capture its date.
+        early_end_dates = re.findall(
+            r"\(Дата досрочного прекращения полномочий: (\d{2}\.\d{2}\.\d{4})\)",
+            item_text,
+        )
         end_dates.setdefault(member_url, set()).update(
-            parse_date(context, date) for date in EARLY_END.findall(item_text)
+            parse_date(context, date) for date in early_end_dates
         )
 
     for member_url, member_end_dates in end_dates.items():
