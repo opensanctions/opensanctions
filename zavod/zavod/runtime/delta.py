@@ -1,13 +1,10 @@
-from hashlib import sha1
 from collections.abc import Generator
+from hashlib import sha1
 
 from followthemoney.dataset import Version
 from nomenklatura import duck
 
 from zavod import settings
-from zavod.logs import get_logger
-from zavod.meta import Dataset
-from zavod.entity import Entity
 from zavod.archive import (
     HASH_FILE,
     backfill_artifact,
@@ -15,6 +12,9 @@ from zavod.archive import (
     dataset_state_path,
     get_last_successful_version,
 )
+from zavod.entity import Entity
+from zavod.logs import get_logger
+from zavod.meta import Dataset
 
 log = get_logger(__name__)
 
@@ -82,6 +82,11 @@ class HashDelta:
         digest = sha1()
         digest.update(entity.id.encode("utf-8"))
         digest.update(entity.schema.name.encode("utf-8"))
+        # Datasets are exported on the entity, so changes to which datasets
+        # contribute statements must change the hash even when the properties
+        # stay the same.
+        for dataset in sorted(entity.datasets):
+            digest.update(dataset.encode("utf-8"))
         for prop, values in sorted(entity.properties.items()):
             digest.update(prop.encode("utf-8"))
             for value in sorted(values):
