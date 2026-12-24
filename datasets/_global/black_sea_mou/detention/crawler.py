@@ -1,14 +1,14 @@
 import random
 import time
-from datetime import datetime
-from datetime import UTC
+from datetime import UTC, datetime
 from typing import Any
 from urllib.parse import urlencode
 
 from lxml import etree, html
 from urllib3 import Retry
 
-from zavod import Context, helpers as h
+from zavod import Context
+from zavod import helpers as h
 from zavod.extract import zyte_api
 
 START_YEAR = 2019
@@ -162,6 +162,9 @@ def crawl(context: Context) -> None:
 
         for row in h.parse_html_table(table, slugify_headers=False):
             crawl_row(context, h.cells_to_str(row))
+        # Commit the cache after each month, so the database transaction doesn't
+        # stay open for the whole crawl.
+        context.flush()
 
         # Random sleep to avoid overwhelming the server (and hitting 500 Server Error)
         time.sleep(random.uniform(0.5, 2.0))  # sleep for 1.5–3 seconds
