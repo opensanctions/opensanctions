@@ -12,9 +12,10 @@ from urllib.parse import urljoin
 
 from normality import squash_spaces
 
-from zavod import Context, Entity, helpers as h
-from zavod.util import Element
+from zavod import Context, Entity
+from zavod import helpers as h
 from zavod.extract.zyte_api import fetch_html
+from zavod.util import Element
 
 # Success marker for Zyte unblocking: the language switcher is on every real page.
 UNBLOCK = ".//div[contains(@class, 'lang')]"
@@ -677,6 +678,9 @@ def crawl_listing(context: Context, path: str, sections: set[str]) -> Iterator[s
             if url not in seen:
                 seen.add(url)
                 yield url
+        # A section runs to hundreds of listing pages: commit the cache after each one
+        # so the database transaction doesn't stay open for the whole section.
+        context.flush()
 
 
 def person_label_map(doc: Element) -> dict[str, Element]:
