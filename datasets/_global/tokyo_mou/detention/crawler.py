@@ -157,6 +157,9 @@ def crawl(context: Context) -> None:
             table, header_tag="td", skiprows=1, slugify_headers=False
         ):
             crawl_row(context, h.cells_to_str(row), row.pop("Nature of deficiencies"))
+        # Commit the cache after each month, so the database transaction doesn't
+        # stay open for the whole crawl.
+        context.flush()
 
         # Increment month and roll over year
         if month == 12:

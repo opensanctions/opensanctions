@@ -325,6 +325,9 @@ def crawl_body(context: Context, state: CrawlState, url: str) -> None:
         pep_count=pep_count,
         expectations=expectations,
     )
+    # Commit the cache and position updates after each page, so the database
+    # transaction doesn't stay open (and hold row locks) for the whole crawl.
+    context.flush()
     subdivision_hrefs = h.xpath_strings(
         board_doc, ".//div[contains(@class, 'tab-content')]//a/@href"
     )
@@ -369,6 +372,7 @@ def crawl_subpage(
             section_name="",
             hierarchy=None,
         )
+    context.flush()
     # Subsections
     for subsection_el in h.xpath_elements(
         subpage_doc, ".//div[@class='tab-content']//ul[@class='section-listing']//a"

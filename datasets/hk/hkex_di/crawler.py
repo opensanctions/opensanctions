@@ -818,5 +818,8 @@ def crawl(context: Context) -> None:
                 listings if len(issuers) == 1 else None,
                 ownerships,
             )
+        # Commit the cache after each stock code, so the database transaction
+        # doesn't stay open for the whole crawl.
+        context.flush()
     ownerships.emit(context)
     assert_all_accepted(context, raise_on_unaccepted=False)

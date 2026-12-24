@@ -124,5 +124,9 @@ def crawl(context: Context) -> None:
         "///tr[contains(@class, 'even') or contains(@class, 'odd')]//input[@type='hidden']/@value",
     )
     context.log.info(f"Found {len(shipuids)} shipuids in the search response")
-    for shipuid in shipuids:
+    for index, shipuid in enumerate(shipuids, 1):
         crawl_vessel_page(context, shipuid)
+        if index % 100 == 0:
+            # Commit the cache in batches, so the database transaction doesn't
+            # stay open for the whole crawl.
+            context.flush()
