@@ -1,0 +1,21 @@
+@import "../variables.scss";
+
+// Roles in a dialog, grouped by what they are for: the group, then a row per role.
+.group {
+  display: grid;
+  grid-template-columns: px-to-rem($role-group-width) minmax(0, 1fr);
+}
+
+// The group's name starts under the dialog's title and sits on the line of its first role.
+.groupName {
+  padding: $list-group-item-padding-y 0 $list-group-item-padding-y $modal-inner-padding;
+}
+
+// A role's row: its checkbox, its code, then what it allows.
+.role {
+  display: grid;
+  grid-template-columns: auto px-to-rem($role-code-width) minmax(0, 1fr);
+  gap: 0 $sp-12;
+  align-items: center;
+  cursor: pointer;
+}

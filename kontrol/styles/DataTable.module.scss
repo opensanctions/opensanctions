@@ -1,0 +1,32 @@
+@import "./variables.scss";
+
+.list,
+.log {
+  @include data-table;
+}
+
+// A list names a resource per row, on one line; a cell opts out with `text-wrap`.
+.list {
+  th:first-child {
+    width: $primary-column;
+  }
+
+  td {
+    white-space: nowrap;
+  }
+
+  td:first-child {
+    font-weight: $weight-strong;
+  }
+}
+
+// The last column, when it holds only a row's action button.
+.actions {
+  width: px-to-rem($control-md);
+  text-align: center;
+}
+
+// Rows of several lines: every cell starts on the first.
+.top td {
+  vertical-align: top;
+}

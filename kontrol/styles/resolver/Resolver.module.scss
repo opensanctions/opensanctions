@@ -1,0 +1,264 @@
+@import "../variables.scss";
+
+// The box an ID is pasted into, and its button.
+.open {
+  display: flex;
+  gap: $sp-8;
+
+  input {
+    width: px-to-rem($resolver-id-input);
+  }
+}
+
+// An entity's views, as a strip of tabs under its title.
+.tabs {
+  @include strip;
+  --bs-nav-link-padding-x: 0;
+  --bs-nav-link-padding-y: #{fill-height($panel-header, $type-body-line, 2)};
+  --bs-nav-link-color: #{$fg-muted};
+  --bs-nav-link-hover-color: #{$fg};
+  --bs-nav-underline-gap: #{$sp-16};
+  --bs-nav-underline-border-width: #{$tab-underline};
+  --bs-nav-underline-link-active-color: #{$fg};
+  flex-wrap: nowrap;
+  gap: $sp-16;
+  border-bottom: $border-width solid $border;
+  white-space: nowrap;
+}
+
+// What the title bar and a notice say beside the ID.
+.facts {
+  @include strip;
+  flex-wrap: wrap;
+  min-height: px-to-rem($panel-header);
+  border-bottom: $border-width solid $border;
+}
+
+.notice {
+  @include strip;
+  min-height: px-to-rem($panel-header);
+  border-bottom: $border-width solid $border;
+  background: $bg-selected;
+}
+
+.table {
+  @include data-table;
+  min-width: px-to-rem($resolver-table-min);
+  table-layout: fixed;
+}
+
+.note {
+  width: px-to-rem($resolver-note-column);
+}
+
+.schema {
+  width: px-to-rem($resolver-schema-column);
+}
+
+.time {
+  width: px-to-rem($resolver-time-column);
+}
+
+.count {
+  width: px-to-rem($resolver-count-column);
+  text-align: right;
+}
+
+.day {
+  width: px-to-rem($resolver-day-column);
+}
+
+.toggle {
+  width: px-to-rem($resolver-toggle-column);
+}
+
+.word {
+  width: px-to-rem($resolver-word-column);
+}
+
+.clip {
+  @include clip(100%);
+}
+
+// The entity's page fills the window: its bars stay, the selected tab scrolls.
+.view {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+}
+
+.rest {
+  flex: 1;
+  min-height: 0;
+  overflow: auto;
+}
+
+.body {
+  display: flex;
+  flex: 1;
+  min-height: 0;
+  padding: $sp-12 $sp-16 $sp-16;
+}
+
+.cluster {
+  @include table-frame;
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-width: 0;
+  overflow: hidden;
+}
+
+.scroll {
+  flex: 1;
+  min-height: 0;
+  overflow: auto;
+}
+
+// The cluster's lines: the ID takes what the fixed columns leave, and the header stays while the lines scroll.
+.lines {
+  @include data-table;
+  min-width: px-to-rem($resolver-table-min);
+  table-layout: fixed;
+
+  thead th {
+    position: sticky;
+    top: 0;
+    z-index: 1;
+  }
+
+  // A line the URL names scrolls to below the header, not under it.
+  tbody tr {
+    scroll-margin-top: px-to-rem($row-comfortable);
+  }
+
+  // The statements under a line span the table; they bring their own inset.
+  > tbody > tr > td.nested {
+    padding: 0;
+  }
+}
+
+.kind {
+  width: px-to-rem($resolver-kind-column);
+}
+
+// A line of the cluster: its ID sits one step in for each decision between it and the canonical ID.
+.line {
+  display: flex;
+  align-items: center;
+  gap: $sp-4;
+  min-width: px-to-rem($resolver-id-min);
+  padding-left: calc(var(--depth) * #{$sp-16});
+}
+
+// An ID keeps to one line however long it is; it is whole in its hint and in the copy button.
+.name {
+  @include clip(100%);
+  min-width: 0;
+}
+
+.copy {
+  flex: none;
+  visibility: hidden;
+
+  tr:hover &,
+  &:focus-within {
+    visibility: visible;
+  }
+}
+
+.opener {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: none;
+  width: px-to-rem($badge-height);
+  height: px-to-rem($badge-height);
+  padding: 0;
+  border: 0;
+  border-radius: $radius-sm;
+  background: transparent;
+  color: $fg-muted;
+
+  &:hover {
+    background: $bg-inset;
+    color: $fg;
+  }
+}
+
+// A line with no toggle keeps its ID in step with those that have one.
+.spacer {
+  flex: none;
+  width: px-to-rem($badge-height);
+}
+
+// A line kept only because it leads to a match.
+.dimmed td {
+  color: $fg-subtle;
+}
+
+// A record's statements are context for its line: set in under the ID, smaller, on the structure fill.
+.inset {
+  margin-left: calc(var(--depth) * #{$sp-16} + #{$table-cell-padding-x} + #{px-to-rem($badge-height)} + #{$sp-4});
+  padding: $sp-4 0;
+  border-left: $border-width solid $border-strong;
+  background: $bg-muted;
+  font-size: $font-size-sm;
+}
+
+.stale {
+  margin: 0;
+  padding: $sp-2 $sp-8;
+}
+
+.statements {
+  width: 100%;
+  table-layout: fixed;
+
+  td {
+    padding: $sp-2 $sp-8;
+    overflow-wrap: anywhere;
+    vertical-align: top;
+  }
+}
+
+.prop {
+  width: px-to-rem($resolver-prop-column);
+  color: $fg-muted;
+}
+
+.lang {
+  width: px-to-rem($resolver-lang-column);
+  color: $fg-muted;
+}
+
+.dataset {
+  width: px-to-rem($resolver-dataset-column);
+}
+
+.seen {
+  width: px-to-rem($resolver-seen-column);
+  color: $fg-subtle;
+  white-space: nowrap;
+}
+
+.quiet {
+  color: $fg-muted;
+}
+
+// A value the cleaning changed; the source's own wording is in its hint.
+.cleaned {
+  text-decoration: underline dotted;
+  text-underline-offset: $sp-2;
+}
+
+.foot {
+  @include secondary-text;
+  padding: $sp-6 $sp-12;
+  border-top: $border-width solid $border;
+}
+
+.heading {
+  @include subheading;
+  margin: 0 0 $sp-8;
+}

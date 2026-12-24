@@ -1,0 +1,27 @@
+@import "../variables.scss";
+
+.layout {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+}
+
+.list {
+  flex: 1 1 px-to-rem($column-list);
+  min-width: 0;
+  border-right: $border-width solid $border;
+  overflow-x: auto;
+}
+
+.clip {
+  @include clip($split-cell-max-width);
+}
+
+.detail {
+  flex: 1 1 px-to-rem($column-detail);
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: $sp-16;
+  padding: $sp-16;
+}

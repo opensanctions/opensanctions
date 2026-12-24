@@ -1,0 +1,162 @@
+@import "../variables.scss";
+
+// The view fills the window: the filters stay, the table scrolls inside its frame.
+.view {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+}
+
+.body {
+  display: flex;
+  flex: 1;
+  min-height: 0;
+  padding: $sp-12 $sp-16 $sp-16;
+}
+
+.frame {
+  @include table-frame;
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-width: 0;
+  overflow: hidden;
+}
+
+.scroll {
+  flex: 1;
+  min-height: 0;
+  overflow: auto;
+}
+
+.table {
+  @include data-table;
+  min-width: px-to-rem($positions-table-min);
+  table-layout: fixed;
+
+  thead th {
+    position: sticky;
+    top: 0;
+    z-index: 1;
+    vertical-align: bottom;
+  }
+
+  tbody td {
+    padding-top: $sp-2;
+    padding-bottom: $sp-2;
+  }
+}
+
+.territory {
+  width: px-to-rem($position-territory-column);
+}
+
+.dataset {
+  width: px-to-rem($position-dataset-column);
+}
+
+.pepColumn {
+  width: px-to-rem($position-pep-column);
+}
+
+// A column of toggles, a key in its header; the toggles all but touch.
+.topic {
+  width: px-to-rem($position-topic-column);
+  text-align: center;
+
+  &:is(th, td) {
+    padding-right: $sp-2;
+    padding-left: $sp-2;
+  }
+}
+
+// The first column of a group of columns, set off by a hairline.
+.group {
+  border-left: $border-width solid $border;
+}
+
+// A group's name over the key of its first column; it runs on over the columns beside it.
+.groupName {
+  display: block;
+  height: px-to-rem($type-small-line);
+  overflow: visible;
+  text-align: left;
+  white-space: nowrap;
+}
+
+
+.clip {
+  @include clip;
+}
+
+// A topic's toggle is a small button the width of its cell: muted text until set, and a hairline
+// in the row being worked on, so its toggles read as targets and the rest as text.
+.toggle {
+  width: 100%;
+
+  &:not([aria-pressed="true"]) {
+    --bs-btn-padding-x: #{$sp-2};
+    --bs-btn-color: #{$fg-subtle};
+    --bs-btn-hover-color: #{$fg};
+    --bs-btn-hover-border-color: #{$border-strong};
+    --bs-btn-disabled-color: #{$fg-subtle};
+    // A bare btn names no border for its disabled state, and would fall back to the text colour.
+    --bs-btn-disabled-border-color: transparent;
+
+    tr:hover &,
+    tr[aria-selected="true"] & {
+      --bs-btn-border-color: #{$border};
+    }
+  }
+
+  &[aria-pressed="true"] {
+    --bs-btn-padding-x: #{$sp-2};
+  }
+}
+
+// The PEP decision: a box in one of three states, and its word.
+.pep {
+  --bs-btn-padding-x: #{$sp-4};
+  --bs-btn-color: #{$fg-muted};
+  --bs-btn-hover-bg: #{$bg-inset};
+  --bs-btn-disabled-border-color: transparent;
+  white-space: nowrap;
+
+  &[aria-checked="true"] {
+    --bs-btn-color: #{$fg};
+    font-weight: $weight-strong;
+
+    svg {
+      color: $accent-fill;
+    }
+  }
+}
+
+// The bar under the table: the selected position, what the table leaves out, and where it is described.
+.selected {
+  display: flex;
+  flex: none;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: $sp-8 $sp-24;
+  padding: $sp-8 $sp-12;
+  border-top: $border-width solid $border;
+}
+
+.caption {
+  @include subheading;
+  flex: 1 1 px-to-rem($selected-caption-width);
+  min-width: 0;
+}
+
+// The selected position's facts sit in the bar as its own items.
+.facts {
+  display: contents;
+}
+
+// The shortcuts dialog: three columns of keys.
+.keys {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: $sp-16 $sp-24;
+}

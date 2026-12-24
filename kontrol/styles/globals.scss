@@ -1,0 +1,71 @@
+@import "./variables.scss";
+@import "bootstrap/scss/bootstrap";
+
+@include font-faces;
+
+html {
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+code,
+kbd,
+.font-monospace {
+  @include code-font;
+}
+
+// The default (non-primary) button: white with a control border, never a grey fill.
+.btn-outline-secondary {
+  --bs-btn-color: #{$fg};
+  --bs-btn-border-color: #{$border-strong};
+  --bs-btn-hover-color: #{$fg};
+  --bs-btn-hover-bg: #{$bg-muted};
+  --bs-btn-hover-border-color: #{$border-strong};
+  --bs-btn-active-color: #{$fg};
+  --bs-btn-active-bg: #{$bg-inset};
+  --bs-btn-active-border-color: #{$border-strong};
+  --bs-btn-disabled-color: #{$fg-subtle};
+  --bs-btn-disabled-bg: #{$bg-muted};
+  --bs-btn-disabled-border-color: #{$border-strong};
+}
+
+// A key is 11px in its hairline, whatever the code font beside it.
+kbd {
+  font-size: $kbd-font-size;
+  border: $border-width solid $border;
+}
+
+.badge {
+  color: $fg-muted;
+  background-color: $bg-inset;
+}
+
+// A dialog's title, like a card's header, sits one step below the view's title.
+.modal-title {
+  @include subheading;
+}
+
+// A dialog opened over another: its backdrop, coming after the first dialog,
+// rises to the dialogs' level and so covers it.
+.modal ~ .modal-backdrop {
+  --bs-backdrop-zindex: #{$zindex-modal};
+}
+
+// A card's header names it at the subheading size, with any count beside the name.
+.card-header {
+  @include subheading;
+  display: flex;
+  align-items: center;
+  gap: $sp-8;
+  min-height: px-to-rem($panel-header);
+}
+
+.table {
+  font-variant-numeric: tabular-nums;
+}
+
+// Text found in a review's rendered source page. The name is the one its script registers, so the rule lives
+// here: a module would rename it.
+::highlight(review-find) {
+  background-color: $mark-bg;
+}

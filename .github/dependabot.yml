@@ -32,6 +32,31 @@ updates:
         update-types:
           - "version-update:semver-major" # Remove once bootstrap compiles with sass 2
 
+  - package-ecosystem: "npm"
+    directory: "/kontrol"
+    open-pull-requests-limit: 99
+    versioning-strategy: increase-if-necessary
+    schedule:
+      interval: "weekly"
+    # As long as kontrol-deps-refresh.yml waits, which fails on a package.json
+    # that asks for a version younger than this.
+    cooldown:
+      default-days: 3
+    groups:
+      dev-dependencies:
+        dependency-type: "development"
+        update-types:
+          - "minor"
+          - "patch"
+      production-dependencies:
+        dependency-type: "production"
+        update-types:
+          - "patch"
+    ignore:
+      - dependency-name: "sass"
+        update-types:
+          - "version-update:semver-major" # Remove once bootstrap compiles with sass 2
+
   - package-ecosystem: "github-actions"
     directory: "/"
     schedule:

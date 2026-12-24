@@ -1,0 +1,22 @@
+@import "./variables.scss";
+
+.chip {
+  display: inline-flex;
+  align-items: center;
+  gap: $sp-4;
+  height: px-to-rem($control-sm);
+  padding: 0 $sp-8;
+  border: $border-width dashed $border-strong;
+  border-radius: $radius-pill;
+  background: $bg;
+  @include secondary-text;
+
+  &:hover {
+    background: $bg-muted;
+    color: $fg;
+  }
+
+  &::after {
+    display: none;
+  }
+}

@@ -1,0 +1,11 @@
+@import "./variables.scss";
+
+.shell {
+  display: grid;
+  grid-template-rows: px-to-rem($bar-height) 1fr;
+  height: 100vh;
+}
+
+.main {
+  overflow: auto;
+}
