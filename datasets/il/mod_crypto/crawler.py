@@ -1,6 +1,11 @@
 import re
 from typing import Any
 
+import orjson
+from rigour.mime.types import JSON
+
+from zavod import Context
+from zavod import helpers as h
 from zavod.entity import Entity
 from zavod.shed.il_mod import (
     Item,
@@ -13,9 +18,6 @@ from zavod.shed.il_mod import (
     is_placeholder,
     source_url,
 )
-
-from zavod import Context
-from zavod import helpers as h
 
 # The holders of a wallet or account, as given on wallets
 WALLET_HOLDER_PROPS = [
@@ -111,6 +113,7 @@ def crawl_wallet(
     order: Item,
     operatives: dict[str, LanguageVariants],
     orgs: dict[str, LanguageVariants],
+    canceled: bool,
 ) -> None:
     """Emit the wallets of a wallet item, with their holders and a sanction for
     the order."""
@@ -151,7 +154,10 @@ def crawl_wallet(
         apply_date(sanction, "startDate", order_props["orderDate"])
         apply_date(sanction, "endDate", order_props["validityDate"])
         sanction.add("sourceUrl", source_url(order))
-        if h.is_active(sanction):
+        if canceled:
+            sanction.add("status", "Cancelled")
+        # is_active only compares dates, and forfeiture orders have no end date
+        if not canceled and h.is_active(sanction):
             wallet.add("topics", "crime.terror")
         context.emit(sanction)
         context.emit(wallet)
@@ -174,6 +180,17 @@ def crawl_order(
         return
     if hidden is not False:
         raise ValueError(f"Unexpected isHidden: {hidden!r} ({order['name']})")
+    # Both flags are None on orders from the bulk import of 2026-08-03 that were
+    # never saved again, and False on orders saved since: None means never set.
+    canceled = order_props.pop("isCanceled")
+    if canceled not in (True, False, None):
+        raise ValueError(f"Unexpected isCanceled: {canceled!r} ({order['name']})")
+    correction = order_props.pop("isCorrectionVersion")
+    if correction not in (False, None):
+        # It is unknown which order a correction version supersedes
+        context.log.warning(
+            "Order is a correction version", order=order["name"], value=correction
+        )
     # Assets also include other property, given as generalAsset items
     for asset in order_props.pop("assets") or []:
         if asset["id"] in wallets:
@@ -183,6 +200,7 @@ def crawl_order(
                 order,
                 operatives,
                 orgs,
+                canceled is True,
             )
     context.audit_data(
         order_props,
@@ -197,14 +215,17 @@ def crawl_order(
             *WALLET_HOLDER_PROPS,
             "orderDocuments",
             "descriprtions",
-            "isCanceled",
-            "isCorrectionVersion",
         ],
     )
 
 
 def crawl(context: Context) -> None:
     orders = fetch_content(context, "seizureAndForfeitureOrder", "en")
+    path = context.get_resource_path("seizureAndForfeitureOrder.json")
+    path.write_bytes(orjson.dumps(list(orders.values())))
+    context.export_resource(
+        path, JSON, title=f"{context.SOURCE_TITLE} (seizureAndForfeitureOrder)"
+    )
     wallets = fetch_content(context, "cryptocurrencyWallet", "en")
     operatives = fetch_variants(context, "operative")
     orgs = fetch_variants(context, "organization")
