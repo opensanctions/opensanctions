@@ -2,7 +2,6 @@ import json
 from base64 import b64decode, b64encode
 from collections.abc import Sequence
 from dataclasses import dataclass
-from datetime import datetime
 from email.message import Message
 from enum import Enum
 from pathlib import Path
@@ -221,7 +220,6 @@ def fetch(
     context: Context,
     zyte_request: ZyteAPIRequest,
     cache_days: int | None = None,
-    cache_since: datetime | None = None,
 ) -> ZyteResult:
     """
     Fetch using the Zyte API.
@@ -233,8 +231,6 @@ def fetch(
         context: The context object.
         zyte_request: The request to send
         cache_days: The allowed age of a cache hit.
-        cache_since: Ignore cache entries stored before this time (UTC if naive).
-            Only applies if `cache_days` is set.
     Returns:
         A ZyteResult
     """
@@ -270,9 +266,7 @@ def fetch(
     fingerprint = get_cache_fingerprint(zyte_data)
 
     if cache_days is not None:
-        text = context.cache.get(
-            fingerprint, max_age=cache_days, min_timestamp=cache_since
-        )
+        text = context.cache.get(fingerprint, max_age=cache_days)
         if text is not None:
             context.log.debug(
                 "HTTP cache hit", url=zyte_request.url, fingerprint=fingerprint
@@ -479,7 +473,6 @@ def fetch_html(
     backoff_factor: int = 3,
     previous_retries: int = 0,
     absolute_links: bool = False,
-    cache_since: datetime | None = None,
 ) -> etree._Element:
     """
     Fetch a web page using the Zyte API.
@@ -493,9 +486,6 @@ def fetch_html(
         backoff_factor: Factor to scale the pause between retries.
         absolute_links: Whether to convert relative links to absolute links.
             Doesn't take redirects into account.
-        cache_since: Ignore cache entries stored before this time (UTC if naive).
-            Use it with `cache_days` when pages must not be combined with older
-            ones, like the pages of a listing.
 
     Returns:
         The parsed HTML document serialized from the DOM.
@@ -511,7 +501,6 @@ def fetch_html(
             request_cookies=request_cookies,
         ),
         cache_days=cache_days,
-        cache_since=cache_since,
     )
 
     doc: etree._Element | None = None
@@ -551,7 +540,6 @@ def fetch_html(
                 backoff_factor=backoff_factor,
                 previous_retries=previous_retries + 1,
                 absolute_links=absolute_links,
-                cache_since=cache_since,
             )
         context.log.debug("Unblocking failed", url=url, html=zyte_result.response_text)
         raise UnblockFailedException(url, unblock_validator)

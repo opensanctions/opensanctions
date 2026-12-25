@@ -1,11 +1,10 @@
-from base64 import b64encode
-from datetime import timedelta
-
 import pytest
 import requests_mock
-from rigour.time import naive_now
+from base64 import b64encode
 
 from zavod.archive import dataset_data_path
+from zavod.tests.util import make_context
+from zavod.meta.dataset import Dataset
 from zavod.extract.zyte_api import (
     UnblockFailedException,
     ZyteAPIRequest,
@@ -15,8 +14,6 @@ from zavod.extract.zyte_api import (
     fetch_resource,
     fetch_text,
 )
-from zavod.meta.dataset import Dataset
-from zavod.tests.util import make_context
 
 
 def test_browser_html(testdataset1: Dataset):
@@ -199,32 +196,6 @@ def test_caching(testdataset1: Dataset):
         el = doc.find(".//h1")
         assert el.text == "Hello, World!"
         assert m.call_count == 1  # still 1 because cache hit
-
-    context.close()
-
-
-@pytest.mark.parametrize(
-    "since_offset, expected_requests",
-    [
-        pytest.param(timedelta(hours=-1), 1, id="stored-after-cutoff-is-reused"),
-        pytest.param(timedelta(hours=1), 2, id="stored-before-cutoff-is-refetched"),
-    ],
-)
-def test_cache_since_ignores_older_entries(
-    testdataset1: Dataset, since_offset: timedelta, expected_requests: int
-):
-    context = make_context(testdataset1)
-    url = "https://test.com/listing"
-
-    with requests_mock.Mocker() as m:
-        m.post(
-            "https://api.zyte.com/v1/extract",
-            json={"browserHtml": "<html><h1>Page</h1></html>", "statusCode": 200},
-        )
-        fetch_html(context, url, ".//h1", cache_days=1)
-        since = naive_now() + since_offset
-        fetch_html(context, url, ".//h1", cache_days=1, cache_since=since)
-        assert m.call_count == expected_requests
 
     context.close()
 
