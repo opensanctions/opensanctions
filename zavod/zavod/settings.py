@@ -85,7 +85,8 @@ HTTP_TIMEOUT = 60
 ZYTE_TIMEOUT = int(env.get("ZAVOD_ZYTE_TIMEOUT", "300"))
 HTTP_RETRY_TOTAL = int(env.get("ZAVOD_HTTP_RETRY_TOTAL", "3"))
 HTTP_RETRY_BACKOFF_FACTOR = float(env.get("ZAVOD_HTTP_RETRY_BACKOFF_FACTOR", "1.0"))
-# urllib.util.Retry.DEFAULT_BACKOFF_MAX is 120
+# Longest wait in seconds between retries, whether from our own exponential backoff
+# or from a Retry-After header sent by the server.
 HTTP_RETRY_BACKOFF_MAX = int(env.get("ZAVOD_HTTP_RETRY_BACKOFF_MAX", "120"))
 
 # Database-backed cache settings

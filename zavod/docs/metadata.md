@@ -187,7 +187,7 @@ The `deploy` section configures the Kubernetes job that runs the crawler in prod
 
 ### HTTP options
 
-HTTP requests for GET requests are automatically retried for connection and HTTP errors. Some of this retry behaviour can be configured from the dataset metadata if needed.
+HTTP requests for GET requests are automatically retried for connection and HTTP errors. Some of this retry behaviour can be configured from the dataset metadata if needed. A `Retry-After` header sent by the server is respected up to a maximum wait of 120 seconds per retry (`ZAVOD_HTTP_RETRY_BACKOFF_MAX`).
 
 - `http`
     - `user_agent`: string, defaults to the value of the FTM_USER_AGENT setting. Set a custom value for the `User-Agent` header if needed.

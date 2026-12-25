@@ -108,6 +108,9 @@ def crawl(context: Context) -> None:
     )
     categorisation = categorise(context, position, default_is_pep=True)
     context.emit(position)
+    # Commit the position update, so its row lock isn't held while the request below
+    # waits on a slow or unavailable site.
+    context.flush()
 
     # The roster listing carries name, electorate and party for every member, so
     # no per-member detail fetch is needed. The only extra field on the detail

@@ -47,6 +47,9 @@ def make_session(http_conf: HTTP) -> Session:
         total=http_conf.total_retries,
         backoff_factor=http_conf.backoff_factor,
         backoff_max=http_conf.backoff_max,
+        # A server can ask for hours via Retry-After, and the crawler would sleep
+        # through them with its database transaction open.
+        retry_after_max=http_conf.backoff_max,
         status_forcelist=http_conf.retry_statuses,
         allowed_methods=http_conf.retry_methods,
     )
