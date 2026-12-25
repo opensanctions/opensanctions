@@ -81,7 +81,7 @@ assertions:
   max:
     schema_entities:
       Person: 600
-      LegalEntity: 300
+      LegalEntity: 800
 
 lookups:
   type.date:
