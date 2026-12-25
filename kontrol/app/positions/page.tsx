@@ -48,11 +48,8 @@ export default async function PositionsPage({ searchParams }: PageProps<'/positi
   }
 
   const view = parse(PositionListQuery, await searchParams)
-  const [list, facets, names] = await Promise.all([
-    listPositions(zavod, view),
-    getPositionFacets(zavod),
-    territoryNames(),
-  ])
+  const [facets, names] = await Promise.all([getPositionFacets(zavod), territoryNames()])
+  const list = await listPositions(zavod, view, facets)
   const params = { dataset: view.dataset, country: view.country, is_pep: view.is_pep, topic: view.topic }
   const go = (next: Partial<PositionListQuery>) =>
     viewHref('/positions', { q: view.q, ...params, ...next })

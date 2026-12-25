@@ -182,7 +182,8 @@ never edits a row; it retires the current version and adds a new one under the a
 - `GET /api/positions?q=&dataset=&country=&is_pep=`: list positions, most recently found first, with `limit` (up
   to 1000) and `offset`; `q` is part of the caption or one exact entity id, `is_pep` is `true`, `false` or `null`
   for undecided.
-- `GET /api/positions/facets`: how many positions there are per dataset, country and PEP decision.
+- `GET /api/positions/facets`: how many positions there are per dataset, country, topic and PEP decision, counted
+  at most once in five minutes.
 - `GET /api/positions/{entity_id}`: one position.
 - `PATCH /api/positions/{entity_id}` with any of `is_pep` (`true`, `false`, `null`), `add` and `remove` (lists of
   topics): change the categorisation. Only what is named changes. A position has one scope at most
