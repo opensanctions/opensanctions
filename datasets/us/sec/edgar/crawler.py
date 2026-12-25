@@ -950,6 +950,15 @@ def crawl_report(
     filer_slug = slugify(report.name, sep="")
     try:
         urls = find_ex21_urls(context, pacer, report)
+    except req_exc.HTTPError as exc:
+        # SEC test filers list filings that the public archive does not hold.
+        if exc.response is not None and exc.response.status_code == 404:
+            context.log.info("Filing not found", url=report.base_url)
+        else:
+            context.log.warning(
+                "Cannot read filing", url=report.base_url, error=str(exc)
+            )
+        return 0
     except req_exc.RequestException as exc:
         # Uncached, so the next run retries this filing.
         context.log.warning("Cannot read filing", url=report.base_url, error=str(exc))
