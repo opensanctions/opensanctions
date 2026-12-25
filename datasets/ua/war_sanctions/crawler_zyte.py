@@ -12,7 +12,7 @@ from urllib.parse import urljoin
 
 from normality import squash_spaces
 
-from zavod import Context, Entity
+from zavod import Context, Entity, settings
 from zavod import helpers as h
 from zavod.extract.zyte_api import fetch_html
 from zavod.util import Element
@@ -612,7 +612,10 @@ def crawl_vessel_page(context: Context, url: str) -> None:
 
 def fetch_listing(context: Context, path: str, page: int) -> Element:
     url = f"{context.data_url}/{path}?page={page}&per-page={LISTING_PER_PAGE}"
-    return fetch_html(context, url, UNBLOCK)
+    # A restarted run reuses the pages fetched earlier that day. Older pages must not be
+    # mixed in: entries move between pages as others are added, and would be missed.
+    day_start = settings.RUN_TIME.replace(hour=0, minute=0, second=0, microsecond=0)
+    return fetch_html(context, url, UNBLOCK, cache_days=1, cache_since=day_start)
 
 
 def listing_max_page(doc: Element) -> int:
