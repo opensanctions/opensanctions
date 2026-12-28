@@ -520,3 +520,5 @@ lookups:
           - "GRIDBOTPHILIPPINES"
           - "GRIDBOTWORLD"
           - "GRIDBOTWORLD.COM"
+      - match: "INSTAPONDO – AI REVIEW LIMIT"
+        name: "INSTAPONDO – AI REVIEW LIMIT"
