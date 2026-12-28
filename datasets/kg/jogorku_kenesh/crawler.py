@@ -62,6 +62,12 @@ def crawl(context: Context) -> None:
     categorisation = categorise(context, position)
     context.emit(position)
 
-    data = context.fetch_json(context.data_url, cache_days=1)
-    for row in data["content"]:
-        crawl_deputy(context, row, position, categorisation)
+    # The API serves a fixed number of deputies per page and ignores `size`.
+    page = 0
+    total_pages = 1
+    while page < total_pages:
+        data = context.fetch_json(context.data_url, params={"page": page}, cache_days=1)
+        for row in data["content"]:
+            crawl_deputy(context, row, position, categorisation)
+        total_pages = data["page"]["totalPages"]
+        page += 1
