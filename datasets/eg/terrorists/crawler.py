@@ -4,9 +4,9 @@ from normality import collapse_spaces
 from python_calamine import CalamineWorkbook
 from rigour.mime.types import XLSX
 
-from zavod import Context, helpers as h
+from zavod import Context
+from zavod import helpers as h
 from zavod.extract import zyte_api
-
 
 DATE_SPLITS = [
     " arab ",

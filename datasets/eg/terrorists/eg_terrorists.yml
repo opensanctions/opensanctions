@@ -162,3 +162,5 @@ lookups:
         value: null
       - match: 09,3,2021
         value: 2021-03-09
+      - match: 14,1,2024
+        value: 2024-01-14
