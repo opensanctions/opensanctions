@@ -30,26 +30,28 @@ data:
   format: HTML
   lang: rus
 
-# Birth dates in the biography are written like "25 сентября 1960".
+# Birth dates in the biography are written like "25 сентября 1960" in Russian and
+# "25 верасня 1960" in Belarusian.
 dates:
   formats: ["%d %B %Y"]
   months:
-    January: января
-    February: февраля
-    March: марта
-    April: апреля
+    January: [января, студзеня]
+    February: [февраля, лютага]
+    March: [марта, сакавіка]
+    April: [апреля, красавіка]
     May: мая
-    June: июня
-    July: июля
-    August: августа
-    September: сентября
-    October: октября
-    November: ноября
-    December: декабря
+    June: [июня, чэрвеня]
+    July: [июля, ліпеня]
+    August: [августа, жніўня]
+    September: [сентября, верасня]
+    October: [октября, кастрычніка]
+    November: [ноября, лістапада]
+    December: [декабря, снежня]
 
 tags:
   - list.pep
 
+# Each member has a Russian and a Belarusian entity until those are deduplicated.
 assertions:
   min:
     schema_entities:
@@ -59,5 +61,5 @@ assertions:
       by: 45
   max:
     schema_entities:
-      Person: 70
+      Person: 140
       Position: 1
