@@ -2,6 +2,7 @@ import json
 import re
 from typing import Any
 
+import requests
 from banal import ensure_list
 from datapatch import Lookup
 from followthemoney import registry
@@ -15,6 +16,14 @@ HEADERS = {
     "Accept": "application/json",
     "User-Agent": "custom-agent",
 }
+
+# The register's own API. It is offline following a cyberattack on DG Trésor in
+# December 2026, so the data is read from the ministry's open data portal instead, which
+# DG Trésor links to from its interim site. See `check_register_api`.
+# https://github.com/opensanctions/opensanctions/issues/6607
+REGISTER_API_URL = "https://gels-avoirs.dgtresor.gouv.fr/ApiPublic/api/v1/publication/derniere-publication-fichier-json"
+# Connect and read timeout in seconds.
+REGISTER_API_TIMEOUT = 10
 
 # The "<label>: <value>" segments of an identification field are joined by a dash.
 # The source is inconsistent about the spacing around it, but always leaves at least
@@ -332,13 +341,56 @@ def crawl_entity(context: Context, data: dict[str, Any]) -> None:
     context.emit(sanction)
 
 
+def check_register_api(context: Context) -> None:
+    """Warn if the register's own API serves data, so that we can switch back to it."""
+    try:
+        # The context's session retries with backoff, which would hold up every run
+        # while the API is offline, so this makes a single attempt without it.
+        with requests.get(
+            REGISTER_API_URL,
+            headers=HEADERS,
+            timeout=REGISTER_API_TIMEOUT,
+            stream=True,
+        ) as res:
+            res.raise_for_status()
+            # The start of the file is enough to tell the register from a placeholder
+            # page, without downloading all of it.
+            start = next(res.iter_content(chunk_size=1024), b"")
+    except requests.RequestException as exc:
+        context.log.info("Register API is unavailable", error=str(exc))
+        return
+    if b'"Publications"' not in start:
+        context.log.info("Register API does not serve the register")
+        return
+    context.log.warning(
+        "The register API is working again. Switch the crawler back to it.",
+        url=REGISTER_API_URL,
+    )
+
+
+def parse_portal_row(row: dict[str, Any]) -> dict[str, Any]:
+    """Convert an open data portal row to the record structure of the register API.
+
+    The record checksum covers the keys, so using the API's structure means that a
+    designation isn't seen as modified because of where it was read from.
+    """
+    return {
+        "IdRegistre": row.pop("idregistre"),
+        "Nature": row.pop("nature"),
+        "Nom": row.pop("nom"),
+        "RegistreDetail": json.loads(row.pop("registredetail")),
+    }
+
+
 def crawl(context: Context) -> None:
+    check_register_api(context)
+
     path = context.fetch_resource("source.json", context.data_url, headers=HEADERS)
     context.export_resource(path, JSON, title=context.SOURCE_TITLE)
     with open(path) as fh:
-        data = json.load(fh)
+        rows = json.load(fh)
 
-    publications = data.get("Publications")
-    # date = publications.get("DatePublication")
-    for detail in publications.get("PublicationDetail"):
-        crawl_entity(context, detail)
+    for row in rows:
+        record = parse_portal_row(row)
+        context.audit_data(row)
+        crawl_entity(context, record)
