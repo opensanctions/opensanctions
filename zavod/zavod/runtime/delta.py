@@ -82,6 +82,14 @@ class HashDelta:
         digest = sha1()
         digest.update(entity.id.encode("utf-8"))
         digest.update(entity.schema.name.encode("utf-8"))
+        digest.update(b"\x1fdatasets\x1f")
+        for dataset in sorted(entity.datasets):
+            digest.update(dataset.encode("utf-8"))
+            digest.update(b"\x1f")
+        digest.update(b"\x1freferents\x1f")
+        for referent in sorted(entity.referents):
+            digest.update(referent.encode("utf-8"))
+            digest.update(b"\x1f")
         for prop, values in sorted(entity.properties.items()):
             digest.update(prop.encode("utf-8"))
             for value in sorted(values):

@@ -13,6 +13,7 @@ from zavod.entity import Entity
 from zavod.exporters import export_dataset
 from zavod.meta import Dataset
 from zavod.publish import publish_dataset
+from zavod.runtime.delta import HashDelta
 from zavod.runtime.manifest import Manifest
 from zavod.store import Store
 
@@ -137,3 +138,75 @@ def test_delta_exporter(testdataset1: Dataset, resolver: Resolver):
     _assert_delta_index_matches_expected(
         artifact(version3, DELTA_INDEX_FILE), expected_versions
     )
+
+
+def test_hash_delta_tracks_datasets_and_referents(testdataset1: Dataset) -> None:
+    def make_entity(datasets: set[str], referents: set[str]) -> Entity:
+        entity = Entity.from_data(
+            testdataset1,
+            {
+                "schema": "Person",
+                "id": "TD1",
+                "properties": {"name": ["Test Delta"]},
+            },
+        )
+        entity.datasets = set(datasets)
+        entity.referents = set(referents)
+        entity.last_seen = "2026-01-01"
+        return entity
+
+    # Run 1: initial version, entity is added.
+    v1 = Version.new("d1")
+    Manifest.create(testdataset1, v1)
+    hd1 = HashDelta(testdataset1, v1)
+    hd1.backfill()
+    assert hd1.feed(make_entity({"ds_a"}, {"ref_1"})) == []
+    ops1 = hd1.flush()
+    hd1.close()
+    assert ("ADD", "TD1") in [(op, e.id) for op, e in ops1]
+    publish_dataset(testdataset1, v1)
+
+    # Run 2: same datasets/referents, different last_seen -> no change.
+    v2 = Version.new("d2")
+    Manifest.create(testdataset1, v2)
+    hd2 = HashDelta(testdataset1, v2)
+    hd2.backfill()
+    e2 = make_entity({"ds_a"}, {"ref_1"})
+    e2.last_seen = "2099-12-31"
+    assert hd2.feed(e2) == []
+    ops2 = hd2.flush()
+    hd2.close()
+    assert ops2 == []
+    publish_dataset(testdataset1, v2)
+
+    # Run 3: added dataset, identical id/schema/properties -> MOD.
+    v3 = Version.new("d3")
+    Manifest.create(testdataset1, v3)
+    hd3 = HashDelta(testdataset1, v3)
+    hd3.backfill()
+    assert hd3.feed(make_entity({"ds_a", "ds_b"}, {"ref_1"})) == []
+    ops3 = hd3.flush()
+    hd3.close()
+    assert ("MOD", "TD1") in [(op, e.id) for op, e in ops3]
+    publish_dataset(testdataset1, v3)
+
+    # Run 4: removed dataset, identical id/schema/properties -> MOD.
+    v4 = Version.new("d4")
+    Manifest.create(testdataset1, v4)
+    hd4 = HashDelta(testdataset1, v4)
+    hd4.backfill()
+    assert hd4.feed(make_entity({"ds_a"}, {"ref_1"})) == []
+    ops4 = hd4.flush()
+    hd4.close()
+    assert ("MOD", "TD1") in [(op, e.id) for op, e in ops4]
+    publish_dataset(testdataset1, v4)
+
+    # Run 5: added referent, identical id/schema/properties -> MOD.
+    v5 = Version.new("d5")
+    Manifest.create(testdataset1, v5)
+    hd5 = HashDelta(testdataset1, v5)
+    hd5.backfill()
+    assert hd5.feed(make_entity({"ds_a"}, {"ref_1", "ref_2"})) == []
+    ops5 = hd5.flush()
+    hd5.close()
+    assert ("MOD", "TD1") in [(op, e.id) for op, e in ops5]
