@@ -1,14 +1,16 @@
 import re
 
+from normality import squash_spaces
+
 from zavod import Context, Entity
 from zavod import helpers as h
 from zavod.extract import zyte_api
 from zavod.stateful.positions import PositionCategorisation, categorise
 
-# The biography opens with a "Born ..." sentence carrying the date of birth. The
-# wording varies ("Born ...", "Born on ...", "Born in Minsk June 20, 1962."),
-# so we anchor on the sentence and capture the date-shaped token anywhere within it.
-BORN_DATE = re.compile(r"^Born\b[^\n]*?\b([A-Z][a-z]+ \d{1,2}, \d{4})\b", re.MULTILINE)
+# The biography has a "Родился ..." / "Родилась ..." (born) sentence carrying the date
+# of birth, e.g. "Родилась 25 сентября 1960 года в городе Полоцке". The space after
+# "года" is sometimes missing, so the captured date ends at the year.
+BORN_DATE = re.compile(r"^Родил(?:ся|ась)\s+(\d{1,2}\s+[а-я]+\s+\d{4})", re.MULTILINE)
 
 
 def crawl_member(
@@ -30,21 +32,24 @@ def crawl_member(
 
     person = context.make("Person")
     person.id = context.make_id(name, source_url)
-    person.add("name", name, lang="eng")
+    person.add("name", name, lang="rus")
     person.add("sourceUrl", source_url)
     # Members of the Council of the Republic must be citizens of Belarus (Constitution
     # of the Republic of Belarus, Article 92).
     # https://www.constituteproject.org/constitution/Belarus_2004
     person.add("citizenship", "by")
 
+    # Some biographies wrap their text in inline elements inside the paragraph, and some
+    # have their opening sentence directly in the container, before the first paragraph.
+    biography_el = h.xpath_element(detail_page, '//div[@id="biography_info"]')
     paragraphs = [
-        p.strip()
-        for p in h.xpath_strings(detail_page, '//div[@id="biography_info"]//p/text()')
-        if p.strip()
+        squash_spaces(biography_el.text or ""),
+        *(h.element_text(p) for p in h.xpath_elements(biography_el, ".//p")),
     ]
+    paragraphs = [text for text in paragraphs if text]
     if len(paragraphs) != 0:
         biography = "\n".join(paragraphs)
-        person.add("notes", biography, lang="eng")
+        person.add("notes", biography, lang="rus")
 
         matches = BORN_DATE.findall(biography)
         if len(matches) == 1:
@@ -74,7 +79,9 @@ def crawl(context: Context) -> None:
     context.emit(position)
 
     # sovrep.gov.by times out connections from outside Belarus, so go via Zyte.
-    xpath = '//a[contains(@href, "/senators-en/view/")]/@href'
+    # The Russian and Belarusian lists have the sitting members. The English list is empty.
+    # Each member's photo links to the same page as their name, so select only the latter.
+    xpath = '//a[@class="senator_item_title"]/@href'
     doc = zyte_api.fetch_html(
         context,
         context.data_url,
