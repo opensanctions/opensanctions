@@ -864,6 +864,9 @@ IGNORED_SECTIONS = {
     "page-molniya/tools",
     # The Molniya pagination links carry a doubled /en/en/ prefix.
     "en/page-molniya",
+    # A project page on one missile (Dan-T): its components and their manufacturers,
+    # which link into the crawled components/companies section.
+    "page-dan-t",
 }
 
 

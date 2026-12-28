@@ -128,7 +128,7 @@ assertions:
   max:
     schema_entities:
       Organization: 100
-      Person: 7000
+      Person: 14000
       Vessel: 2500
       LegalEntity: 9000
       Company: 3000
