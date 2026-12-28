@@ -5,7 +5,9 @@ from normality import squash_spaces
 from zavod import Context, Entity
 from zavod import helpers as h
 from zavod.extract import zyte_api
+from zavod.shed.trans import apply_translit_full_name
 from zavod.stateful.positions import PositionCategorisation, categorise
+from zavod.util import LangText
 
 # The biography has a "Родился ..." / "Родилась ..." (born) sentence carrying the date
 # of birth, e.g. "Родилась 25 сентября 1960 года в городе Полоцке". The space after
@@ -33,6 +35,7 @@ def crawl_member(
     person = context.make("Person")
     person.id = context.make_id(name, source_url)
     person.add("name", name, lang="rus")
+    apply_translit_full_name(context, person, LangText(name, "rus"))
     person.add("sourceUrl", source_url)
     # Members of the Council of the Republic must be citizens of Belarus (Constitution
     # of the Republic of Belarus, Article 92).
