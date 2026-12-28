@@ -71,7 +71,9 @@ def crawl_vessel_row(
     h.apply_date(vessel, "buildDate", str_row.pop("dateofkeellaid", None))
     context.emit(vessel)
 
-    if captain := str_row.pop("name_of_ship_master", None):
+    captain = str_row.pop("name_of_ship_master", None)
+    # The source sometimes has placeholder punctuation such as "." as the name.
+    if captain and re.search(r"\w", captain):
         person = context.make("Person")
         person.id = context.make_id(captain, imo)
         person.add("name", captain)
