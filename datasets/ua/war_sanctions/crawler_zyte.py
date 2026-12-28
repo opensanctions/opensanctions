@@ -366,9 +366,8 @@ def crawl_entity_page(
     swift = pop_text(pairs, "SWIFT")
     if swift is not None:
         entity.add("swiftBic", SWIFT_STATUS_RE.sub("", swift))
-    # The /en site leaves the BIC and bank licence labels in Ukrainian.
-    entity.add_cast("Company", "bikCode", pop_text(pairs, "БІК"))
-    entity.add("licenseNumber", pop_text(pairs, "Банківська ліцензія"))
+    entity.add_cast("Company", "bikCode", pop_text(pairs, "BIC"))
+    entity.add("licenseNumber", pop_text(pairs, "Bank license"))
     entity.add("country", pop_text(pairs, "Country"))
     # Some cells list several addresses, separated by "; ".
     entity.add("address", h.multi_split(pop_text(pairs, "Address"), [";"]))

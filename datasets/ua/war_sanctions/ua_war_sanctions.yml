@@ -272,12 +272,24 @@ lookups:
       - match:
           - TOT Ukraine
           - ТОТ України
+          - ВОТ Украины
         value: ru
-      # Country names the /en vessel pages leave in Ukrainian.
+      # Country names the /en pages leave in Ukrainian or Russian.
       - match: Сент-Кіттс і Невіс
         value: kn
       - match: Сент-Вінсент і Гренадини
         value: vc
+      - match: Коморские острова
+        value: km
+      - match: Каймановы острова
+        value: ky
+      - match: Фарерские острова
+        value: fo
+      - match: Белоруссия (Беларусь)
+        value: by
+      # Historical Russian name for American Samoa, distinct from "Самоа" (ws).
+      - match: Восточное Самоа
+        value: as
       # Historical state; map to modern Yemen.
       - match: "People's Democratic Republic of Yemen"
         value: ye
