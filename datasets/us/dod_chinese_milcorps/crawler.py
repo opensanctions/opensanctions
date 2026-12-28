@@ -5,10 +5,9 @@ from pathlib import Path
 
 from rigour.mime.types import CSV
 
-from zavod.extract import zyte_api
-
 from zavod import Context, settings
 from zavod import helpers as h
+from zavod.extract import zyte_api
 
 LOCAL_PATH = Path(__file__).parent
 PROGRAM_KEY = "US-DOD-1260H"
@@ -16,16 +15,18 @@ RELEASES_URL = "https://www.defense.gov/News/Releases/Search/1260H/"
 RELEASES_XPATH = ".//div[@class='alist stories release-list']"
 # The release list as last reviewed:
 #
+# Dec. 21, 2026  Department of War Launches Defense Industrial Base Threats to
+#                Industrial & Production Security in LYNX to Enhance Risk Reporting
 # June 30, 2026  Department of War Launches New Website to Help Industry Partners
 #                Navigate Section 805 Supply Chain Requirements
-# June 8, 2026   DOD Releases List of Chinese Military Companies in Accordance with
+# June 8, 2026   DOW Releases List of Chinese Military Companies in Accordance with
 #                Section 1260H of the NDAA for Fiscal Year 2021
 # Jan. 8, 2026   The War Department Strengthens Measures to Protect DOW-Funded Research
 # Jan. 7, 2025   DOD Releases List of Chinese Military Companies ...
 # Jan. 31, 2024  DOD Releases List of People's Republic of China (PRC) Military Companies ...
 # Oct. 5, 2022   DOD Releases List of People's Republic of China (PRC) Military Companies ...
 # June 3, 2021   DOD Releases List of Chinese Military Companies ...
-RELEASES_HASH = "646c3ba9b4d41eeac34d828e9694ca4f50d88481"
+RELEASES_HASH = "4fe9ee13f8e94d4ab4979fb7076ebc329e6465e5"
 
 
 def crawl_company(
