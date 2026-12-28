@@ -93,7 +93,9 @@ lookups:
         values:
           - Minister of Human Resources and Emiratisation of the United Arab Emirates
           - Acting Minister of Higher Education and Scientific Research of the United Arab Emirates
-      - match: Minister of State and Secretary General of The UAE Cabinet
+      - match:
+          - Minister of State and Secretary General of The UAE Cabinet
+          - Minister of State, Secretary General of The UAE Cabinet
         values:
           - Minister of State of the United Arab Emirates
           - Secretary General of The UAE Cabinet
