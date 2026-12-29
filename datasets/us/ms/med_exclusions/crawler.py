@@ -1,7 +1,8 @@
-import openpyxl
+from python_calamine import CalamineWorkbook
 from rigour.mime.types import XLSX
 
-from zavod import Context, Entity, helpers as h
+from zavod import Context, Entity
+from zavod import helpers as h
 
 INDEFINITE_END_DATE = "2999-12-31"
 
@@ -103,12 +104,11 @@ def crawl(context: Context) -> None:
     path = context.fetch_resource("source.xlsx", data_url)
     context.export_resource(path, XLSX, title=context.SOURCE_TITLE)
 
-    workbook: openpyxl.Workbook = openpyxl.load_workbook(path, read_only=True)
-    assert "Sheet1" in workbook.sheetnames, workbook.sheetnames
+    workbook = CalamineWorkbook.from_path(path)
     header_lookup = context.dataset.lookups["headers"]
-    for row in h.parse_xlsx_sheet_openpyxl(
+    for row in h.parse_xlsx_sheet(
         context,
-        sheet=workbook["Sheet1"],
+        sheet=workbook.get_sheet_by_name("Sheet1"),
         skiprows=8,
         header_lookup=header_lookup,
     ):
