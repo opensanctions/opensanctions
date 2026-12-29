@@ -281,9 +281,6 @@ lookups:
         value: ky
       - match: Фарерские острова
         value: fo
-      # "Eastern Samoa", the Russian alternative name for American Samoa.
-      - match: Восточное Самоа
-        value: as
       - match: Белоруссия (Беларусь)
         value: by
       # Country names the /en vessel pages leave in Ukrainian.
@@ -479,8 +476,19 @@ lookups:
           # Rptd -> Reported https://www.insurancejournal.com/news/international/2024/03/20/765613.htm
           - "Rptd Sold (.+)"
         value: null
+  type.string:
+    options:
+      # Placeholder for an empty birth place on captain cards, where the birth line can also
+      # read "<date> - None".
+      - match:
+          - None
+          - "- None"
+        value: null
   type.identifier:
     options:
+      # Placeholder for an empty tax number on captain cards.
+      - match: None
+        value: null
       - match:
           - 100386629
           - 3266528
