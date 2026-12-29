@@ -11,6 +11,7 @@ from collections.abc import Iterator
 from urllib.parse import urljoin
 
 from normality import squash_spaces
+from rigour.text.scripts import text_scripts
 
 from zavod import Context, Entity
 from zavod import helpers as h
@@ -31,7 +32,7 @@ PARTY_RE = re.compile(
 )
 
 # The vessel-page row whose value links to the associated ships-company (shadow operator).
-OPERATOR_LABEL = "Person in relation to whomsanctions have been applied"
+OPERATOR_LABEL = "The person in connection with whomsanctions have been applied"
 
 # Vessel-page labels we read elsewhere (links block) or intentionally don't emit. Anything
 # left in the label map that isn't here trips a warning, so layout drift is caught loudly.
@@ -40,14 +41,14 @@ VESSEL_SKIP_LABELS = {
     "Length (m)",  # no FtM vessel property
     "Sanctions",  # sanctioning country, already on the Sanction via publisher
     "Sanctions canceled",
-    "AIS disablement incidents",  # behavioural flags — revisit if we want them as notes
-    "Calls at Russian ports",
+    "Cases of AIS shutdown",  # behavioural flags — revisit if we want them as notes
+    "Calling at russian ports",
     "Visited ports",
-    "Shipyard (country)",  # shipyard — not modelled
+    "Builder (country)",  # shipyard — not modelled
 }
 
-# Entity-page (col-sm-8) labels we don't emit as properties. "In the Rostec structure" is
-# handled separately (parsed into Ownership edges), not skipped.
+# Entity-page (col-sm-8) labels we don't emit as properties. "Within the structure of Rostec"
+# is handled separately (parsed into Ownership edges), not skipped.
 COMPANY_SKIP_LABELS = {
     "Products",
     # Weapon systems linked to the entity (e.g. "Kh-59M2/M2A Missile"), which we don't model.
@@ -67,10 +68,10 @@ COMPANY_SKIP_LABELS = {
 }
 
 # Liquidated companies render a status badge inside the name label, so the label text reads
-# "Full name of the legal entity Liquidated 01.06.2022" rather than the bare field name. We
+# "Full name of legal entity Liquidated 01.06.2022" rather than the bare field name. We
 # match the name label by prefix and lift any trailing "Liquidated <date>" into a
 # dissolution date.
-COMPANY_NAME_LABEL = "Full name of the legal entity"
+COMPANY_NAME_LABEL = "Full name of legal entity"
 LIQUIDATED_RE = re.compile(r"\bLiquidated\b\s*(?P<date>[\d.]*)")
 
 # Company-page row listing the banks that serve the enterprise (linked to finances/companies).
@@ -88,41 +89,67 @@ PERSON_CITIZENSHIP_LABELS = ["Citizenship"]
 # russian federation"); the type.country lookups split those into components.
 PERSON_JURISDICTION_LABELS = ["Jurisdiction"]
 
-PERSON_DOB_LABELS = ["Date and place of birth", "Date of birth"]
+PERSON_DOB_LABELS = ["Date and place of birth", "DOB"]
 PERSON_BIRTHPLACE_LABELS = ["Place of birth"]
-PERSON_PASSPORT_LABELS = ["Passport", "International passport"]
+PERSON_PASSPORT_LABELS = ["Passport", "Foreign passport"]
 PERSON_POSITION_LABELS = [
     "Position",
-    "Positions or membership in management bodies of the MIC of the Russian Federation",
     "Other positions",
     "Previous positions",
-    "Former position in the management bodies of the MIC of the Russian Federation",
+    "Positions or membership in the governance bodies of the russian MIC",
+    "Former position in the management bodies of the russian MIC",
     # Left untranslated by the /en site: "Former positions".
     "Колишні посади",
 ]
 
-PERSON_LINK_LABELS = ["Links", "Archival links"]
+PERSON_LINK_LABELS = ["Links", "Archive links"]
 
-# "Go to website" is a footer navigation button, not entity data.
-PERSON_SKIP_LABELS = {"Go to website", "Permission for illegal excavations"}
-
-
-# Persons list their name forms in a fixed order (verified across sections): the site
-# renders name_uk, then name_ru, then name_en (Latin). When exactly three forms are present
-# this order is authoritative, so we tag languages by position. We deliberately don't infer
-# language any other way — script detection can't tell a Ukrainian name from a Russian one
-# once it lacks Ukrainian-only letters — so any other shape is emitted untagged.
-PERSON_NAME_LANGS = ("ukr", "rus", "eng")
+# "Go to site" is a footer navigation button, not entity data.
+PERSON_SKIP_LABELS = {
+    "Go to site",
+    "Permission for illegal excavations",
+}
 
 
-def add_person_names(person: Entity, lines: list[str]) -> None:
-    """Add a person's name forms: positional uk/ru/en when all three are present, else
-    untagged (lang=None)."""
-    if len(lines) == len(PERSON_NAME_LANGS):
-        for value, lang in zip(lines, PERSON_NAME_LANGS):
-            person.add("name", value, lang=lang)
-    else:
+# Persons normally list exactly three name forms, in an order that is fixed within each
+# section, so we tag languages by position. Script detection can't replace this: it can't
+# tell a Ukrainian name from a Russian one once it lacks Ukrainian-only letters.
+UK_RU_EN = ("ukr", "rus", "eng")
+UK_EN_RU = ("ukr", "eng", "rus")
+
+# Cyrillic values the source has in the English position. They only repeat the person's
+# Russian name in a garbled order, so they are dropped.
+SKIP_ENGLISH_NAMES = {"ЛЕОНИДОВИЧ Коледа Игорь"}
+
+
+def add_person_names(
+    context: Context,
+    person: Entity,
+    lines: list[str],
+    langs: tuple[str, ...],
+    url: str,
+) -> None:
+    """Add a person's name forms, tagged by position according to `langs`.
+
+    Names are left untagged (lang=None) if there aren't exactly three, or if the one in the
+    English position has no Latin letters, which suggests the order isn't the expected one.
+    Some Latin is enough, because English names often contain stray Cyrillic lookalikes.
+    """
+    if len(lines) != len(langs):
         person.add("name", lines)
+        return
+    english = lines[langs.index("eng")]
+    if english not in SKIP_ENGLISH_NAMES and "Latin" not in text_scripts(english):
+        context.log.warning(
+            "English name has no Latin letters, name order may have changed",
+            names=lines,
+            url=url,
+        )
+        person.add("name", lines)
+        return
+    for value, lang in zip(lines, langs):
+        if value not in SKIP_ENGLISH_NAMES:
+            person.add("name", value, lang=lang)
 
 
 def label_map(doc: Element) -> dict[str, Element]:
@@ -234,7 +261,7 @@ def pop_prefixed(pairs: dict[str, Element], prefix: str) -> tuple[Element | None
 def emit_succession(
     context: Context, predecessor_id: str, value_el: Element, page_url: str
 ) -> None:
-    """Link a liquidated company to the successor named in its 'Legal successor' row.
+    """Link a liquidated company to the successor named in its 'Assignee' row.
 
     The value links to another company page whose trailing id keys the successor the
     same way every company page does, so we reference it without a fetch: a stub carries the
@@ -296,7 +323,7 @@ def emit_serving_banks(
 
 
 def rostec_parent_id(context: Context, structure_el: Element | None) -> str | None:
-    """The immediate holding parent from an 'In the Rostec structure' chain.
+    """The immediate holding parent from a 'Within the structure of Rostec' chain.
 
     The row links the company itself first, then its ancestry up to Rostec State Corporation,
     so the 2nd link is the immediate parent. Returns None when the row is absent or names only
@@ -344,7 +371,9 @@ def crawl_entity_page(
     # `Ownership:asset` has to be an `Asset`, so a company we assert is owned by its holding
     # parent is emitted as a `Company` (which inherits from both LegalEntity and Asset).
     # Everything else stays a bare LegalEntity — nothing here tells us it is a business.
-    parent_id = rostec_parent_id(context, pairs.pop("In the Rostec structure", None))
+    parent_id = rostec_parent_id(
+        context, pairs.pop("Within the structure of Rostec", None)
+    )
 
     entity_id = context.make_slug("entity", url_id_of(url))
     if entity_id is None:
@@ -360,15 +389,14 @@ def crawl_entity_page(
         "alias", value_lines(pairs.pop("Abbreviated name of the legal entity", None))
     )
     entity.add("registrationNumber", pop_text(pairs, "Registration number"))
-    entity.add("taxNumber", pop_text(pairs, "RNTRN"))
+    entity.add("taxNumber", pop_text(pairs, "TIN"))
     # Populated on the finances/companies (bank) pages, empty elsewhere. bikCode is
     # Company-only, so a bank is cast up from LegalEntity; an empty row leaves it alone.
     swift = pop_text(pairs, "SWIFT")
     if swift is not None:
         entity.add("swiftBic", SWIFT_STATUS_RE.sub("", swift))
-    # The /en site leaves the BIC and bank licence labels in Ukrainian.
-    entity.add_cast("Company", "bikCode", pop_text(pairs, "БІК"))
-    entity.add("licenseNumber", pop_text(pairs, "Банківська ліцензія"))
+    entity.add_cast("Company", "bikCode", pop_text(pairs, "BIC"))
+    entity.add("licenseNumber", pop_text(pairs, "Bank license"))
     entity.add("country", pop_text(pairs, "Country"))
     # Some cells list several addresses, separated by "; ".
     entity.add("address", h.multi_split(pop_text(pairs, "Address"), [";"]))
@@ -388,7 +416,7 @@ def crawl_entity_page(
         context, entity, key=program_key, program_key=program_key
     )
     sanction.set("sourceUrl", url)
-    sanction.add("reason", pop_text(pairs, "Grounds"))
+    sanction.add("reason", pop_text(pairs, "Reasons"))
     context.emit(entity)
     context.emit(sanction)
 
@@ -402,8 +430,8 @@ def crawl_entity_page(
         rel.add("role", "subsidiary of")
         context.emit(rel)
 
-    # Liquidated companies name their legal successor in a "Legal successor" row.
-    successor_el = pairs.pop("Legal successor", None)
+    # Liquidated companies name their legal successor in an "Assignee" row.
+    successor_el = pairs.pop("Assignee", None)
     if successor_el is not None:
         emit_succession(context, entity_id, successor_el, url)
 
@@ -464,11 +492,13 @@ def crawl_vessel_captains(
 
         person = context.make("Person")
         person.id = context.make_slug("person", captain_id)
-        add_person_names(person, value_lines(pairs.pop("Name", None)))
+        add_person_names(
+            context, person, value_lines(pairs.pop("Name", None)), UK_RU_EN, url
+        )
         apply_birth_lines(
             person, value_lines(pairs.pop("Date and place of birth", None))
         )
-        person.add("taxNumber", pop_text(pairs, "RNTRN"))
+        person.add("taxNumber", pop_text(pairs, "TIN"))
         person.add("citizenship", value_lines(pairs.pop("Citizenship", None)))
         person.add("topics", "poi")
         ship_id = url_id_of(url)
@@ -498,7 +528,7 @@ def crawl_vessel_captains(
 
         # The card links back to its ships and repeats their Category row.
         pairs.pop("Master of the vessel", None)
-        pairs.pop("Ship category", None)
+        pairs.pop("Category of the vessel", None)
         for label in pairs:
             context.log.warning("Unmapped captain label", label=label, url=url)
 
@@ -515,19 +545,20 @@ def crawl_vessel_page(context: Context, url: str) -> None:
     assert vessel_id is not None
     vessel.id = vessel_id
     vessel.add("imoNumber", imo)
-    vessel.add("name", pop_text(pairs, "Ship name"))
-    vessel.add("flag", pop_text(pairs, "Flag (current)"))
+    vessel.add("name", pop_text(pairs, "Vessel name"))
+    vessel.add("flag", pop_text(pairs, "Flag (Current)"))
     vessel.add("mmsi", pop_text(pairs, "MMSI"))
     vessel.add("callSign", pop_text(pairs, "Call sign"))
-    vessel.add("type", pop_text(pairs, "Ship type"))
+    vessel.add("type", pop_text(pairs, "Vessel Type"))
     vessel.add("grossRegisteredTonnage", pop_text(pairs, "Gross tonnage (t)"))
-    vessel.add("deadweightTonnage", pop_text(pairs, "Deadweight (t)"))
+    vessel.add("deadweightTonnage", pop_text(pairs, "DWT (t)"))
     vessel.add("description", pop_text(pairs, "Vessel information"))
-    for name in h.multi_split(pop_text(pairs, "Former names of the ship"), [SPLIT]):
+    former_names = pop_text(pairs, "Former ship names")
+    for name in h.multi_split(former_names, [SPLIT]):
         vessel.add("previousName", name)
-    for flag in h.multi_split(pop_text(pairs, "Flags (previous)"), [SPLIT]):
+    for flag in h.multi_split(pop_text(pairs, "Flags (former)"), [SPLIT]):
         vessel.add("pastFlags", flag)
-    h.apply_date(vessel, "buildDate", pop_text(pairs, "Year of construction"))
+    h.apply_date(vessel, "buildDate", pop_text(pairs, "Build year"))
     vessel.add("topics", "poi")
     vessel.add("sourceUrl", url)
 
@@ -543,7 +574,7 @@ def crawl_vessel_page(context: Context, url: str) -> None:
     emit_party(
         context,
         vessel,
-        pop_text(pairs, "Shipowner (IMO / country / date)"),
+        pop_text(pairs, "Ship Owner (IMO / Country / Date)"),
         role="owner",
         schema="Ownership",
         from_prop="owner",
@@ -552,7 +583,7 @@ def crawl_vessel_page(context: Context, url: str) -> None:
     emit_party(
         context,
         vessel,
-        pop_text(pairs, "Commercial manager of the ship (IMO / country / date)"),
+        pop_text(pairs, "Commercial ship manager (IMO / Country / Date)"),
         role="commerce manager",
         schema="UnknownLink",
         from_prop="subject",
@@ -561,14 +592,14 @@ def crawl_vessel_page(context: Context, url: str) -> None:
     emit_party(
         context,
         vessel,
-        pop_text(pairs, "Ship safety management manager (IMO / country / date)"),
+        pop_text(pairs, "Ship Safety Management Manager (IMO / Country / Date)"),
         role="security manager",
         schema="UnknownLink",
         from_prop="subject",
         to_prop="object",
     )
 
-    pi_name = pop_text(pairs, "P&I insurance")
+    pi_name = pop_text(pairs, "P&I Club")
     if pi_name is not None:
         club = context.make("Organization")
         club.id = context.make_slug("pi-club", pi_name)
@@ -708,11 +739,13 @@ def crawl_person_page(
     *,
     program_key: str | None,
     topic: str | None,
+    name_langs: tuple[str, ...],
 ) -> None:
     """Emit a Person from a persons-listing detail page (col-md-4 layout).
 
-    The Name cell lists every script form (uk / ru / latin) as <br>-separated lines, so a
-    single /en fetch yields all name variants — no per-language fetch needed.
+    The Name cell lists every script form (uk, ru and latin) as <br>-separated lines, in the
+    order given by `name_langs`, so a single /en fetch yields all name
+    variants — no per-language fetch needed.
     """
     doc = fetch_html(context, url, UNBLOCK, cache_days=CACHE_DAYS)
     pairs = person_label_map(doc)
@@ -725,8 +758,8 @@ def crawl_person_page(
         raise ValueError(f"Cannot build person id from {url!r}")
     person = context.make("Person")
     person.id = person_id
-    add_person_names(person, take_lines("Name"))
-    person.add("taxNumber", take_lines("RNTRN"))
+    add_person_names(context, person, take_lines("Name"), name_langs, url)
+    person.add("taxNumber", take_lines("TIN"))
     for label in PERSON_CITIZENSHIP_LABELS:
         person.add("citizenship", take_lines(label))
     for label in PERSON_JURISDICTION_LABELS:
@@ -754,7 +787,7 @@ def crawl_person_page(
         context, person, key=program_key, program_key=program_key
     )
     sanction.set("sourceUrl", url)
-    sanction.add("reason", take_lines("Grounds"))
+    sanction.add("reason", take_lines("Reasons"))
 
     for label in PERSON_LINK_LABELS:
         links_el = pairs.pop(label, None)
@@ -832,17 +865,17 @@ ENTITY_SECTIONS = [
     ("sanctions/companies", None, None),
 ]
 
-# (listing path, program_key, topic) for the person sections. sanctions/persons uses
-# topic=None / program_key=None for the same reason as the entity partner-sanctions list
-# above (re-published third-country sanctions, not re-marked here).
+# (listing path, program_key, topic, name order) for the person sections. sanctions/persons
+# uses topic=None / program_key=None for the same reason as the entity partner-sanctions
+# list above (re-published third-country sanctions, not re-marked here).
 PERSON_SECTIONS = [
-    ("kidnappers/persons", "UA-WS-KIDNAPPERS", "poi"),
-    ("sport/persons", "UA-WS-ATHLETES", "poi"),
-    ("propaganda/persons", "UA-WS-PROPAGANDISTS", "poi"),
-    ("stolen/persons", "UA-WS-STEALERS", "poi"),
-    ("executives", "UA-WS-EXECUTIVES", "poi"),
-    ("scientists/persons", "UA-WS-SCIENTISTS", "poi"),
-    ("sanctions/persons", None, None),
+    ("kidnappers/persons", "UA-WS-KIDNAPPERS", "poi", UK_EN_RU),
+    ("sport/persons", "UA-WS-ATHLETES", "poi", UK_RU_EN),
+    ("propaganda/persons", "UA-WS-PROPAGANDISTS", "poi", UK_RU_EN),
+    ("stolen/persons", "UA-WS-STEALERS", "poi", UK_EN_RU),
+    ("executives", "UA-WS-EXECUTIVES", "poi", UK_EN_RU),
+    ("scientists/persons", "UA-WS-SCIENTISTS", "poi", UK_RU_EN),
+    ("sanctions/persons", None, None, UK_RU_EN),
 ]
 
 # Linked sections we knowingly don't crawl. Any other section path linked from the site
@@ -874,7 +907,8 @@ def crawl(context: Context) -> None:
     # The homepage and its top-level landing pages link the sections; the listing tabs
     # (via crawl_listing) link the rest.
     sections = section_links(fetch_html(context, context.data_url, UNBLOCK))
-    crawled = {path for path, _, _ in ENTITY_SECTIONS + PERSON_SECTIONS}
+    crawled = {path for path, *_ in ENTITY_SECTIONS}
+    crawled |= {path for path, *_ in PERSON_SECTIONS}
     # Ship pages carry the captain cards.
     crawled |= {"transport/ships", "transport/shadow-fleet", "transport/captains"}
     for path in sorted(sections - crawled):
@@ -895,9 +929,15 @@ def crawl(context: Context) -> None:
             crawl_entity_page(context, url, program_key=program_key, topic=topic)
         context.flush()
 
-    for path, program_key, topic in PERSON_SECTIONS:
+    for path, program_key, topic, name_langs in PERSON_SECTIONS:
         for url in crawl_listing(context, path, sections):
-            crawl_person_page(context, url, program_key=program_key, topic=topic)
+            crawl_person_page(
+                context,
+                url,
+                program_key=program_key,
+                topic=topic,
+                name_langs=name_langs,
+            )
         context.flush()
 
     for path in sorted(sections - crawled - IGNORED_SECTIONS):
