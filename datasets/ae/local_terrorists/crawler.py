@@ -1,8 +1,8 @@
 import re
 from datetime import date, datetime, time
-
-from typing import NamedTuple
 from pathlib import Path
+from typing import NamedTuple
+
 from normality import collapse_spaces, squash_spaces, stringify
 from python_calamine import CalamineWorkbook
 from rigour.mime.types import XLS
@@ -122,7 +122,7 @@ def parse_row(
 def parse_excel(context: Context, path: Path) -> None:
     workbook = CalamineWorkbook.from_path(path)
     for sheet_name in workbook.sheet_names:
-        sheet = workbook.get_sheet_by_name(sheet_name)
+        sheet = workbook.get_sheet_by_name(sheet_name, load_merged_cells=True)
         res = context.lookup("sanction_is_active", sheet_name)
         if res is None:
             context.log.warning("Unknown sheet", sheet=sheet_name)
