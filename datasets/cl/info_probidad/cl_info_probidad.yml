@@ -46,6 +46,14 @@ data:
   url: https://www.infoprobidad.cl/Home/Listado
   format: JSON
 ci_test: false
+http:
+  # The gateway allows about 20 requests per minute, and responds 403 beyond that.
+  # The retry backoff adds up to more than the limit's one-minute window.
+  min_interval: 3.2
+  additional_retry_statuses: [403]
+  retry_methods: [GET, POST]
+  total_retries: 5
+  backoff_factor: 3
 
 dates:
   formats: ["%Y/%m/%d"]
