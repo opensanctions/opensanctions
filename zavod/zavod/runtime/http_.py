@@ -1,3 +1,4 @@
+import time
 import warnings
 from collections.abc import Iterable, Mapping
 from functools import partial
@@ -5,7 +6,7 @@ from pathlib import Path
 from typing import Any
 
 from banal import hash_data
-from requests import Session
+from requests import PreparedRequest, Response, Session
 from requests.adapters import HTTPAdapter
 from urllib3.exceptions import InsecureRequestWarning
 from urllib3.util import Retry
@@ -31,6 +32,27 @@ _Body = (
 )
 
 
+class PacedHTTPAdapter(HTTPAdapter):
+    """Space out requests so that they start at least `min_interval` seconds apart.
+
+    Automatic retries happen within a single `send`, and wait for the retry backoff.
+    """
+
+    def __init__(self, min_interval: float, max_retries: Retry) -> None:
+        super().__init__(max_retries=max_retries)
+        self.min_interval = min_interval
+        self._last_start: float | None = None
+
+    def send(self, request: PreparedRequest, *args: Any, **kwargs: Any) -> Response:
+        if self._last_start is not None:
+            delay = self._last_start + self.min_interval - time.monotonic()
+            if delay > 0:
+                log.debug("Pacing HTTP request", url=request.url, delay=round(delay, 2))
+                time.sleep(delay)
+        self._last_start = time.monotonic()
+        return super().send(request, *args, **kwargs)
+
+
 def make_session(http_conf: HTTP) -> Session:
     session = Session()
     session.headers["User-Agent"] = http_conf.user_agent
@@ -53,8 +75,10 @@ def make_session(http_conf: HTTP) -> Session:
         status_forcelist=http_conf.retry_statuses,
         allowed_methods=http_conf.retry_methods,
     )
-    session.mount("https://", HTTPAdapter(max_retries=retries))
-    session.mount("http://", HTTPAdapter(max_retries=retries))
+    # A single adapter, so that the interval applies across both schemes.
+    adapter = PacedHTTPAdapter(http_conf.min_interval, max_retries=retries)
+    session.mount("https://", adapter)
+    session.mount("http://", adapter)
     return session
 
 
