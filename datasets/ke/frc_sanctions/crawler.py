@@ -1,5 +1,5 @@
 from normality import stringify
-from openpyxl import load_workbook
+from python_calamine import CalamineWorkbook
 from rigour.mime.types import XLSX
 
 from zavod import Context
@@ -24,7 +24,6 @@ def parse_aliases(raw: str | None) -> list[str]:
 
 
 def crawl_row(context: Context, row: dict[str, str | None]) -> None:
-    # parse_xlsx_sheet_openpyxl slugifies headers: "Full Name" -> "full_name"
     # Pre-clean n/a placeholders so entity.add() receives None rather than the string
     row = {
         k: (None if isinstance(v, str) and v.strip().lower() == "n/a" else v)
@@ -90,9 +89,8 @@ def crawl(context: Context) -> None:
     path = context.fetch_resource("source.xlsx", xlsx_url)
     context.export_resource(path, XLSX, title=context.SOURCE_TITLE)
 
-    wb = load_workbook(path, read_only=True)
-    assert "Sheet1" in wb.sheetnames, wb.sheetnames
-    for row in h.parse_xlsx_sheet_openpyxl(context, wb["Sheet1"]):
+    wb = CalamineWorkbook.from_path(path)
+    for row in h.parse_xlsx_sheet(context, wb.get_sheet_by_name("Sheet1")):
         crawl_row(context, row)
 
     assert_all_accepted(context, raise_on_unaccepted=False)
