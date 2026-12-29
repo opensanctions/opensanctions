@@ -1,15 +1,14 @@
 import shutil
 import zipfile
-from pathlib import Path
-from typing import Any
 from collections.abc import Iterator
+from pathlib import Path
 
 import xlrd
+from python_calamine import CalamineWorkbook
+from rigour.mime.types import XLS, XLSX
 
-from rigour.mime.types import XLSX, XLS
-import openpyxl
-
-from zavod import Context, helpers as h
+from zavod import Context
+from zavod import helpers as h
 from zavod.entity import Entity
 from zavod.extract import zyte_api
 
@@ -17,15 +16,6 @@ SEBI_DEBARRMENT_URL = "https://nsearchives.nseindia.com/content/press/prs_ra_seb
 OTHER_DEBARRMENT_URL = (
     "https://nsearchives.nseindia.com/content/press/prs_ra_others.xls"
 )
-
-
-def load_sheet(workbook: Any, possible_names: list[str]) -> Any:
-    for name in possible_names:
-        try:
-            return workbook[name]
-        except KeyError:
-            continue
-    raise ValueError("None of the worksheet names exist")
 
 
 def crawl_ownership(
@@ -158,10 +148,11 @@ def parse_xls_or_xlsx_sheet_from_url(
             shutil.move(filepath_tmp, context.get_resource_path(f"{filename}.xlsx"))
         )
         mimetype = XLSX
-        workbook = openpyxl.load_workbook(filepath)
-        # One of the sheets is named "Sheet1" and the other is named "Working" in separate files
-        sheet = load_sheet(workbook, ["Sheet1", "Working"])
-        items = h.parse_xlsx_sheet_openpyxl(context, sheet, extract_links=True)
+        workbook = CalamineWorkbook.from_path(filepath)
+        # The sheet name differs between the files, e.g. "Sheet1" and "Working".
+        assert len(workbook.sheet_names) == 1, workbook.sheet_names
+        sheet = workbook.get_sheet_by_index(0, load_hyperlinks=True)
+        items = h.parse_xlsx_sheet(context, sheet, extract_links=True)
     else:
         filepath = Path(
             shutil.move(filepath_tmp, context.get_resource_path(f"{filename}.xls"))
