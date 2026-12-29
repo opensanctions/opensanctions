@@ -1,15 +1,12 @@
-import time
 from dataclasses import dataclass
 from typing import Any
 
 from banal import ensure_list
 from requests.exceptions import HTTPError, RetryError
-from rigour.urls import build_url
 
 from zavod import Context
 from zavod import helpers as h
 from zavod.entity import Entity
-from zavod.runtime.http_ import request_hash
 from zavod.stateful.positions import PositionCategorisation, categorise
 
 # One term roster fits in a single response; a full page would mean truncation.
@@ -123,25 +120,6 @@ class Term:
     end: str | None
 
 
-class LeakyBucketRateLimiter:
-    """Leaky-bucket rate limiter: paces calls to `rate` per second by sleeping."""
-
-    def __init__(self, rate: float) -> None:
-        self._interval = 1.0 / rate
-        self._tat = time.monotonic()
-
-    def acquire(self) -> None:
-        now = time.monotonic()
-        self._tat = max(self._tat, now)
-        if self._tat > now:
-            time.sleep(self._tat - now)
-        self._tat += self._interval
-
-
-# The API allows 500 requests per 5 minutes (~1.67/s); 1.5/s keeps a safety margin.
-rate_limiter = LeakyBucketRateLimiter(1.5)
-
-
 def last_segment(value: Any) -> str | None:
     """Return the last path segment of an EU authority URI, e.g.
     `.../country/BEL` -> `BEL`, `.../human-sex/MALE` -> `MALE`."""
@@ -170,12 +148,6 @@ def fetch_data(
     """Fetch a JSON-LD endpoint and return its `data` array."""
     params.setdefault("format", "application/ld+json")
     url = f"https://data.europarl.europa.eu/api/v2{path}"
-    # Ideally fetch_json would report whether this was a cache hit, or support rate
-    # limiting itself; absent that, recreate its cache fingerprint here so we only
-    # pace on a real network call.
-    fingerprint = request_hash(build_url(url, params))
-    if context.cache.get(fingerprint, max_age=cache_days) is None:
-        rate_limiter.acquire()
     body = context.fetch_json(url, params=params, cache_days=cache_days)
     return ensure_list(body["data"])
 

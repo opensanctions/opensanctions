@@ -39,6 +39,8 @@ http:
   # run. Note that `fetch_terms` probes for a term that is genuinely absent, and
   # so exhausts these retries once per run.
   additional_retry_statuses: [404]
+  # The API allows 500 requests per 5 minutes, i.e. one every 0.6 seconds.
+  min_interval: 0.67
 
 lookups:
   type.gender:
