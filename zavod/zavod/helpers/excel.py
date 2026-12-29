@@ -4,7 +4,6 @@ from typing import Any
 
 from datapatch import Lookup
 from normality import slugify_text, stringify
-from openpyxl.worksheet.worksheet import Worksheet
 from python_calamine import CalamineSheet
 from rigour.time import datetime_iso
 from xlrd import (
@@ -149,7 +148,6 @@ def _xlsx_headers(cells: Sequence[Any], header_lookup: Lookup | None) -> list[st
     """
     Convert the cells of a header row into record keys.
 
-    Both XLSX parsers use this function, so that they make the same keys.
     An empty cell, or a heading that slugifies to nothing, gets the key
     `column_<index>`. The lookup translates the heading before it is slugified.
 
@@ -271,58 +269,4 @@ def parse_xlsx_sheet(
 
         if all(v is None for v in record.values()):
             continue
-        yield record
-
-
-def parse_xlsx_sheet_openpyxl(
-    context: Context,
-    sheet: Worksheet,
-    skiprows: int = 0,
-    header_lookup: Lookup | None = None,
-    extract_links: bool = False,
-) -> Iterator[dict[str, str | None]]:
-    """
-    Parse an Excel sheet into a sequence of dictionaries.
-
-    Args:
-        context: Crawler context.
-        sheet: The Excel sheet.
-        skiprows: The number of rows to skip.
-        header_lookup: The lookup key for translating headers.
-        extract_links: Whether to extract hyperlinks. Only works when read_only=False
-    """
-    headers: list[str] | None = None
-    row_counter = 0
-
-    for row in sheet.iter_rows():
-        # Increment row counter
-        row_counter += 1
-
-        # Skip the desired number of rows
-        if row_counter <= skiprows:
-            continue
-        if headers is None:
-            headers = _xlsx_headers([c.value for c in row], header_lookup)
-            continue
-
-        record: dict[str, str | None] = {}
-        for cell_ix, (header, cell) in enumerate(zip(headers, row)):
-            value = cell.value
-            if isinstance(value, datetime):
-                value = value.date()
-            record[header or ""] = stringify(value)
-
-            if extract_links:
-                # Check if the cell has a hyperlink
-                if cell.hyperlink:
-                    key = f"{header}_url"
-                    record[key] = str(cell.hyperlink.target)
-
-        if len(record) == 0:
-            continue
-        if all(v is None for v in record.values()):
-            continue
-        for header in headers:
-            if header not in record:
-                record[header] = None
         yield record

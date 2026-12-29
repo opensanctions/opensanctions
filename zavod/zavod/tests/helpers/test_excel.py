@@ -4,7 +4,7 @@ from pathlib import Path
 import pytest
 import xlrd  # type: ignore
 from datapatch import Lookup
-from openpyxl import Workbook, load_workbook
+from openpyxl import Workbook
 from openpyxl.worksheet.hyperlink import Hyperlink
 from python_calamine import CalamineWorkbook, HyperlinksNotLoaded
 
@@ -14,7 +14,6 @@ from zavod.helpers.excel import (
     convert_excel_date,
     parse_xls_sheet,
     parse_xlsx_sheet,
-    parse_xlsx_sheet_openpyxl,
 )
 from zavod.tests.conftest import FIXTURES_PATH
 
@@ -72,22 +71,6 @@ def test_parse_xls_sheet_split_header(vcontext: Context):
         "a": "aa",
         "thing_b": "bb",
         "thing_c": "cc",
-    }
-
-
-def test_parse_xlsx_sheet_openpyxl(vcontext: Context):
-    book = load_workbook(XLSX_BOOK.as_posix())
-    sheet = book.active
-    rows = list(parse_xlsx_sheet_openpyxl(vcontext, sheet, extract_links=True))
-    assert len(rows) == 1
-    assert rows[0] == {
-        "column_0": None,
-        "numeric": "1",
-        "text": "Hello, World!",
-        "date": "2023-07-26",
-        "numeric_url": "http://example.com/1",
-        "text_url": "http://example.com/hello",
-        "column_4": "blank_header_value",
     }
 
 
@@ -264,12 +247,3 @@ def test_parse_xls_sheet_duplicate_headers(vcontext: Context):
     sheet = book.sheet_by_name("duplicate headers")
     with pytest.raises(AssertionError, match="Duplicate headers"):
         list(parse_xls_sheet(vcontext, sheet))
-
-
-def test_parse_xlsx_sheet_openpyxl_duplicate_headers(vcontext: Context):
-    book = Workbook()
-    sheet = book.active
-    sheet.append(["Name", "Name", "DOB"])
-    sheet.append(["original", "latin", "1970"])
-    with pytest.raises(AssertionError, match="Duplicate headers"):
-        list(parse_xlsx_sheet_openpyxl(vcontext, sheet))
