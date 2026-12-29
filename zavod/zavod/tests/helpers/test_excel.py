@@ -5,14 +5,16 @@ import pytest
 import xlrd  # type: ignore
 from datapatch import Lookup
 from openpyxl import Workbook, load_workbook
-from python_calamine import CalamineWorkbook
+from openpyxl.worksheet.hyperlink import Hyperlink
+from python_calamine import CalamineWorkbook, HyperlinksNotLoaded
+
 from zavod.context import Context
 from zavod.helpers.excel import (
     convert_excel_cell,
     convert_excel_date,
+    parse_xls_sheet,
     parse_xlsx_sheet,
     parse_xlsx_sheet_openpyxl,
-    parse_xls_sheet,
 )
 from zavod.tests.conftest import FIXTURES_PATH
 
@@ -123,6 +125,45 @@ def test_parse_xlsx_sheet_skiprows(vcontext: Context, tmp_path: Path):
         {"column_0": None, "name": "a", "count": "2", "listed": "2020-01-02"},
         {"column_0": None, "name": "b", "count": "2.5", "listed": None},
     ]
+
+
+def test_parse_xlsx_sheet_links(vcontext: Context, tmp_path: Path):
+    book = Workbook()
+    sheet = book.active
+    sheet.append(["Name", "Reason"])
+    sheet.append(["a", "first"])
+    sheet.append(["b", "second"])
+    sheet.append(["c", "third"])
+    sheet["A1"].hyperlink = "https://example.com/header"
+    sheet["A2"].hyperlink = "https://example.com/a"
+    sheet["B2"].hyperlink = "https://example.com/a-reason"
+    sheet["B3"].hyperlink = "https://example.com/b-reason"
+    sheet["A4"].hyperlink = Hyperlink(ref="A4", location="Sheet!A1")
+    path = tmp_path / "links.xlsx"
+    book.save(path)
+
+    workbook = CalamineWorkbook.from_path(path)
+    sheet = workbook.get_sheet_by_index(0, load_hyperlinks=True)
+    rows = list(parse_xlsx_sheet(vcontext, sheet, extract_links=True))
+    assert rows == [
+        {
+            "name": "a",
+            "reason": "first",
+            "name_url": "https://example.com/a",
+            "reason_url": "https://example.com/a-reason",
+        },
+        {"name": "b", "reason": "second", "reason_url": "https://example.com/b-reason"},
+        {"name": "c", "reason": "third"},
+    ]
+
+    rows = list(parse_xlsx_sheet(vcontext, sheet))
+    assert rows[0] == {"name": "a", "reason": "first"}
+
+
+def test_parse_xlsx_sheet_links_not_loaded(vcontext: Context):
+    sheet = CalamineWorkbook.from_path(XLSX_BOOK).get_sheet_by_index(0)
+    with pytest.raises(HyperlinksNotLoaded):
+        list(parse_xlsx_sheet(vcontext, sheet, extract_links=True))
 
 
 def test_parse_xlsx_sheet_duplicate_headers(vcontext: Context, tmp_path: Path):

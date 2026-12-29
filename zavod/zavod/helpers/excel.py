@@ -192,6 +192,7 @@ def parse_xlsx_sheet(
     skiprows: int = 0,
     header_lookup: Lookup | None = None,
     headers: Sequence[str] | None = None,
+    extract_links: bool = False,
 ) -> Iterator[dict[str, str | None]]:
     """
     Parse an Excel sheet read with python-calamine into a sequence of dictionaries.
@@ -200,8 +201,6 @@ def parse_xlsx_sheet(
     a heading get the key `column_<index>`. Date and datetime cells become ISO
     dates, numbers drop a zero fractional part (`2.0` gives `"2"`), and empty
     cells become `None`.
-
-    Use `parse_xlsx_sheet_openpyxl` if you need hyperlinks from the cells.
 
     Args:
         context: Crawler context.
@@ -214,10 +213,17 @@ def parse_xlsx_sheet(
             e.g. two columns with the same heading. The crawler should then
             check the heading row itself, so that a change in the columns
             of the source makes it fail.
+        extract_links: Whether to add the hyperlink target of a data cell
+            as the key `<key>_url`. Links without an external target, e.g. to
+            a cell in the workbook, are not included. Get the sheet with
+            `load_hyperlinks=True`, which python-calamine supports only for
+            XLSX files.
 
     Raises:
         ValueError: If both `headers` and `header_lookup` are given, or if a
             row has a value in a column beyond `headers`.
+        HyperlinksNotLoaded: If `extract_links` is given for a sheet that was
+            loaded without `load_hyperlinks=True`.
         AssertionError: If two columns get the same key.
     """
     if headers is not None and header_lookup is not None:
@@ -226,6 +232,17 @@ def parse_xlsx_sheet(
     if headers is not None:
         keys = list(headers)
         _assert_unique_headers(keys)
+
+    links: dict[tuple[int, int], str] = {}
+    if extract_links:
+        # A hyperlink can span a range of cells, and each cell in it links.
+        for link in sheet.hyperlinks:
+            if link.target is None:
+                continue
+            (start_row, start_col), (end_row, end_col) = link.range
+            for link_row in range(start_row, end_row + 1):
+                for link_col in range(start_col, end_col + 1):
+                    links[(link_row, link_col)] = link.target
 
     # Keep leading empty rows and columns so that skiprows and column_<index>
     # keys count from cell A1.
@@ -248,6 +265,9 @@ def parse_xlsx_sheet(
             if isinstance(value, datetime):
                 value = value.date()
             record[key] = stringify(value)
+        for col_ix, key in enumerate(keys):
+            if (link_target := links.get((row_ix, col_ix))) is not None:
+                record[f"{key}_url"] = link_target
 
         if all(v is None for v in record.values()):
             continue
