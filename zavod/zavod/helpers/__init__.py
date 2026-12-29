@@ -67,7 +67,6 @@ from zavod.helpers.excel import (
     convert_excel_date,
     parse_xls_sheet,
     parse_xlsx_sheet,
-    parse_xlsx_sheet_openpyxl,
 )
 from zavod.helpers.html import (
     cells_to_str,
@@ -170,7 +169,6 @@ __all__ = [
     "parse_pdf_table",
     "parse_xls_sheet",
     "parse_xlsx_sheet",
-    "parse_xlsx_sheet_openpyxl",
     "postcode_pobox",
     "record_hash",
     "remove_bracketed",
