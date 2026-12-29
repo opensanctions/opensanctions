@@ -28,7 +28,7 @@
     "bootstrap": "^5.3.9",
     "codemirror-json-schema": "^0.8.1",
     "json-schema-library": "^11.6.16",
-    "kysely": "^0.29.9",
+    "kysely": "^0.29.10",
     "next": "16.5.3",
     "pg": "^8.23.1",
     "react": "^19.3.1",
@@ -49,10 +49,10 @@
     "@types/turndown": "^5.0.6",
     "@vitejs/plugin-react": "^6.4.0",
     "babel-plugin-react-compiler": "^1.0.0",
-    "eslint": "^10.15.0",
-    "eslint-config-next": "^16.4.6",
+    "eslint": "^10.17.0",
+    "eslint-config-next": "^16.5.3",
     "jsdom": "^31.3.0",
-    "sass": "^1.108.2",
+    "sass": "^1.109.0",
     "typescript": "^6",
     "vitest": "^5.1.2"
   }
