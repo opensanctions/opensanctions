@@ -1,4 +1,4 @@
-title: Australia Legislative Assembly of the Australian Capital Territory
+title: Australia Legislative Assembly for the Australian Capital Territory
 prefix: au-actla
 entry_point: crawler.py
 coverage:
