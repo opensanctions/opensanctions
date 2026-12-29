@@ -1,5 +1,5 @@
-from openpyxl import load_workbook
 from followthemoney.util import sanitize_text
+from python_calamine import CalamineWorkbook
 from rigour.mime.types import XLSX
 
 from zavod import Context
@@ -63,13 +63,12 @@ def crawl(context: Context) -> None:
     categorisation = categorise(context, position)
     context.emit(position)
 
-    workbook = load_workbook(path, read_only=True)
+    workbook = CalamineWorkbook.from_path(path)
+    arabic_rows = workbook.get_sheet_by_name("ar").to_python(skip_empty_area=False)
     arabic_names = iter(
-        name
-        for row in workbook["ar"].iter_rows(min_row=2, max_col=5)
-        if (name := sanitize_text(row[4].value)) is not None
+        name for row in arabic_rows[1:] if (name := sanitize_text(row[4])) is not None
     )
-    for row in h.parse_xlsx_sheet_openpyxl(context, workbook["fr"]):
+    for row in h.parse_xlsx_sheet(context, workbook.get_sheet_by_name("fr")):
         # The sheets have the same ordering, but Said Outghilast is absent from the
         # Arabic sheet. Do not advance the Arabic-name iterator for that member.
         name_ara = None
