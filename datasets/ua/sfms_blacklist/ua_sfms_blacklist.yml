@@ -278,6 +278,9 @@ lookups:
       - match:
           - Kandahar
           - Logar
+          # M23 (number-entry 1199) is an organisation; 31 Dec 2012 is its UN
+          # listing date, not a founding date.
+          - 20121231(amended on 22 December 2026)
           - (24/06/1402 (Hijri Calendar))
           - (30-35 years old)
           - ")"
