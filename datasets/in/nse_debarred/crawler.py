@@ -1,7 +1,6 @@
-import shutil
 import zipfile
 from collections.abc import Iterator
-from pathlib import Path
+from urllib.parse import urljoin
 
 import xlrd
 from python_calamine import CalamineWorkbook
@@ -11,11 +10,6 @@ from zavod import Context
 from zavod import helpers as h
 from zavod.entity import Entity
 from zavod.extract import zyte_api
-
-SEBI_DEBARRMENT_URL = "https://nsearchives.nseindia.com/content/press/prs_ra_sebi.xls"
-OTHER_DEBARRMENT_URL = (
-    "https://nsearchives.nseindia.com/content/press/prs_ra_others.xls"
-)
 
 
 def crawl_ownership(
@@ -38,17 +32,16 @@ def crawl_ownership(
     return asset
 
 
-def crawl_item(context: Context, input_dict: dict[str, str | None]) -> None:
-    name = input_dict.pop("entity_individual_name")
-    pan = input_dict.pop("pan", "")
+def crawl_item(context: Context, row: dict[str, str | None], source_url: str) -> None:
+    name = row.pop("entity_individual_name")
+    pan = row.pop("pan")
     if name is None:
         return
 
     entity = context.make("LegalEntity")
     entity.id = context.make_id(name, pan)
 
-    asset = None
-    debarreds = []
+    debarreds = [entity]
 
     names = h.multi_split(name, ["Proprietor of", "Owner of"])
     if len(names) == 2:
@@ -76,7 +69,7 @@ def crawl_item(context: Context, input_dict: dict[str, str | None]) -> None:
         address = address.split(", RTA Folio No:")[0].strip()
 
     # It's a target if it wasn't revoked
-    period = input_dict.pop("period")
+    period = row.pop("period")
     is_revoked = period and "revoked" in period.lower()
     topics = "reg.warn" if is_revoked else "debarment"
 
@@ -87,28 +80,25 @@ def crawl_item(context: Context, input_dict: dict[str, str | None]) -> None:
     if pan and "not provided" not in pan.lower():
         entity.add("taxNumber", pan)
     entity.add("topics", topics)
-    din_cin: str = input_dict.pop("din_cin", None) or ""
+    din_cin = row.pop("din_cin")
     if din_cin and "-" not in din_cin:
         entity.add("description", din_cin)
         entity.add("registrationNumber", din_cin.split(" "))
 
-    nse_circular_no = input_dict.pop("nse_circular_no_for_debarment")
-    order_date = input_dict.pop("order_date")
-    order_particulars = input_dict.pop("order_particulars")
-    assert order_particulars is not None
-    urls = [
-        input_dict.pop("source_url"),
-        input_dict.pop("nse_circular_no_for_debarment_url", None),
-    ]
+    nse_circular_no = row.pop("nse_circular_no_for_debarment")
+    order_date = row.pop("order_date")
+    assert order_date is not None, name
+    order_particulars = row.pop("order_particulars")
+    assert order_particulars is not None, name
+    circular_url = row.pop("nse_circular_no_for_debarment_url", None)
 
-    debarreds.append(entity)
-
+    context.emit(entity)
     for debarred in debarreds:
         sanction = h.make_sanction(context, debarred, key=nse_circular_no)
         h.apply_date(sanction, "date", order_date)
         sanction.add("description", "Order Particulars: " + order_particulars)
         sanction.add("duration", period)
-        sanction.add("sourceUrl", urls)
+        sanction.add("sourceUrl", [source_url, circular_url])
         if is_revoked:
             h.apply_date(
                 sanction,
@@ -119,12 +109,10 @@ def crawl_item(context: Context, input_dict: dict[str, str | None]) -> None:
                 two_digit_year_base=1990,
             )
 
-        context.emit(entity)
         context.emit(sanction)
 
-    # There is some random data in the 17 and 18 columns
     context.audit_data(
-        input_dict,
+        row,
         ignore=[
             "date_of_nse_circular",
             "symbol",
@@ -136,61 +124,30 @@ def crawl_item(context: Context, input_dict: dict[str, str | None]) -> None:
     )
 
 
-def parse_xls_or_xlsx_sheet_from_url(
-    context: Context, url: str, filename: str
-) -> Iterator[dict[str, str | None]]:
-    _, _, _, filepath_tmp = zyte_api.fetch_resource(
-        context, filename=f"{filename}.temp", url=url, geolocation="in"
+def load_rows(context: Context, url: str, name: str) -> Iterator[dict[str, str | None]]:
+    _, _, _, path = zyte_api.fetch_resource(
+        context, filename=f"{name}.temp", url=url, geolocation="in"
     )
-    # XLSX is a zipfile internally, sniff for that to detect mimetype
-    if zipfile.is_zipfile(filepath_tmp):
-        filepath = Path(
-            shutil.move(filepath_tmp, context.get_resource_path(f"{filename}.xlsx"))
-        )
-        mimetype = XLSX
-        workbook = CalamineWorkbook.from_path(filepath)
+    # The source serves XLSX content under an .xls URL, so detect the format from
+    # the content. XLSX files are ZIP archives.
+    if zipfile.is_zipfile(path):
+        path = path.rename(path.with_suffix(".xlsx"))
+        context.export_resource(path, XLSX, title=context.SOURCE_TITLE)
+        workbook = CalamineWorkbook.from_path(path)
         # The sheet name differs between the files, e.g. "Sheet1" and "Working".
         assert len(workbook.sheet_names) == 1, workbook.sheet_names
-        sheet = workbook.get_sheet_by_index(0, load_hyperlinks=True)
-        items = h.parse_xlsx_sheet(context, sheet, extract_links=True)
-    else:
-        filepath = Path(
-            shutil.move(filepath_tmp, context.get_resource_path(f"{filename}.xls"))
+        sheet = workbook.get_sheet_by_index(
+            0, load_merged_cells=False, load_hyperlinks=True
         )
-        mimetype = XLS
-        items = h.parse_xls_sheet(context, xlrd.open_workbook(str(filepath))["Sheet1"])
+        return h.parse_xlsx_sheet(context, sheet, extract_links=True)
 
-    context.export_resource(filepath, mimetype, title=context.SOURCE_TITLE)
-    return items
+    path = path.rename(path.with_suffix(".xls"))
+    context.export_resource(path, XLS, title=context.SOURCE_TITLE)
+    return h.parse_xls_sheet(context, xlrd.open_workbook(str(path))["Sheet1"])
 
 
 def crawl(context: Context) -> None:
-    items: list[dict[str, str | None]] = []
-
-    for item in parse_xls_or_xlsx_sheet_from_url(
-        context, SEBI_DEBARRMENT_URL, filename="sebi"
-    ):
-        item["source_url"] = SEBI_DEBARRMENT_URL
-        items.append(item)
-
-    for item in parse_xls_or_xlsx_sheet_from_url(
-        context, OTHER_DEBARRMENT_URL, filename="other"
-    ):
-        item["source_url"] = OTHER_DEBARRMENT_URL
-        items.append(item)
-
-    for item in items:
-        # Fill down
-        if item.get("order_date"):
-            order_date = item.get("order_date")
-        else:
-            item["order_date"] = order_date
-
-        if item.get("order_particulars"):
-            particulars = item.get("order_particulars")
-            nse_circular_num = item.get("nse_circular_no_for_debarment")
-        else:
-            item["order_particulars"] = particulars
-            item["nse_circular_no_for_debarment"] = nse_circular_num
-
-        crawl_item(context, item)
+    others_url = urljoin(context.data_url, "prs_ra_others.xls")
+    for name, url in [("sebi", context.data_url), ("other", others_url)]:
+        for row in load_rows(context, url, name):
+            crawl_item(context, row, source_url=url)

@@ -27,8 +27,8 @@ publisher:
   country: "in"
 url: "https://www.nseindia.com/regulations/member-sebi-debarred-entities"
 data:
-  url: https://www.nseindia.com/regulations/member-sebi-debarred-entities
-  format: HTML
+  url: https://nsearchives.nseindia.com/content/press/prs_ra_sebi.xls
+  format: XLS
   lang: eng
 
 dates:
