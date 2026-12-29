@@ -27,6 +27,9 @@ class HTTP:
                 "Both 'retry_statuses' and 'additional_retry_statuses' are set."
             )
 
+        # Minimum time in seconds between the start of one request and the next.
+        self.min_interval: float = data.get("min_interval", 0.0)
+
         # Connect and read timeout in seconds for the context HTTP session.
         self.timeout: int = data.get("timeout", settings.HTTP_TIMEOUT)
         # Zyte API requests get their own, longer budget: the timeout covers a

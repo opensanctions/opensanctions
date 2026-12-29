@@ -17,6 +17,13 @@ This happens for a few days, then it goes away again for a few weeks. We've
 emailed them about it, but since it comes back from time to time, it's probably
 related to how their data grows, and who knows whether someone takes action or
 it just fixes itself. Give it a few days.
+
+## 403 Forbidden from Microsoft-Azure-Application-Gateway
+
+The gateway allows roughly 20 requests per minute per client over a rolling
+window, and answers 403 beyond that. `http.min_interval` in the dataset metadata
+keeps us below this. If 403s persist through the retries, check whether the limit
+has been lowered.
 """
 
 import re
@@ -32,11 +39,18 @@ from zavod.stateful.positions import categorise
 
 REGEX_DATOS = re.compile(r"var datos =\s*(null|\[.+?}\]);")
 DECLARATION_URL = "https://www.infoprobidad.cl/Declaracion/descargarDeclaracionJSon"
+# Every declaration has its own ID and is a dated filing, so its content rarely
+# changes. At the permitted request rate, refetching all of them takes days.
+CACHE_DAYS = 180
+FLUSH_INTERVAL = 100
 
 
 def crawl_row(context: Context, declaration_id: int) -> None:
     declaration = context.fetch_json(
-        DECLARATION_URL, method="POST", data={"ID": declaration_id}, cache_days=30
+        DECLARATION_URL,
+        method="POST",
+        data={"ID": declaration_id},
+        cache_days=CACHE_DAYS,
     )
     declarant = declaration.pop("Datos_del_Declarante", None)
     if declarant is None:
@@ -182,10 +196,14 @@ def crawl(context: Context) -> None:
     context.export_resource(json_path, JSON, title=context.SOURCE_TITLE)
 
     declarations = orjson.loads(json)
-    for declaration in declarations:
+    for index, declaration in enumerate(declarations, 1):
         declaration_id = declaration.pop("IdDeclaracion")
         # Bound without a reset on exit, so that the runner's error log for an
         # uncaught exception still names the declaration that caused it.
         bind_contextvars(declaration_id=declaration_id)
         crawl_row(context, declaration_id)
+        if index % FLUSH_INTERVAL == 0:
+            # Requests are slow at the permitted rate. Commit regularly to keep
+            # transactions short and retain cached declarations if interrupted.
+            context.flush()
     unbind_contextvars("declaration_id")

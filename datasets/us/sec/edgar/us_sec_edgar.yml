@@ -61,6 +61,8 @@ http:
   # SEC fair access policy: requests must declare a contact in the User-Agent.
   user_agent: OpenSanctions tech@opensanctions.org
   timeout: 30
+  # The SEC throttles sustained crawling well below its published request limit.
+  min_interval: 1.0
   total_retries: 5
   backoff_factor: 2
 

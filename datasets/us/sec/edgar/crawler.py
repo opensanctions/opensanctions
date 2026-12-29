@@ -2,7 +2,6 @@ import csv
 import html
 import json
 import re
-import time
 import zipfile
 from collections.abc import Iterator
 from dataclasses import dataclass, field
@@ -394,8 +393,6 @@ EX21_CACHE_DAYS = 550
 # Filings without a found EX-21 are looked up again monthly, so fixes to the
 # lookup reach them.
 EX21_MISSING_CACHE_DAYS = 30
-# The SEC throttles sustained crawling well below its published request limit.
-SEC_MIN_INTERVAL = 1.0
 EX21_ROW = re.compile(r"^\s*21(\.\d+)?\b")
 SUBSIDIARY_RE = re.compile(r"subsidiar", re.IGNORECASE)
 NAME_HEAD = re.compile(r"\b(name|subsidiar|entity|entities)", re.IGNORECASE)
@@ -448,19 +445,6 @@ NAME_MARK = re.compile(
 )
 # Rejected rows that are sentences, e.g. notes on ownership below the table.
 PROSE = re.compile(r"\b(is|are|was|were|has|have|our|we)\b")
-
-
-class Pacer:
-    """Space out requests to the SEC, following its fair-access policy."""
-
-    def __init__(self) -> None:
-        self.last = 0.0
-
-    def wait(self) -> None:
-        delay = SEC_MIN_INTERVAL - (time.monotonic() - self.last)
-        if delay > 0:
-            time.sleep(delay)
-        self.last = time.monotonic()
 
 
 def parse_html(text: str, url: str) -> etree._Element:
@@ -568,9 +552,8 @@ def cells_text(row: etree._Element) -> list[str]:
     return [cell_text(cell_lines(c)) for c in h.xpath_elements(row, "./td|./th")]
 
 
-def find_referenced_ex21(context: Context, pacer: Pacer, url: str) -> list[str]:
+def find_referenced_ex21(context: Context, url: str) -> list[str]:
     """Follow the exhibit index link of an EX-21 incorporated from an older filing."""
-    pacer.wait()
     text = context.fetch_text(url)
     if text is None:
         raise ValueError(f"Empty filing document: {url}")
@@ -603,7 +586,7 @@ def clean_ex21_urls(urls: list[str], primary_url: str) -> list[str]:
     return cleaned
 
 
-def find_ex21_urls(context: Context, pacer: Pacer, report: AnnualReport) -> list[str]:
+def find_ex21_urls(context: Context, report: AnnualReport) -> list[str]:
     key = f"ex21-urls:{report.accession}"
     cached = context.cache.get_json(key, max_age=EX21_CACHE_DAYS)
     if cached == []:
@@ -611,7 +594,6 @@ def find_ex21_urls(context: Context, pacer: Pacer, report: AnnualReport) -> list
     primary_url = f"{report.base_url}/{report.primary_document}"
     if cached is not None:
         return clean_ex21_urls([str(u) for u in cached], primary_url)
-    pacer.wait()
     index_url = f"{report.base_url}/{report.accession}-index.htm"
     doc = context.fetch_html(index_url, absolute_links=True)
     urls: list[str] = []
@@ -624,16 +606,15 @@ def find_ex21_urls(context: Context, pacer: Pacer, report: AnnualReport) -> list
             if target is not None and target not in urls:
                 urls.append(target)
     if len(urls) == 0 and report.primary_document:
-        urls = find_referenced_ex21(context, pacer, primary_url)
+        urls = find_referenced_ex21(context, primary_url)
     context.cache.set_json(key, urls)
     return clean_ex21_urls(urls, primary_url)
 
 
-def fetch_ex21(context: Context, pacer: Pacer, url: str) -> etree._Element:
+def fetch_ex21(context: Context, url: str) -> etree._Element:
     key = f"ex21-doc:{url}"
     text = context.cache.get(key, max_age=EX21_CACHE_DAYS)
     if text is None:
-        pacer.wait()
         text = context.fetch_text(url)
         if text is None:
             raise ValueError(f"Empty EX-21 response: {url}")
@@ -942,14 +923,13 @@ class Subsidiary:
 
 def crawl_report(
     context: Context,
-    pacer: Pacer,
     report: AnnualReport,
     subsidiaries: dict[tuple[str, str, str], Subsidiary],
 ) -> int:
     """Read the subsidiaries listed in one annual report; returns how many."""
     filer_slug = slugify(report.name, sep="")
     try:
-        urls = find_ex21_urls(context, pacer, report)
+        urls = find_ex21_urls(context, report)
     except req_exc.RequestException as exc:
         # Uncached, so the next run retries this filing.
         context.log.warning("Cannot read filing", url=report.base_url, error=str(exc))
@@ -960,7 +940,7 @@ def crawl_report(
     count = 0
     for url in urls:
         try:
-            doc = fetch_ex21(context, pacer, url)
+            doc = fetch_ex21(context, url)
         except req_exc.HTTPError as exc:
             # Filers link to exhibits they never filed.
             if exc.response is not None and exc.response.status_code == 404:
@@ -1040,11 +1020,10 @@ def emit_subsidiary(context: Context, sub: Subsidiary) -> None:
 
 def crawl_subsidiaries(context: Context, reports: list[AnnualReport]) -> None:
     """Link each filer to the subsidiaries listed in its recent annual reports."""
-    pacer = Pacer()
     subsidiaries: dict[tuple[str, str, str], Subsidiary] = {}
     context.log.info("Annual reports to scan for EX-21", reports=len(reports))
     for report in reports:
-        count = crawl_report(context, pacer, report, subsidiaries)
+        count = crawl_report(context, report, subsidiaries)
         context.log.info(
             "Subsidiaries listed",
             filer=report.name,
