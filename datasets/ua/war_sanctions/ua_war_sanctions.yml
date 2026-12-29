@@ -272,7 +272,20 @@ lookups:
       - match:
           - TOT Ukraine
           - ТОТ України
+          - ВОТ Украины
         value: ru
+      # Country names the /en pages served in Russian during the December 2026 relabelling.
+      - match: Коморские острова
+        value: km
+      - match: Каймановы острова
+        value: ky
+      - match: Фарерские острова
+        value: fo
+      # "Eastern Samoa", the Russian alternative name for American Samoa.
+      - match: Восточное Самоа
+        value: as
+      - match: Белоруссия (Беларусь)
+        value: by
       # Country names the /en vessel pages leave in Ukrainian.
       - match: Сент-Кіттс і Невіс
         value: kn
