@@ -28,22 +28,12 @@ class Tier(Enum):
     MUNICIPALITY = auto()
 
 
-# Current office-holders, one file per tier of government.
-CURRENT_FILES = {
-    "ammreg.csv": Tier.REGION,
-    "ammmetropolitani.csv": Tier.METRO,
-    "ammprov.csv": Tier.PROVINCE,
-    "ammcom.csv": Tier.MUNICIPALITY,
-}
-SNAPSHOT_TIERS = {
-    "regioni": Tier.REGION,
-    "province": Tier.PROVINCE,
-    "comuni": Tier.MUNICIPALITY,
-}
-
-
 @dataclass(frozen=True, slots=True)
 class CategorisedPosition:
+    """What the crawler needs to know about a position to emit its occupancies. Kept in
+    `CrawlerState`, because `categorise` queries the database on each call and most
+    positions occur on many rows."""
+
     position: Entity
     categorisation: PositionCategorisation
     appointed: bool
@@ -62,8 +52,10 @@ class CrawlerState:
     # Jurisdiction labels, by (tier, codes) and by (tier, region code, name): the
     # label from the newest source listing the jurisdiction.
     area_labels: dict[tuple[Tier | str, ...], str] = field(default_factory=dict)
-    # The occupancies the current files list, which the snapshots list again.
-    current_occupancy_ids: set[str] = field(default_factory=set)
+    # The occupancies the current files list, by ID, which the snapshots list again. The
+    # value is None, or for a role without a start date, the earliest date (ISO) it can
+    # have started: the start of the holder's seat, or the end of their last known term.
+    current_occupancies: dict[str, str | None] = field(default_factory=dict)
 
 
 def read_rows(context: Context, path: Path, titles: int) -> Iterator[dict[str, str]]:
@@ -92,7 +84,7 @@ def read_rows(context: Context, path: Path, titles: int) -> Iterator[dict[str, s
 
 
 def get_position(
-    context: Context, state: CrawlerState, tier: Tier, area: str, office: str
+    context: Context, state: CrawlerState, *, tier: Tier, area: str, office: str
 ) -> CategorisedPosition | None:
     """The PEP position for an office in a jurisdiction, or None for roles that are not
     PEP positions."""
@@ -137,12 +129,13 @@ def get_position(
 def crawl_row(
     context: Context,
     state: CrawlerState,
+    *,
     tier: Tier,
     row: dict[str, str],
-    source: int,
-    source_dates: list[str],
+    newer_source_date: str | None,
 ) -> None:
-    """Emit the person on one row of the given source, with the offices they hold."""
+    """Emit the person on one row of a source, with the offices they hold. See
+    `emit_occupancy` for `newer_source_date`."""
     codes = [row.pop("region_code")]
     if tier == Tier.REGION:
         name = row.pop("region")
@@ -193,10 +186,12 @@ def crawl_row(
     )
 
     election_date = row.pop("election_date") or None
-    office = get_position(context, state, tier, area, row.pop("office"))
+    office = get_position(
+        context, state, tier=tier, area=area, office=row.pop("office")
+    )
     role = None
     if assignment != "":
-        role = get_position(context, state, tier, area, assignment)
+        role = get_position(context, state, tier=tier, area=area, office=assignment)
     if office is None and role is None:
         return
 
@@ -226,10 +221,9 @@ def crawl_row(
         emit_occupancy(
             context,
             state,
-            person,
-            office,
-            source,
-            source_dates,
+            person=person,
+            office=office,
+            newer_source_date=newer_source_date,
             start=start_date,
             end=end_date,
             election_date=None if office.appointed else election_date,
@@ -239,13 +233,13 @@ def crawl_row(
         emit_occupancy(
             context,
             state,
-            person,
-            role,
-            source,
-            source_dates,
+            person=person,
+            office=role,
+            newer_source_date=newer_source_date,
             start=assignment_start,
             end=assignment_end,
             election_date=None,
+            seat_start=start_date,
         )
 
     context.audit_data(
@@ -282,18 +276,21 @@ def crawl_row(
 def emit_occupancy(
     context: Context,
     state: CrawlerState,
+    *,
     person: Entity,
     office: CategorisedPosition,
-    source: int,
-    source_dates: list[str],
-    *,
+    newer_source_date: str | None,
     start: str | None,
     end: str | None,
     election_date: str | None,
+    seat_start: str | None = None,
 ) -> None:
-    """Emit a person's occupancy as the given source lists it, unless a snapshot lists
-    one that the current files also list. Sources are numbered newest first: 0 is the
-    current files, then the snapshots. They must be passed in that order."""
+    """Emit a person's occupancy as a source lists it, unless a snapshot lists one that
+    the current files also list. Sources must be passed newest first.
+
+    `newer_source_date` is the reference date (ISO) of the next newer source, or None
+    for the current files. `seat_start` is the start date of the seat a role comes with.
+    """
     position = office.position
     if start is not None and end is not None and end < start:
         # A data-entry slip, e.g. the acting deputy mayor of Vigo di Cadore, 10/02/2026
@@ -307,22 +304,38 @@ def emit_occupancy(
         )
         end = None
 
-    # The current files are the complete roster, so an occupancy that only a snapshot
-    # lists has ended, whatever end date the snapshot gives.
     status: OccupancyStatus | None = None
-    ends_after_current = source > 0 and end is not None and end > source_dates[0]
-    if ends_after_current:
-        status = OccupancyStatus.ENDED
-    elif source > 0 and end is None:
-        # It ended at some point before the next source omitting it. An explicit status
-        # skips make_occupancy's after-office check, so apply it here from that
-        # source's date. It also skips the death and age checks, which is fine: the
-        # source gives no death dates.
+    if newer_source_date is not None and end is None:
+        # The current files are the complete roster, so an open occupancy that only a
+        # snapshot lists has ended, at some point before the next source omitting it.
+        # An explicit status skips make_occupancy's after-office check, so apply it here
+        # from that source's date. It also skips the death and age checks, which is
+        # fine: the source gives no death dates.
         after_office = get_after_office(office.categorisation.topics)
         cutoff = (settings.RUN_TIME - after_office).date().isoformat()
-        if source_dates[source - 1] < cutoff:
+        if newer_source_date < cutoff:
             return
         status = OccupancyStatus.ENDED
+
+    # Without the end date, unlike the default ID: a snapshot extracted before a mandate
+    # ended lists it without one, and must give the same occupancy as the others.
+    occupancy_id = context.make_id(person.id, position.id, start)
+    undated_id = context.make_id(person.id, position.id)
+    assert occupancy_id is not None and undated_id is not None
+    earliest_start = state.current_occupancies.get(undated_id)
+    if newer_source_date is None:
+        state.current_occupancies[occupancy_id] = seat_start if start is None else None
+    elif occupancy_id in state.current_occupancies:
+        return
+    elif start is not None and earliest_start is not None:
+        if end is not None:
+            state.current_occupancies[undated_id] = max(earliest_start, end)
+        elif start >= earliest_start:
+            # The term the current files list: add its start date to that occupancy.
+            state.current_occupancies[undated_id] = None
+            state.current_occupancies[occupancy_id] = None
+            occupancy_id = undated_id
+            status = OccupancyStatus.CURRENT
 
     occupancy = h.make_occupancy(
         context,
@@ -336,30 +349,7 @@ def emit_occupancy(
     )
     if occupancy is None:
         return
-    # Without the end date, unlike the default ID: a snapshot extracted before a mandate
-    # ended lists it without one, and must give the same occupancy as the others.
-    occupancy.id = context.make_id(person.id, position.id, start)
-    assert occupancy.id is not None
-
-    if source == 0:
-        state.current_occupancy_ids.add(occupancy.id)
-    elif occupancy.id in state.current_occupancy_ids:
-        return
-    elif source == 1 and end is None:
-        # The current files give no dates for presiding and deputy roles: the term the
-        # newest snapshot lists is that same one.
-        undated_id = context.make_id(person.id, position.id)
-        if undated_id in state.current_occupancy_ids:
-            state.current_occupancy_ids.add(occupancy.id)
-            return
-    if ends_after_current:
-        context.log.warning(
-            "Mandate missing from the current files ends after them",
-            person=person.id,
-            position=position.id,
-            start=start,
-            end=end,
-        )
+    occupancy.id = occupancy_id
 
     # Citizenship only for the offices reserved to Italian citizens (`citizenship` in
     # the position lookups): EU citizens can sit on municipal councils and executives.
@@ -380,7 +370,12 @@ def incumbent_files(context: Context) -> tuple[dict[Tier, Path], str]:
     }
     paths: dict[Tier, Path] = {}
     updated: list[str] = []
-    for file_name, tier in CURRENT_FILES.items():
+    for file_name, tier in (
+        ("ammreg.csv", Tier.REGION),
+        ("ammmetropolitani.csv", Tier.METRO),
+        ("ammprov.csv", Tier.PROVINCE),
+        ("ammcom.csv", Tier.MUNICIPALITY),
+    ):
         if file_name not in links:
             raise ValueError(f"Current file not linked: {file_name}")
         path = context.fetch_resource(file_name, links[file_name])
@@ -437,37 +432,51 @@ def snapshot_files(
         files[match.group(1)] = context.fetch_resource(
             f"storico_{match.group(1)}_{year}.csv", link
         )
-    assert set(files) == set(SNAPSHOT_TIERS), (year, files)
     metro_offices = {"Sindaco metropolitano", "Vicesindaco metropolitano"}
     metro = {
         row["province_code"]
         for row in read_rows(context, files["province"], titles=0)
         if row["office"] in metro_offices or row.get("assignment") in metro_offices
     }
-    return {tier: files[kind] for kind, tier in SNAPSHOT_TIERS.items()}, metro
+    paths = {
+        Tier.REGION: files["regioni"],
+        Tier.PROVINCE: files["province"],
+        Tier.MUNICIPALITY: files["comuni"],
+    }
+    return paths, metro
 
 
 def crawl(context: Context) -> None:
     state = CrawlerState()
     current, updated = incumbent_files(context)
-    # The reference date (ISO) of each source, newest first.
-    source_dates = [updated]
-    sources: list[tuple[dict[Tier, Path], set[str]]] = [(current, set())]
-
+    # Each source's files and metropolitan provinces, with the reference date (ISO) of
+    # the next newer source.
+    sources: list[tuple[dict[Tier, Path], set[str], str | None]] = [
+        (current, set(), None)
+    ]
+    newer_source_date = updated
     for year, url in discover_snapshots(context).items():
-        sources.append(snapshot_files(context, year, url))
-        source_dates.append(f"{year}-12-31")
+        files, metro = snapshot_files(context, year, url)
+        sources.append((files, metro, newer_source_date))
+        newer_source_date = f"{year}-12-31"
 
     # Newest first: the snapshots are reconciled with the current files.
-    for source, (files, metro) in enumerate(sources):
+    for files, metro, newer_date in sources:
+        is_snapshot = newer_date is not None
         for tier, path in files.items():
             rows = 0
             # The current files start with a title and an update date.
-            for row in read_rows(context, path, titles=2 if source == 0 else 0):
+            for row in read_rows(context, path, titles=0 if is_snapshot else 2):
                 rows += 1
                 if tier == Tier.PROVINCE and row["province_code"] in metro:
                     row_tier = Tier.METRO
                 else:
                     row_tier = tier
-                crawl_row(context, state, row_tier, row, source, source_dates)
-            assert source == 0 or rows > 0, path.name
+                crawl_row(
+                    context,
+                    state,
+                    tier=row_tier,
+                    row=row,
+                    newer_source_date=newer_date,
+                )
+            assert not is_snapshot or rows > 0, path.name
