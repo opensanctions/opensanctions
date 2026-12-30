@@ -328,66 +328,6 @@ LLMs can do a lot of the categorisation and cleaning for us. We pair this with [
 
 ## Prompt engineering
 
-!!! note
+The name-cleaning prompt is stored in `zavod/extract/names/single_entity_program.json`. It was optimised with the GEPA optimiser in [DSPy](https://dspy.ai/), using a set of labelled examples.
 
-    This is not part of normal crawler development. This is carried out by the platform team from time to time as necessary improvements are identified.
-
-We use [DSPy](https://dspy.ai/) to write, optimise, and evaluate the prompt. The tooling lives in `contrib/tune/` in the opensanctions repository, in its own uv environment, so that dspy and its dependencies don't constrain zavod's own dependency resolution. See the [`contrib/tune` README](https://github.com/opensanctions/opensanctions/blob/main/contrib/tune/README.md) for setup (including extra steps on a Mac) and the full commands.
-
-The process is
-
-1. Ensure we have good example data in `contrib/tune/single_entity_examples.yml`
-2. Run `tune.py optimise` to find the ideal prompt for the data
-3. Run `tune.py compare`
-    - This shows us how well the prompt works on the validation set
-    - It also shows us how well it works directly, compared with via the DSPy client.
-
-We use the prompt directly, rather than via DSPy, to avoid introducing DSPy as a production ETL dependency with significant additional dependencies.
-
-
-### Optimising the prompt
-
-The [GEPA optimiser in DSPy](https://dspy.ai/tutorials/gepa_facilitysupportanalyzer/) is used to develop an optimal prompt based on the example data and our feedback function `contrib/tune/optimise.py` `metric_with_feedback`
-
-Run it using `tune.py optimise`. Add `--level light` to use a subset of the data to experiment a bit more cheaply and quickly.
-
-Be careful not to try to make the feedback function too fancy.
-
-Big improvements have been made by just looking at the prompt, and identifying when the examples result in ambiguous or incorrect instructions in the prompt. First check that there aren't mistakes in the example data, and that there are enough examples of a scenario such that the randomly selected train, test, and validation sets have examples of a scenario to let GEPA develop instructions for all similar but different cases.
-
-Examples take the form
-
-```yaml
-- string: "Ch'oe Ch'o'l-min (a.k.a Choe Chol Min) (DPRK individual)"
-  full_name: [Ch'oe Ch'o'l-min]
-  alias: [Choe Chol Min]
-- string: "Cho Yan Nathan; a.k.a Nathan Man Man"
-  full_name: [Cho Yan Nathan]
-  alias: [Nathan Man Man]
-```
-
-String represents the input string. The fields to extract are defined in `contrib/tune/clean.py` `CleanNamesSignature`
-
-The "optimised program" in DSPy speak is saved to `zavod/extract/names/single_entity_program.json`. This contains the prompt and some metadata.
-
-
-#### Evaluate the prompt
-
-Evaluate the optimised prompt using `tune.py compare <output path>`, e.g. `tune.py compare validation_results.json`.
-
-Some progress information and overall statistics are printed, and details for each example are output to the provided JSON path.
-
-```
-...
-DSPy score: 43.660000000000004 out of 47 (92.8936170212766%)
-Direct GPT score: 39.284 out of 47 (83.58297872340425%)
-Agreement: 35.0 out of 47 (74.46808510638297%)
-```
-
-We probably want to be careful not to let the Direct GPT score go below 80.
-
-The scores aren't precisely a percentage, but 0 is given if none of the names are correct, 1 is given if all the names are correct, and partial correctness results in a score in between.
-
-Agreement is when the same example results in precisely the same results via DSPy and directly.
-
-Ideally add these lines to your commit message when you update the prompt.
+The tooling and the examples (`single_entity_examples.yml`) are no longer maintained in the repository. They can be restored from git history at any point: `git checkout 6fce8f25340c705fdb9df043745a41472beaaf1f -- contrib/tune`. See the [README at that commit](https://github.com/opensanctions/opensanctions/blob/6fce8f25340c705fdb9df043745a41472beaaf1f/contrib/tune/README.md) for how to run it.

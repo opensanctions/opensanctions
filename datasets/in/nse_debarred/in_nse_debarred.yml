@@ -27,8 +27,8 @@ publisher:
   country: "in"
 url: "https://www.nseindia.com/regulations/member-sebi-debarred-entities"
 data:
-  url: https://www.nseindia.com/regulations/member-sebi-debarred-entities
-  format: HTML
+  url: https://nsearchives.nseindia.com/content/press/prs_ra_sebi.xls
+  format: XLS
   lang: eng
 
 dates:
@@ -190,6 +190,8 @@ lookups:
       # Some links are absolute paths on the publisher's own machine, which we
       # cannot resolve to a public URL, so drop them.
       - contains: C:\\Users
+        value: null
+      - contains: D:\SEBI ORDER and Morning activity
         value: null
   type.identifier:
     options:

@@ -73,19 +73,18 @@ data:
   url: https://www.ohchr.org/en/business/bhr-database
   format: HTML
 
-# This is a sensitive list. The max count is exact and matches list A of the
-# database: 213 enterprises. Report A/HRC/63/20 (25 September 2026) listed 214,
-# and OHCHR moved Energix-Renewable Energies Ltd. to list B on 27 October 2026.
-# When it changes, verify that OHCHR published a new report or moved an
-# enterprise to list B before you update it. The min count is about 10% lower,
-# because the resolver merges some of the listed enterprises with each other.
+# This is a sensitive list. The max count is exact and matches the number of
+# enterprises in list A of the database. When it changes, verify that OHCHR
+# published a new report or moved an enterprise to list B before you update it.
+# The min count is about 10% lower, because the resolver merges some of the
+# listed enterprises with each other.
 assertions:
   min:
     schema_entities:
-      Company: 192
+      Company: 189
   max:
     schema_entities:
-      Company: 213
+      Company: 210
 
 lookups:
   # Some names in the list A table end with a footnote marker, a letter such

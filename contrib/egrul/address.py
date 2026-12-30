@@ -1,13 +1,13 @@
 from collections import defaultdict
-from typing import List, Optional, Dict, Any
+from typing import Any
 
 from lxml.etree import _Element
-
 from parse_context import ParseContext
+
 from zavod import helpers as h
 
 
-def dput(data: Dict[str, List[str]], name: str, value: Optional[str]) -> None:
+def dput(data: dict[str, list[str]], name: str, value: str | None) -> None:
     """
     A setter for the address data dictionary.
     Address data dictionary allows to accumulate values under the same key.
@@ -26,7 +26,7 @@ def dput(data: Dict[str, List[str]], name: str, value: Optional[str]) -> None:
     data[name].append(value)
 
 
-def elattr(el: Optional[_Element], attr: str) -> Any:
+def elattr(el: _Element | None, attr: str) -> Any:
     """
     Get an attribute from an XML element.
     Args:
@@ -40,14 +40,14 @@ def elattr(el: Optional[_Element], attr: str) -> Any:
         return el.get(attr)
 
 
-def parse_address(pc: ParseContext, el: _Element) -> Optional[str]:
+def parse_address(pc: ParseContext, el: _Element) -> str | None:
     """
     Parse an address from the XML element and set to entity.
     Args:
         pc: The parsing context.
         el: The XML element.
     """
-    data: Dict[str, List[str]] = defaultdict(list)
+    data: dict[str, list[str]] = defaultdict(list)
 
     # ФИАС - Федеральная информационная адресная система (since 2011,
     # https://ru.wikipedia.org/wiki/Федеральная_информационная_адресная_система)

@@ -43,7 +43,7 @@ def get_code_path(yaml_path: str, entry_point: str | None) -> str | None:
 
 def read_dataset_meta(yaml_path: str) -> dict[str, Any]:
     """Load local operational metadata that is absent from the public catalog."""
-    with open(yaml_path, "r") as fh:
+    with open(yaml_path) as fh:
         data = yaml.safe_load(fh)
         assert isinstance(data, dict), f"Unexpected YAML structure: {yaml_path}"
         return data

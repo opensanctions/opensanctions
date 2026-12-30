@@ -1,4 +1,6 @@
 import re
+from collections.abc import Sequence
+
 from normality import collapse_spaces
 
 from zavod import Context
@@ -8,7 +10,10 @@ from zavod.util import Element
 
 
 def get_element_text(
-    doc: Element, xpath_value: str, to_remove: list[str] = [], position: int = 0
+    doc: Element,
+    xpath_value: str,
+    to_remove: Sequence[str] = (),
+    position: int = 0,
 ) -> str | None:
     elements = h.xpath_elements(doc, xpath_value)
     element_text = h.element_text(elements[position]) if elements else ""

@@ -35,7 +35,7 @@ publisher:
   url: https://ofac.treasury.gov/
   official: true
 tags:
-  - publisher.west
+  - publisher.mnfu
   - list.enforcement
   - risk.misconduct
 url: https://ofac.treasury.gov/recent-actions/enforcement-actions

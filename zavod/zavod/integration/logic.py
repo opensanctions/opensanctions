@@ -1,8 +1,8 @@
 from followthemoney import Schema, model, registry
-from nomenklatura import Resolver, Judgement
+from nomenklatura import Judgement, Resolver
 
-from zavod.logs import get_logger
 from zavod.entity import Entity
+from zavod.logs import get_logger
 
 log = get_logger(__name__)
 USER = "zavod/logic"
@@ -93,7 +93,7 @@ def logic_identifiers(
                 resolver.decide(left.id, right.id, Judgement.POSITIVE, user=USER)
                 return None
     if common.is_a("Organization"):
-        for unique_prop in {"leiCode", "imoNumber"}:
+        for unique_prop in ("leiCode", "imoNumber"):
             left_vals = left.get(unique_prop, quiet=True)
             right_vals = right.get(unique_prop, quiet=True)
             if _perfect_identifier_match(left_vals, right_vals):

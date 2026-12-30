@@ -1,13 +1,12 @@
-from json import loads
 from datetime import datetime
+from json import loads
 
 from zavod import settings
-from zavod.meta import Dataset
 from zavod.archive import clear_data_path, dataset_artifact_directory
-from zavod.exporters.nested import NestedTargetsJSONExporter
 from zavod.crawl import crawl_dataset
+from zavod.exporters.nested import NestedTargetsJSONExporter
+from zavod.meta import Dataset
 from zavod.tests.exporters.util import harnessed_export
-
 
 TIME_SECONDS_FMT = "%Y-%m-%dT%H:%M:%S"
 
@@ -20,7 +19,7 @@ def test_nested_targets(testdataset1: Dataset):
     harnessed_export(NestedTargetsJSONExporter, testdataset1)
 
     with open(dataset_path / "targets.nested.json") as nested_file:
-        entities = [loads(line) for line in nested_file.readlines()]
+        entities = [loads(line) for line in nested_file]
 
     for entity in entities:
         # Fail if incorrect format

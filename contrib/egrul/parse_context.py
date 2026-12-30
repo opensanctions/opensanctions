@@ -1,6 +1,5 @@
 from dataclasses import dataclass
 from datetime import date
-from typing import Optional
 
 import structlog
 
@@ -20,8 +19,8 @@ class ParseContext:
     def log(self) -> structlog.stdlib.BoundLogger:
         return self._context.log
 
-    def make_id(self, *parts: Optional[str]) -> Optional[str]:
+    def make_id(self, *parts: str | None) -> str | None:
         return self._context.make_id(*parts)
 
-    def make_slug(self, *parts: Optional[str]) -> Optional[str]:
+    def make_slug(self, *parts: str | None) -> str | None:
         return self._context.make_slug(*parts)

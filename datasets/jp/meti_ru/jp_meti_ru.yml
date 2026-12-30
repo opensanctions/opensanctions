@@ -97,7 +97,7 @@ tags:
   - list.sanction
   - list.export
   - target.ru
-  - publisher.west
+  - publisher.mnfu
 url: https://www.meti.go.jp/policy/external_economy/trade_control/02_export/17_russia/russia.html
 data:
   url: https://raw.githubusercontent.com/opensanctions/opensanctions/refs/heads/main/datasets/jp/meti_ru/sanctions.csv

@@ -22,8 +22,7 @@ We have a number of helpers to turn common formats into an iterable of dicts:
 
 - [`h.parse_html_table()`][zavod.helpers.parse_html_table]
 - [`h.parse_pdf_table()`][zavod.helpers.parse_pdf_table]
-- [`h.parse_xlsx_sheet()`][zavod.helpers.parse_xlsx_sheet] (pass `headers` when two columns share a heading, and assert the heading row in the crawler)
-- [`h.parse_xlsx_sheet_openpyxl()`][zavod.helpers.parse_xlsx_sheet_openpyxl] (only when you need cell hyperlinks)
+- [`h.parse_xlsx_sheet()`][zavod.helpers.parse_xlsx_sheet] (pass `headers` when two columns share a heading, and assert the heading row in the crawler; to get cell hyperlinks, load the sheet with `load_hyperlinks=True` and pass `extract_links=True`)
 - [`h.parse_xls_sheet()`][zavod.helpers.parse_xls_sheet]
 - [`csv.DictReader`](https://docs.python.org/3/library/csv.html#csv.DictReader)
 
@@ -44,6 +43,10 @@ The method `entity.add` works seamlessly with both a single string and a list of
 for name in h.multi_split(names, SPLITS):
     entity.add(name)
   ```
+
+### Don't read a field again after popping it
+
+Once a field is popped, read its value from the variable, never from the row: `row.get()` of a popped field returns `None` without an error. When a value is used more than once, pop it once into a variable.
 
 ### Emit an entity after everything that writes to it
 
@@ -82,10 +85,10 @@ context.emit(sanction)
 
     The project-specific imports (like `from zavod import helpers as h`) should appear under all other imports and be separated by a blank line for clarity.
 
-    To enforce this convention, run the following `Ruff` command:
+    To enforce this convention, run the following command:
 
     ```bash
-    ruff check --fix --select I /path/to/crawler.py
+    prek run ruff-check --files /path/to/crawler.py
     ```
 
 - Keep a value's meaning next to where it's used. Prefer inlining a literal at its single call site over hoisting it into a module-level constant referenced only once. A constant referenced once adds a hop: the reader hits `make_position(..., topics=TOPICS)` or a `COLUMNS = [...]` reference and has to scroll back to the top of the file to recover what is, in the end, a one-off literal.

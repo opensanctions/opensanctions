@@ -9,26 +9,71 @@ import requests
 from followthemoney import model
 from followthemoney.exc import InvalidData
 from followthemoney.schema import Schema
+
+from zavod import Context, Entity, settings
+from zavod import helpers as h
 from zavod.shed.ojeu import cellar
 from zavod.shed.ojeu.celex import eur_lex_url, normalize
 from zavod.stateful import programs
 from zavod.stateful.review import assert_all_accepted
 
-from zavod import Context, Entity, settings
-from zavod import helpers as h
-
 REGULATIONS_DIR = Path(__file__).parent / "data" / "regulations"
 # The header every op-log file starts with, as data/FORMAT.md fixes it.
-HEADER = (
-    "op,id,publishedDate,effectiveDate,recordId,programKey,annex,measure,"
-    "listingDate,endDate,schema,name,alias,weakAlias,previousName,country,"
-    "nationality,jurisdiction,birthDate,birthPlace,position,passportNumber,"
-    "gender,appearance,fatherName,motherName,incorporationDate,legalForm,sector,"
-    "registrationNumber,taxNumber,idNumber,innCode,ogrnCode,kppCode,okpoCode,"
-    "leiCode,swiftBic,ticker,cryptoWallet,imoNumber,mmsi,flag,vesselType,address,"
-    "phone,email,website,"
-    "notes,related,extra,reason"
-).split(",")
+HEADER = [
+    "op",
+    "id",
+    "publishedDate",
+    "effectiveDate",
+    "recordId",
+    "programKey",
+    "annex",
+    "measure",
+    "listingDate",
+    "endDate",
+    "status",
+    "schema",
+    "name",
+    "alias",
+    "weakAlias",
+    "previousName",
+    "country",
+    "nationality",
+    "jurisdiction",
+    "birthDate",
+    "birthPlace",
+    "position",
+    "passportNumber",
+    "gender",
+    "appearance",
+    "fatherName",
+    "motherName",
+    "incorporationDate",
+    "legalForm",
+    "sector",
+    "registrationNumber",
+    "taxNumber",
+    "idNumber",
+    "innCode",
+    "ogrnCode",
+    "kppCode",
+    "okpoCode",
+    "leiCode",
+    "swiftBic",
+    "ticker",
+    "cryptoWallet",
+    "imoNumber",
+    "mmsi",
+    "flag",
+    "vesselType",
+    "address",
+    "phone",
+    "email",
+    "website",
+    "notes",
+    "related",
+    "extra",
+    "reason",
+]
 # Columns about the designee; the rest are about the designation.
 DESIGNEE_COLUMNS = HEADER[HEADER.index("schema") : HEADER.index("reason")]
 # Columns holding one value per cell; every other content column is multi-valued.
@@ -44,6 +89,7 @@ SINGLE_VALUED = frozenset(
         "measure",
         "listingDate",
         "endDate",
+        "status",
         "schema",
         "name",
     }
@@ -61,6 +107,10 @@ REQUIRED = (
 DEL_COLUMNS = frozenset(REQUIRED) | {"recordId", "schema", "name"}
 # Values a DEL carries from the live entry, compared to catch a mismatched id.
 DEL_CARRIED = ("recordId", "annex", "schema", "name")
+# The values data/FORMAT.md allows in `status`; empty when there is nothing to say.
+# IMPORTANT: changing this set changes how suspended designees are processed.
+# Any status makes one reg.warn instead of sanction (see crawl_designee).
+STATUSES = frozenset({"Suspended"})
 SCHEMATA = frozenset(
     {"Person", "Vessel", "Company", "Organization", "Asset", "LegalEntity"}
 )
@@ -153,6 +203,8 @@ def check_row(framework: str, celex: str, row: dict[str, str]) -> None:
         raise ValueError(f"The framework act's own file has a {op}")
     if re.fullmatch(r"[0-9a-f]{40}", row["id"]) is None:
         raise ValueError(f"Malformed id: {row['id']!r}")
+    if row["status"] != "" and row["status"] not in STATUSES:
+        raise ValueError(f"Unknown status: {row['status']!r}")
     check_iso_date(row["publishedDate"], "publishedDate")
     check_iso_date(row["effectiveDate"], "effectiveDate")
     program = programs.get_program_by_key(row["programKey"])
@@ -357,7 +409,9 @@ def fit_schema(
     return True
 
 
-def emit_wallets(context: Context, entity: Entity, values: list[str]) -> None:
+def emit_wallets(
+    context: Context, entity: Entity, values: list[str], topic: str
+) -> None:
     """Emit a CryptoWallet held by the designee for each printed address."""
     for value in values:
         match = WALLET_RE.match(value)
@@ -370,7 +424,7 @@ def emit_wallets(context: Context, entity: Entity, values: list[str]) -> None:
         else:
             wallet.add("currency", h.extract_cryptos(address).get(address))
         wallet.add("holder", entity.id)
-        wallet.add("topics", "sanction")
+        wallet.add("topics", topic)
         context.emit(wallet)
 
 
@@ -387,7 +441,14 @@ def crawl_designee(context: Context, designations: list[Designation]) -> int:
         raise ValueError(f"Designations of {rows[0]['id']} differ in schema")
     entity = context.make(schemata.pop())
     entity.id = context.make_slug(rows[0]["id"])
-    entity.add("topics", "sanction")
+    # A designee whose every designation has a status, such as a suspended
+    # measure, stays listed but is flagged rather than sanctioned. The status
+    # itself goes on each Sanction only.
+    if all(row["status"] != "" for row in rows):
+        topic = "reg.warn"
+    else:
+        topic = "sanction"
+    entity.add("topics", topic)
 
     # Values from every live designation, each once, in the order printed.
     values: dict[str, dict[str, None]] = {column: {} for column in DESIGNEE_COLUMNS}
@@ -429,7 +490,7 @@ def crawl_designee(context: Context, designations: list[Designation]) -> int:
             entity.add("notes", list(column_values))
             continue
         if column == "cryptoWallet":
-            emit_wallets(context, entity, list(column_values))
+            emit_wallets(context, entity, list(column_values), topic)
             continue
         prop = PROPERTIES.get(column, column)
         if not fit_schema(context, entity, column, prop, list(column_values)):
@@ -453,6 +514,8 @@ def crawl_designee(context: Context, designations: list[Designation]) -> int:
             context, entity, key=f"{program_key}-{measure}", program_key=program_key
         )
         sanction.add("provisions", measure)
+        if row["status"] != "":
+            sanction.add("status", row["status"])
         if row["recordId"] != "":
             sanction.add("recordId", row["recordId"])
         sanction.add("reason", split_cell(row["reason"]))

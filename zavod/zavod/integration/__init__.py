@@ -1,3 +1,3 @@
-from zavod.integration.dedupe import get_resolver, get_dataset_linker
+from zavod.integration.dedupe import get_dataset_linker, get_resolver
 
-__all__ = ["get_resolver", "get_dataset_linker"]
+__all__ = ["get_dataset_linker", "get_resolver"]

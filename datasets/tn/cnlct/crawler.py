@@ -3,7 +3,7 @@ from typing import Any
 from urllib.parse import urljoin
 
 from normality import squash_spaces
-from openpyxl import load_workbook
+from python_calamine import CalamineWorkbook
 from rigour.mime.types import XLSX
 
 from zavod import Context
@@ -13,7 +13,7 @@ from zavod.entity import Entity
 # Birth date written day-first inside the combined "DOB + place" field,
 # e.g. "16/04/1972 à Tunis".
 DOB_DMY_RE = re.compile(r"(?<!\d)(\d{1,2}/\d{1,2}/\d{4})(?!\d)")
-# Cells that openpyxl read as real dates arrive as ISO strings ("1972-02-21").
+# Cells that the spreadsheet stores as real dates arrive as ISO strings ("1972-02-21").
 DOB_ISO_RE = re.compile(r"\b(\d{4}-\d{2}-\d{2})\b")
 # A listing/renewal decree: "Arrêté n° 01 du 9 novembre 2018". Captures the
 # decree number and the date that follows "du".
@@ -137,14 +137,13 @@ def crawl(context: Context) -> None:
     path = context.fetch_resource("source.xlsx", data_url)
     context.export_resource(path, XLSX, title=context.SOURCE_TITLE)
 
-    wb = load_workbook(path, read_only=True)
-    ws = wb.active
-    assert ws is not None, "No active worksheet in workbook"
+    wb = CalamineWorkbook.from_path(path)
+    assert len(wb.sheet_names) == 1, wb.sheet_names
 
     rows = list(
-        h.parse_xlsx_sheet_openpyxl(
+        h.parse_xlsx_sheet(
             context,
-            ws,
+            wb.get_sheet_by_index(0),
             skiprows=1,  # skip the merged title row before the header row
             header_lookup=context.get_lookup("columns"),
         )

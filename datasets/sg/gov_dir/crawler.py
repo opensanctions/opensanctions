@@ -5,10 +5,10 @@ from followthemoney.types import registry
 from lxml.html import HtmlElement
 from normality import squash_spaces
 from requests.exceptions import HTTPError
-from zavod.stateful.positions import categorise
 
 from zavod import Context
 from zavod import helpers as h
+from zavod.stateful.positions import categorise
 
 TITLE_REGEX = re.compile(
     r"^(Mr|MR|Ms|Miss|Mrs|Prof|Dr|Professor Sir|Professor|Er. Dr.|Er.|Ar.|Dr.|A/Prof|Clinical A/Prof|Adj A/Prof|Assoc Prof \(Ms\)|Er. Prof.| Er Prof|Justice|Venerable|Bishop)\.? (?P<name>.+)$"
@@ -61,7 +61,7 @@ PAGE_EXPECTATIONS = {
 }
 
 POSITION_REPLACEMENTS = [
-    (re.compile(p, re.I), r)
+    (re.compile(p, re.IGNORECASE), r)
     for p, r in [
         (r"Senior Statutory Board Officers & Their Personal Assistants,", ""),
         (r"Senior Management & Their Personal Assistants,", ""),
@@ -223,13 +223,13 @@ def crawl_person(
         if email.startswith("https://"):
             person.add("website", email)
         else:
-            for email in email.split("; "):
-                email = email.replace(" ", "").strip()
+            for email_part in email.split("; "):
+                email_part = email_part.replace(" ", "").strip()
                 # Silence warnings about broken emails, there are too many
                 # TODO: Clean this up, see https://github.com/opensanctions/opensanctions/issues/1896
-                email_clean = registry.email.clean(email)
+                email_clean = registry.email.clean(email_part)
                 if email_clean is not None:
-                    person.add("email", email)
+                    person.add("email", email_part)
 
     position = h.make_position(context, name=position_name, country="sg")
     categorisation = categorise(context, position, default_is_pep=pep_status)
@@ -325,6 +325,9 @@ def crawl_body(context: Context, state: CrawlState, url: str) -> None:
         pep_count=pep_count,
         expectations=expectations,
     )
+    # Commit the cache and position updates after each page, so the database
+    # transaction doesn't stay open (and hold row locks) for the whole crawl.
+    context.flush()
     subdivision_hrefs = h.xpath_strings(
         board_doc, ".//div[contains(@class, 'tab-content')]//a/@href"
     )
@@ -369,6 +372,7 @@ def crawl_subpage(
             section_name="",
             hierarchy=None,
         )
+    context.flush()
     # Subsections
     for subsection_el in h.xpath_elements(
         subpage_doc, ".//div[@class='tab-content']//ul[@class='section-listing']//a"

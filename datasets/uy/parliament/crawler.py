@@ -1,9 +1,9 @@
 from lxml import html
-from zavod.extract import zyte_api
-from zavod.stateful.positions import PositionCategorisation, categorise
 
 from zavod import Context, Entity
 from zavod import helpers as h
+from zavod.extract import zyte_api
+from zavod.stateful.positions import PositionCategorisation, categorise
 
 
 def crawl_member(
@@ -72,11 +72,15 @@ def crawl_chamber(context: Context, position: Entity, chamber: str) -> None:
     # IDs, which the export merges.
     sitting_url = f"{url}/json?page&_format=json"
     for row in zyte_api.fetch_json(context, sitting_url, geolocation="UY"):
+        name = row.pop("Nombres")
+        # "No substitute called": the member is on leave and nobody holds the seat.
+        if name == "Sin suplente convocado":
+            continue
         crawl_member(
             context,
             position,
             categorisation,
-            name=row.pop("Nombres"),
+            name=name,
             party=row.pop("Lema"),
             office=row.pop("Cargo"),
         )

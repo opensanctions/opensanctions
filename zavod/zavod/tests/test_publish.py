@@ -25,7 +25,7 @@ from zavod import publish as publish_module
 from zavod.publish import publish_dataset, archive_failure
 from zavod.runtime.manifest import Manifest
 from zavod.exc import RunFailedException
-from zavod.tests.util import get_manifest, get_test_view, run_dataset
+from zavod.tests.util import get_manifest, get_test_store, run_dataset
 
 STANDARD_EXPORTS = {
     "entities.ftm.json",
@@ -183,12 +183,12 @@ def test_publish_collection(testdataset1: Dataset, collection: Dataset):
     version = settings.RUN_VERSION
 
     crawl_dataset(testdataset1, version)
-    view = get_test_view(testdataset1, linker=linker)
-    export_dataset(testdataset1, version, view)
+    store = get_test_store(testdataset1, linker=linker)
+    export_dataset(testdataset1, version, store)
 
     get_manifest(collection, version)
-    export_dataset(collection, version, view)
-    view.store.close()
+    export_dataset(collection, version, store)
+    store.close()
     with capture_logs() as cap_logs:
         publish_dataset(collection, version)
     assert not filter_logs(cap_logs, ("warning", "error")), cap_logs
@@ -375,12 +375,12 @@ def test_archive_collection_failure(
     collection.model.exports.add("missing.exp")
 
     crawl_dataset(testdataset1, version)
-    view = get_test_view(testdataset1, linker=linker)
-    export_dataset(testdataset1, version, view)
+    store = get_test_store(testdataset1, linker=linker)
+    export_dataset(testdataset1, version, store)
 
     get_manifest(collection, version)
-    export_dataset(collection, version, view)
-    view.store.close()
+    export_dataset(collection, version, store)
+    store.close()
     # let's imagine there was an exception causing abort
     archive_failure(collection, version)
 

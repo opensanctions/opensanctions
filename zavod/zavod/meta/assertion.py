@@ -1,8 +1,8 @@
+from collections.abc import Generator
 from copy import deepcopy
 from dataclasses import dataclass
 from enum import Enum
 from typing import Any
-from collections.abc import Generator
 
 
 class Metric(Enum):
@@ -92,5 +92,7 @@ def parse_assertions(config: dict[str, Any]) -> Generator[Assertion, None, None]
             case _:
                 raise ValueError(f"Unknown assertion: {key}")
 
-        for metric, config in metrics_config.items():
-            yield Assertion(comparison=comparison, metric=Metric(metric), config=config)
+        for metric, metric_config in metrics_config.items():
+            yield Assertion(
+                comparison=comparison, metric=Metric(metric), config=metric_config
+            )

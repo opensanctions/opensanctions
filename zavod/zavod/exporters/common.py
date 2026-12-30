@@ -1,9 +1,9 @@
 from nomenklatura.store import View
 
 from zavod.archive import dataset_artifact_path
-from zavod.meta import Dataset
-from zavod.entity import Entity
 from zavod.context import Context
+from zavod.entity import Entity
+from zavod.meta import Dataset
 from zavod.runtime.statistics import Statistics
 
 ExportView = View[Dataset, Entity]
@@ -35,7 +35,6 @@ class Exporter:
 
     def close(self) -> None:
         """Release resources held by the exporter."""
-        pass
 
     def finish(self, view: ExportView) -> None:
         """Register the exported file as a dataset resource.

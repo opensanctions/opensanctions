@@ -14,7 +14,7 @@
 
 import re
 from itertools import product
-from pprint import pprint  # noqa
+from pprint import pprint  # noqa: F401
 from typing import Any
 
 from followthemoney import registry
@@ -41,7 +41,7 @@ PAYLOAD_PROPS = {
     "sourceUrl": "SOURCE_URL",
     "dissolutionDate": "DISSOLUTION_DATE",
 }
-NORM_TEXT = re.compile(r"[^\w\d]", re.U)
+NORM_TEXT = re.compile(r"[^\w\d]", re.UNICODE)
 SOURCE_NAME_OVERRIDES = {
     "OS_OPENOWNERSHIP": "OPEN_OWNERSHIP",
     "OS_GLEIF": "GLEIF",

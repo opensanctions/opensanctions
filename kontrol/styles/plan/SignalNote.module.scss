@@ -1,0 +1,18 @@
+@import "../variables.scss";
+
+.cell {
+  display: flex;
+  align-items: center;
+  max-width: px-to-rem($cell-max-width);
+}
+
+// One line of the note; the rest shows in the tooltip.
+.note {
+  @include clip(none);
+  min-width: 0;
+}
+
+.tooltip {
+  white-space: pre-line;
+  text-align: left;
+}

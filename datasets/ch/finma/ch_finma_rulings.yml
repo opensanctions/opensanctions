@@ -22,6 +22,7 @@ description: |
 tags:
   - list.enforcement
   - risk.misconduct
+  - publisher.mnfu
 publisher:
   name: Swiss Financial Market Supervisory Authority
   acronym: FINMA

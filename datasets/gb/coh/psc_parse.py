@@ -1,19 +1,18 @@
 import csv
 import html
-import orjson
 import re
-import yaml
-from typing import Any, cast
 from collections.abc import Generator
-from zipfile import ZipFile
 from functools import lru_cache
 from io import TextIOWrapper
+from typing import Any, cast
 from urllib.parse import urljoin
-from rigour.util import MEMO_MEDIUM
+from zipfile import ZipFile
 
-from followthemoney.util import PathLike
+import orjson
+import yaml
 from followthemoney.types import registry
-from followthemoney.util import join_text
+from followthemoney.util import PathLike, join_text
+from rigour.util import MEMO_MEDIUM
 
 from zavod import Context
 from zavod import helpers as h
@@ -142,22 +141,21 @@ def read_base_data_csv(
     """
     with ZipFile(path, "r") as archive:
         for name in archive.namelist():
-            with archive.open(name, "r") as fh:
-                with TextIOWrapper(fh) as fhtext:
-                    reader = csv.reader(fhtext)
-                    headers = [col.strip() for col in next(reader)]
-                    for row in reader:
-                        if not len(row):
-                            continue
-                        if len(row) != len(headers):
-                            context.log.warning(
-                                "Skipping base data row with unexpected field count",
-                                expected=len(headers),
-                                actual=len(row),
-                                row=row[:2],
-                            )
-                            continue
-                        yield dict(zip(headers, row))
+            with archive.open(name, "r") as fh, TextIOWrapper(fh) as fhtext:
+                reader = csv.reader(fhtext)
+                headers = [col.strip() for col in next(reader)]
+                for row in reader:
+                    if not len(row):
+                        continue
+                    if len(row) != len(headers):
+                        context.log.warning(
+                            "Skipping base data row with unexpected field count",
+                            expected=len(headers),
+                            actual=len(row),
+                            row=row[:2],
+                        )
+                        continue
+                    yield dict(zip(headers, row))
 
 
 def parse_base_data(context: Context) -> set[str]:

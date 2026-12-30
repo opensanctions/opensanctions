@@ -20,6 +20,7 @@ jobs:
     outputs:
       zavod: ${{ steps.changed.outputs.zavod }}
       datasets: ${{ steps.changed.outputs.datasets }}
+      python_files: ${{ steps.changed.outputs.python_files }}
     steps:
       # Changes outside datasets, UI, Claude config, and Markdown may affect zavod.
       - name: Determine which halves of the build are affected
@@ -43,6 +44,9 @@ jobs:
           if grep -qE '^datasets/' changed.txt; then datasets=true; fi
           echo "zavod=$zavod" >> "$GITHUB_OUTPUT"
           echo "datasets=$datasets" >> "$GITHUB_OUTPUT"
+          # A JSON array keeps the list on one line, as GITHUB_OUTPUT requires.
+          python_files=$(jq -Rnc '[inputs | select(endswith(".py") and (startswith("datasets/") | not))]' changed.txt)
+          echo "python_files=$python_files" >> "$GITHUB_OUTPUT"
 
   zavod:
     # Main must run both suites because the docker job depends on them.
@@ -111,17 +115,29 @@ jobs:
         working-directory: zavod
         run: |
           make typecheck
-      - name: Check zavod ruff lint
-        working-directory: zavod
-        run: |
-          make lint
 
-      # TODO: Replace mypy and ruff once prek provides equivalent coverage.
+      # TODO: Replace mypy once prek provides equivalent coverage.
       - name: Run prek pre-commit hooks on zavod/
         run: |
           set -euxo pipefail
           # Batch tracked files to stay within shell argument limits.
-          git ls-files -z zavod | xargs -0 -n 30 prek run --files
+          git ls-files -z zavod | xargs -0 -n 30 prek run --skip ruff-check --show-diff-on-failure --files
+
+      # The import order rules are not clean across the tree, so ruff-check runs
+      # on changed files only. lint_crawlers.yml covers datasets/.
+      - name: Run ruff-check on modified Python files outside datasets/
+        if: ${{ needs.changes.outputs.python_files != '[]' }}
+        env:
+          PYTHON_FILES: ${{ needs.changes.outputs.python_files }}
+        run: |
+          set -euo pipefail
+          # The list includes removed files and old rename paths.
+          jq -r '.[]' <<< "$PYTHON_FILES" \
+            | while IFS= read -r f; do if [ -f "$f" ]; then echo "$f"; fi; done > python_files.txt
+          mapfile -t files < python_files.txt
+          if [ "${#files[@]}" -gt 0 ]; then
+            prek run ruff-check --show-diff-on-failure --files "${files[@]}"
+          fi
 
       - name: Run zavod tests
         working-directory: zavod

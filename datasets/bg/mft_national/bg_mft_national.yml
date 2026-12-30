@@ -65,7 +65,7 @@ dates:
   formats: ["%d.%m.%Y"]
 tags:
   - list.sanction
-  - publisher.west
+  - publisher.mnfu
   - risk.terror
 
 assertions:

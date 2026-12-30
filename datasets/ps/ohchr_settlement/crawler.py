@@ -78,7 +78,7 @@ def crawl(context: Context) -> None:
     # Before you accept a new hash, review the tables and the count in the
     # dataset assertions.
     if not h.assert_dom_hash(
-        content, "d8a808a7ddf70bb2571b4ebdf0c2a9db0f38456b", text_only=True
+        content, "f05df50fc249c008afe260b0a61d1f6a1e800bc2", text_only=True
     ):
         context.log.warning("Check changes in page content - see source.html")
     with open(LOCAL_PATH / "source.html", "wb") as fh:

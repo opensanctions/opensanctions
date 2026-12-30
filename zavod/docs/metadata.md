@@ -105,7 +105,7 @@ Each tag begins with a prefix naming the dimension it describes:
 
 - `list.*` - the type of list (e.g. `list.sanction`, `list.pep`, `list.debarment`, `list.export`).
 - `sector.*` - the industry the dataset covers (e.g. `sector.financial`, `sector.maritime`, `sector.health`).
-- `publisher.*` - the publisher's country, and the blocs or coalitions it belongs to (e.g. `publisher.fr`, `publisher.europe`, `publisher.west`).
+- `publisher.*` - the publisher's country, and the blocs or coalitions it belongs to (e.g. `publisher.fr`, `publisher.europe`, `publisher.mnfu`).
 - `target.*` - the countries it is aimed at (e.g. `target.ru`, `target.kp`).
 - `risk.*` - the risk theme its subjects are associated with (e.g. `risk.klepto`, `risk.slavery`).
 
@@ -148,7 +148,9 @@ Some tags are added automatically when the dataset is loaded, so don't set them 
 - `publisher.<country>` from `publisher.country`, when the publisher is `official: true`, the country isn't `zz`, and the dataset isn't tagged `list.pep`.
 - `publisher.<bloc>` for each bloc the publisher country belongs to, under the same conditions. The blocs are defined in `PUBLISHER_BLOCS` in `zavod/meta/tags.py`.
 
-Coalition tags that aren't derived from the publisher country, such as `publisher.west`, are still set by hand.
+Coalition tags that aren't derived from the publisher country, such as `publisher.mnfu`, are still set by hand.
+
+`publisher.mnfu` marks the sanctions screening coalition. Unlike the derived tags, it doesn't go on every official dataset from a member. Set it only on official, active, primary `list.sanction`, `list.export`, `list.enforcement` and `list.debarment` datasets published by the EU, an EEA member state, Switzerland, the UK, the US, Canada, Australia, New Zealand, Monaco or Japan. The name refers to the Multinational Force Ukraine coalition, but this country set is fixed here and doesn't follow that coalition's membership.
 
 ### Deployment
 
@@ -168,7 +170,7 @@ The `deploy` section configures the Kubernetes job that runs the crawler in prod
 
 ### Continuous Integration
 
-- `ci_test` - boolean, default `true`. If true, the crawler is run when its python or yaml is modified in CI. Set to false for extremely slow crawlers, or those that require credentials, and then take extra care when modifying them.
+- `ci_test` - boolean, default `true`. If true, the crawler is run when its python or yaml is modified in CI. Set to false for extremely slow crawlers, those that make many Zyte requests, or those that require credentials, and then take extra care when modifying them.
 
 ### Exports
 
@@ -185,7 +187,7 @@ The `deploy` section configures the Kubernetes job that runs the crawler in prod
 
 ### HTTP options
 
-HTTP requests for GET requests are automatically retried for connection and HTTP errors. Some of this retry behaviour can be configured from the dataset metadata if needed.
+HTTP requests for GET requests are automatically retried for connection and HTTP errors. Some of this retry behaviour can be configured from the dataset metadata if needed. A `Retry-After` header sent by the server is respected up to a maximum wait of 120 seconds per retry (`ZAVOD_HTTP_RETRY_BACKOFF_MAX`).
 
 - `http`
     - `user_agent`: string, defaults to the value of the FTM_USER_AGENT setting. Set a custom value for the `User-Agent` header if needed.
@@ -193,6 +195,7 @@ HTTP requests for GET requests are automatically retried for connection and HTTP
     - `zyte_timeout`: integer in seconds, default `300`. Connect and read timeout for Zyte API requests, which is separate because the timeout covers a whole proxied fetch — exit node selection, browser rendering and Zyte's own ban retries — rather than a single request to the source. Lower it only to fail faster on a source known to be unreachable; timing out below Zyte's own budget discards work it has already done.
     - `backoff_factor`: float, default `1`. [Scales the exponential backoff](https://urllib3.readthedocs.io/en/stable/reference/urllib3.util.html#urllib3.util.Retry.DEFAULT_ALLOWED_METHODS:~:text=with%20None.-,backoff_factor,-(float)%20%E2%80%93).
     - `max_retries`: integer in seconds, default `3`
+    - `min_interval`: float in seconds, default `0` (no pacing). Minimum time between the start of one request and the next, for sources with a rate limit. It applies to all requests made using the context's HTTP session, whichever host they go to. Cached responses don't wait, and automatic retries follow `backoff_factor` instead.
     - `retry_methods`: List of strings, [default](https://urllib3.readthedocs.io/en/stable/reference/urllib3.util.html#urllib3.util.Retry.DEFAULT_ALLOWED_METHODS) `['DELETE', 'GET', 'HEAD', 'OPTIONS', 'PUT', 'TRACE']`
     - `retry_statuses`: List of integers of HTTP error codes to retry, default `[413, 429, 500, 502, 503, 504]`.
 

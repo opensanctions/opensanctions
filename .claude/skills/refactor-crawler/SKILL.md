@@ -66,7 +66,6 @@ For pure type-annotation errors, defer to the `/typechecker-fixes` skill.
 From the repo root:
 
 ```bash
-ruff check --fix --select I <path/to/crawler.py>   # import order
 contrib/lint_dataset.sh <path/to/dataset.yml>
 zavod crawl <path/to/dataset.yml>                  # from the repo root
 ```

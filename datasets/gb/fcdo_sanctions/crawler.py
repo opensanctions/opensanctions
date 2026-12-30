@@ -1,15 +1,14 @@
-import re
 import csv
 import html
+import re
 
 from followthemoney.util import join_text
 from rigour.langs import iso_639_alpha3
 from rigour.mime.types import CSV
-from zavod.util import ElementOrTree
 
 from zavod import Context, Entity
 from zavod import helpers as h
-
+from zavod.util import ElementOrTree
 
 EMAIL_SPLIT = re.compile(r"[; ]")
 CRYPTO_MENTION = re.compile(r"crypto|digital (currency )?address", re.IGNORECASE)
@@ -453,8 +452,8 @@ def csv_make_ship(context: Context, row: dict[str, str], entity: Entity) -> None
     entity.add("buildDate", row.pop("Year Built"))
     entity.add("registrationNumber", row.pop("Hull identification number (HIN)"))
     entity.add("imoNumber", row.pop("IMO number"))
-    owner = row.pop("Current owner/operator (s)")
-    for owner in parse_company_names(context, owner.strip()):
+    owners = row.pop("Current owner/operator (s)")
+    for owner in parse_company_names(context, owners.strip()):
         owner_entity = context.make("Organization")
         owner_entity.id = context.make_slug("named", owner)
         owner_entity.add("name", owner)
@@ -466,8 +465,8 @@ def csv_make_ship(context: Context, row: dict[str, str], entity: Entity) -> None
         own.add("asset", entity.id)
         context.emit(own)
 
-    previous_owner = row.pop("Previous owner/operator (s)")
-    for previous_owner in parse_company_names(context, previous_owner.strip()):
+    previous_owners = row.pop("Previous owner/operator (s)")
+    for previous_owner in parse_company_names(context, previous_owners.strip()):
         previous_owner_entity = context.make("Organization")
         previous_owner_entity.id = context.make_slug("named", previous_owner)
         previous_owner_entity.add("name", previous_owner)

@@ -1,7 +1,15 @@
 import csv
 import re
 
+from pydantic import BaseModel
 from rigour.mime.types import CSV
+from zavod.extract.llm import run_typed_text_prompt
+from zavod.stateful.review import (
+    Review,
+    TextSourceValue,
+    assert_all_accepted,
+    review_extraction,
+)
 
 from zavod import Context
 from zavod import helpers as h
@@ -10,15 +18,43 @@ from zavod import helpers as h
 # Refers to the same BIS Denied Persons List program
 PROGRAM_KEY = "US-BIS-DPL"
 REGEX_FR_CITATION = re.compile(r"(\d+)\s*F\.?\s?R\.?\s*(\d+)")
+LLM_MODEL = "openai:gpt-6.1-terra"
+PROMPT = """
+Extract the name, the address and any other information from this entry. Copy each
+part verbatim: do not change, correct, reorder or drop any characters inside a part.
+The name can contain commas, e.g. `ACME TRADING, INC.` or `JOHN DOE, JR.`.
+Inmate and register numbers are other information, not part of the name or the address.
+"""
 
 
-def split_name_address(name_and_address: str) -> tuple[str, str | None]:
-    """Returns (name, address), splitting on the first comma. Address is None if absent."""
-    # Split only on the first comma
+class NameAddress(BaseModel):
+    name: str
+    address: str | None = None
+    other_information: str | None = None
+
+
+def split_first_comma(name_and_address: str) -> tuple[str, str | None]:
     parts = name_and_address.split(",", 1)
     name = parts[0].strip()
     address = parts[1].strip() if len(parts) > 1 else None
     return name, address
+
+
+def review_name_address(context: Context, name_and_address: str) -> Review[NameAddress]:
+    source_value = TextSourceValue(
+        key_parts=name_and_address, label="Name and address", text=name_and_address
+    )
+    extraction = run_typed_text_prompt(
+        context, PROMPT, source_value.value_string, NameAddress, model=LLM_MODEL
+    )
+    return review_extraction(
+        context,
+        source_value=source_value,
+        original_extraction=extraction,
+        origin=LLM_MODEL,
+        crawler_version=2,
+        default_accepted=True,
+    )
 
 
 def parse_row(context: Context, row: dict[str, str | None]) -> None:
@@ -26,12 +62,17 @@ def parse_row(context: Context, row: dict[str, str | None]) -> None:
     entity = context.make("LegalEntity")
     name_and_address = row.pop("name_and_address")
     assert name_and_address is not None
-    name, address = split_name_address(name_and_address)
+    review = review_name_address(context, name_and_address)
+    if not review.accepted:
+        return
 
-    entity.id = context.make_id(name, address)
-    entity.add("name", name)
+    entity.id = context.make_id(name_and_address)
+    legacy_id = context.make_id(*split_first_comma(name_and_address))
+    context.rekey(legacy_id, entity.id)
+    entity.add("name", review.extracted_data.name, origin=review.origin)
     entity.add("notes", row.pop("type_of_denial"))
-    address_entity = h.make_address(context, full=address)
+    entity.add("notes", review.extracted_data.other_information, origin=review.origin)
+    address_entity = h.make_address(context, full=review.extracted_data.address)
     h.copy_address(entity, address_entity)
 
     citation = row.pop("appropriate_federal_register_citations")
@@ -94,3 +135,5 @@ def crawl(context: Context) -> None:
     for row in rows:
         row = {(k.lower()): v for k, v in row.items()}
         parse_row(context, row)
+
+    assert_all_accepted(context, raise_on_unaccepted=False)

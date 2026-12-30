@@ -512,3 +512,13 @@ lookups:
           - "DATA DRIVEN INVESTING CO., LTD."
           - "DATA DRIVEN INVESTING"
           - "DDI"
+      - match: "ADVISORY AGAINST “GRIDBOT”, “GRIDBOT V2” “GRIDBOT PH,” “GRIDBOTPHILIPPINES,” “GRIDBOTWORLD,” and “GRIDBOTWORLD.COM”"
+        name:
+          - "GRIDBOT"
+          - "GRIDBOT V2"
+          - "GRIDBOT PH"
+          - "GRIDBOTPHILIPPINES"
+          - "GRIDBOTWORLD"
+          - "GRIDBOTWORLD.COM"
+      - match: "INSTAPONDO – AI REVIEW LIMIT"
+        name: "INSTAPONDO – AI REVIEW LIMIT"

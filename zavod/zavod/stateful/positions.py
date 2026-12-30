@@ -1,7 +1,7 @@
+from collections.abc import Iterator, Sequence
 from datetime import datetime, timedelta
 from enum import Enum
 from functools import lru_cache
-from collections.abc import Iterator
 from typing import Any
 
 from rigour.dates import ended_before, starts_after
@@ -37,7 +37,7 @@ class PositionCategorisation:
     topics: list[str]
     """The topics linked to the position, as a list"""
 
-    __slots__ = ["topics", "is_pep"]
+    __slots__ = ["is_pep", "topics"]
 
     def __init__(self, topics: list[str], is_pep: bool | None):
         self.topics = topics
@@ -142,7 +142,7 @@ def categorised_position_qids(context: Context) -> Iterator[tuple[str, bool]]:
             yield row.entity_id, row.is_pep
 
 
-def get_after_office(topics: list[str]) -> timedelta:
+def get_after_office(topics: Sequence[str]) -> timedelta:
     if "gov.national" in topics:
         if "gov.head" in topics:
             return NO_EXPIRATION

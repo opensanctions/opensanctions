@@ -1,6 +1,6 @@
+import re
 from collections import defaultdict
 from dataclasses import dataclass
-import re
 from typing import cast
 
 from followthemoney.util import join_text
@@ -14,28 +14,28 @@ from zavod import settings
 from zavod.constants import ORIGIN_INFERRED
 from zavod.context import Context
 from zavod.entity import Entity
-from zavod.meta.names import CleaningSpec, NamesSpec
 from zavod.extract.names.clean import (
     LLM_MODEL_VERSION,
     LangNames,
-    SourceNames,
-    Names,
     LangText,
+    Names,
+    SourceNames,
 )
 
 # alias clean_names so that it could be imported from here
 from zavod.extract.names.clean import clean_names as clean_names
+from zavod.meta.names import CleaningSpec, NamesSpec
 from zavod.stateful.review import (
     JSONSourceValue,
     Review,
     review_extraction,
 )
 
-REGEX_AND = re.compile(r"(\band\b|&|\+)", re.I)
-REGEX_LNAME_FNAME = re.compile(r"^\w+, \w+$", re.I)
+REGEX_AND = re.compile(r"(\band\b|&|\+)", re.IGNORECASE)
+REGEX_LNAME_FNAME = re.compile(r"^\w+, \w+$", re.IGNORECASE)
 REGEX_CLEAN_COMMA = re.compile(
-    r", \b(LLC|L\.L\.C|Inc|Jr|INC|LLLP|L\.P|LP|Sr|III|II|IV|S\.A|LTD|USA INC|\(?A/K/A|\(?N\.K\.A|\(?N/K/A|\(?F\.K\.A|formerly known as|INCORPORATED)\b",  # noqa
-    re.I,
+    r", \b(LLC|L\.L\.C|Inc|Jr|INC|LLLP|L\.P|LP|Sr|III|II|IV|S\.A|LTD|USA INC|\(?A/K/A|\(?N\.K\.A|\(?N/K/A|\(?F\.K\.A|formerly known as|INCORPORATED)\b",
+    re.IGNORECASE,
 )
 REGEX_SPACES = re.compile(r"\s+")
 
@@ -334,8 +334,7 @@ def split_comma_names(context: Context, text: str) -> list[str]:
 
     text = REGEX_CLEAN_COMMA.sub(r" \1", text)
     # If the string ends in a comma, the last comma is unnecessary (e.g. Goldman Sachs & Co. LLC,)
-    if text.endswith(","):
-        text = text[:-1]
+    text = text.removesuffix(",")
 
     if not REGEX_AND.search(text) and not REGEX_LNAME_FNAME.match(text):
         names = [n.strip() for n in text.split(",")]

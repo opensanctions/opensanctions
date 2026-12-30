@@ -1,22 +1,26 @@
 # cf.
 # https://home.treasury.gov/system/files/126/sdn_advanced_notes.pdf
+import lzma
 import re
-from pathlib import Path
-from functools import cache, lru_cache
-from banal import first, as_bool
+import shutil
 from collections import defaultdict
-from datapatch import Result
-from lxml.etree import tostring, _Element as Element
+from functools import cache, lru_cache
 from os.path import commonprefix
-from prefixdate import parse_parts
-from followthemoney import model
-from followthemoney.types import registry
-from followthemoney.schema import Schema
-from followthemoney.exc import InvalidData
+from pathlib import Path
 
-from zavod import Context, Entity, Dataset
-from zavod.meta import load_dataset_from_path
+from banal import as_bool, first
+from datapatch import Result
+from followthemoney import model
+from followthemoney.exc import InvalidData
+from followthemoney.schema import Schema
+from followthemoney.types import registry
+from lxml.etree import _Element as Element
+from lxml.etree import tostring
+from prefixdate import parse_parts
+
+from zavod import Context, Dataset, Entity
 from zavod import helpers as h
+from zavod.meta import load_dataset_from_path
 from zavod.util import ElementOrTree
 
 FeatureValue = str | Entity | None
@@ -66,7 +70,7 @@ SANCTION_FEATURES = {
     "Additional Program Tags -": "program",
     "HKAA Section 6 Information:": "summary",
     "Secondary sanctions risk:": "summary",
-    "Transactions Prohibited For Persons Owned or Controlled By U.S. Financial Institutions:": "summary",  # noqa
+    "Transactions Prohibited For Persons Owned or Controlled By U.S. Financial Institutions:": "summary",
     "IFCA Determination -": "summary",
     "PEESA Information:": "summary",
     "PAIPA Section 2 Information:": "summary",  # e.g. "BLOCKING OF PROPERTY (entity). ..."
@@ -105,11 +109,8 @@ def get_relation_schema(party_schema: Schema | None, range: Schema | None) -> Sc
         company = model.get("Company")
         assert company is not None
         return company
-    try:
-        model.common_schema(party_schema, range)
-        return range
-    except InvalidData:
-        raise
+    model.common_schema(party_schema, range)
+    return range
 
 
 def get_ref_element(refs: Element, type_: str, id: str | None) -> Element:
@@ -860,7 +861,14 @@ def apply_feature(
 
 def crawl(context: Context) -> None:
     path = context.fetch_resource("source.xml", context.data_url)
-    context.export_resource(path, "text/xml", title=context.SOURCE_TITLE)
+    # Usual source.xml size: SDN about 130 MB (4.4 MB as xz), consolidated about 4.6 MB (0.15 MB as xz).
+    archive_path = context.get_resource_path("source.xml.xz")
+    with open(path, "rb") as source, lzma.open(archive_path, "wb") as archive:
+        shutil.copyfileobj(source, archive)
+    context.export_resource(
+        archive_path, "application/x-xz", title=context.SOURCE_TITLE
+    )
+
     doc_ = context.parse_resource_xml(path)
     doc = h.remove_namespace(doc_)
     refs = doc.find("ReferenceValueSets")

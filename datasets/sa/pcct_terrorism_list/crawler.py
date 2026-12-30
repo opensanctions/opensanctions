@@ -5,6 +5,7 @@ from pydantic import BaseModel, JsonValue
 from python_calamine import CalamineWorkbook
 from rigour.mime.types import XLSX
 from zavod.entity import Entity
+from zavod.extract import zyte_api
 from zavod.extract.llm import DEFAULT_MODEL, run_typed_text_prompt
 from zavod.stateful.review import (
     JSONSourceValue,
@@ -275,7 +276,9 @@ def crawl_row(context: Context, schema: str, row: dict[str, str | None]) -> None
 
 
 def crawl(context: Context) -> None:
-    path = context.fetch_resource("source.xlsx", context.data_url)
+    _, _, _, path = zyte_api.fetch_resource(
+        context, "source.xlsx", context.data_url, geolocation="SA"
+    )
     context.export_resource(path, XLSX, title=context.SOURCE_TITLE)
     workbook = CalamineWorkbook.from_path(path)
 

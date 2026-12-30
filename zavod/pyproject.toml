@@ -21,7 +21,7 @@ dependencies = [
     "alembic == 1.20.1",
     "followthemoney == 4.13.0",
     "nomenklatura @ git+https://github.com/opensanctions/nomenklatura.git@ed32613d5232dfcc5babca481ed2d90c9db18a4e",
-    "rigour == 2.6.3",
+    "rigour == 2.7.0",
     "datapatch >= 1.2.4, < 1.3",
     "banal >= 1.1.2, < 2.0",
     "certifi",
@@ -35,12 +35,12 @@ dependencies = [
     "ijson > 3.2, < 4.0",
     "pdfplumber == 0.11.11",
     "prefixdate == 0.6.1",
-    "python-calamine == 0.10.0",
+    "python-calamine == 0.12.0",
     "psycopg[binary] >= 3.0, < 4.0",
     "pyicu == 2.17",
     "pydantic-ai-slim[openai]",
     "requests[security]",
-    "urllib3>=2.0",
+    "urllib3>=2.6.3",
     "sqlalchemy >= 2.1.0",
     "structlog",
     "xlrd == 2.0.2",
@@ -56,7 +56,6 @@ Issues = "https://github.com/opensanctions/opensanctions/issues"
 
 [project.optional-dependencies]
 dev = [
-    "isort >= 6.0.1",
     "wheel >= 0.29.0",
     "twine",
     "build",
@@ -64,7 +63,7 @@ dev = [
     "debugpy",
     "flake8 >= 2.6.0",
     "pytest",
-    "ruff>=0.4.0,<1.0.0",
+    "ruff>=0.17.8,<1.0.0",
     "pytest-cov",
     "lxml-stubs >= 0.5.1",
     "coverage >= 4.1",
@@ -103,17 +102,55 @@ allow-direct-references = true
 strict = true
 exclude = ["zavod/tests"]
 
-[tool.isort]
-profile = "black"
-use_parentheses = false
-combine_as_imports = true
-force_single_line = false
-force_alphabetical_sort_within_sections = true
-src_paths = ["zavod"]
-
 [tool.ruff.lint]
-# Pin the enforced rule set explicitly so a ruff upgrade can't opt the whole
-# codebase into new default rules at once. E4/E7/E9/F is the pre-0.16 default;
-# UP (pyupgrade) is enabled deliberately now that the tree is clean.
-select = ["E4", "E7", "E9", "F"]
-extend-select = ["UP"]
+# Without `select`, ruff enforces its default rules. These rules are added
+# because the defaults do not contain all of them.
+extend-select = [
+    "B034", # re-sub-positional-arguments
+    "E4",
+    "E7",
+    "F",
+    "UP",
+    "DTZ006", # call-datetime-fromtimestamp
+    "LOG004", # logging-exception-outside-except-handler
+    "PGH004", # blanket-noqa
+    "RUF043", # pytest-raises-ambiguous-pattern
+]
+# Default rules that the codebase violates. Remove a rule from this list when
+# the code is clean.
+ignore = [
+    "BLE001",  # catch-exception-or-base-exception
+    "C401",    # unnecessary-generator-set
+    "C402",    # unnecessary-generator-dict
+    "C403",    # unnecessary-list-comprehension-set
+    "C405",    # unnecessary-literal-set
+    "C408",    # unnecessary-collection-call
+    "C417",    # unnecessary-map
+    "C419",    # unnecessary-comprehension-in-any-or-all
+    "EXE001",  # non-executable-file-with-shebang
+    "FLY002",  # unnecessary-str-join
+    "G010",    # logging-warn
+    "PERF102", # incorrect-dict-iterator
+    "PERF402", # manual-list-copy
+    "PIE810",  # multiple-starts-ends-with
+    "PLC0414", # useless-import-alias
+    "PYI025",  # unaliased-collections-abc-set-import
+    "RET501",  # unnecessary-return-none
+    "RUF007",  # zip-instead-of-pairwise
+    "RUF012",  # mutable-class-default
+    "RUF015",  # unnecessary-iterable-allocation-for-first-element
+    "SIM102",  # collapsible-if
+    "SIM115",  # open-file-without-context-manager
+    "SIM117",  # multiple-with-statements
+    "SIM118",  # in-dict-keys
+    "SIM201",  # negate-equal-op
+    "SIM210",  # if-expr-with-true-false
+    "TRY002",  # raise-exception-or-base-exception
+    "TRY004",  # type-check-without-type-error
+    "TRY401",  # redundant-exception-in-logging-message
+]
+# RUF100 reports a noqa for any rule that is not enabled, except those listed here.
+external = ["BLE001"]
+
+[tool.ruff.lint.isort]
+known-first-party = ["zavod"]

@@ -1,0 +1,25 @@
+@import "./variables.scss";
+
+.fields {
+  display: grid;
+  grid-template-columns: repeat(
+    auto-fit,
+    minmax(px-to-rem($field-min-width), 1fr)
+  );
+  gap: $sp-16;
+  margin: 0;
+}
+
+.field {
+  min-width: 0;
+
+  dt {
+    @include secondary-text;
+    font-weight: $type-body-weight;
+  }
+
+  dd {
+    margin: 0;
+    min-width: 0;
+  }
+}

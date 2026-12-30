@@ -7,16 +7,19 @@ import re
 from collections.abc import Iterator
 from urllib.parse import parse_qs, urlparse
 
-from zavod import Context, Entity
-from zavod import helpers as h
-from zavod.stateful.positions import categorise
-from zavod.util import Element, ElementOrTree
-from zavod.extract import zyte_api
 from lxml.html import HtmlElement
 
-BIRTHDATE = re.compile(r"fecha de nacimiento\s*:\s*(.*)$", re.I | re.MULTILINE)
-BIRTHPLACE = re.compile(r"lugar de nacimiento\s*:\s*(.*)$", re.I | re.MULTILINE)
-IDENTITY = re.compile(r"(?:c\.i|cédula de identidad)\s*:\s*(\S+)", re.I)
+from zavod import Context, Entity
+from zavod import helpers as h
+from zavod.extract import zyte_api
+from zavod.stateful.positions import categorise
+from zavod.util import Element, ElementOrTree
+
+BIRTHDATE = re.compile(r"fecha de nacimiento\s*:\s*(.*)$", re.IGNORECASE | re.MULTILINE)
+BIRTHPLACE = re.compile(
+    r"lugar de nacimiento\s*:\s*(.*)$", re.IGNORECASE | re.MULTILINE
+)
+IDENTITY = re.compile(r"(?:c\.i|cédula de identidad)\s*:\s*(\S+)", re.IGNORECASE)
 WS = re.compile(r"\s+")
 KNOWN_ERRORS = {"https://www.asambleanacional.gob.ve/diputado/vega-sosamaria-gabriela"}
 

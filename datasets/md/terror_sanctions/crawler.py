@@ -1,6 +1,8 @@
 import re
-from lxml import html
-from rigour.mime.types import HTML
+
+from normality import squash_spaces
+from python_calamine import CalamineWorkbook
+from rigour.mime.types import XLSX
 
 from zavod import Context
 from zavod import helpers as h
@@ -42,44 +44,55 @@ def parse_names(string: str) -> tuple[str, list[str]]:
     return name, aliases
 
 
+def crawl_row(context: Context, row: dict[str, str | None]) -> None:
+    name_cell = row.pop("persoana_fizica_entitate")
+    alias_cell = row.pop("alias")
+    dob = row.pop("data_de_nastere")
+    assert name_cell is not None, row
+
+    # The source contains a placeholder row with dummy values.
+    if name_cell == "np" and alias_cell == "alias" and dob == "23.23.23":
+        return
+
+    # Entity IDs are derived from the name and birth date, so differences in
+    # whitespace must not affect them.
+    name, name_cell_aliases = parse_names(squash_spaces(name_cell))
+    if dob is not None:
+        dob = squash_spaces(dob)
+
+    entity = context.make("LegalEntity")
+    entity.id = context.make_id(name, dob)
+    entity.add("name", name)
+    entity.add("topics", "sanction")
+    entity.add("alias", name_cell_aliases)
+    entity.add("alias", h.multi_split(alias_cell, [";", ","]))
+    for date in h.multi_split(dob, SPLITS):
+        entity.add_schema("Person")
+        h.apply_date(entity, "birthDate", date)
+
+    sanction = h.make_sanction(context, entity)
+    ref_num = row.pop("numar_de_referinta")
+    if ref_num is not None:
+        if UNSC_ID_REGEX.match(ref_num):
+            sanction.add("unscId", ref_num)
+        else:
+            # Row numbers within the annexes, or resolution references for
+            # the lists which don't use UNSC permanent reference numbers.
+            sanction.add("authorityId", ref_num)
+    sanction.add("program", row.pop("sanctiuni_teroriste"), lang="mol")
+    sanction.add("program", row.pop("sanctiuni_de_proliferare"), lang="mol")
+
+    context.emit(entity)
+    context.emit(sanction)
+
+    context.audit_data(row)
+
+
 def crawl(context: Context) -> None:
-    path = context.fetch_resource("source.html", context.data_url)
-    context.export_resource(path, HTML, title=context.SOURCE_TITLE)
-    with open(path) as fh:
-        doc = html.parse(fh)
+    path = context.fetch_resource("source.xlsx", context.data_url)
+    context.export_resource(path, XLSX, title=context.SOURCE_TITLE)
+    workbook = CalamineWorkbook.from_path(path)
+    assert len(workbook.sheet_names) == 1, workbook.sheet_names
 
-    table = doc.find(".//table")
-    for row in h.parse_html_table(table):
-        str_row = h.cells_to_str(row)
-        dob = str_row.pop("data_de_nastere")
-        entity = context.make("LegalEntity")
-        persoana = str_row.pop("persoana_fizica_entitate")
-        assert persoana is not None
-        name, aliases = parse_names(persoana)
-        entity.id = context.make_id(name, dob)
-        entity.add("name", name)
-        entity.add("topics", "sanction")
-        if aliases:
-            entity.add("alias", aliases)
-        for date in h.multi_split(dob, SPLITS):
-            entity.add_schema("Person")
-            h.apply_date(entity, "birthDate", date)
-
-        sanction = h.make_sanction(context, entity)
-        ref_num = str_row.pop("numar_de_referinta") or None
-        if ref_num is not None:
-            if UNSC_ID_REGEX.match(ref_num):
-                sanction.add("unscId", ref_num)
-            else:
-                # Row numbers within the annexes, or resolution references for
-                # the lists which don't use UNSC permanent reference numbers.
-                sanction.add("authorityId", ref_num)
-        sanction.add("program", str_row.pop("sanctiuni_teroriste") or None, lang="mol")
-        sanction.add(
-            "program", str_row.pop("sanctiuni_de_proliferare") or None, lang="mol"
-        )
-
-        context.emit(entity)
-        context.emit(sanction)
-
-        context.audit_data(str_row)
+    for row in h.parse_xlsx_sheet(context, workbook.get_sheet_by_index(0)):
+        crawl_row(context, row)

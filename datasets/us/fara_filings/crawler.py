@@ -1,12 +1,14 @@
 import io
-from datetime import datetime
-from lxml import etree
-from rigour.mime.types import ZIP
-from pathlib import Path
 from collections.abc import Iterator
+from datetime import datetime
+from pathlib import Path
 from zipfile import ZipFile
 
-from zavod import Context, helpers as h
+from lxml import etree
+from rigour.mime.types import ZIP
+
+from zavod import Context
+from zavod import helpers as h
 
 REGISTRANTS_URL = "https://efile.fara.gov/bulk/zip/FARA_All_Registrants.xml.zip"
 REGISTRANTS_NAME = "FARA_All_Registrants.xml"
@@ -17,12 +19,11 @@ PRINCIPALS_NAME = "FARA_All_ForeignPrincipals.xml"
 def read_rows(
     context: Context, zip_path: Path, file_name: str
 ) -> Iterator[dict[str, str | None]]:
-    with ZipFile(zip_path, "r") as zip:
-        with zip.open(file_name) as zfh:
-            fh = io.TextIOWrapper(zfh, encoding="iso-8859-1")
-            doc = etree.parse(fh)
-            for node in doc.findall(".//ROW"):
-                yield {el.tag: el.text for el in node}
+    with ZipFile(zip_path, "r") as zip, zip.open(file_name) as zfh:
+        fh = io.TextIOWrapper(zfh, encoding="iso-8859-1")
+        doc = etree.parse(fh)
+        for node in doc.findall(".//ROW"):
+            yield {el.tag: el.text for el in node}
 
 
 def registrant_id(context: Context, registration_number: str) -> str | None:

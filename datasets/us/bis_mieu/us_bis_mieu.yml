@@ -56,7 +56,7 @@ dates:
   formats: ["%Y-%m-%d"]
 tags:
   - list.export
-  - publisher.west
+  - publisher.mnfu
   - sector.defense
 
 assertions:

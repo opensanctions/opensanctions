@@ -32,7 +32,7 @@ description: |
 tags:
   - list.enforcement
   - sector.banking
-  - publisher.west
+  - publisher.mnfu
   - risk.misconduct
 publisher:
   name: Federal Deposit Insurance Corporation

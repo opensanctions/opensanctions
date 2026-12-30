@@ -1,14 +1,15 @@
+from collections.abc import Sequence
 from dataclasses import dataclass
 from typing import NamedTuple
-from collections.abc import Sequence
+
 import orjson
 
+from zavod import helpers as h
 from zavod.context import Context
 from zavod.entity import Entity
 from zavod.exc import ConfigurationException
 from zavod.extract.llm import run_text_prompt
 from zavod.util import LangText
-from zavod import helpers as h
 
 POSITION_TRANSLATION_MODEL = "openai:gpt-6.1-sol"
 """LLM model used to translate position names."""
@@ -117,7 +118,7 @@ def run_translation_prompt(
     *,
     prompt: str,
     text: str,
-    output_langs: list[str] = ["eng"],
+    output_langs: Sequence[str] = ("eng",),
     model: str,
 ) -> TranslationResult:
     """Run a translation/transliteration prompt and return the result as
@@ -199,7 +200,7 @@ def apply_translit_names(
     input_code: str,
     first_name: str,
     last_name: str,
-    output_spec: list[TransliterationLanguageSpec] = [ENGLISH],
+    output_spec: Sequence[TransliterationLanguageSpec] = (ENGLISH,),
     model: str | None = None,
 ) -> None:
     """

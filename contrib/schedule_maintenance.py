@@ -1,11 +1,10 @@
 import logging
 import re
 import sys
-import yaml
-
-from datetime import datetime, timedelta
+from datetime import UTC, datetime, timedelta
 from pathlib import Path
-from typing import List
+
+import yaml
 
 """
 This script automates the maintenance of dataset metadata by:
@@ -42,15 +41,16 @@ def is_due_for_manual_check(manual_check: dict) -> bool:
     try:
         last_checked = datetime.strptime(last_checked_str, "%Y-%m-%d")
     except ValueError:
-        log.warning("Couldn't parse last_checked %s" % (last_checked_str))
+        log.warning("Couldn't parse last_checked %s", last_checked_str)
         return True  # Malformed date, better to check
 
-    return datetime.today() >= (last_checked + timedelta(days=interval_days))
+    due_date = last_checked.date() + timedelta(days=interval_days)
+    return datetime.now(UTC).date() >= due_date
 
 
 def patch_last_checked_line(path: Path):
-    today = datetime.today().strftime("%Y-%m-%d")
-    replacement = r'\g<indent>last_checked: "{}"'.format(today)
+    today = datetime.now(UTC).strftime("%Y-%m-%d")
+    replacement = rf'\g<indent>last_checked: "{today}"'
     with path.open("r", encoding="utf-8") as f:
         content = f.read()
     # Replace only the last_checked line — no multiline overreach
@@ -60,7 +60,7 @@ def patch_last_checked_line(path: Path):
         f.write(new_content)
 
 
-def process_datasets(root: Path) -> List[tuple]:
+def process_datasets(root: Path) -> list[tuple]:
     """Process datasets and return names that are due for manual review."""
     due = []
     for yml_path in root.rglob("*.yml"):

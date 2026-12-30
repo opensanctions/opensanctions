@@ -5,7 +5,8 @@ from typing import Any
 
 from rigour.mime.types import CSV
 
-from zavod import Context, helpers as h
+from zavod import Context
+from zavod import helpers as h
 
 LOCAL_PATH = Path(__file__).parent
 SPARQL_URL = "https://fedlex.data.admin.ch/sparqlendpoint"
@@ -120,7 +121,7 @@ def check_fedlex_versions(context: Context) -> None:
                 version_url=f"https://www.fedlex.admin.ch/eli/{eli}/{compact}/de",
             )
 
-    for eli in ordinances.keys():
+    for eli in ordinances:
         if eli not in found:
             context.log.warning(
                 "Known asset-freeze ordinance disappeared from Fedlex",

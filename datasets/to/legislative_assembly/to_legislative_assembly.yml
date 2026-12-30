@@ -27,7 +27,7 @@ publisher:
   country: to
   official: true
 data:
-  url: https://www.parliament.gov.to/en/members/peoples-representatives
+  url: https://www.parliament.gov.to/en/members/peoples-representatives-1
   format: HTML
   lang: eng
 http:

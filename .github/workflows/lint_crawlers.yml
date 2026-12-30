@@ -31,9 +31,8 @@ jobs:
             : > dataset_files.txt
           fi
           { grep -E '\.ya?ml$' dataset_files.txt || true; } > dataset_yamls.txt
-          { grep -E '\.py$'    dataset_files.txt || true; } > dataset_python.txt
-          wc -l dataset_files.txt dataset_yamls.txt dataset_python.txt
-          for f in files yamls python; do
+          wc -l dataset_files.txt dataset_yamls.txt
+          for f in files yamls; do
             if [ -s "dataset_$f.txt" ]; then
               echo "$f=true" >> "$GITHUB_OUTPUT"
             else
@@ -67,19 +66,10 @@ jobs:
         working-directory: zavod
         run: |
           pip install -q -e ".[dev]"
-      - name: Lint modified dataset python
-        if: ${{ steps.changed.outputs.python == 'true' }}
-        run: |
-          set -euxo pipefail
-          while IFS= read -r dataset; do
-            echo Linting "$dataset"
-            ruff check --config zavod/pyproject.toml "$dataset"
-            ruff format --check --diff --config zavod/pyproject.toml "$dataset"
-          done < dataset_python.txt
       - name: Run prek pre-commit hooks on modified files
         # Include non-Python files handled by pre-commit hooks.
         if: ${{ steps.changed.outputs.files == 'true' }}
         run: |
           set -euxo pipefail
           mapfile -t files < dataset_files.txt
-          prek run --files "${files[@]}"
+          prek run --show-diff-on-failure --files "${files[@]}"

@@ -1,0 +1,23 @@
+@import "../variables.scss";
+
+.combo {
+  position: relative;
+}
+
+// The suggestions open under their field, as wide as it is.
+.menu {
+  top: 100%; // literal: just below the field
+  left: 0;
+  right: 0;
+  max-height: px-to-rem($menu-max-height);
+  overflow-y: auto;
+  box-shadow: $shadow-md;
+}
+
+.option {
+  display: flex;
+  align-items: center;
+  gap: $sp-8;
+  min-height: px-to-rem($row-compact);
+  cursor: pointer;
+}

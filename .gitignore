@@ -25,7 +25,6 @@ balkhashdb
 env/
 venv/
 .venv/
-contrib/tune/uv.lock
 contrib/egrul/uv.lock
 spark-warehouse/
 metastore_db/

@@ -5,7 +5,7 @@ from followthemoney.exc import InvalidData
 from followthemoney import Statement
 from nomenklatura import duck
 from nomenklatura.resolver import Linker
-from nomenklatura.store import Store
+from nomenklatura.store.base import Store as BaseStore
 from nomenklatura.store.redb import RedbStore, build_from_relation
 from nomenklatura.store.base import View as BaseView
 from nomenklatura.store.duckdb_batch import DuckDBBatchStore
@@ -19,6 +19,7 @@ from zavod.runtime.lake import manifest_statements_view
 from zavod.runtime.manifest import Manifest
 
 log = get_logger(__name__)
+Store = BaseStore[Dataset, Entity]
 View = BaseView[Dataset, Entity]
 
 
@@ -31,7 +32,7 @@ def get_store(manifest: Manifest, linker: Linker[Entity]) -> "ManifestStore":
     raise ValueError(f"Unknown ZAVOD_STORE_BACKEND: {settings.STORE_BACKEND}")
 
 
-class ManifestStore(Store[Dataset, Entity]):
+class ManifestStore(BaseStore[Dataset, Entity]):
     """Both lake backends construct Zavod entities and log invalid clusters."""
 
     manifest: Manifest

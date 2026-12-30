@@ -1,0 +1,42 @@
+// ── kontrol fonts ───────────────────────────────────────────────────
+// The two faces, served from assets.opensanctions.org and never bundled. Sizes,
+// weights and line heights are the type scale of variables.scss.
+
+$font-family-sans-serif:
+  'Mona Sans',
+  system-ui,
+  -apple-system,
+  'Segoe UI',
+  Roboto,
+  'Helvetica Neue',
+  Arial,
+  sans-serif;
+$font-family-monospace:
+  'Monaspace Argon',
+  ui-monospace,
+  SFMono-Regular,
+  Menlo,
+  Consolas,
+  monospace;
+
+// Include once, in globals.scss: variables.scss is imported by every
+// CSS module, and the faces would be repeated in each of them.
+@mixin font-faces {
+  @font-face {
+    font-family: 'Mona Sans';
+    src: url('https://assets.opensanctions.org/fonts/Mona-Sans.woff2')
+      format('woff2');
+    font-weight: 200 900; // the variable font's weight axis
+    font-style: normal;
+    font-display: swap;
+  }
+
+  @font-face {
+    font-family: 'Monaspace Argon';
+    src: url('https://assets.opensanctions.org/fonts/MonaspaceArgon.var.woff2')
+      format('woff2');
+    font-weight: 200 800; // the variable font's weight axis
+    font-style: normal;
+    font-display: swap;
+  }
+}

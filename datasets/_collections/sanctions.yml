@@ -7,8 +7,8 @@ deploy:
   # Other datasets share this directory: only changes to this dataset's files start a run.
   run_on_change_files:
     - sanctions.yml
-  memory: "3500Mi"
-  memory_limit: "3500Mi"
+  memory: "5000Mi"
+  memory_limit: "5000Mi"
   command: /etl/scripts/export-sanctions.sh
   # premium: true
 exports:
@@ -93,6 +93,7 @@ children:
   - kg_fiu_national
   - lt_fiu_freezes
   - lt_magnitsky_amendments
+  - lt_restrictive_measures
   - lv_fiu_sanctions
   - lv_magnitsky_list
   - mc_fund_freezes

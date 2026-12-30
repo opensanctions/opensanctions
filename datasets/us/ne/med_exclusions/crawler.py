@@ -1,13 +1,14 @@
 from rigour.mime.types import PDF
 
-from zavod import Context, helpers as h
+from zavod import Context
+from zavod import helpers as h
 from zavod.extract.zyte_api import fetch_resource
 
 PAGE_SETTINGS = {"join_y_tolerance": 2}
 
 
 def key_from_prefix(row: dict[str, str | None], prefix: str) -> str:
-    key = [k for k in row.keys() if k.startswith(prefix)]
+    key = [k for k in row if k.startswith(prefix)]
     assert len(key) == 1, ("Cannot find key.", key, row)
     return key[0]
 

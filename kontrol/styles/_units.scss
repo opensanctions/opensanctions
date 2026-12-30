@@ -1,0 +1,10 @@
+// ── kontrol units ───────────────────────────────────────────────────
+// Lengths are named in px, as in the design tokens, and handed to CSS through
+// px-to-rem so the UI still scales with the user's root font size. Import after
+// bootstrap/scss/functions, which provides `divide`.
+
+$rem-base: 16px;
+
+@function px-to-rem($px) {
+  @return divide($px, $rem-base) * 1rem;
+}

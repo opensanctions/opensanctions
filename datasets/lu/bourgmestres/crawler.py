@@ -69,20 +69,16 @@ def crawl(context: Context) -> None:
     # If there is more than one dataset for our search for "bourgmestre", a new election may have happened.
     total = response["total"]
     if total != 1:
-        context.log.warning(
-            "Expected exactly one dataset, found %d — a new election may have happened",
-            total,
+        raise RuntimeError(
+            f"Expected exactly one dataset, found {total} — a new election may have happened"
         )
-        raise
     dataset = response["data"][0]
 
     # If the dataset page URL has changed, something changed, we want to bail
     if dataset["page"] != context.data_url:
-        context.log.error(
-            "Dataset page URL has changed — a new election may have happened: %s",
-            dataset["page"],
+        raise RuntimeError(
+            f"Dataset page URL has changed — a new election may have happened: {dataset['page']}"
         )
-        raise
 
     # The publisher replaced the JSON resource with CSV + XLSX on 2026-10-14. The CSV is
     # Latin-1 and mangles names outside it (e.g. "Ćosić" -> "?osi?"), so read the XLSX.

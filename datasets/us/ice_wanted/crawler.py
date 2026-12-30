@@ -1,3 +1,5 @@
+from collections.abc import Sequence
+
 from normality import squash_spaces
 
 from zavod import Context
@@ -6,7 +8,9 @@ from zavod.extract.zyte_api import fetch_html
 from zavod.util import Element
 
 
-def get_element_text(doc: Element, xpath_value: str, to_remove: list[str] = []) -> str:
+def get_element_text(
+    doc: Element, xpath_value: str, to_remove: Sequence[str] = ()
+) -> str:
     """Extract text from each child nodes of an xpath and joins them together
 
     Args:

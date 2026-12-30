@@ -4,13 +4,17 @@ import orjson
 import pytest
 import requests_mock
 import structlog
+from followthemoney.statement import PACK, read_statements
 from requests.adapters import HTTPAdapter
 from rigour.urls import build_url
-from followthemoney.statement import read_statements, PACK
 
 from zavod import settings
-from zavod.archive import dataset_artifact_path
-from zavod.archive import STATEMENTS_FILE, STATEMENTS_PARQUET, STATEMENTS_RAW
+from zavod.archive import (
+    STATEMENTS_FILE,
+    STATEMENTS_PARQUET,
+    STATEMENTS_RAW,
+    dataset_artifact_path,
+)
 from zavod.crawl import crawl_dataset
 from zavod.entity import Entity
 from zavod.exc import RunFailedException
@@ -42,7 +46,7 @@ def test_context_helpers(testdataset1: Dataset):
     assert entity.schema.name == "Person"
     assert entity.dataset == testdataset1
 
-    with pytest.raises(ValueError, match="Entity has no ID.+"):
+    with pytest.raises(ValueError, match=r"Entity has no ID.+"):
         context.emit(entity)
 
     # no properties:
@@ -154,9 +158,8 @@ def test_context_get_fetchers(testdataset1: Dataset):
         assert fh.read() == long
 
     path = context.get_resource_path("doc.xml")
-    with open(path, "w") as fh:
-        with open(XML_DOC) as src:
-            fh.write(src.read())
+    with open(path, "w") as fh, open(XML_DOC) as src:
+        fh.write(src.read())
     xml_doc = context.parse_resource_xml("doc.xml")
     assert "MyAddress" in xml_doc.getroot().tag
 
@@ -244,7 +247,7 @@ def test_context_post_fetchers(testdataset1: Dataset):
 def test_context_fetchers_exceptions(testdataset1: Dataset):
     context = make_context(testdataset1)
 
-    with pytest.raises(ValueError, match="Unsupported HTTP method.+"):
+    with pytest.raises(ValueError, match=r"Unsupported HTTP method.+"):
         context.fetch_text("https://test.com/bla", cache_days=0, method="PLOP")
 
     params = {"query": "test"}
@@ -253,7 +256,7 @@ def test_context_fetchers_exceptions(testdataset1: Dataset):
     # Test that JSON decode failure clears its cache entry
 
     context.cache.clear()
-    with pytest.raises(orjson.JSONDecodeError, match="unexpected.+"):
+    with pytest.raises(orjson.JSONDecodeError, match=r"unexpected.+"):
         with requests_mock.Mocker() as m:
             m.post("/bla", text='{"msg": "Jason who? The object doesn\'t close."')
 
@@ -270,17 +273,16 @@ def test_context_fetchers_exceptions(testdataset1: Dataset):
     assert list(context.cache.all(None)) == []
 
     # Test that HTML parse failure clears its cache entry
-    with pytest.raises(ValueError):
-        with requests_mock.Mocker() as m:
-            m.post("/bla", text="")
-            context.fetch_html(
-                "https://test.com/bla",
-                method="POST",
-                auth=auth,
-                params=params,
-                data=data,
-                cache_days=10,
-            )
+    with pytest.raises(ValueError), requests_mock.Mocker() as m:
+        m.post("/bla", text="")
+        context.fetch_html(
+            "https://test.com/bla",
+            method="POST",
+            auth=auth,
+            params=params,
+            data=data,
+            cache_days=10,
+        )
 
     # Checking that cleanup function wiped the cache properly
     assert list(context.cache.all(None)) == []

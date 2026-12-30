@@ -2,17 +2,17 @@ from datetime import datetime
 
 from zavod import helpers as h
 from zavod import settings
+from zavod.helpers.positions import make_position
+from zavod.meta import Dataset
+from zavod.stateful.model import position_table
 from zavod.stateful.positions import (
-    PositionCategorisation,
-    occupancy_status,
     OccupancyStatus,
+    PositionCategorisation,
     categorise,
     categorised_position_qids,
+    occupancy_status,
 )
-from zavod.stateful.model import position_table
-from zavod.meta import Dataset
 from zavod.tests.util import make_context
-from zavod.helpers.positions import make_position
 
 
 def test_occupancy_status(testdataset1: Dataset):
@@ -46,7 +46,7 @@ def test_occupancy_status(testdataset1: Dataset):
         end,
         birth=None,
         death=None,
-        position_topics=[],
+        position_topics=(),
         dissolution_date=None,
         period_end=None,
         declaration=None,

@@ -1,5 +1,6 @@
 from datetime import date
 from typing import Literal
+from urllib.parse import urljoin
 
 from pydantic import BaseModel, Field
 from zavod.entity import Entity
@@ -125,7 +126,8 @@ def crawl_enforcement_action(context: Context, url: str) -> None:
         article_el, "//div[@id='block-ofac-content']//div[@class='content']"
     )
     date = h.xpath_strings(
-        article_el, "//div[@id='block-ofac-content']//div[@class='field__item']/text()"
+        article_el,
+        "//div[@id='block-ofac-content']//div[contains(@class, 'field--name-field-release-date')]//time/text()",
     )[0]
 
     source_value = HtmlSourceValue(
@@ -185,47 +187,24 @@ def crawl_enforcement_action(context: Context, url: str) -> None:
 
 
 def crawl(context: Context) -> None:
-    page = 0
-    within_age_limit = True
-    while within_age_limit:
-        base_url = (
-            f"https://ofac.treasury.gov/recent-actions/enforcement-actions?page={page}"
-        )
-        context.log.info("Crawling index page", url=base_url)
-        doc = context.fetch_html(base_url, absolute_links=True)
-        links = h.xpath_strings(
-            doc,
-            "//div[@class='view-content']//a[contains(@href, 'recent-actions') and not(contains(@href, 'enforcement-actions'))]/@href",
-        )
-        if not links:
-            break
-        search_results = h.xpath_elements(
-            doc, ".//div[contains(@class, 'search-result')]"
-        )
-        for result in search_results:
-            enforcement_date = h.xpath_strings(
-                result,
-                ".//div[contains(@class,'margin-top-1') and contains(., 'Enforcement Actions')]/text()[normalize-space()]",
+    actions = context.fetch_json(
+        urljoin(context.data_url, "/recent-actions/index.json"), cache_days=1
+    )
+    for action in actions:
+        if action["category"] != "enforcement-actions":
+            continue
+        if not h.within_max_age(context, action["date"], MAX_AGE_DAYS):
+            continue
+        # Review keys and sourceUrl values use the URL without a trailing slash.
+        link = urljoin(context.data_url, action["url"]).rstrip("/")
+        # Skip one known duplicate case of "https://ofac.treasury.gov/recent-actions/20181127_33" under /recent-issues.
+        # For any other "recent-issues" links, log a warning so we can review them later.
+        if link == "https://ofac.treasury.gov/recent-issues/20181127_33":
+            continue
+        if "recent-issues" in link:
+            context.log.warning(
+                f"Double check recent-issues link for possible duplicates: {link}"
             )
-            assert len(enforcement_date) == 1, "Expected exactly one enforcement date"
-            clean_date = enforcement_date[0].strip().removesuffix(" -")
-            if not h.within_max_age(context, clean_date, MAX_AGE_DAYS):
-                within_age_limit = False
-                break
-            link = h.xpath_strings(
-                result,
-                ".//a[contains(@href, 'recent-actions') or contains(@href, 'recent-issues') and not(contains(@href, 'enforcement-actions'))]/@href",
-            )[0]
-            # Extract the first link to the enforcement action (or "recent-issues").
-            # Skip one known duplicate case of "https://ofac.treasury.gov/recent-actions/20181127_33" under /recent-issues.
-            # For any other "recent-issues" links, log a warning so we can review them later.
-            if link == "https://ofac.treasury.gov/recent-issues/20181127_33":
-                continue
-            if "recent-issues" in link:
-                context.log.warn(
-                    f"Double check recent-issues link for possible duplicates: {link}"
-                )
-            crawl_enforcement_action(context, link)
-        page += 1
+        crawl_enforcement_action(context, link)
 
     assert_all_accepted(context)

@@ -1,0 +1,7 @@
+@import "./variables.scss";
+
+// The list's one main search grows to fill its filter row, up to a readable width.
+.search {
+  flex: 1 1 px-to-rem($search-width);
+  max-width: px-to-rem($list-search-width);
+}

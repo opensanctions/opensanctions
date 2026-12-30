@@ -61,7 +61,7 @@ data:
   format: JSON
 tags:
   - list.sanction
-  - publisher.west
+  - publisher.mnfu
   - sector.maritime
 dates:
   formats: ["%d.%m.%Y", "%d.%m.%Y’"]

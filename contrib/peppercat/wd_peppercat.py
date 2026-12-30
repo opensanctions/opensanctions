@@ -1,23 +1,22 @@
 import csv
-from typing import Optional
-from rigour.mime.types import CSV
-from nomenklatura.util import is_qid
 
+from nomenklatura.util import is_qid
 from opensanctions.core import Context
+from rigour.mime.types import CSV
 
 
 def crawl(context: Context):
     path = context.fetch_resource("source.csv", context.data_url)
     context.export_resource(path, CSV, title=context.SOURCE_TITLE)
     prev_country = None
-    with open(path, "r") as fh:
+    with open(path) as fh:
         for row in csv.DictReader(fh):
             country = row.get("catalog")
             if country != prev_country:
                 context.log.info("Crawl country", country=country)
                 prev_country = country
             entity = context.make("Person")
-            qid: Optional[str] = row.get("personID")
+            qid: str | None = row.get("personID")
             if qid is None or not is_qid(qid):
                 continue
             entity.id = qid

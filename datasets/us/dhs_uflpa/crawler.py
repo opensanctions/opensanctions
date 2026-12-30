@@ -1,12 +1,12 @@
 import re
 from typing import Any
+
 from normality import slugify
 
 from zavod import Context
 from zavod import helpers as h
-from zavod.util import ElementOrTree
 from zavod.extract.zyte_api import fetch_html
-
+from zavod.util import ElementOrTree
 
 # NAME (and one alias: NAME)
 # NAME (including one alias: NAME) and subsidiaries
@@ -76,12 +76,12 @@ def crawl_program(
 
         name_field = data.pop("name-of-entity", data.pop("entity-name", None))
         if name_field is None:
-            context.log.warning("Couldn't get entity name", data)
+            context.log.warning(f"Couldn't get entity name: {data}")
             continue
 
         names = parse_names(context, name_field)
         if names is None:
-            context.log.warning("Couldn't parse name field", name_field)
+            context.log.warning(f"Couldn't parse name field: {name_field}")
             continue
 
         res = context.lookup("type", names["main"])

@@ -34,7 +34,7 @@ data:
 tags:
   - list.sanction
   - sector.financial
-  - publisher.west
+  - publisher.mnfu
 
 assertions:
   min:

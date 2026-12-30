@@ -107,6 +107,7 @@ lookups:
           - "No Address IdentifiedPhone: NoneFax: NoneEmail: NoneWebsite: www.stockaccessinc.com"
           - "600 Pennsylvania Avenue, NWWashington, DC 20580Phone: (202) 326-2222Fax: \xa0NoneEmail: \xa0support@swoopventures.comWebsite: \xa0https://www.swoopventures.com/"
           - "101 California St, Suite 2710San Francisco, CA 94111Phone: 1-909-285-1520Fax: NoneEmail: support@wavefrontcapital.com\xa0Website: https://wavefrontcapital.com/"
+          - "Altunizade District, incl Dead End Street No: 3 Flat: 3Uskiidar, Istanbul"
         prop: notes
   type.email:
     options:

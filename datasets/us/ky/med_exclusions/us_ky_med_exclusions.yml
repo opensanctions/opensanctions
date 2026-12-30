@@ -49,6 +49,7 @@ tags:
   - list.debarment
   - sector.health
   - risk.misconduct
+  - publisher.mnfu
 publisher:
   name: Kentucky Department for Medicaid Services
   description: |

@@ -1,18 +1,17 @@
 #!/usr/bin/env python
+import time
 from functools import cache
 
-import time
 import click
-from typing import Set
-
-from rigour.ids.wikidata import is_qid
 from nomenklatura import settings as nk_settings
 from nomenklatura.db import get_engine
+from rigour.ids.wikidata import is_qid
+from sqlalchemy import delete, or_, update
+
 from zavod.logs import configure_logging, get_logger
 from zavod.meta.http import HTTP
 from zavod.runtime.http_ import make_session
 from zavod.stateful.model import meta
-from sqlalchemy import delete, update, or_
 
 log = get_logger(__name__)
 WD_API = "https://www.wikidata.org/w/api.php"
@@ -47,7 +46,7 @@ def map_qid(qid: str) -> str:
     return qid
 
 
-def rewrite_qids(qids: Set[str]):
+def rewrite_qids(qids: set[str]):
     """Process the provided QIDs."""
     nk_settings.DB_STMT_TIMEOUT = 84600 * 1000
     engine = get_engine()

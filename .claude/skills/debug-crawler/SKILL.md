@@ -53,7 +53,7 @@ If the fix is to move the crawler onto Zyte (the source is now blocked, geo-bloc
 throttled, or behind a JavaScript challenge), see
 `zavod/docs/best_practices/http_operations.md` for choosing the right helper
 (`fetch_html` for browser rendering, `fetch_text` / `fetch_json` / `fetch_resource`
-otherwise) and set `ci_test: false` on the dataset.
+otherwise).
 
 ## Step 3: Diagnose
 

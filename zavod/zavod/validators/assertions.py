@@ -1,6 +1,6 @@
 from typing import Any
-from banal import ensure_dict
 
+from banal import ensure_dict
 from nomenklatura.store import View
 
 from zavod.context import Context
@@ -10,9 +10,7 @@ from zavod.meta.dataset import Dataset
 from zavod.validators.common import BaseValidator
 
 
-def check_value(
-    value: int | float, comparison: Comparison, threshold: int | float
-) -> bool:
+def check_value(value: float, comparison: Comparison, threshold: float) -> bool:
     match comparison:
         case Comparison.GTE:
             return value >= threshold

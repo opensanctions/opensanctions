@@ -1,0 +1,5 @@
+@import "./variables.scss";
+
+.frame {
+  @include table-frame;
+}

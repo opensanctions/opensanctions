@@ -1,14 +1,17 @@
 import re
-from collections.abc import Callable
+from collections.abc import Callable, Sequence
 
-from zavod import Context, helpers as h
+from zavod import Context
+from zavod import helpers as h
 from zavod.util import Element
 
 ORGANIZERS_URL = "https://peps.dossier.center/types/oligarhi/"
 ACCOMPLICES_URL = "https://peps.dossier.center/types/goschinovniki/"
 
 
-def get_element_text(doc: Element, xpath_value: str, to_remove: list[str] = []) -> str:
+def get_element_text(
+    doc: Element, xpath_value: str, to_remove: Sequence[str] = ()
+) -> str:
     els = h.xpath_elements(doc, xpath_value)
     text = "".join(h.element_text(el) for el in els)
     for string in to_remove:

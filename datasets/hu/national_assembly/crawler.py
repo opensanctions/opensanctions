@@ -1,4 +1,6 @@
 import os
+from collections.abc import Mapping, Sequence
+from types import MappingProxyType
 from urllib.parse import urljoin
 
 from lxml import etree
@@ -24,7 +26,9 @@ GROUP_PATH = "./kepvcsop-tagsagok/tagsag"
 FUNCTION_PATH = "./tisztsegek/tisztseg"
 
 
-def fetch_xml(context: Context, endpoint: str, params: dict[str, str] = {}) -> Element:
+def fetch_xml(
+    context: Context, endpoint: str, params: Mapping[str, str] = MappingProxyType({})
+) -> Element:
     """Fetch and parse one endpoint of the parliament's XML Web API."""
     # Without a token the API answers with an empty body rather than an error.
     assert ACCESS_TOKEN is not None
@@ -52,7 +56,7 @@ def fetch_xml(context: Context, endpoint: str, params: dict[str, str] = {}) -> E
         context.log.info(
             "Response is not XML, retrying",
             endpoint=endpoint,
-            params=params,
+            params=dict(params),
             media_type=zyte_result.media_type,
         )
         # increment() raises MaxRetryError once the retries are exhausted.
@@ -70,7 +74,7 @@ def emit_occupancy(
     is_pep: bool | None,
     election_date: str | None = None,
     constituency: str | None = None,
-    political_group: list[str] = [],
+    political_group: Sequence[str] = (),
 ) -> None:
     categorisation = categorise(context, position, default_is_pep=is_pep)
     if not categorisation.is_pep:

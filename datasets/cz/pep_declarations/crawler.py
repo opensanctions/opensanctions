@@ -2,9 +2,9 @@ from typing import Any
 
 from requests.exceptions import HTTPError
 
-from zavod import Context, helpers as h
+from zavod import Context
+from zavod import helpers as h
 from zavod.stateful.positions import categorise
-
 
 IGNORE = [
     # Name composed from the parts above.
@@ -114,7 +114,7 @@ def crawl_person(context: Context, item: dict[str, Any]) -> None:
 def crawl(context: Context) -> None:
     page = 0
     while True:
-        url = f"{context.data_url}?sort=created&order=DESC&page={page}&pageSize=100"
+        url = f"{context.data_url}?sort=lastName&order=ASC&page={page}&pageSize=100"
         data = context.fetch_json(url)
         assert data is not None, "Expected JSON response"
 

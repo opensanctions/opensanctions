@@ -1,9 +1,10 @@
 from itertools import chain
-from lxml.etree import _Element
 
+from lxml.etree import _Element
 from nomenklatura.resolver import Linker
 
-from zavod import Context, Entity, helpers as h
+from zavod import Context, Entity
+from zavod import helpers as h
 from zavod.integration import get_dataset_linker
 from zavod.stateful.review import assert_all_accepted
 
@@ -50,7 +51,7 @@ def crawl_entity_notice(
     if not persons and not oranizations:
         assert INSURANCE_PROHIBITION in reason[0], (
             "Unexpected row with no persons or organizations. "
-            f"Country: {country}, listing date: {listing_date}, reason: {reason}",
+            f"Country: {country}, listing date: {listing_date}, reason: {reason}"
         )
         return
 

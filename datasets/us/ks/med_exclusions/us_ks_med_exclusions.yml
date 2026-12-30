@@ -15,6 +15,7 @@ tags:
   - list.debarment
   - sector.health
   - risk.misconduct
+  - publisher.mnfu
 publisher:
   name: Kansas Department of Health and Environment
   description:

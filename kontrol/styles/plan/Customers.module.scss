@@ -1,0 +1,39 @@
+@import "../variables.scss";
+
+.page {
+  display: flex;
+  flex-direction: column;
+  min-height: 100%;
+}
+
+.layout {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: stretch;
+  flex: 1;
+}
+
+.main {
+  flex: 999 1 px-to-rem($column-main);
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: $sp-12;
+  padding: $sp-16;
+}
+
+.aside {
+  flex: 1 1 px-to-rem($column-side);
+  min-width: 0;
+  padding: $sp-16;
+  background: $bg-muted;
+  border-left: $border-width solid $border;
+}
+
+// The row's actions stay in view while the table scrolls sideways.
+.actions {
+  position: sticky;
+  right: 0;
+  background: var(--bs-table-bg, $bg);
+  box-shadow: inset $border-width 0 0 $border;
+}

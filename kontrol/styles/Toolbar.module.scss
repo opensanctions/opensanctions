@@ -1,0 +1,7 @@
+@import "./variables.scss";
+
+.toolbar {
+  @include strip;
+  min-height: px-to-rem($bar-height);
+  border-bottom: $border-width solid $border;
+}

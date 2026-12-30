@@ -32,7 +32,7 @@ description: |
   * [Press release, 11. May](https://ec.europa.eu/neighbourhood-enlargement/news/implementation-sanctions-commission-publishes-consolidated-list-travel-bans-2022-05-11_en)
 tags:
   - list.sanction
-  - publisher.west
+  - publisher.mnfu
 publisher:
   name: Directorate‑General for Financial Stability, Financial Services and Capital Markets Union
   acronym: DG FISMA
@@ -65,6 +65,12 @@ assertions:
       LegalEntity: 50
 
 lookups:
+  zip_code:
+    options:
+      - match:
+          - Moskovskaya Oblast
+          - Tehran Province
+        value: null
   sanction.program:
     options:
       - match: "Council Decision concerning restrictive measures in view of the situation in Russia"

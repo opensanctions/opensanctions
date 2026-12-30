@@ -1,0 +1,46 @@
+@import "../variables.scss";
+
+// A dataset's reviews: fixed columns either side of the extraction, which takes the rest.
+.table {
+  @include data-table;
+  min-width: px-to-rem($reviews-table-min);
+  table-layout: fixed;
+
+  td {
+    vertical-align: top;
+  }
+}
+
+.key {
+  width: px-to-rem($review-key-column);
+}
+
+.status {
+  width: px-to-rem($review-status-column);
+}
+
+.modified {
+  width: px-to-rem($review-modified-column);
+}
+
+.by {
+  width: px-to-rem($review-by-column);
+}
+
+.source {
+  width: px-to-rem($review-source-column);
+}
+
+.clip {
+  @include clip(100%);
+}
+
+// An extraction in a row: its fields run on, cut after the second line.
+.bits {
+  display: -webkit-box;
+  overflow: hidden;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  line-clamp: 2;
+  overflow-wrap: anywhere;
+}

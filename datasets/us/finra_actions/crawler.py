@@ -13,8 +13,9 @@ Mitigations:
   default newest-first action date. Case IDs are near-unique, so the origin's
   unstable ordering among sort-key ties (which reshuffles rows across page
   boundaries between fetches under the date sort) has almost nothing to act
-  on, and new cases get the highest IDs so they append at the end of the
-  listing instead of shifting every page.
+  on. New cases sort after older numeric IDs, close to the end of the
+  listing (only some legacy `CE...` IDs follow them), so they shift only the
+  last pages instead of every page.
 - Every request carries a per-run `cache_bust` query parameter so Varnish
   treats each page URL as unique and fetches fresh from origin.
 - The Zyte fetch validator requires a populated table and rejects the
@@ -24,28 +25,33 @@ Mitigations:
   been established.
 """
 
-from lxml.etree import _Element
+import re
+from html import unescape
 from secrets import token_urlsafe
 from urllib.parse import parse_qs, urlencode, urljoin, urlparse
 
-from zavod import Context, helpers as h
+from lxml.etree import _Element
+
+from zavod import Context
+from zavod import helpers as h
 from zavod.extract import zyte_api
 
 
 def crawl_item(context: Context, row: dict[str, _Element]) -> None:
     names = []
     name_els = row.pop("firms_individuals")
-    for div_row in h.xpath_elements(name_els, ".//div[@class='row']"):
-        # Select the text-bearing span directly, skipping the icon span which has no
-        # text content. This avoids relying on positional span[2] and also prevents
-        # the outer wrapper span from concatenating all descendant text into a single
-        # corrupted string.
-        name = h.xpath_string(div_row, "./span[normalize-space(text())]/text()").strip()
+    # Each firm or individual has its own div, with an icon before the name. The
+    # innermost divs keep names separate even if a wrapper div surrounds them.
+    for name_el in h.xpath_elements(name_els, ".//div[not(.//div)]"):
+        name = h.element_text(name_el)
         if not name:
-            context.log.warning("No name span found, page structure may have changed")
+            context.log.warning("No name found, page structure may have changed")
             continue
         names.extend(h.split_comma_names(context, name))
-    case_summary = h.element_text(row.pop("case_summary"))
+    # The source escapes some summaries twice, so their text contains literal
+    # entities and paragraph tags.
+    case_summary = unescape(h.element_text(row.pop("case_summary")))
+    case_summary = re.sub(r"</?p>", "", case_summary)
     case_id_el = row.pop("case_id")
     case_id = h.element_text(case_id_el)
     source_url = case_id_el.get("href")
@@ -103,12 +109,14 @@ def fetch_page(context: Context, page_num: int, retries: int = 2) -> _Element:
     be cached on their side."""
     # We've seen blank results pages which wouldn't match this validator
 
+    # The empty state can render as a single-cell "No Results Found" table row.
     result_row_xpath = (
         ".//table[not(ancestor-or-self::*//div"
-        "[contains(concat(' ', normalize-space(@class), ' '), ' view-empty ')])]//tr[td]"
+        "[contains(concat(' ', normalize-space(@class), ' '), ' view-empty ')])]"
+        "//tr[count(td) > 1]"
     )
     params = {
-        "order": "field_fda_case_id_txt",
+        "order": "case_id",
         "sort": "asc",
         "page": page_num,
         "cache_bust": token_urlsafe(8),
@@ -131,7 +139,6 @@ def crawl(context: Context) -> None:
     # when later pages still have data.
     page_num = 0
     max_page = None
-    prev_case_id = ""
     ordering_warned = False
     while max_page is None or page_num <= max_page:
         context.log.info(f"Crawling page {page_num} of {max_page}")
@@ -153,20 +160,18 @@ def crawl(context: Context) -> None:
         assert table is not None, "Validated FINRA page did not contain a table"
 
         for row in h.parse_html_table(table):
-            # Duplicate IDs are legitimate (one row per document of a case),
-            # so equality is fine; only a decrease means the sort parameters
-            # are no longer being respected.
-            case_id = h.element_text(row["case_id"])
-            if case_id < prev_case_id and not ordering_warned:
+            # Drupal Views marks the cells of the column it sorts by with
+            # `is-active`. The displayed case IDs do not reveal the sort key,
+            # so this class is the only sign that the sort parameter applies.
+            case_id_classes = row["case_id"].get("class", "").split()
+            if "is-active" not in case_id_classes and not ordering_warned:
                 context.log.warning(
-                    "Case IDs are no longer in ascending order — is the "
-                    "sort parameter still respected?",
-                    case_id=case_id,
-                    previous_case_id=prev_case_id,
+                    "Listing is not sorted by case ID — is the sort parameter "
+                    "still respected?",
+                    case_id=h.element_text(row["case_id"]),
                     page=page_num,
                 )
                 ordering_warned = True
-            prev_case_id = case_id
             crawl_item(context, row)
 
         page_num += 1

@@ -9,26 +9,28 @@
 # - Make sure each other-information tag's value is fully extracted if it fits the allowed props,
 #   or include_in_notes is true so that the unextracted information is captured in notes.
 
+import lzma
 import re
+import shutil
 from itertools import product
 from typing import Literal
 
 from followthemoney.schema import Schema
 from followthemoney.types import registry
 from followthemoney.util import join_text
-from lxml.etree import _Element as Element, tostring
+from lxml.etree import _Element as Element
+from lxml.etree import tostring
 from prefixdate import parse_parts
 from pydantic import BaseModel, Field
-from rigour.mime.types import XML
+
+from zavod import Context, Entity
+from zavod import helpers as h
+from zavod.constants import ORIGIN_INFERRED
 from zavod.extract.llm import run_typed_text_prompt
 from zavod.stateful.review import (
     TextSourceValue,
     review_extraction,
 )
-
-from zavod import Context, Entity
-from zavod import helpers as h
-from zavod.constants import ORIGIN_INFERRED
 
 MayStr = str | None
 # English program-name and sanctions-set text, keyed by the sanctions-set ssid.
@@ -647,7 +649,14 @@ def parse_entry(
 
 def crawl(context: Context) -> None:
     path = context.fetch_resource("source.xml", context.data_url)
-    context.export_resource(path, XML, title=context.SOURCE_TITLE)
+    # The XML is highly repetitive: xz shrinks it to about 4% of its size.
+    archive_path = context.get_resource_path("source.xml.xz")
+    with open(path, "rb") as source, lzma.open(archive_path, "wb") as archive:
+        shutil.copyfileobj(source, archive)
+    context.export_resource(
+        archive_path, "application/x-xz", title=context.SOURCE_TITLE
+    )
+
     doc = context.parse_resource_xml(path)
     root = doc.getroot()
     assert root is not None

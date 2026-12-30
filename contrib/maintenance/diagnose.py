@@ -13,7 +13,7 @@ import argparse
 import json
 import subprocess
 import sys
-from datetime import datetime, timedelta, UTC
+from datetime import UTC, datetime, timedelta
 from pathlib import Path
 from typing import Any
 
@@ -67,8 +67,10 @@ def _verdict_section(
         return [
             f"# {name} — NOT IN THE PRODUCTION ARCHIVE",
             "",
-            "No versions.json found — the dataset has never been deployed "
-            "(or the name is misspelled). Remote sections are skipped.",
+            (
+                "No versions.json found — the dataset has never been deployed "
+                "(or the name is misspelled). Remote sections are skipped."
+            ),
         ]
 
     lines: list[str] = []
@@ -338,8 +340,10 @@ def _assertions_section(
         ]
 
     lines = [
-        f"## Assertions vs statistics of the last successful run "
-        f"({versions.last_successful})",
+        (
+            "## Assertions vs statistics of the last successful run "
+            f"({versions.last_successful})"
+        ),
         "",
         "| metric | key | bound | threshold | last-good value | status |",
         "|---|---|---|---|---|---|",
@@ -377,6 +381,7 @@ def _history_section(yaml_path: str) -> list[str]:
             text=True,
             timeout=10,
             cwd=repo_path,
+            check=False,
         )
         if shallow.stdout.strip() == "true":
             return [
@@ -399,6 +404,7 @@ def _history_section(yaml_path: str) -> list[str]:
             text=True,
             timeout=10,
             cwd=repo_path,
+            check=False,
         )
     except (OSError, subprocess.SubprocessError):
         return []

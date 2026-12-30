@@ -35,7 +35,7 @@ data:
 ci_test: false
 tags:
   - list.sanction
-  - publisher.west
+  - publisher.mnfu
 
 assertions:
   min:

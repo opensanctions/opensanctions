@@ -23,7 +23,35 @@ ANALYZER_DATASETS = frozenset({"ann_graph_topics", "ann_pep_positions"})
 GLOBAL = "zz"
 
 EU_MEMBERS = frozenset(
-    "at be bg cy cz de dk ee es fi fr gr hr hu ie it lt lu lv mt nl pl pt ro se si sk".split()
+    [
+        "at",
+        "be",
+        "bg",
+        "cy",
+        "cz",
+        "de",
+        "dk",
+        "ee",
+        "es",
+        "fi",
+        "fr",
+        "gr",
+        "hr",
+        "hu",
+        "ie",
+        "it",
+        "lt",
+        "lu",
+        "lv",
+        "mt",
+        "nl",
+        "pl",
+        "pt",
+        "ro",
+        "se",
+        "si",
+        "sk",
+    ]
 )
 EFTA_MEMBERS = frozenset({"ch", "is", "li", "no"})
 EUROPEAN_MICROSTATES = frozenset({"ad", "mc", "sm", "va"})

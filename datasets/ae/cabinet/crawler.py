@@ -2,11 +2,11 @@ import re
 
 from lxml import html
 from lxml.etree import _Element as Element
-from zavod.extract import zyte_api
-from zavod.stateful.positions import categorise
 
 from zavod import Context, Entity
 from zavod import helpers as h
+from zavod.extract import zyte_api
+from zavod.stateful.positions import categorise
 
 NEXT_PAGE = re.compile(r'var nextPage = "(.*?)";')
 # Catches honorifics missing from names.prefixes_strip.

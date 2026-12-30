@@ -1,12 +1,15 @@
 import json
 from datetime import datetime
+from zoneinfo import ZoneInfo
+
 from zavod import Context
 from zavod import helpers as h
 from zavod.helpers.html import split_html_newline_tags
 
 
 def convert_date(date_str: str) -> str:
-    date = datetime.fromtimestamp(int(date_str) / 1000)
+    # The source gives each date as midnight in Brussels.
+    date = datetime.fromtimestamp(int(date_str) / 1000, tz=ZoneInfo("Europe/Brussels"))
     return date.date().isoformat()
 
 

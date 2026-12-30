@@ -1,0 +1,30 @@
+@import "./variables.scss";
+
+// A dropdown that lists codes beside labels, wide enough to read both.
+.menu {
+  width: px-to-rem($menu-width);
+  max-width: calc(100vw - #{$sp-32}); // literal: stay inside a phone screen
+  max-height: px-to-rem($menu-max-height);
+  overflow-y: auto;
+  box-shadow: $shadow-md;
+}
+
+// Scoped to the menu, to outrank Bootstrap's `.dropdown-item` display.
+.menu .item {
+  display: flex;
+  align-items: baseline;
+  gap: $sp-8;
+}
+
+.code {
+  @include code-font;
+  @include text-truncate;
+  flex: none;
+  width: px-to-rem($menu-code-width);
+}
+
+.label {
+  @include text-truncate;
+  flex: 1;
+  min-width: 0;
+}

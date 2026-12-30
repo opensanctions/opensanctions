@@ -16,9 +16,10 @@
 
 import re
 
-from zavod import Context, helpers as h
-from zavod.stateful.positions import categorise
+from zavod import Context
+from zavod import helpers as h
 from zavod.extract.zyte_api import fetch_html
+from zavod.stateful.positions import categorise
 from zavod.util import Element
 
 UNBLOCK_ACTIONS = [
@@ -139,3 +140,6 @@ def crawl(context: Context) -> None:
 
     for item in h.xpath_elements(doc, items_xpath):
         crawl_item(context, item)
+        # Each member page takes many seconds to unblock: commit per member so
+        # the position row lock isn't held for the whole crawl.
+        context.flush()

@@ -1,0 +1,25 @@
+@import "../variables.scss";
+
+.layout {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  gap: $sp-16;
+  padding: $sp-16;
+}
+
+.main,
+.side {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: $sp-16;
+}
+
+.main {
+  flex: 999 1 px-to-rem($column-main);
+}
+
+.side {
+  flex: 1 1 px-to-rem($column-side);
+}

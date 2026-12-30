@@ -4,16 +4,16 @@ import pytest
 from structlog.testing import capture_logs
 
 from zavod import Entity, settings
+from zavod.archive import STATEMENTS_FILE, dataset_artifact_path
 from zavod.crawl import crawl_dataset
 from zavod.exporters.fragment import ViewFragment
-from zavod.runtime.statistics import Statistics
-from zavod.archive import STATEMENTS_FILE, dataset_artifact_path
 from zavod.meta.dataset import Dataset
+from zavod.runtime.statistics import Statistics
 from zavod.tests.util import finish_statements, get_test_view, make_context
 from zavod.validators import (
+    EmptyValidator,
     EntityReferenceValidator,
     SelfReferenceValidator,
-    EmptyValidator,
 )
 from zavod.validators.assertions import (
     StatisticsAssertionsValidator,
@@ -206,7 +206,7 @@ def test_no_assertions_error() -> None:
     # dataset with no explicit assertions still gets nudged.
     ds = Dataset({**BASE_DATASET_CONFIG, "assertions": {}})
     assert ds.is_collection is False
-    validator, logs = run_validator(StatisticsAssertionsValidator, ds)
+    _validator, logs = run_validator(StatisticsAssertionsValidator, ds)
     assert ("error", "Dataset has no assertions.") in logs
 
 

@@ -17,13 +17,13 @@
 # Date of listing
 
 from normality import collapse_spaces
-from openpyxl import load_workbook
+from python_calamine import CalamineWorkbook
 from rigour.mime.types import XLSX
-from zavod.shed.un_sc import Regime, get_legal_entities, get_persons, load_un_sc
 
 from zavod import Context
 from zavod import helpers as h
 from zavod.extract import zyte_api
+from zavod.shed.un_sc import Regime, get_legal_entities, get_persons, load_un_sc
 
 PROGRAM_KEY = "PL-AML118"
 UN_SC_PREFIXES = [Regime.TALIBAN, Regime.DAESH_AL_QAIDA]
@@ -129,11 +129,10 @@ def crawl(context: Context) -> None:
     )
     context.export_resource(path, XLSX, title=context.SOURCE_TITLE)
 
-    wb = load_workbook(path)
-    assert len(wb.worksheets) == 1
-    for row in h.parse_xlsx_sheet_openpyxl(
-        context, sheet=wb.worksheets[0], extract_links=True
-    ):
+    wb = CalamineWorkbook.from_path(path)
+    assert len(wb.sheet_names) == 1, wb.sheet_names
+    sheet = wb.get_sheet_by_index(0, load_hyperlinks=True)
+    for row in h.parse_xlsx_sheet(context, sheet=sheet, extract_links=True):
         crawl_row(context, row)
 
     # UN Security Council stubs

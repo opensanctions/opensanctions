@@ -1,0 +1,15 @@
+@import "../variables.scss";
+
+.layout {
+  display: flex;
+  min-height: 100%;
+}
+
+.content {
+  flex: 1;
+  min-width: 0;
+}
+
+.name {
+  @include clip;
+}

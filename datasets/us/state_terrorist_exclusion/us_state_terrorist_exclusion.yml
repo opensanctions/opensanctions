@@ -34,7 +34,7 @@ publisher:
 tags:
   - list.sanction
   - risk.terror
-  - publisher.west
+  - publisher.mnfu
 url: "https://www.state.gov/terrorist-exclusion-list/"
 data:
   url: https://www.state.gov/terrorist-exclusion-list/

@@ -7,13 +7,14 @@ from followthemoney.dataset import Version
 from nomenklatura.judgement import Judgement
 from nomenklatura.resolver import Resolver
 from nomenklatura.store.memory import MemoryStore
+
 from zavod.archive import DELTA_EXPORT_FILE, DELTA_INDEX_FILE, dataset_artifact_path
 from zavod.entity import Entity
 from zavod.exporters import export_dataset
 from zavod.meta import Dataset
 from zavod.publish import publish_dataset
 from zavod.runtime.manifest import Manifest
-from zavod.store import View
+from zavod.store import Store
 
 ENTITY_A = {"id": "EA", "schema": "Person", "properties": {"name": ["Alice"]}}
 ENTITY_B = {"id": "EB", "schema": "Person", "properties": {"name": ["Bob"]}}
@@ -57,24 +58,24 @@ def test_delta_exporter(testdataset1: Dataset, resolver: Resolver):
     def artifact(version: Version, name: str) -> Path:
         return dataset_artifact_path(testdataset1.name, version, name)
 
-    def view(*entities: dict[str, Any]) -> View:
+    def store(*entities: dict[str, Any]) -> Store:
         store: MemoryStore[Dataset, Entity] = MemoryStore(testdataset1, resolver.linker)
         store.entity_class = Entity
         writer = store.writer()
         for data in entities:
             writer.add_entity(e(data))
         writer.flush()
-        return store.view(testdataset1)
+        return store
 
     version = Version.new("aaa")
     Manifest.create(testdataset1, version)
-    view1 = view(ENTITY_B, ENTITY_C, ENTITY_CX, ENTITY_D)
-    assert len(list(view1.entities())) == 4
-    export_dataset(testdataset1, version, view1)
+    store1 = store(ENTITY_B, ENTITY_C, ENTITY_CX, ENTITY_D)
+    assert len(list(store1.view(testdataset1).entities())) == 4
+    export_dataset(testdataset1, version, store1)
 
     assert artifact(version, DELTA_EXPORT_FILE).exists()
     with open(artifact(version, DELTA_EXPORT_FILE)) as fh:
-        objects = [json.loads(line) for line in fh.readlines()]
+        objects = [json.loads(line) for line in fh]
         assert len(objects) == 4, objects
         for data in objects:
             assert data["op"] == "ADD"
@@ -90,10 +91,12 @@ def test_delta_exporter(testdataset1: Dataset, resolver: Resolver):
     Manifest.create(testdataset1, version2)
     changed = deepcopy(ENTITY_C)
     changed["properties"] = {"name": ["Charlie"]}
-    export_dataset(testdataset1, version2, view(ENTITY_A, ENTITY_B, changed, ENTITY_CX))
+    export_dataset(
+        testdataset1, version2, store(ENTITY_A, ENTITY_B, changed, ENTITY_CX)
+    )
     assert artifact(version2, DELTA_EXPORT_FILE).exists()
     with open(artifact(version2, DELTA_EXPORT_FILE)) as fh:
-        objects = [json.loads(line) for line in fh.readlines()]
+        objects = [json.loads(line) for line in fh]
         assert len(objects) == 3, [o["entity"]["id"] for o in objects]
         for data in objects:
             if data["entity"]["id"] == "EC":
@@ -112,10 +115,12 @@ def test_delta_exporter(testdataset1: Dataset, resolver: Resolver):
     version3 = Version.new("ccc")
     Manifest.create(testdataset1, version3)
     canon_id = resolver.decide("EC", "ECX", Judgement.POSITIVE)
-    export_dataset(testdataset1, version3, view(ENTITY_A, ENTITY_B, changed, ENTITY_CX))
+    export_dataset(
+        testdataset1, version3, store(ENTITY_A, ENTITY_B, changed, ENTITY_CX)
+    )
     assert artifact(version3, DELTA_EXPORT_FILE).exists()
     with open(artifact(version3, DELTA_EXPORT_FILE)) as fh:
-        objects = [json.loads(line) for line in fh.readlines()]
+        objects = [json.loads(line) for line in fh]
         assert len(objects) == 3, [o["entity"]["id"] for o in objects]
         for data in objects:
             if data["entity"]["id"] == canon_id.id:

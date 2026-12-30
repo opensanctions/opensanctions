@@ -15,6 +15,7 @@ description: |
 tags:
   - list.enforcement
   - risk.misconduct
+  - publisher.mnfu
 publisher:
   name: European Securities and Markets Authority
   acronym: ESMA

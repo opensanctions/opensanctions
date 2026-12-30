@@ -1,11 +1,13 @@
-import logging
-from banal import ensure_list
-from urllib3.util import Retry
 from typing import Any
+
+from banal import ensure_list
 from followthemoney.settings import USER_AGENT
+from urllib3.util import Retry
 
 from zavod import settings
+from zavod.logs import get_logger
 
+log = get_logger(__name__)
 
 DEFAULT_RETRY_STATUS_CODES = [500, 502, 504] + list(Retry.RETRY_AFTER_STATUS_CODES)
 
@@ -21,9 +23,12 @@ class HTTP:
             + data.get("additional_retry_statuses", [])
         )
         if "additional_retry_statuses" in data and "retry_statuses" in data:
-            logging.warning(
+            log.warning(
                 "Both 'retry_statuses' and 'additional_retry_statuses' are set."
             )
+
+        # Minimum time in seconds between the start of one request and the next.
+        self.min_interval: float = data.get("min_interval", 0.0)
 
         # Connect and read timeout in seconds for the context HTTP session.
         self.timeout: int = data.get("timeout", settings.HTTP_TIMEOUT)

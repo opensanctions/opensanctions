@@ -1,17 +1,19 @@
-import orjson
 import contextvars
+from collections.abc import Mapping, Sequence
 from pathlib import Path
 from typing import Any, cast
-from collections.abc import Mapping
+
+import orjson
 from datapatch import Lookup, LookupException, Result
 from followthemoney.dataset import DataResource, Version
 from followthemoney.schema import Schema
-from followthemoney.util import PathLike, make_entity_id
 from followthemoney.statement.serialize import PackStatementWriter
+from followthemoney.util import PathLike, make_entity_id
 from lxml import etree, html
 from nomenklatura import Judgement, Resolver
 from nomenklatura.cache import Cache
-from nomenklatura.db import Session, make_session as make_db_session
+from nomenklatura.db import Session
+from nomenklatura.db import make_session as make_db_session
 from requests import Response
 from rigour.env import ENCODING
 from rigour.urls import ParamsType, build_url
@@ -446,9 +448,9 @@ class Context:
             if absolute_links and isinstance(doc, html.HtmlElement):
                 cast(html.HtmlElement, doc).make_links_absolute(url, params)
             return doc
-        except Exception as exc:
+        except Exception:
             self.clear_url(url, params=params, auth=auth, method=method, data=data)
-            raise exc
+            raise
 
     def clear_url(
         self,
@@ -592,7 +594,7 @@ class Context:
         if text is not None:
             self.log.info(text)
 
-    def audit_data(self, data: dict[Any, Any], ignore: list[Any] = []) -> None:
+    def audit_data(self, data: dict[Any, Any], ignore: Sequence[Any] = ()) -> None:
         """Print the formatted data object if it contains any fields not explicitly
         excluded by the ignore list. This is used to warn about unexpected data in
         the source by removing the fields one by one and then inspecting the rest.

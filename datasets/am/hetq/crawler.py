@@ -5,15 +5,15 @@ Crawler for PEP data downloaded from data.hetq.am
 import itertools
 import json
 import re
-from typing import Literal, Any
+from typing import Any, Literal
 from zipfile import ZipFile
 
-from lxml.html import document_fromstring, HtmlElement
+from lxml.html import HtmlElement, document_fromstring
 
 from zavod import Context, Entity
 from zavod import helpers as h
-from zavod.stateful.positions import categorise
 from zavod.shed.internal_data import fetch_internal_data
+from zavod.stateful.positions import categorise
 
 UNUSED_FIELDS = [
     "urlImage",
@@ -41,10 +41,12 @@ MONTHS = [
     "դեկտեմբեր",
 ]
 HY_BIRTHDATE = re.compile(
-    r"ծնվել է (\d+)\s*(?:թվականին|թվականի|թ.)(?:,?\s+(\S+)\s+(\d+)\s*[–-]\s*ին)?", re.I
+    r"ծնվել է (\d+)\s*(?:թվականին|թվականի|թ.)(?:,?\s+(\S+)\s+(\d+)\s*[–-]\s*ին)?",
+    re.IGNORECASE,
 )
 EN_BIRTH = re.compile(
-    r"born\s+(?:on\s+)?(\S+)\s+(\d+)\s*(?:,|in)\s*(\d+)(?:\s*in\s+([^\.]+))?", re.I
+    r"born\s+(?:on\s+)?(\S+)\s+(\d+)\s*(?:,|in)\s*(\d+)(?:\s*in\s+([^\.]+))?",
+    re.IGNORECASE,
 )
 
 

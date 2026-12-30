@@ -27,7 +27,7 @@ from zavod.publish import publish_dataset
 from zavod.runtime.lake import (
     PACK_BUFFER_SIZE,
     _convert_pack,
-    _version_statements_path,
+    _version_statements_sql,
     build_statements_parquet,
     dump_statements_pack,
     manifest_statements_view,
@@ -300,9 +300,8 @@ def test_manifest_statements_view(testdataset1: Dataset):
 
     # A local version without its parquet artifact is an error, not a fallback:
     parquet_path.unlink()
-    with duck.connect() as conn:
-        with pytest.raises(FileNotFoundError):
-            manifest_statements_view(conn, manifest, relation="test_lake")
+    with duck.connect() as conn, pytest.raises(FileNotFoundError):
+        manifest_statements_view(conn, manifest, relation="test_lake")
 
 
 def test_pack_conversion_has_its_own_memory(testdataset1: Dataset) -> None:
@@ -323,9 +322,9 @@ def test_pack_conversion_has_its_own_memory(testdataset1: Dataset) -> None:
     # Reading the pack needs buffers sized for the longest possible line,
     # far more than this connection is allowed.
     with duck.connect(memory_mb=100) as conn:
-        path = _version_statements_path(conn, testdataset1.name, version)
-        assert path is not None
-        row = conn.execute(f"SELECT count(*) FROM read_parquet('{path}')").fetchone()
+        select = _version_statements_sql(conn, testdataset1.name, version)
+        assert select is not None
+        row = conn.execute(f"SELECT count(*) FROM ({select})").fetchone()
     assert row is not None and row[0] > 0
     assert local.is_file()
 

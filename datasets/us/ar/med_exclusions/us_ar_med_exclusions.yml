@@ -29,6 +29,7 @@ tags:
   - list.debarment
   - sector.health
   - risk.misconduct
+  - publisher.mnfu
 publisher:
   name: Arkansas Department of Human Services
   description: |

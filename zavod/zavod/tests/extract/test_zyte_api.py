@@ -1,10 +1,9 @@
-import pytest
-import requests_mock
 from base64 import b64encode
 
+import pytest
+import requests_mock
+
 from zavod.archive import dataset_data_path
-from zavod.tests.util import make_context
-from zavod.meta.dataset import Dataset
 from zavod.extract.zyte_api import (
     UnblockFailedException,
     ZyteAPIRequest,
@@ -14,6 +13,8 @@ from zavod.extract.zyte_api import (
     fetch_resource,
     fetch_text,
 )
+from zavod.meta.dataset import Dataset
+from zavod.tests.util import make_context
 
 
 def test_browser_html(testdataset1: Dataset):

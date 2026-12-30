@@ -19,6 +19,7 @@ tags:
   - list.debarment
   - sector.health
   - risk.misconduct
+  - publisher.mnfu
 publisher:
   name: Arizona Health Care Cost Containment System
   description: |

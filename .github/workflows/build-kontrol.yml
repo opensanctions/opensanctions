@@ -1,0 +1,152 @@
+name: Build kontrol
+
+on:
+  workflow_dispatch: {}
+  # Daily rebuild and rollout picks up base-image security patches without a
+  # code change; the migrate job has nothing to do then.
+  schedule:
+    - cron: "20 6 * * *"
+  push:
+    branches:
+      - main
+    paths:
+      - "kontrol/**"
+      - ".github/workflows/build-kontrol.yml"
+  pull_request:
+    paths:
+      - "kontrol/**"
+      - ".github/workflows/build-kontrol.yml"
+
+# Only pull request runs are cancelled: any other run may be inside a migration.
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+permissions:
+  contents: read
+
+env:
+  REGISTRY: europe-west3-docker.pkg.dev
+  IMAGE: europe-west3-docker.pkg.dev/opensanctions-ops/kontrol/kontrol
+
+# Only the two deploy jobs can get a Google identity, and each only its own:
+# Google issues a token to a job by the environment it declares, and
+# `kontrol-prod` only to this workflow on main. Their actions are pinned by
+# commit, since they run with that identity.
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:15
+        env:
+          POSTGRES_PASSWORD: kontrol
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd="pg_isready -U postgres" --health-interval=5s --health-timeout=5s --health-retries=10
+    env:
+      # The tests create and drop their own database on this server.
+      KONTROL_TEST_DATABASE_URL: postgresql://postgres:kontrol@localhost:5432/postgres
+    defaults:
+      run:
+        working-directory: kontrol
+    steps:
+      - uses: actions/checkout@v7
+      # Matches the node:26-slim runtime image.
+      - uses: actions/setup-node@v7
+        with:
+          node-version: "26"
+          cache: "npm"
+          cache-dependency-path: kontrol/package-lock.json
+      - run: npm ci
+      - run: npm run lint
+      # PageProps and RouteContext are generated globals; a fresh checkout has no .next/types.
+      - run: npx next typegen
+      - run: npx tsc --noEmit
+      - run: npm test
+      - run: npm run check-openapi
+      - run: npm run check-access
+      - run: npm run check-areas
+      - run: npm run check-styles
+      - run: npm run build
+
+  # Shows a broken Dockerfile on the pull request. Nothing is pushed, and the job has no Google identity.
+  image:
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+    needs: [check]
+    steps:
+      - uses: actions/checkout@v7
+      - uses: docker/setup-buildx-action@v4
+      - uses: docker/build-push-action@v7
+        with:
+          context: kontrol
+          pull: true
+          push: false
+
+  # Builds the image once, pushes it, and rolls test out to its digest.
+  deploy-test:
+    if: github.event_name != 'pull_request'
+    runs-on: ubuntu-latest
+    needs: [check]
+    environment: kontrol-test
+    concurrency: kontrol-test
+    permissions:
+      contents: read
+      id-token: write
+    outputs:
+      digest: ${{ steps.build.outputs.digest }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      # Busts the layer above `apt-get upgrade` in the Dockerfile.
+      - name: Set build date
+        run: echo "BUILD_DATE=$(date +%Y%m%d)" >> "$GITHUB_ENV"
+      - uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4.4.1
+      - id: auth
+        name: Authenticate with Google Cloud
+        uses: google-github-actions/auth@9f7340860df7cdfaba9f643d21e26ff0024a5e77 # v3.1.0
+        with:
+          token_format: access_token
+          workload_identity_provider: ${{ vars.GCP_WIF_PROVIDER }}
+          service_account: ${{ vars.GCP_DEPLOY_SA }}
+          access_token_lifetime: 600s
+      - name: Login to Artifact Registry
+        uses: docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550 # v4.8.0
+        with:
+          registry: ${{ env.REGISTRY }}
+          username: oauth2accesstoken
+          password: ${{ steps.auth.outputs.access_token }}
+      - name: Build and push
+        id: build
+        uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0
+        with:
+          context: kontrol
+          platforms: linux/amd64
+          pull: true
+          push: true
+          build-args: |
+            BUILD_DATE=${{ env.BUILD_DATE }}
+          tags: ${{ env.IMAGE }}:sha-${{ github.sha }}
+      - name: Roll out test
+        run: kontrol/scripts/rollout.sh test "${{ steps.build.outputs.digest }}"
+
+  # Rolls prod out to the digest test just took. Nothing is rebuilt.
+  deploy-prod:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    needs: [deploy-test]
+    environment: kontrol-prod
+    concurrency: kontrol-prod
+    permissions:
+      contents: read
+      id-token: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: Authenticate with Google Cloud
+        uses: google-github-actions/auth@9f7340860df7cdfaba9f643d21e26ff0024a5e77 # v3.1.0
+        with:
+          workload_identity_provider: ${{ vars.GCP_WIF_PROVIDER }}
+          service_account: ${{ vars.GCP_DEPLOY_SA }}
+      - name: Roll out prod
+        run: kontrol/scripts/rollout.sh prod "${{ needs.deploy-test.outputs.digest }}"

@@ -90,8 +90,7 @@ def export(
     try:
         store = get_store(manifest, linker)
         try:
-            view = store.view(dataset, external=False)
-            export_dataset(dataset, run_version, view, validate=validate)
+            export_dataset(dataset, run_version, store, validate=validate)
         finally:
             store.close()
     except Exception:
@@ -149,8 +148,7 @@ def run(
     try:
         store = get_store(manifest, linker)
         try:
-            view = store.view(dataset, external=False)
-            export_dataset(dataset, run_version, view)
+            export_dataset(dataset, run_version, store)
         finally:
             store.close()
     except Exception:

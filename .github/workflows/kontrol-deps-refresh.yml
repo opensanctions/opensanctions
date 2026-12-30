@@ -1,0 +1,81 @@
+name: kontrol dependency refresh
+
+# Weekly bundled update of all non-breaking JS dependencies in kontrol/:
+# bumps package.json ranges up to the latest minor, refreshes the lockfile
+# (including transitive deps, which Dependabot security updates often can't
+# fix), and opens a single rolling PR.
+#
+# A PR opened with the default GITHUB_TOKEN does not trigger CI, so this job
+# dispatches build-kontrol.yml on the PR's branch. That run is the PR's checks,
+# and when they pass it rolls the branch out to kontrol.test.opensanctions.org.
+
+on:
+  workflow_dispatch: {}
+  schedule:
+    # After build-kontrol's daily rebuild, which would put test back on main.
+    - cron: "0 7 * * 1"
+
+permissions:
+  contents: write
+  pull-requests: write
+  # To dispatch build-kontrol.yml.
+  actions: write
+
+env:
+  BRANCH: chore/kontrol-deps-refresh
+
+jobs:
+  refresh:
+    runs-on: ubuntu-latest
+    env:
+      # These versions run on test before anyone has read the diff, so only
+      # take what has been public for three days. npm fails when package.json
+      # already asks for something newer than that; the run then names the
+      # package and a later run picks it up.
+      NPM_CONFIG_MIN_RELEASE_AGE: 3
+    defaults:
+      run:
+        working-directory: kontrol
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      # Matches the node:26-slim runtime image.
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: "26"
+      - name: Bump package.json ranges to latest minor
+        run: npx --yes npm-check-updates --upgrade --target minor --cooldown 3
+      # This job can write to the repository, so it only resolves versions and
+      # runs no package's install script. Packages first execute in
+      # build-kontrol's check job, which can only read.
+      - name: Update all dependencies within ranges
+        run: npm update --ignore-scripts
+      - name: Apply remaining non-breaking security fixes
+        run: npm audit fix --audit-level=critical --ignore-scripts
+      - name: Create pull request
+        id: pr
+        uses: peter-evans/create-pull-request@197560e40247a4a511e4a792e6dbcfbcabd37b03 # v8.1.4
+        with:
+          branch: ${{ env.BRANCH }}
+          delete-branch: true
+          add-paths: |
+            kontrol/package.json
+            kontrol/package-lock.json
+          commit-message: "[kontrol] Weekly refresh of non-breaking dependencies"
+          title: "[kontrol] Weekly refresh of non-breaking dependencies"
+          body: |
+            Automated bundle of all non-breaking dependency updates in `kontrol/`:
+            minor and patch bumps of `package.json` ranges, a full lockfile
+            refresh within those ranges (covers transitive security fixes that
+            Dependabot cannot resolve), and `npm audit fix`. Only versions
+            published at least 3 days ago are taken.
+
+            The checks on this PR come from a `Build kontrol` run dispatched on
+            its branch. When they pass, that run rolls the branch out to
+            https://kontrol.test.opensanctions.org, where it stays until the
+            next push to `main` or the next daily rebuild. To put it back on
+            test, run `Build kontrol` on `${{ env.BRANCH }}` from the Actions tab.
+      - name: Check the branch and roll it out to test
+        if: steps.pr.outputs.pull-request-operation == 'created' || steps.pr.outputs.pull-request-operation == 'updated'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh workflow run build-kontrol.yml --ref "$BRANCH"

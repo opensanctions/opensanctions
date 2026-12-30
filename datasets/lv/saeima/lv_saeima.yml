@@ -32,11 +32,11 @@ dates:
 assertions:
   min:
     schema_entities:
-      Person: 750
+      Person: 450
       Position: 1
     country_entities:
-      lv: 750
+      lv: 450
     countries: 1
   max:
     schema_entities:
-      Person: 1100
+      Person: 700

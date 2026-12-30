@@ -182,7 +182,7 @@ def describe(match: Match) -> str:
 # Columns that carry the transcriber's context rather than printed text, so
 # they are never looked up in an act's text.
 CONTEXT_COLUMNS = frozenset(
-    OP_COLUMNS + ("programKey", "measure", "schema", "annex", "recordId")
+    OP_COLUMNS + ("programKey", "measure", "schema", "annex", "recordId", "status")
 )
 # EUR-Lex consolidation change markers: "▼B", "▼M12", "►C3", "◄".
 MARKER_RE = re.compile(r"[▼►][A-Z]\d*(?: —+)?|◄")

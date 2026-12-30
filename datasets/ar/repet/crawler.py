@@ -1,13 +1,13 @@
 import json
 import re
 from typing import Any
-from rigour.mime.types import JSON
+
 from normality import normalize
+from rigour.mime.types import JSON
 
 from zavod import Context, Entity
 from zavod import helpers as h
 from zavod.shed.un_sc import apply_un_name_list
-
 
 URL = "https://repet.jus.gob.ar/xml/%s.json"
 NAME_QUALITY = {
@@ -159,7 +159,7 @@ def crawl_common(
     if match:
         # Overwiting the ref_num and extracting more structured data
         ref_num = ""
-        resolution_number, country_, internal_id = match.groups()
+        resolution_number, _country, internal_id = match.groups()
     if modified_at != []:
         h.apply_date(entity, "modifiedAt", max(modified_at))
 

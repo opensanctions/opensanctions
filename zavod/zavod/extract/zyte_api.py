@@ -1,18 +1,19 @@
 import json
 from base64 import b64decode, b64encode
+from collections.abc import Sequence
 from dataclasses import dataclass
 from email.message import Message
 from enum import Enum
 from pathlib import Path
+from time import sleep
 from typing import Any, cast
 
-from lxml import html, etree
+from lxml import etree, html
 from normality import predict_encoding
 from requests import Session
 from requests.adapters import HTTPAdapter
 from urllib3 import Retry
 
-from time import sleep
 from zavod import settings
 from zavod.archive import dataset_data_path
 from zavod.context import Context
@@ -462,7 +463,7 @@ def fetch_html(
     context: Context,
     url: str,
     unblock_validator: str,
-    actions: list[dict[str, Any]] = [],
+    actions: Sequence[dict[str, Any]] = (),
     html_source: str = "browserHtml",
     javascript: bool | None = None,
     geolocation: str | None = None,
@@ -495,7 +496,7 @@ def fetch_html(
             scrape_type=ZyteScrapeType(html_source),
             url=url,
             geolocation=geolocation,
-            actions=actions,
+            actions=list(actions),
             javascript=javascript,
             request_cookies=request_cookies,
         ),

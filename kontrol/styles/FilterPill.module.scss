@@ -1,0 +1,33 @@
+@import "./variables.scss";
+
+.pill {
+  display: inline-flex;
+  align-items: center;
+  gap: $sp-4;
+  height: px-to-rem($control-sm);
+  padding-left: $sp-8;
+  border: $border-width solid $border-strong;
+  border-radius: $radius-pill;
+  background: $bg-selected;
+  @include secondary-text;
+}
+
+.value {
+  font-weight: $weight-strong;
+  color: $fg;
+}
+
+.remove {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: px-to-rem($badge-height);
+  height: px-to-rem($badge-height);
+  border-radius: $radius-pill;
+  color: $fg-muted;
+
+  &:hover {
+    background: $bg-inset;
+    color: $fg;
+  }
+}

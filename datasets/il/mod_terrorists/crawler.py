@@ -4,6 +4,9 @@ import orjson
 from lxml import html
 from lxml.etree import _Element as Element
 from rigour.mime.types import JSON
+
+from zavod import Context
+from zavod import helpers as h
 from zavod.entity import Entity
 from zavod.shed.il_mod import (
     SPLITS,
@@ -17,9 +20,6 @@ from zavod.shed.il_mod import (
     pop_blocks,
     source_url,
 )
-
-from zavod import Context
-from zavod import helpers as h
 
 
 def fetch_designated(context: Context, content_type: str) -> list[LanguageVariants]:
@@ -63,15 +63,25 @@ def parse_comments(value: str | None) -> tuple[dict[str, list[str]], list[str]]:
     paragraphs = h.xpath_elements(root, "./p")
     if len(paragraphs) == 0:
         notes.append(h.element_text(root))
+    empty_key: str | None = None
     for para in paragraphs:
         labels = h.xpath_elements(para, "./strong")
         text = h.element_text(para)
+        if len(text) == 0:
+            continue
         if len(labels) == 0 or not text.startswith(h.element_text(labels[0])):
-            notes.append(text)
+            # A label can stand alone, with its value in the next paragraph
+            if empty_key is not None:
+                comments[empty_key] = [text]
+                empty_key = None
+            else:
+                notes.append(text)
             continue
         label = h.element_text(labels[0])
         key = label.rstrip(":").strip()
-        comments.setdefault(key, []).append(text[len(label) :].strip())
+        comment = text[len(label) :].strip()
+        comments.setdefault(key, []).append(comment)
+        empty_key = key if len(comment) == 0 else None
     return comments, notes
 
 
@@ -178,6 +188,7 @@ def crawl_organization(
     entity.add("sourceUrl", source_url(item))
 
     comments, notes = parse_comments(props.pop("comments"))
+    entity.add("notes", notes)
     entity.add("legalForm", props.pop("corporationType"))
     entity.add("registrationNumber", props.pop("corporationID"))
     entity.add("jurisdiction", props.pop("formationLocation"))
@@ -189,8 +200,32 @@ def crawl_organization(
         comments.pop("Date of incorporation", None),
     )
     entity.add("phone", props.pop("phoneNumbers"))
+    entity.add("phone", comments.pop("Phone number", None))
     entity.add("email", props.pop("emailAddresses"))
     entity.add("website", props.pop("websites"))
+    for label in ("Website", "Websites"):
+        entity.add("website", comments.pop(label, None))
+    # A mix of handles, display names and account IDs, so there's no URL to emit
+    for label in (
+        "Facebook",
+        "Instagram",
+        "X Network",
+        "X network",
+        "YouTube",
+        "Telegram",
+        "TikTok",
+        "WhatsApp Channel",
+        "WhatsApp Group",
+        "Pinterest",
+        "LinkedIn",
+        # App store links, some broken up by stray spaces in the source
+        "Google Play app",
+        "Apple Store app",
+        # Names of crypto tokens issued by the organization, not wallet addresses
+        "Issuer of the cryptocurrency",
+    ):
+        for account in comments.pop(label, []):
+            entity.add("notes", f"{label}: {account}")
     for block in pop_blocks(props, "addresses", "addressBlock"):
         apply_address(context, entity, block)
 

@@ -1,9 +1,11 @@
 import csv
 from typing import Any
-from normality.cleaning import collapse_spaces
-from followthemoney.types import registry
 
-from zavod import Context, helpers as h
+from followthemoney.types import registry
+from normality.cleaning import collapse_spaces
+
+from zavod import Context
+from zavod import helpers as h
 from zavod.entity import Entity
 from zavod.shed.internal_data import fetch_internal_data
 
@@ -96,8 +98,8 @@ def emit_rel(
     person.add("name", name)
 
     if citizenship != "NULL":
-        for citizenship in h.multi_split(citizenship, [","]):
-            person.add("citizenship", citizenship)
+        for country in h.multi_split(citizenship, [","]):
+            person.add("citizenship", country)
 
     if not person.has_statements:
         return

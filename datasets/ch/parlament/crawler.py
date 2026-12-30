@@ -1,12 +1,11 @@
 from itertools import count
 
 import orjson
-from zavod.stateful.positions import categorise
-from zavod.extract import zyte_api
-
 
 from zavod import Context
 from zavod import helpers as h
+from zavod.extract import zyte_api
+from zavod.stateful.positions import categorise
 
 IGNORE_FIELDS = {
     "id",
@@ -148,7 +147,7 @@ def crawl(context: Context) -> None:
             # We've reached the end of the list
             return
         if result.status_code != 200:
-            context.log.exception(
+            context.log.error(
                 f"Failed to fetch index page {page} of councillors", result=result
             )
             return

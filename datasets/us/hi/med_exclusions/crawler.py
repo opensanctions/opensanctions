@@ -1,9 +1,10 @@
 import re
+
+from normality import squash_spaces
 from rigour.mime.types import PDF
 
-from zavod import Context, helpers as h
-from normality import squash_spaces
-
+from zavod import Context
+from zavod import helpers as h
 from zavod.extract import zyte_api
 
 # Exclusions cannot predate the 1977 Medicare-Medicaid Anti-Fraud and Abuse
@@ -25,7 +26,7 @@ def crawl_item(row: dict[str, str | None], context: Context) -> None:
             if result is not None:
                 raw_last_name, dba = result.values[0], result.values[1]
             else:
-                context.log.warning("No lookups found for", raw_last_name)
+                context.log.warning(f"No lookups found for: {raw_last_name}")
 
         entity.id = context.make_id(
             raw_last_name, raw_middle_initial, raw_first_name, row.get("exclusion_date")

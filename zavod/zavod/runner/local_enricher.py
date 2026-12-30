@@ -1,23 +1,22 @@
 import logging
+from collections.abc import Generator, Iterator, Sequence
 from contextlib import closing
-from collections.abc import Generator, Iterator
-from followthemoney import registry, model
-from followthemoney.helpers import check_person_cutoff
 
-from nomenklatura.enrich.common import EnricherConfig
-from nomenklatura.enrich.common import EnrichmentException
-from nomenklatura.enrich.common import BaseEnricher
-from nomenklatura.matching import get_algorithm, EntityResolveRegression
-from nomenklatura.blocker.index import BlockingMatches, Index, batched
-from nomenklatura.resolver import Identifier, LiveLinker
+from followthemoney import model, registry
+from followthemoney.helpers import check_person_cutoff
 from nomenklatura import Judgement
+from nomenklatura.blocker.index import BlockingMatches, Index, batched
 from nomenklatura.cache import Cache
+from nomenklatura.enrich.common import BaseEnricher, EnricherConfig, EnrichmentException
+from nomenklatura.matching import EntityResolveRegression, get_algorithm
+from nomenklatura.resolver import Identifier, LiveLinker
 
 from zavod.archive import dataset_state_path
 from zavod.context import Context
-from zavod.integration.dedupe import get_dataset_linker
 from zavod.entity import Entity
-from zavod.meta import Dataset, get_multi_dataset, get_catalog
+from zavod.integration.dedupe import get_dataset_linker
+from zavod.meta import Dataset, get_catalog, get_multi_dataset
+from zavod.reset import reset_caches
 from zavod.runner.util import (
     check_publishability,
     emit_external_reference_stub,
@@ -26,8 +25,7 @@ from zavod.runner.util import (
     should_promote,
 )
 from zavod.runtime.manifest import Manifest
-from zavod.store import get_store, View
-from zavod.reset import reset_caches
+from zavod.store import View, get_store
 
 log = logging.getLogger(__name__)
 
@@ -179,7 +177,7 @@ class LocalEnricher(BaseEnricher[Dataset]):
             yield proxy
 
     def _traverse_nested(
-        self, entity: Entity, path: list[str] = []
+        self, entity: Entity, path: Sequence[str] = ()
     ) -> Generator[Entity, None, None]:
         """Expand starting from a match, recursing to related non-edge entities"""
         assert entity.id is not None

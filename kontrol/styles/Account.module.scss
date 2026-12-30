@@ -1,0 +1,19 @@
+@import "./variables.scss";
+
+.column {
+  max-width: px-to-rem($column-account);
+  display: flex;
+  flex-direction: column;
+  gap: $sp-16;
+  padding: $sp-16;
+}
+
+// A command to copy: the code font on the sunken ground, scrolling rather than wrapping.
+.example {
+  @include code-font;
+  margin: 0;
+  padding: $sp-8 $sp-12;
+  background: $bg-inset;
+  border-radius: $radius-sm;
+  overflow-x: auto;
+}

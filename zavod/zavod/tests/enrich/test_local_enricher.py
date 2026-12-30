@@ -3,16 +3,16 @@ from copy import deepcopy
 import pytest
 from followthemoney.dataset import Version
 from nomenklatura.blocker.index import BlockingMatches
+from nomenklatura.db import make_session
 from nomenklatura.judgement import Judgement
 from nomenklatura.resolver import Identifier
 from structlog.testing import capture_logs
 
 from zavod import settings
-from zavod.entity import Entity
 from zavod.archive import clear_data_path
 from zavod.context import Context
-from nomenklatura.db import make_session
 from zavod.crawl import crawl_dataset
+from zavod.entity import Entity
 from zavod.exc import RunFailedException
 from zavod.integration.dedupe import get_resolver
 from zavod.meta import Dataset
@@ -109,8 +109,9 @@ def test_enrich_process(testdataset1: Dataset, testdataset_enrich_subject: Datas
 
         view = store.view(enricher_ds)
         match = view.get_entity(canon_id.id)
-        "Umbrella Corp." in match.get("name")
-        "Umbrella Corporation" not in match.get("name")
+        # The view covers only the enricher dataset, so the subject's own name,
+        # "Umbrella Corp.", is not part of the entity.
+        assert match.get("name") == ["Umbrella Corporation"]
         assert match.schema.name == "Company"
         _, ownership = list(view.get_inverted(canon_id.id))[0]
         owner = view.get_entity(ownership.get("owner")[0])

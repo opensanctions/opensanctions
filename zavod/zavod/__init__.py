@@ -1,15 +1,15 @@
 import logging
 
 from zavod import settings
-from zavod.meta import Dataset
-from zavod.entity import Entity
 from zavod.context import Context
+from zavod.entity import Entity
+from zavod.meta import Dataset
 
 __version__ = "0.7.5"
 __all__ = [
     "Context",
-    "Entity",
     "Dataset",
+    "Entity",
     "settings",
 ]
 

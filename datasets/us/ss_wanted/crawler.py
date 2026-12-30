@@ -1,13 +1,17 @@
+from collections.abc import Sequence
 from typing import Any, cast
 
 from normality import squash_spaces
 
-from zavod import Context, helpers as h
+from zavod import Context
+from zavod import helpers as h
 from zavod.extract.zyte_api import fetch_html
 from zavod.util import Element
 
 
-def get_element_text(doc: Element, xpath_value: str, to_remove: list[str] = []) -> str:
+def get_element_text(
+    doc: Element, xpath_value: str, to_remove: Sequence[str] = ()
+) -> str:
     """Extract text from from an xpath
 
     Args:
