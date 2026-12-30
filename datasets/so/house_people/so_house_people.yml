@@ -94,6 +94,11 @@ lookups:
         values:
           - Deputy Speaker of the House of the People of Somalia
           - Member of the House of the People of Somalia
+      # Secretariat staff listed alongside the members, not holders of a seat.
+      - match:
+          - Chief of ID Printing House of the People
+          - Director of Administration and Finance
+        value: null
   vacant_seat:
     options:
       # The former holder named on a vacated seat's card, or null if none is.
