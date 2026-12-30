@@ -221,6 +221,11 @@ lookups:
           - 22010219660804333X
         # Is not a valid USCC, and if we remap to registrationNumber, its occurence in Identification:number will throw an error.
         value: null
+  type.name:
+    options:
+      # Bank of East Land: typo in the source, 은행 is "bank"
+      - match: 동방은헹
+        value: 동방은행
   type.email:
     options:
       - match: "?@ryongnamsan.edu.kp"
