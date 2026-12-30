@@ -33,7 +33,7 @@
 # - The provincial snapshots include the metropolitan cities (since 2015); a province code
 #   is treated as a metropolitan city in a snapshot that lists a "Sindaco metropolitano"
 #   for it. A metropolitan city run by a commissioner at the end of a year has no such
-#   row, so its snapshot rows fall back to the provincia tier (Palermo, Catania and
+#   row, so its snapshot rows fall back to the province tier (Palermo, Catania and
 #   Messina in 2024).
 title: Italy Local and Regional Administrators
 prefix: it-locadm
@@ -184,95 +184,101 @@ lookups:
       - match: professione
         value: profession
 
-  # Keyed on "<tier>: <DESCRIZIONE_CARICA or INCARICO>", where the tier is regione,
-  # metro, provincia or comune. `name` is the English position name, with `{area}`
-  # replaced by the jurisdiction. `appointed` marks offices whose holders were not
+  # One lookup per tier of government, since the tiers share office names. Keyed on
+  # DESCRIZIONE_CARICA or INCARICO. `value` is the English position name, to which the
+  # crawler adds the jurisdiction. `appointed` marks offices whose holders were not
   # elected, so the election date of the council is not attached to them.
   # `citizenship` marks offices reserved to Italian citizens, whose holders get
-  # citizenship as well as country; EU citizens can hold the others. Options
-  # without a `name` are roles that are not positions in their own right; the holder
-  # also has a row for their seat.
-  position:
+  # citizenship as well as country; EU citizens can hold the others. A null `value`
+  # marks roles that are not positions in their own right; the holder also has a row
+  # for their seat.
+  region_positions:
     normalize: true
     lowercase: true
     options:
-      # Regions. Eligibility for the council, and so for the presidency and the
+      # Eligibility for the council, and so for the presidency and the
       # elective vice presidency, requires being an elector, i.e. an Italian citizen:
       # L. 154/1981 art. 1 (kept for regional councillors by D.Lgs. 267/2000), L.
       # 108/1968 art. 4, d.P.R. 223/1967 art. 1. Whether external (non-elective)
       # assessori and vice presidents must be electors depends on each region's
       # statute, so those offices get no citizenship.
-      - match: "regione: Presidente della regione"
-        name: "President of the Region of {area}"
+      - match: Presidente della regione
+        value: President of the Region
         topics: [gov.state, gov.executive]
         citizenship: true
       # The bare title also names external vice presidents (e.g. in Liguria and Abruzzo),
       # so no citizenship: elected ones get it from their council seat.
-      - match: "regione: Vicepresidente della regione"
-        name: "Vice President of the Region of {area}"
+      - match: Vicepresidente della regione
+        value: Vice President of the Region
         topics: [gov.state, gov.executive]
       - match:
-          - "regione: Vicepresidente della regione di origine elettiva"
-          - "regione: Vicepresidente Reggente della regione di origine elettiva"
-        name: "Vice President of the Region of {area}"
+          - Vicepresidente della regione di origine elettiva
+          - Vicepresidente Reggente della regione di origine elettiva
+        value: Vice President of the Region
         topics: [gov.state, gov.executive]
         citizenship: true
       - match:
-          - "regione: Vicepresidente della regione non di origine elettiva"
-          - "regione: Vicepresidente Reggente della regione non di origine elettiva"
-          - "regione: Vicepresidente Supplente della regione non di origine elettiva"
-        name: "Vice President of the Region of {area}"
+          - Vicepresidente della regione non di origine elettiva
+          - Vicepresidente Reggente della regione non di origine elettiva
+          - Vicepresidente Supplente della regione non di origine elettiva
+        value: Vice President of the Region
         topics: [gov.state, gov.executive]
         appointed: true
       - match:
-          - "regione: Assessore"
-          - "regione: Assessore effettivo"
-        name: "Regional Assessor of {area}"
+          - Assessore
+          - Assessore effettivo
+        value: Regional Assessor
         topics: [gov.state, gov.executive]
-      - match: "regione: Assessore non di origine elettiva"
-        name: "Regional Assessor of {area}"
+      - match: Assessore non di origine elettiva
+        value: Regional Assessor
         topics: [gov.state, gov.executive]
         appointed: true
       - match:
-          - "regione: Consigliere"
-          - "regione: Consigliere candidato presidente"
-          - "regione: Consigliere - Candidato Presidente"
-          - "regione: Consigliere supplente"
-        name: "Member of the Regional Council of {area}"
+          - Consigliere
+          - Consigliere candidato presidente
+          - Consigliere - Candidato Presidente
+          - Consigliere supplente
+        value: Member of the Regional Council
         topics: [gov.state, gov.legislative]
         citizenship: true
-      - match: "regione: Presidente del consiglio"
-        name: "President of the Regional Council of {area}"
+      - match: Presidente del consiglio
+        value: President of the Regional Council
         topics: [gov.state, gov.legislative]
         citizenship: true
-      - match: "regione: Vicepresidente del consiglio"
-        name: "Vice President of the Regional Council of {area}"
+      - match: Vicepresidente del consiglio
+        value: Vice President of the Regional Council
         topics: [gov.state, gov.legislative]
         citizenship: true
       - match:
-          - "regione: Segretario del consiglio"
-          - "regione: Questore"
+          - Segretario del consiglio
+          - Questore
         value: null
 
-      # Metropolitan cities
-      - match: "metro: Sindaco metropolitano"
-        name: "Metropolitan Mayor of {area}"
+  metro_positions:
+    normalize: true
+    lowercase: true
+    options:
+      - match: Sindaco metropolitano
+        value: Metropolitan Mayor
         topics: [gov.muni, gov.executive]
         # Ex officio mayor of the capoluogo (L. 56/2014 art. 1(19)); mayors must be
         # Italian (D.Lgs. 197/1996 art. 1(5)).
         citizenship: true
-      - match: "metro: Vicesindaco metropolitano"
-        name: "Deputy Metropolitan Mayor of {area}"
+      - match: Vicesindaco metropolitano
+        value: Deputy Metropolitan Mayor
         topics: [gov.muni, gov.executive]
       - match:
-          - "metro: Consigliere"
-          - "metro: Consigliere supplente"
-        name: "Member of the Metropolitan Council of {area}"
+          - Consigliere
+          - Consigliere supplente
+        value: Member of the Metropolitan Council
         topics: [gov.muni, gov.legislative]
 
-      # Provinces
-      - match: "provincia: Presidente della provincia"
-        name: "President of the Province of {area}"
+  province_positions:
+    normalize: true
+    lowercase: true
+    options:
+      - match: Presidente della provincia
+        value: President of the Province
         topics: [gov.muni, gov.executive]
         # Must be a mayor of the province (L. 56/2014 art. 1(58)-(60)); mayors must be
         # Italian (D.Lgs. 197/1996 art. 1(5)). The presidents of the autonomous
@@ -281,137 +287,140 @@ lookups:
         # all provincial councillors, so they get no citizenship.
         citizenship: true
       - match:
-          - "provincia: Vicepresidente della provincia"
-          - "provincia: Vicepresidente della provincia di origine elettiva"
-          - "provincia: Vicepresidente della provincia reggente"
-          - "provincia: Vicepresidente della provincia supplente"
-          - "provincia: Vicepresidente Supplente della provincia di origine elettiva"
-        name: "Vice President of the Province of {area}"
+          - Vicepresidente della provincia
+          - Vicepresidente della provincia di origine elettiva
+          - Vicepresidente della provincia reggente
+          - Vicepresidente della provincia supplente
+          - Vicepresidente Supplente della provincia di origine elettiva
+        value: Vice President of the Province
         topics: [gov.muni, gov.executive]
       - match:
-          - "provincia: Vicepresidente della provincia non di origine elettiva"
-          - "provincia: Vicepresidente Reggente della provincia non di origine elettiva"
-        name: "Vice President of the Province of {area}"
-        topics: [gov.muni, gov.executive]
-        appointed: true
-      - match:
-          - "provincia: Assessore"
-          - "provincia: Assessore anziano"
-          - "provincia: Assessore effettivo"
-        name: "Provincial Assessor of {area}"
-        topics: [gov.muni, gov.executive]
-      - match: "provincia: Assessore non di origine elettiva"
-        name: "Provincial Assessor of {area}"
+          - Vicepresidente della provincia non di origine elettiva
+          - Vicepresidente Reggente della provincia non di origine elettiva
+        value: Vice President of the Province
         topics: [gov.muni, gov.executive]
         appointed: true
       - match:
-          - "provincia: Consigliere"
-          - "provincia: Consigliere candidato presidente"
-          - "provincia: Consigliere - Candidato Presidente"
-          - "provincia: Consigliere supplente"
-        name: "Member of the Provincial Council of {area}"
-        topics: [gov.muni, gov.legislative]
-      - match: "provincia: Presidente del consiglio"
-        name: "President of the Provincial Council of {area}"
-        topics: [gov.muni, gov.legislative]
-      - match: "provincia: Vicepresidente del consiglio"
-        name: "Vice President of the Provincial Council of {area}"
-        topics: [gov.muni, gov.legislative]
-      - match: "provincia: Commissario Straordinario"
-        name: "Extraordinary Commissioner of the Province of {area}"
+          - Assessore
+          - Assessore anziano
+          - Assessore effettivo
+        value: Provincial Assessor
+        topics: [gov.muni, gov.executive]
+      - match: Assessore non di origine elettiva
+        value: Provincial Assessor
         topics: [gov.muni, gov.executive]
         appointed: true
-      - match: "provincia: Sub commissario Straordinario"
-        name: "Deputy Extraordinary Commissioner of the Province of {area}"
+      - match:
+          - Consigliere
+          - Consigliere candidato presidente
+          - Consigliere - Candidato Presidente
+          - Consigliere supplente
+        value: Member of the Provincial Council
+        topics: [gov.muni, gov.legislative]
+      - match: Presidente del consiglio
+        value: President of the Provincial Council
+        topics: [gov.muni, gov.legislative]
+      - match: Vicepresidente del consiglio
+        value: Vice President of the Provincial Council
+        topics: [gov.muni, gov.legislative]
+      - match: Commissario Straordinario
+        value: Extraordinary Commissioner of the Province
         topics: [gov.muni, gov.executive]
         appointed: true
-      - match: "provincia: Questore"
+      - match: Sub commissario Straordinario
+        value: Deputy Extraordinary Commissioner of the Province
+        topics: [gov.muni, gov.executive]
+        appointed: true
+      - match: Questore
         value: null
 
-      # Municipalities
-      - match: "comune: Sindaco"
-        name: "Mayor of {area}"
+  municipality_positions:
+    normalize: true
+    lowercase: true
+    options:
+      - match: Sindaco
+        value: Mayor
         topics: [gov.muni, gov.executive]
         # Reserved to Italian citizens: D.Lgs. 267/2000 art. 55 + D.Lgs. 197/1996
         # art. 1(5) (EU citizens eligible only as councillor).
         citizenship: true
       - match:
-          - "comune: Vicesindaco"
-          - "comune: Vicesindaco elettivo"
-          - "comune: Vicesindaco elettivo in Valle d'Aosta"
-          - "comune: Vicesindaco reggente"
-          - "comune: Vicesindaco supplente"
+          - Vicesindaco
+          - Vicesindaco elettivo
+          - Vicesindaco elettivo in Valle d'Aosta
+          - Vicesindaco reggente
+          - Vicesindaco supplente
           # A councillor to whom the mayor has delegated the deputy mayor's functions,
           # in municipalities without an executive.
-          - "comune: Delega funzioni da parte del Sindaco - Vicesindaco"
-          - "comune: Delega funzioni da parte del Sindaco - Vicesindaco Reggente"
-          - "comune: Delega funzioni da parte del Sindaco - Vicesindaco Supplente"
-        name: "Deputy Mayor of {area}"
+          - Delega funzioni da parte del Sindaco - Vicesindaco
+          - Delega funzioni da parte del Sindaco - Vicesindaco Reggente
+          - Delega funzioni da parte del Sindaco - Vicesindaco Supplente
+        value: Deputy Mayor
         topics: [gov.muni, gov.executive]
         # EU citizens excluded "dalla carica di vice sindaco": D.Lgs. 197/1996
         # art. 1(5).
         citizenship: true
       - match:
-          - "comune: Vicesindaco non di origine elettiva"
-          - "comune: Vicesindaco Reggente non di origine elettiva"
-          - "comune: Vicesindaco Supplente non di origine elettiva"
-        name: "Deputy Mayor of {area}"
+          - Vicesindaco non di origine elettiva
+          - Vicesindaco Reggente non di origine elettiva
+          - Vicesindaco Supplente non di origine elettiva
+        value: Deputy Mayor
         topics: [gov.muni, gov.executive]
         appointed: true
         # EU citizens excluded "dalla carica di vice sindaco": D.Lgs. 197/1996
         # art. 1(5).
         citizenship: true
       - match:
-          - "comune: Assessore"
-          - "comune: Assessore anziano"
-          - "comune: Assessore effettivo"
-          - "comune: Assessore supplente"
-        name: "Municipal Assessor of {area}"
+          - Assessore
+          - Assessore anziano
+          - Assessore effettivo
+          - Assessore supplente
+        value: Municipal Assessor
         topics: [gov.muni, gov.executive]
-      - match: "comune: Assessore non di origine elettiva"
-        name: "Municipal Assessor of {area}"
+      - match: Assessore non di origine elettiva
+        value: Municipal Assessor
         topics: [gov.muni, gov.executive]
         appointed: true
       - match:
-          - "comune: Consigliere"
-          - "comune: Consigliere candidato sindaco"
-          - "comune: Consigliere - Candidato Sindaco"
-          - "comune: Consigliere supplente"
+          - Consigliere
+          - Consigliere candidato sindaco
+          - Consigliere - Candidato Sindaco
+          - Consigliere supplente
           # EU citizens elected to a municipal council
-          - "comune: Consigliere straniero"
-        name: "Member of the Municipal Council of {area}"
+          - Consigliere straniero
+        value: Member of the Municipal Council
         topics: [gov.muni, gov.legislative]
-      - match: "comune: Presidente del consiglio"
-        name: "President of the Municipal Council of {area}"
+      - match: Presidente del consiglio
+        value: President of the Municipal Council
         topics: [gov.muni, gov.legislative]
-      - match: "comune: Vicepresidente del consiglio"
-        name: "Vice President of the Municipal Council of {area}"
+      - match: Vicepresidente del consiglio
+        value: Vice President of the Municipal Council
         topics: [gov.muni, gov.legislative]
       # Commissioners appointed by the prefect, the government or the region to run a
       # municipality whose council has been suspended or dissolved.
       - match:
-          - "comune: Commissario Straordinario"
-          - "comune: Commissario Prefettizio"
-          - "comune: Commissario Prefettizio art.19"
-          - "comune: Commissario Regionale"
-        name: "Extraordinary Commissioner of {area}"
+          - Commissario Straordinario
+          - Commissario Prefettizio
+          - Commissario Prefettizio art.19
+          - Commissario Regionale
+        value: Extraordinary Commissioner
         topics: [gov.muni, gov.executive]
         appointed: true
       - match:
-          - "comune: Sub commissario Straordinario"
-          - "comune: Sub commissario Prefettizio"
-        name: "Deputy Extraordinary Commissioner of {area}"
+          - Sub commissario Straordinario
+          - Sub commissario Prefettizio
+        value: Deputy Extraordinary Commissioner
         topics: [gov.muni, gov.executive]
         appointed: true
       # Member of the three-person commission that runs a municipality dissolved for
       # mafia infiltration.
-      - match: "comune: Commissione Straordinaria"
-        name: "Member of the Extraordinary Commission of {area}"
+      - match: Commissione Straordinaria
+        value: Member of the Extraordinary Commission
         topics: [gov.muni, gov.executive]
         appointed: true
       - match:
-          - "comune: Delega funzioni da parte del Sindaco"
-          - "comune: Segretario del consiglio"
+          - Delega funzioni da parte del Sindaco
+          - Segretario del consiglio
         value: null
 
   # Placeholders the registry uses when no list was reported.

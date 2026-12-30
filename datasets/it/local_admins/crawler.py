@@ -3,6 +3,7 @@ import io
 import re
 from collections.abc import Iterator
 from dataclasses import dataclass, field
+from enum import Enum, auto
 from pathlib import Path
 
 from datapatch import Result
@@ -18,14 +19,28 @@ from zavod.stateful.positions import (
     get_after_office,
 )
 
+
+class Tier(Enum):
+    """A tier of government. The source gives it only by which file a row is in."""
+
+    REGION = auto()
+    METRO = auto()
+    PROVINCE = auto()
+    MUNICIPALITY = auto()
+
+
 # Current office-holders, one file per tier of government.
 CURRENT_FILES = {
-    "ammreg.csv": "regione",
-    "ammmetropolitani.csv": "metro",
-    "ammprov.csv": "provincia",
-    "ammcom.csv": "comune",
+    "ammreg.csv": Tier.REGION,
+    "ammmetropolitani.csv": Tier.METRO,
+    "ammprov.csv": Tier.PROVINCE,
+    "ammcom.csv": Tier.MUNICIPALITY,
 }
-SNAPSHOT_TIERS = {"regioni": "regione", "province": "provincia", "comuni": "comune"}
+SNAPSHOT_TIERS = {
+    "regioni": Tier.REGION,
+    "province": Tier.PROVINCE,
+    "comuni": Tier.MUNICIPALITY,
+}
 # The ministry publishes year-end snapshots back to 1986.
 # A shorter range means the listing has changed shape.
 FIRST_SNAPSHOT_YEAR = 1986
@@ -72,7 +87,7 @@ class State:
     positions: dict[tuple[str, str], tuple[Entity, PositionCategorisation]] = field(
         default_factory=dict
     )
-    offices: dict[str, Result | None] = field(default_factory=dict)
+    offices: dict[tuple[Tier, str], Result | None] = field(default_factory=dict)
     # The reference date (ISO) of each source, newest first.
     source_dates: list[str] = field(default_factory=list)
     # Every mandate the sources list, by (person, position, start date).
@@ -83,7 +98,7 @@ class State:
     held_now: dict[tuple[str | None, ...], str | None] = field(default_factory=dict)
     # Jurisdiction labels, by (tier, codes) and by (tier, region code, name): the
     # label from the newest source listing the jurisdiction.
-    areas: dict[tuple[str, ...], str] = field(default_factory=dict)
+    areas: dict[tuple[Tier | str, ...], str] = field(default_factory=dict)
     # Each person's gender, or None where their rows disagree (data-entry flips).
     genders: dict[str, str | None] = field(default_factory=dict)
 
@@ -114,18 +129,27 @@ def read_rows(context: Context, path: Path, titles: int) -> Iterator[dict[str, s
 
 
 def get_position(
-    context: Context, state: State, tier: str, area: str, office: str
+    context: Context, state: State, tier: Tier, area: str, office: str
 ) -> tuple[Entity, PositionCategorisation, bool, bool] | None:
     """The PEP position for an office in a jurisdiction, whether its holders are
     appointed rather than elected, and whether the office is reserved to Italian
     citizens. None for roles that are not PEP positions."""
-    key = f"{tier}: {office}"
+    key = (tier, office)
     if key not in state.offices:
-        state.offices[key] = context.lookup("position", key, warn_unmatched=True)
+        match tier:
+            case Tier.REGION:
+                lookup = "region_positions"
+            case Tier.METRO:
+                lookup = "metro_positions"
+            case Tier.PROVINCE:
+                lookup = "province_positions"
+            case Tier.MUNICIPALITY:
+                lookup = "municipality_positions"
+        state.offices[key] = context.lookup(lookup, office, warn_unmatched=True)
     res = state.offices[key]
-    if res is None or res.name is None:
+    if res is None or res.value is None:
         return None
-    name = res.name.format(area=area)
+    name = f"{res.value} of {area}"
     cached = state.positions.get((name, area))
     if cached is None:
         position = h.make_position(
@@ -146,16 +170,16 @@ def get_position(
 def crawl_row(
     context: Context,
     state: State,
-    tier: str,
+    tier: Tier,
     row: dict[str, str],
     source: int,
 ) -> None:
     """Record what one row of the given source says about its mandates."""
     codes = [row.pop("region_code")]
-    if tier == "regione":
+    if tier == Tier.REGION:
         name = row.pop("region")
         label = name.title()
-    elif tier in ("provincia", "metro"):
+    elif tier in (Tier.PROVINCE, Tier.METRO):
         codes.append(row.pop("province_code"))
         name = row.pop("province")
         label = name.title()
@@ -169,8 +193,8 @@ def crawl_row(
     # as ended. A renamed municipality (Popoli, now Popoli Terme) keeps its codes; one
     # moved to another province (Sardinia's reorganisations) gets new codes but keeps
     # its name. Sources are read newest first, so either match finds the newest label.
-    by_code = (tier, *codes)
-    by_name = (tier, codes[0], name.upper())
+    by_code: tuple[Tier | str, ...] = (tier, *codes)
+    by_name: tuple[Tier | str, ...] = (tier, codes[0], name.upper())
     area = state.areas.get(by_code) or state.areas.get(by_name) or label
     state.areas.setdefault(by_code, area)
     state.areas.setdefault(by_name, area)
@@ -393,7 +417,7 @@ def emit_mandate(context: Context, state: State, mandate: Mandate) -> None:
         person.add("political", party if res is None else res.value)
     person.add("country", "it")
     # Citizenship only for the offices reserved to Italian citizens (`citizenship` in
-    # the `position` lookup): EU citizens can sit on municipal councils and executives.
+    # the position lookups): EU citizens can sit on municipal councils and executives.
     if mandate.citizenship:
         person.add("citizenship", "it")
 
@@ -414,7 +438,7 @@ def emit_mandate(context: Context, state: State, mandate: Mandate) -> None:
     context.emit(person)
 
 
-def incumbent_files(context: Context) -> tuple[dict[str, Path], str]:
+def incumbent_files(context: Context) -> tuple[dict[Tier, Path], str]:
     """The current files, listing today's office-holders, by tier, and the latest date
     they were updated. The year-end snapshots are fetched by `snapshot_files`."""
     doc = context.fetch_html(context.data_url, absolute_links=True)
@@ -422,7 +446,7 @@ def incumbent_files(context: Context) -> tuple[dict[str, Path], str]:
         link.rsplit("/", 1)[-1]: link
         for link in h.xpath_strings(doc, ".//a[contains(@href, '/documenti/')]/@href")
     }
-    paths: dict[str, Path] = {}
+    paths: dict[Tier, Path] = {}
     updated: list[str] = []
     for file_name, tier in CURRENT_FILES.items():
         if file_name not in links:
@@ -473,7 +497,7 @@ def discover_snapshots(context: Context) -> dict[int, str]:
 
 def snapshot_files(
     context: Context, year: int, url: str
-) -> tuple[dict[str, Path], set[str]]:
+) -> tuple[dict[Tier, Path], set[str]]:
     """A snapshot's files, by tier, and the province codes it lists a metropolitan
     (deputy) mayor for."""
     doc = context.fetch_html(url, absolute_links=True)
@@ -504,7 +528,7 @@ def crawl(context: Context) -> None:
     state = State()
     current, updated = incumbent_files(context)
     state.source_dates.append(updated)
-    sources: list[tuple[dict[str, Path], set[str]]] = [(current, set())]
+    sources: list[tuple[dict[Tier, Path], set[str]]] = [(current, set())]
 
     # Newest first: a skipped year ends the loop.
     for year, url in sorted(discover_snapshots(context).items(), reverse=True):
@@ -523,8 +547,8 @@ def crawl(context: Context) -> None:
             # The current files start with a title and an update date.
             for row in read_rows(context, path, titles=2 if source == 0 else 0):
                 rows += 1
-                if tier == "provincia" and row["province_code"] in metro:
-                    row_tier = "metro"
+                if tier == Tier.PROVINCE and row["province_code"] in metro:
+                    row_tier = Tier.METRO
                 else:
                     row_tier = tier
                 crawl_row(context, state, row_tier, row, source)
