@@ -17,10 +17,10 @@
 #   crawler strips these prefixes, which the newer layout does not use.
 # - DATA_CESSAZIONE in a snapshot is filled in whenever the snapshot was extracted, which
 #   varies from months to years after its reference date, so the same mandate can carry
-#   an end date in one snapshot and none in another. The crawler reads every source
-#   first and emits each mandate once: with the latest end date any source gives,
-#   unless a source dated after that end still lists the mandate as open (a council
-#   reinstated after dissolution, REINTEGRAZIONE).
+#   an end date in one snapshot and none in another. The occupancy ID leaves out the
+#   end date, so that all rows of a mandate give the same occupancy. A mandate the
+#   current files still list is emitted from them alone, without the end date an older
+#   snapshot may give (a council reinstated after dissolution, REINTEGRAZIONE).
 # - Past office-holders come from the year-end snapshots within the PEP window. The
 #   current files are the complete roster, so a mandate a snapshot lists without an end
 #   date but the current files do not list is emitted as ended, without an end date
@@ -44,8 +44,7 @@ coverage:
 load_statements: true
 # Downloads about 600 MB of year-end snapshots on every run.
 ci_test: false
-# Peaks at about 2.8 GB RSS with DuckDB capped at 1 GB: every mandate is held in memory
-# until the last source is read.
+# Peaks at about 2.8 GB RSS with DuckDB capped at 1 GB.
 deploy:
   memory: "3000Mi"
   memory_limit: "4000Mi"
