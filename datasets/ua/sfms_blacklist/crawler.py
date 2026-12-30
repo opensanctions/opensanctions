@@ -160,7 +160,7 @@ def parse_entry(context: Context, entry: Element) -> None:
     for dob in entry.findall("./date-of-birth-list"):
         if dob.text is not None:
             # A date the type.date lookup drops must not turn an organisation
-            # into a Person.
+            # into a Person. e.g. M23 `<date-of-birth-list>`
             res = context.lookup("type.date", dob.text)
             if res is not None and len(res.values) == 0:
                 continue
