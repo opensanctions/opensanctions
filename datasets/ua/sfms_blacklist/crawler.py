@@ -68,10 +68,16 @@ def parse_entry(context: Context, entry: Element) -> None:
         if child.tag not in HANDLED_TAGS:
             context.log.warning("Unhandled field", tag=child.tag, text=child.text)
 
-    entity = context.make("LegalEntity")
-    if entry.findtext("./type-entry") == "2":
-        entity = context.make("Person")
     entry_id = entry.findtext("number-entry")
+    # The source only distinguishes people (2) from everything else (1).
+    # Organisations can also have values in the date and place of birth fields,
+    # so those fields don't imply a Person. In practice all the 1's look like
+    # Organisations so far.
+    entry_type = entry.findtext("./type-entry")
+    is_person = entry_type == "2"
+    if entry_type not in ("1", "2"):
+        context.log.warning("Unknown entry type", type=entry_type, entry_id=entry_id)
+    entity = context.make("Person" if is_person else "LegalEntity")
     entity.id = context.make_slug(entry_id)
 
     program = entry.findtext("./program-entry")
@@ -153,21 +159,19 @@ def parse_entry(context: Context, entry: Element) -> None:
             )
             entity.add("address", address)
 
+    # For organisations, this is the place the group was formed.
+    place_prop = "birthPlace" if is_person else "address"
     for pob in entry.findall("./place-of-birth-list"):
         for p in h.multi_split(pob.text, ";"):
-            entity.add_cast("Person", "birthPlace", collapse_spaces(p))
+            entity.add(place_prop, collapse_spaces(p))
 
+    # For organisations, this is the date the group was formed.
+    date_prop = "birthDate" if is_person else "incorporationDate"
     for dob in entry.findall("./date-of-birth-list"):
         if dob.text is not None:
-            # A date the type.date lookup drops must not turn an organisation
-            # into a Person. e.g. M23 `<date-of-birth-list>`
-            res = context.lookup("type.date", dob.text)
-            if res is not None and len(res.values) == 0:
-                continue
-            entity.add_schema("Person")
             dates = h.multi_split(dob.text, DATES_SPLITS)
             for dob_date in dates:
-                h.apply_date(entity, "birthDate", dob_date)
+                h.apply_date(entity, date_prop, dob_date)
 
     for nat in entry.findall("./nationality-list"):
         for country in h.multi_split(nat.text, [";", ","]):
