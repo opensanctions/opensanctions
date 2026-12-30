@@ -41,9 +41,6 @@ SNAPSHOT_TIERS = {
     "province": Tier.PROVINCE,
     "comuni": Tier.MUNICIPALITY,
 }
-# The ministry publishes year-end snapshots back to 1986.
-# A shorter range means the listing has changed shape.
-FIRST_SNAPSHOT_YEAR = 1986
 
 
 @dataclass(frozen=True, slots=True)
@@ -466,33 +463,24 @@ def incumbent_files(context: Context) -> tuple[dict[Tier, Path], str]:
 
 
 def discover_snapshots(context: Context) -> dict[int, str]:
-    """Year-end snapshot pages, by year, from the paginated open-data listing."""
+    """Year-end snapshot pages in the PEP window, by year, newest first."""
+    # The open-data listing the registry page sits under. It is paginated, newest
+    # first, and its first page reaches back beyond the PEP window.
+    doc = context.fetch_html(context.data_url.rsplit("/", 1)[0], absolute_links=True)
+    first_year = int(h.earliest_term_start(["gov.muni"])[:4])
     pages: dict[int, str] = {}
-    for page in range(10):
-        doc = context.fetch_html(
-            # The open-data listing the registry page sits under.
-            context.data_url.rsplit("/", 1)[0],
-            params={"f[0]": "node:field_argomento:180", "page": page},
-            absolute_links=True,
+    for link in h.xpath_strings(doc, ".//a/@href"):
+        match = re.search(
+            r"/dati-amministratori-locali-in-carica-al-31-dicembre-(\d{4})$", link
         )
-        found = 0
-        for link in h.xpath_strings(doc, ".//a/@href"):
-            match = re.search(
-                r"/dati-amministratori-locali-in-carica-al-31-dicembre-(\d{4})$", link
-            )
-            if match is not None:
-                pages[int(match.group(1))] = link
-                found += 1
-        if found == 0:
-            break
-    else:
-        raise RuntimeError("Snapshot listing has more pages than expected")
-    years = sorted(pages)
-    assert years[0] == FIRST_SNAPSHOT_YEAR, years
-    assert years == list(range(years[0], years[-1] + 1)), years
-    if years[-1] < settings.RUN_TIME.year - 2:
-        context.log.warning("No recent year-end snapshot", latest=years[-1])
-    return pages
+        if match is not None and int(match.group(1)) >= first_year:
+            pages[int(match.group(1))] = link
+    years = sorted(pages, reverse=True)
+    # A missing year would leave a gap in the past office-holders.
+    assert years and years == list(range(years[0], first_year - 1, -1)), years
+    if years[0] < settings.RUN_TIME.year - 2:
+        context.log.warning("No recent year-end snapshot", latest=years[0])
+    return {year: pages[year] for year in years}
 
 
 def snapshot_files(
@@ -530,11 +518,7 @@ def crawl(context: Context) -> None:
     state.source_dates.append(updated)
     sources: list[tuple[dict[Tier, Path], set[str]]] = [(current, set())]
 
-    # Newest first: a skipped year ends the loop.
-    for year, url in sorted(discover_snapshots(context).items(), reverse=True):
-        if f"{year}-12-31" < h.earliest_term_start(["gov.muni"]):
-            context.log.info("Snapshot predates the PEP window; skipping", year=year)
-            break
+    for year, url in discover_snapshots(context).items():
         sources.append(snapshot_files(context, year, url))
         state.source_dates.append(f"{year}-12-31")
 
