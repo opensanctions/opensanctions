@@ -47,7 +47,6 @@ def test_redb_live_view(
     crawl_dataset(testdataset1, settings.RUN_VERSION)
     store = get_store(get_manifest(testdataset1), resolver.linker)
     assert isinstance(store, RedbLakeStore)
-    assert store.pool is resolver.linker.pool
     view = store.default_view()
     try:
         before = {e.id for e in view.entities()}

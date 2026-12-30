@@ -88,7 +88,7 @@ def export(
             )
             sys.exit(1)
     try:
-        store = get_store(manifest, linker)
+        store = get_store(manifest, linker, external=False)
         try:
             export_dataset(dataset, run_version, store, validate=validate)
         finally:
@@ -146,7 +146,7 @@ def run(
     linker = get_dataset_linker(dataset)
     # Export and validation
     try:
-        store = get_store(manifest, linker)
+        store = get_store(manifest, linker, external=False)
         try:
             export_dataset(dataset, run_version, store)
         finally:

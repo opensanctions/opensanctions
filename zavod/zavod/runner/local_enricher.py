@@ -66,7 +66,7 @@ class LocalEnricher(BaseEnricher[Dataset]):
         target_dataset = get_catalog().require(dataset.model.full_dataset)
         target_linker = get_dataset_linker(target_dataset)
         self.target_store = get_store(
-            Manifest.get_transient(target_dataset), target_linker
+            Manifest.get_transient(target_dataset), target_linker, external=False
         )
         try:
             self.target_view = self.target_store.view(target_dataset)
@@ -291,7 +291,9 @@ def _enrich(
     # transaction is held open across the store build and index build below; the
     # resolver is in-memory after the load.
     context.flush()
-    subject_store = get_store(Manifest.get_transient(scope), linker)
+    subject_store = get_store(
+        Manifest.get_transient(scope), linker, external=topic_gated
+    )
     # When topic-gated, read the subject store including external statements so
     # the analyzer's topic patches on ingested-but-untagged neighbours are
     # visible.

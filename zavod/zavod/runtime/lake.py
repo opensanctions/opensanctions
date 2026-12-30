@@ -20,6 +20,7 @@ from zavod import settings
 from zavod.logs import get_logger
 from zavod.meta import Dataset
 from zavod.runtime.manifest import Manifest
+from zavod.archive.backend import FileSystemObject
 from zavod.archive import (
     STATEMENTS_FILE,
     STATEMENTS_PARQUET,
@@ -158,6 +159,16 @@ def _version_statements_sql(
         path_ = backfill_artifact(dataset_name, version, STATEMENTS_PARQUET)
         if path_ is not None:
             return f"SELECT * FROM read_parquet('{_sql_str(path_)}')"
+    converted = _archived_pack_parquet(dataset_name, version)
+    if converted is None:
+        return None
+    return f"SELECT * FROM read_parquet('{_sql_str(converted)}')"
+
+
+def _archived_pack_parquet(dataset_name: str, version: Version) -> Path | None:
+    """Convert a version that only has a pack file in the archive to a local
+    parquet file, or return None if it has no statements (a pre-lake empty run)."""
+    path = dataset_artifact_path(dataset_name, version, STATEMENTS_PARQUET)
     # The pack fallback is only for archived versions predating the lake: a
     # version that exists only locally comes from a crawl, which always
     # builds the parquet - a pre-existing local pack must not stand in.
@@ -180,7 +191,47 @@ def _version_statements_sql(
     )
     _convert_pack(dataset_name, pack, path)
     pack.unlink()
-    return f"SELECT * FROM read_parquet('{_sql_str(path)}')"
+    return path
+
+
+def _version_statements_path(dataset_name: str, version: Version) -> Path | None:
+    """The local parquet file holding one dataset version's statements, or None
+    for a version with no statements.
+
+    For readers that need files rather than a DuckDB relation. A local artifact
+    is used as it is and a filesystem archive is read in place; anything else
+    is fetched, and a pack-only version is converted."""
+    path = dataset_artifact_path(dataset_name, version, STATEMENTS_PARQUET)
+    if path.is_file():
+        return path
+    object = get_artifact_object(dataset_name, version, STATEMENTS_PARQUET)
+    if isinstance(object, FileSystemObject):
+        return object.path
+    if object is not None:
+        fetched = backfill_artifact(dataset_name, version, STATEMENTS_PARQUET)
+        if fetched is not None:
+            return fetched
+    return _archived_pack_parquet(dataset_name, version)
+
+
+def manifest_statement_files(manifest: Manifest) -> list[tuple[str, Path]]:
+    """Resolve every dataset version pinned in the manifest to a local
+    statement parquet file, as (dataset name, path) in dataset order.
+
+    This is how the redb store gets its input: it reads the files itself, so
+    nothing here opens a DuckDB connection unless a pack has to be converted."""
+    files: list[tuple[str, Path]] = []
+    for dataset_name, version in sorted(manifest.datasets.items()):
+        path = _version_statements_path(dataset_name, version)
+        if path is None:
+            log.info(
+                "Dataset version has no statements",
+                dataset=dataset_name,
+                version=version.id,
+            )
+            continue
+        files.append((dataset_name, path))
+    return files
 
 
 def _convert_pack(dataset_name: str, pack: Path, path: Path) -> None:
