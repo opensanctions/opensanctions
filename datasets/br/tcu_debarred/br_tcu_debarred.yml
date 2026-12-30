@@ -26,6 +26,9 @@ url: https://certidoes.apps.tcu.gov.br/lista-inidoneos
 data:
   url: https://certidoes.apps.tcu.gov.br/api/publico/responsaveis-inidoneos-com-paginacao
   format: JSON
+http:
+  # The list is read via POST, which isn't retried by default.
+  retry_methods: [POST]
 dates:
   formats: ["%d/%m/%Y"]
 
