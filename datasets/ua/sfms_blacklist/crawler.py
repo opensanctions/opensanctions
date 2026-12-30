@@ -1,16 +1,16 @@
 import re
 from collections.abc import Generator
 from datetime import datetime
+
 from followthemoney.types.identifier import IdentifierType
+from normality import collapse_spaces
 
 from zavod import Context
 from zavod import helpers as h
 from zavod.entity import Entity
-from zavod.util import Element
 from zavod.extract.zyte_api import fetch_resource
 from zavod.shed.un_sc import apply_un_name_list
-from normality import collapse_spaces
-
+from zavod.util import Element
 
 REGEX_ID_NUMBER = re.compile(r"\w?[\d-]*\d{6,}[\d-]*")
 ROMAN_NUMERALS = ["i)", "ii)", "iii)", "iv)", "v)", "vi)", "vii)", "viii)", "ix)", "x)"]
@@ -159,6 +159,11 @@ def parse_entry(context: Context, entry: Element) -> None:
 
     for dob in entry.findall("./date-of-birth-list"):
         if dob.text is not None:
+            # A date the type.date lookup drops must not turn an organisation
+            # into a Person. e.g. M23 `<date-of-birth-list>`
+            res = context.lookup("type.date", dob.text)
+            if res is not None and len(res.values) == 0:
+                continue
             entity.add_schema("Person")
             dates = h.multi_split(dob.text, DATES_SPLITS)
             for dob_date in dates:
