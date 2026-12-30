@@ -1,13 +1,13 @@
 import logging
 
-from nomenklatura.resolver import Identifier
-from nomenklatura.db import make_session
-from followthemoney.schema import Schema
 from followthemoney.property import Property
+from followthemoney.schema import Schema
+from nomenklatura.db import make_session
+from nomenklatura.resolver import Identifier
 
+from zavod.integration import get_resolver
 from zavod.logs import configure_logging, get_logger
 from zavod.meta import Dataset, get_catalog
-from zavod.integration import get_resolver
 from zavod.runtime.manifest import Manifest
 from zavod.store import get_store
 

@@ -2,10 +2,10 @@ import pytest
 from nomenklatura import Judgement, Resolver
 
 from zavod import settings
-from zavod.integration import get_dataset_linker
-from zavod.meta import Dataset
 from zavod.crawl import crawl_dataset
 from zavod.entity import Entity
+from zavod.integration import get_dataset_linker
+from zavod.meta import Dataset
 from zavod.store import RedbLakeStore, get_store
 from zavod.tests.util import get_manifest
 

@@ -1,20 +1,20 @@
 from pathlib import Path
 from tempfile import TemporaryDirectory
 
-from followthemoney.exc import InvalidData
 from followthemoney import Statement
+from followthemoney.exc import InvalidData
 from nomenklatura import duck
 from nomenklatura.resolver import Linker
 from nomenklatura.store.base import Store as BaseStore
-from nomenklatura.store.redb import RedbStore, build_from_files
 from nomenklatura.store.base import View as BaseView
 from nomenklatura.store.duckdb_batch import DuckDBBatchStore
+from nomenklatura.store.redb import RedbStore, build_from_files
 
 from zavod import settings
-from zavod.logs import get_logger
-from zavod.entity import Entity
-from zavod.meta import Dataset
 from zavod.archive import dataset_state_path
+from zavod.entity import Entity
+from zavod.logs import get_logger
+from zavod.meta import Dataset
 from zavod.runtime.lake import manifest_statement_files, manifest_statements_view
 from zavod.runtime.manifest import Manifest
 

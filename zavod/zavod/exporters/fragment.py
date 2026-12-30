@@ -1,12 +1,13 @@
 from collections.abc import Generator
-from followthemoney import Schema
-from nomenklatura.store import View
-from followthemoney.property import Property
 
-from zavod.meta import Dataset
+from followthemoney import Schema
+from followthemoney.property import Property
+from nomenklatura.store import View
+
 from zavod.entity import Entity
-from zavod.store import View as ZavodView
 from zavod.exporters.consolidate import consolidate_entity
+from zavod.meta import Dataset
+from zavod.store import View as ZavodView
 
 
 class ViewFragment(View[Dataset, Entity]):

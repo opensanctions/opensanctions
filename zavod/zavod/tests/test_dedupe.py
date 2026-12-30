@@ -5,12 +5,11 @@ from nomenklatura.judgement import Judgement
 
 from zavod import settings
 from zavod.archive import dataset_state_path
+from zavod.crawl import crawl_dataset
 from zavod.entity import Entity
+from zavod.integration.dedupe import blocking_xref, explode_cluster, merge_entities
 from zavod.meta import Dataset
 from zavod.store import get_store
-from zavod.crawl import crawl_dataset
-from zavod.integration.dedupe import blocking_xref
-from zavod.integration.dedupe import merge_entities, explode_cluster
 from zavod.tests.util import get_manifest
 
 

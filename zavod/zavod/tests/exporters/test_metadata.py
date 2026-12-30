@@ -7,14 +7,17 @@ from pytest import MonkeyPatch, raises
 from structlog.testing import capture_logs
 
 from zavod import settings
-from zavod.archive import STATISTICS_FILE, dataset_artifact_directory
-from zavod.archive import dataset_artifact_path
+from zavod.archive import (
+    STATISTICS_FILE,
+    dataset_artifact_directory,
+    dataset_artifact_path,
+)
 from zavod.crawl import crawl_dataset
 from zavod.entity import Entity
 from zavod.exporters import export_dataset, metadata
 from zavod.exporters.metadata import DatasetVersionResult, write_dataset_index
-from zavod.meta import Dataset
 from zavod.exporters.metadata.model import CatalogDatasetModel
+from zavod.meta import Dataset
 from zavod.publish import publish_dataset
 from zavod.tests.util import get_manifest, get_test_store, make_context
 

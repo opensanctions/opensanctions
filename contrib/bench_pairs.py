@@ -22,16 +22,16 @@
 #
 # ASCII art credit: https://ascii.co.uk/art/weightlifting
 
-from collections import defaultdict
 import logging
+from collections import defaultdict
+from pathlib import Path
 from tempfile import TemporaryDirectory
 
 import click
 from followthemoney.cli.util import InPath
-from pathlib import Path
+from nomenklatura.db import make_session
 from nomenklatura.resolver import Linker
 from nomenklatura.resolver.identifier import Identifier
-from nomenklatura.db import make_session
 
 from zavod.cli import _load_datasets
 from zavod.entity import Entity

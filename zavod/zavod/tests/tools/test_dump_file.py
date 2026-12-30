@@ -3,12 +3,12 @@ from nomenklatura import Resolver
 from nomenklatura.judgement import Judgement
 
 from zavod import settings
+from zavod.archive import dataset_state_path
+from zavod.crawl import crawl_dataset
 from zavod.entity import Entity
 from zavod.meta import Dataset
-from zavod.crawl import crawl_dataset
-from zavod.tools.dump_file import dump_dataset_to_file
-from zavod.archive import dataset_state_path
 from zavod.tests.util import get_manifest
+from zavod.tools.dump_file import dump_dataset_to_file
 
 
 def test_dump_file(testdataset1: Dataset, resolver: Resolver[Entity]):

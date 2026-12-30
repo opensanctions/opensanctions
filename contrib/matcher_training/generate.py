@@ -16,7 +16,6 @@ from typing import Any
 
 import click
 import orjson
-
 from nomenklatura.db import make_session
 from nomenklatura.judgement import Judgement
 from nomenklatura.resolver import Linker, Resolver

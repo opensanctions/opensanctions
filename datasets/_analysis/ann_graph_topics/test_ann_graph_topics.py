@@ -8,6 +8,7 @@ pairs that came out.
 
 from nomenklatura.resolver import Linker
 from nomenklatura.store.memory import MemoryStore
+
 from zavod import Context, Dataset, Entity
 from zavod.logs import get_logger
 

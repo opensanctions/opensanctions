@@ -5,15 +5,15 @@ import click
 from followthemoney import Dataset as FTMDataset
 from nomenklatura.cache import Cache
 from nomenklatura.db import make_session
-from nomenklatura.matching import DefaultAlgorithm, DedupeAlgorithm, get_algorithm
+from nomenklatura.matching import DedupeAlgorithm, DefaultAlgorithm, get_algorithm
 from nomenklatura.tui import dedupe_ui, reconcile_ui
 from nomenklatura.wikidata.client import WikidataClient
 from nomenklatura.wikidata.write import serialize
 
 from zavod.archive import dataset_state_path
-from zavod.cli import cli, DatasetInPath, _load_datasets, _load_query, log
+from zavod.cli import DatasetInPath, _load_datasets, _load_query, cli, log
 from zavod.integration import get_resolver
-from zavod.integration.dedupe import blocking_xref, merge_entities, explode_cluster
+from zavod.integration.dedupe import blocking_xref, explode_cluster, merge_entities
 from zavod.runtime.manifest import Manifest
 from zavod.store import get_store
 

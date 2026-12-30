@@ -346,9 +346,7 @@ def _enrich(
                             enrich_topics,
                         )
                 except EnrichmentException as exc:
-                    context.log.error(
-                        f"Enrichment error {subject_entity!r}: {str(exc)}"
-                    )
+                    context.log.error(f"Enrichment error {subject_entity!r}: {exc!s}")
         context.log.info("Enrichment process complete.")
     finally:
         subject_store.close()

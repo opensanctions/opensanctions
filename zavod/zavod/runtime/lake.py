@@ -17,10 +17,6 @@ from nomenklatura import duck
 from nomenklatura.duck import check_relation_name
 
 from zavod import settings
-from zavod.logs import get_logger
-from zavod.meta import Dataset
-from zavod.runtime.manifest import Manifest
-from zavod.archive.backend import FileSystemObject
 from zavod.archive import (
     STATEMENTS_FILE,
     STATEMENTS_PARQUET,
@@ -31,6 +27,10 @@ from zavod.archive import (
     get_artifact_object,
     get_last_successful_version,
 )
+from zavod.archive.backend import FileSystemObject
+from zavod.logs import get_logger
+from zavod.meta import Dataset
+from zavod.runtime.manifest import Manifest
 
 log = get_logger(__name__)
 
