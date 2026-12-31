@@ -50,14 +50,11 @@ def crawl_birth_year_place(context: Context, url: str) -> tuple[str | None, str 
         cache_days=None,
     )
 
-    # Pick the first element under the span in the profile free text section
-    # Usually a p or a div
-    xpath = '//*[@id="milletvekili-detay-holder-desktop"]//div[contains(@class, "profile-ozgecmis-div")]/span/*[1]'
-
-    birth_string = h.element_text(h.xpath_element(doc, xpath))
+    bio_xpath = '//*[@id="milletvekili-detay-holder-desktop"]//div[contains(@class, "profile-ozgecmis-div")]/span'
+    bio = h.element_text(h.xpath_element(doc, bio_xpath))
 
     # e.g. "Sivas / Koyulhisar – 1959, Dursun, Dudu"
-    match = re.match(r"^([\w\s/]+?)\s*[-–]\s*(\d{4})", birth_string)
+    match = re.match(r"^([\w\s/]+?)\s*[-–]\s*(\d{4})", bio)
     if match:
         return match.group(2), match.group(1).strip()
 
@@ -65,14 +62,15 @@ def crawl_birth_year_place(context: Context, url: str) -> tuple[str | None, str 
     # biographies are free text and the few structured-looking variants (full Turkish
     # dates, "doğdu" sentences) are ambiguous enough that parsing them would risk
     # silently mis-dating people. Don't extend the parsing - add a lookup option
-    # instead.
-    result = context.lookup("birth_string", birth_string)
+    # instead, using `contains` to quote the part of the biography which states the
+    # birth details.
+    result = context.lookup("birth_string", bio)
     if result is not None:
         return result.birth_date, result.birth_place
 
     context.log.warning(
         "Failed to parse birth string",
-        birth_string=birth_string,
+        birth_string=bio,
         url=url,
     )
     return None, None
