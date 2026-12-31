@@ -1,4 +1,4 @@
-title: Indian Ministry of Home Affairs Banned Organizations
+title: India MHA Terrorist Organisations, Individuals and Unlawful Associations (UAPA)
 entry_point: crawler.py
 prefix: in-mha
 coverage:
@@ -6,19 +6,31 @@ coverage:
   start: 2023-02-16
 load_statements: true
 summary: >-
-  List of banned organizations under the Unlawful Activities (Prevention) Act
+  Listings by the central government under the Unlawful Activities (Prevention) Act, 1967
 description: |
-  The [relevant law](https://www.mha.gov.in/sites/default/files/A1967-37.pdf).
+  The organizations and individuals that the Government of India has listed under the
+  [Unlawful Activities (Prevention) Act, 1967](https://www.mha.gov.in/sites/default/files/A1967-37.pdf)
+  (UAPA). The dataset combines three lists: terrorist organizations (First Schedule),
+  individual terrorists (Fourth Schedule) and unlawful associations (section 3).
+
+  The central government can add an organization or individual to the schedules if it
+  believes that they are involved in terrorism. The Act gives it the power to freeze the
+  funds of anyone engaged in or suspected of terrorism, and to prohibit others from making
+  funds or services available to them. An association is declared unlawful by a
+  notification that a tribunal must confirm, and that then stays in force for five years.
+  The government can prohibit dealings with funds used for such an association.
+
+  The First Schedule also refers to organizations listed by the UN Security Council. These
+  are not included here.
 publisher:
   name: "Ministry of Home Affairs"
   acronym: MHA
   description: |
-    The Ministry of Home Affairs (MHA) discharges multifarious responsibilities,
-    the important among them being - internal security, border management,
-    Centre-State relations, administration of Union Territories, management of
-    Central Armed Police Forces, disaster management, etc.
+    The Ministry of Home Affairs (MHA) is the ministry of the Government of India
+    responsible for internal security, border management, the central armed police forces,
+    relations between the central government and the states, and disaster management.
   country: in
-  url: https://www.mha.gov.in/en/page/about-ministry
+  url: https://www.mha.gov.in/
   official: true
 url: https://www.mha.gov.in/counter-terrorism-counter-radicalization-division
 data:
@@ -56,8 +68,12 @@ names:
 assertions:
   min:
     schema_entities:
-      Person: 57  # In the name of the doc
-      Organization: 50
+      Person: 65
+      Organization: 58
+  max:
+    schema_entities:
+      Person: 160
+      Organization: 140
 
 lookups:
   sanction.program:
@@ -67,6 +83,9 @@ lookups:
           - "TERRORIST ORGANISATIONS LISTED IN THE FIRST SCHEDULE OF THE UNLAWFUL ACTIVITIES (PREVENTION) ACT, 1967"
           - "INDIVIDUALS TERRORISTS LISTED IN THE FOURTH SCHEDULE OF THE UNLAWFUL ACTIVITIES (PREVENTION) ACT, 1967"
         value: IN-UAPA
+  # Rows that do not name exactly one entity. The crawler emits the listed `entities`
+  # instead of the row, and links each `related` wing to its parent organization. An empty
+  # list skips the row.
   split_rows:
     options:
       - regex: "Organizations listed .+ UN .+ Security Council "
