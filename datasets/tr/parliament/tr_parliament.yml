@@ -50,93 +50,102 @@ assertions:
       Person: 605
 
 lookups:
+  # Values must be stated in the matched text. Never carry over values from earlier
+  # versions of the page. Options are matched against the full biography, so quote the
+  # sentence stating the birth details, or something specific to the person if none does.
   birth_string:
     normalize: false
     options:
-      - match: "İstanbul – 12 Ekim 1990, Hüseyin, Lale."
+      - contains: "İstanbul – 12 Ekim 1990, Hüseyin, Lale."
         birth_place: İstanbul
         birth_date: "1990-10-12"
-      - match: "Koray Aydın 1955 yılında Trabzon'da doğdu. Babası Halil İbrahim Aydın, annesi ise Sebahat Aydın'dır."
+      - contains: "Koray Aydın 1955 yılında Trabzon'da doğdu. Babası Halil İbrahim Aydın, annesi ise Sebahat Aydın'dır."
         birth_place: Trabzon
         birth_date: "1955"
-      - match: "1977’de Emirdağ’da doğdu."
+      - contains: "1977’de Emirdağ’da doğdu."
         birth_place: Emirdağ
         birth_date: "1977"
-      - match: "25 Şubat 1965'te Artvin'de doğdu. Babasının adı Remzi, annesinin adı Yaşar'dır."
+      - contains: "25 Şubat 1965'te Artvin'de doğdu. Babasının adı Remzi, annesinin adı Yaşar'dır."
         birth_place: Artvin
         birth_date: "1965-02-25"
-      - match: "Balıkesir / Manyas, 1978, Asri, Sual."
+      - contains: "Balıkesir / Manyas, 1978, Asri, Sual."
         birth_place: Balıkesir / Manyas
         birth_date: "1978"
-      - match: |
+      - contains: |
           Aysu BANKOĞLU, 1989 yılında Bartın’da doğdu. Bartın’da tamamladığı lise öğrenimi ardından Koç Üniversitesi Hukuk Fakültesi’nden mezun oldu. İngiltere’de Cambridge Üniversitesi’nde, Amerika’da Cornell Üniversitesi’nde çeşitli eğitim programlarına katıldı. Koç Üniversitesi Sosyal Bilimler Enstitüsü Kamu Hukuku bölümünde “Yasama Meclislerinde Komisyonlar ve Türkiye Büyük Millet Meclisi Kadın Erkek Fırsat Eşitliği Komisyonu’nun Yasama Sürecindeki Rolü” başlıklı tez çalışması ile yüksek lisans eğitimini tamamladı.
         birth_place: Bartın
         birth_date: "1989"
-      - match: "1976 yılında Bayburt’da doğdu.İlkokul ve Ortaokul öğrenimini Bayburt tamamladıktan sonra, 1994 yılında Bayburt Anadolu Öğretmen lisesini 2.bitirdi.1994 yılında Atatürk Üniversitesi Tıp Fakültesini kazandı."
+      - contains: "1976 yılında Bayburt’da doğdu.İlkokul ve Ortaokul öğrenimini Bayburt tamamladıktan sonra, 1994 yılında Bayburt Anadolu Öğretmen lisesini 2.bitirdi.1994 yılında Atatürk Üniversitesi Tıp Fakültesini kazandı."
         birth_place: Bayburt
         birth_date: "1976"
-      - match: "Aslen Çankırılı olan M. Emin AKBAŞOĞLU 6 Ekim 1968'de İstanbul'da doğdu."
+      - contains: "Aslen Çankırılı olan M. Emin AKBAŞOĞLU 6 Ekim 1968'de İstanbul'da doğdu."
         birth_place: İstanbul
         birth_date: "1968-10-06"
-      - match: "Sosyal Politikalar Uzmanı; Sakarya Üniversitesi Dış Ticaret Bölümü, Anadolu Üniversitesi İşletme Fakültesi ve İstanbul Üniversitesi Uluslararası İlişkiler ve Siyaset Bilimi Bölümünü bitirdi. Sakarya Üniversitesi Çalışma Ekonomisi ve Sosyal Siyaset Bilim Dalında yüksek lisansını tamamladı. Almanya’nın Bremen Üniversitesinde misafir öğrenci olarak bulundu. Sakarya Üniversitesi Çalışma Ekonomisi ve Endüstri İlişkileri ana bilim dalında ´´Türkiye´de Suriye Sermayeli İşletmeler ve İşgücü Piyasası´´ konulu tez çalışması ile doktorasını tamamladı."
+      - contains: "Sosyal Politikalar Uzmanı; Sakarya Üniversitesi Dış Ticaret Bölümü, Anadolu Üniversitesi İşletme Fakültesi ve İstanbul Üniversitesi Uluslararası İlişkiler ve Siyaset Bilimi Bölümünü bitirdi. Sakarya Üniversitesi Çalışma Ekonomisi ve Sosyal Siyaset Bilim Dalında yüksek lisansını tamamladı. Almanya’nın Bremen Üniversitesinde misafir öğrenci olarak bulundu. Sakarya Üniversitesi Çalışma Ekonomisi ve Endüstri İlişkileri ana bilim dalında ´´Türkiye´de Suriye Sermayeli İşletmeler ve İşgücü Piyasası´´ konulu tez çalışması ile doktorasını tamamladı."
         birth_place: null
         birth_date: null
-      - match: "1967 yılında Düzce’de doğdu. İlk, orta ve lise eğitimini İstanbul’da tamamladı. Lisans eğitimini İstanbul Üniversitesi Basın Yayın Yüksek Okulu Gazetecilik ve Halkla İlişkiler Bölümünde, Yüksek Lisans eğitimini ise Yıldırım Beyazıt Üniversitesi, Sosyal Bilimler Enstitüsü Sosyal Politikalar Anabilim Dalı’nda yaptı."
+      - contains: "1967 yılında Düzce’de doğdu. İlk, orta ve lise eğitimini İstanbul’da tamamladı. Lisans eğitimini İstanbul Üniversitesi Basın Yayın Yüksek Okulu Gazetecilik ve Halkla İlişkiler Bölümünde, Yüksek Lisans eğitimini ise Yıldırım Beyazıt Üniversitesi, Sosyal Bilimler Enstitüsü Sosyal Politikalar Anabilim Dalı’nda yaptı."
         birth_place: Düzce
         birth_date: "1967"
       # from source: https://www.tbmm.gov.tr/milletvekili/milletvekilidetay?DonemId=134155f0-c3d6-4d24-893b-f3a2ef695ae7&Id=f72877c2-dc48-037b-e050-007f01005610
-      - match: "HÜSEYİN YAYMAN"
+      - contains: "10 Ocak 1969’da Hatay’da doğdu"
         birth_place: Hatay
         birth_date: "1969-01-10"
+      # from source: https://www.tbmm.gov.tr/milletvekili/milletvekilidetay?DonemId=134155f0-c3d6-4d24-893b-f3a2ef695ae7&Id=f72877c2-dc91-037b-e050-007f01005610
+      # The biography doesn't state a birth year.
+      - contains: "İstanbul'da dünyaya gelen Dr. Leyla Şahin Usta"
+        birth_place: İstanbul
+        birth_date: null
       # from source: https://www.tbmm.gov.tr/milletvekili/milletvekilidetay?DonemId=134155f0-c3d6-4d24-893b-f3a2ef695ae7&Id=f72877c2-dd1c-037b-e050-007f01005610
       # The source previously gave the surname as "Kadak"; it now reads "KADAK KUMAŞ" (2026-12).
-      - match: "1996 yılında İstanbul’da doğan Rümeysa KADAK KUMAŞ, Marmara Üniversitesi Öğretmenlik bölümünden onur derecesiyle mezun oldu. Ardından SOAS Londra Üniversitesi’nde Küresel Diplomasi alanında yüksek lisansını tamamladı. 2024 yılında Oxford Üniversitesi’nin yöneticilere özel işletme yüksek lisans programından burslu ve program tarihinin en genç öğrencisi olarak mezun oldu. Eğitim sürecinde Yale Üniversitesi ve Berkeley Üniversitesi’nde “Yöneticilik ve Davranış Bilimi” üzerine değişim programlarına katıldı."
+      - contains: "1996 yılında İstanbul’da doğan Rümeysa KADAK KUMAŞ, Marmara Üniversitesi Öğretmenlik bölümünden onur derecesiyle mezun oldu. Ardından SOAS Londra Üniversitesi’nde Küresel Diplomasi alanında yüksek lisansını tamamladı. 2024 yılında Oxford Üniversitesi’nin yöneticilere özel işletme yüksek lisans programından burslu ve program tarihinin en genç öğrencisi olarak mezun oldu. Eğitim sürecinde Yale Üniversitesi ve Berkeley Üniversitesi’nde “Yöneticilik ve Davranış Bilimi” üzerine değişim programlarına katıldı."
         birth_place: İstanbul
         birth_date: "1996"
-      - match: "1993, İzmir Konak doğumludur."
+      - contains: "1986 Ankara Yenimahalle’de doğdu"
+        birth_place: Ankara / Yenimahalle
+        birth_date: "1986"
+      - contains: "1993, İzmir Konak doğumludur."
         birth_place: İzmir Konak
         birth_date: "1993"
-      - match: "Aslen Kahramanmaraş'lı olup 1978 yılında Ankara'da doğmuştur."
+      - contains: "Aslen Kahramanmaraş'lı olup 1978 yılında Ankara'da doğmuştur."
         birth_place: Ankara
         birth_date: "1978"
-      - match: "Malatya, 1965 Doğumlu"
+      - contains: "Malatya, 1965 Doğumlu"
         birth_place: Malatya
         birth_date: "1965"
       # from source: https://www.tbmm.gov.tr/milletvekili/milletvekilidetay?DonemId=134155f0-c3d6-4d24-893b-f3a2ef695ae7&Id=bfd7f6e4-866c-4741-9c2b-01887111567a
-      - match: "İş insanı, turizmci, sivil toplum gönüllüsü."
+      - contains: "1973 yılında Şanlıurfa'nın Viranşehir ilçesinde doğdu"
         birth_place: Şanlıurfa
         birth_date: "1973"
-      - match: "30 Ekim 1973 tarihinde doğdu. Anne adı Gülseren, baba adı Ali Rıza’dır."
+      - contains: "30 Ekim 1973 tarihinde doğdu. Anne adı Gülseren, baba adı Ali Rıza’dır."
         birth_place: null
         birth_date: "1973-10-30"
       # from source: https://www.tbmm.gov.tr/milletvekili/milletvekilidetay?DonemId=134155f0-c3d6-4d24-893b-f3a2ef695ae7&Id=7cd11f05-11ce-4197-9902-01886bd8fe95
-      - match: "23 Ekim 1961’de Ordu’da doğdu. Baba adı Hasan, anne adı Mükerrem’dir."
+      - contains: "23 Ekim 1961’de Ordu’da doğdu. Baba adı Hasan, anne adı Mükerrem’dir."
         birth_place: Ordu
         birth_date: "1961-10-23"
-      - match:
-          - ""
+      - contains:
           - "Öğretim Üyesi; Boğaziçi Üniversitesi İİBF Siyaset Bilimi ve Uluslararası İlişkiler Bölümünü bitirdi. Aynı üniversitede yüksek lisans ve doktora yaptı."
           - "Sosyal Bilimci, Girişimci; İstanbul Üniversitesi İşletme Fakültesini bitirdi. Boğaziçi Üniversitesinde Bilgisayar Programcılığı sertifika programını tamamladı. İstanbul Üniversitesi Sosyal Bilimler Enstitüsünde sivil toplum kuruluşları ve sosyal sorumluluk yönetimi alanında yüksek lisans yaptı. Avrupa Birliği Proje ve Fon Yönetimi ve Girişimcilik sertifika programlarını tamamladı."
           - "Lise eğitimini Çamlıca Kız Lisesi’nde tamamlayan M.P. Tuba Durgut, 1995 yılında Marmara Üniversitesi Eczacılık Fakültesi’nden mezun oldu. Ardından Indiana University School of Public Health’te Halk Sağlığı alanında yüksek lisansını, Sağlık Bilimleri Üniversitesi’nde ise Halk Sağlığı doktora programını tamamlayarak doktor unvanını aldı. Tütün kontrolü, stratejik iletişim ve savunuculuk alanlarında Johns Hopkins University Bloomberg School of Public Health’te eğitim gördü."
           - "Ziraat Mühendisi ve sanayicidir."
-          - "Hukukçu"
+          - "Avukat, Uzman Arabulucu, Uzlaştırmacı; Marmara Üniversitesi Hukuk Fakültesini bitirdi."
           - "Zeynel, Nurten. İş İnsanı; Lise mezunudur."
           - "Avukat; ilkokul ve ortaokulu Karaman’da, liseyi Konya’da okudu. Lisans öğrenimini Selçuk Üniversitesi Hukuk Fakültesi’nde tamamladı. Tarım ve Orman Bakanlığı taşra teşkilatlarında 13 yıl görev yaptıktan sonra 2004 yılında memuriyetten istifa etti. Avukatlık stajını tamamlayarak Karaman Barosu’na kayıtlı serbest avukat olarak çalıştı. Baro Yönetim Kurulu üyeliği yaptı."
         birth_place: null
         birth_date: null
-      - match:
+      - contains:
           - "Aslen Kahramanmaraş’lı olup 1978 yılında Ankara’da doğmuştur."
-          - 'Aslen Kahramanmaraş’lı olup 1978 yılında Ankara’da doğmuştur. 1995 yılında Ankara Tevfik İleri İmam-Hatip Lisesinden 2000 yılında da Ankara Üniversitesi İletişim Fakültesi Radyo, TV ve Sinema Bölümünden mezun olmuştur. Gazi Üniversitesi Sosyal Bilimler Enstitüsü Sosyoloji Bölümünde 2011 yılında başladığı yüksek lisansını "Gündelik Hayatta Televizyon Programlarının Çocukların Kültürel Değer Algılarına Etkisi" konulu tezi ile tamamlamıştır. Doktora Çalışmalarını, Gazi Üniversitesi Sosyal Bilimler Enstitüsü Sosyoloji Bölümünde "Dijital Sosyoloji Bağlamında, Sosyal Medyanın Seçmen Davranışlarına Etkileri" konulu teziyle tamamlamıştır. Dijital Dünyada "Süresiz Toplum" , " Kullanımlar ve Doyumlar Çerçevesinde Sosyal Medya Uygulamaları", "Modernleşme ve Kimlik" medya, dijital sosyoloji, iletişim sosyolojisi alanlarında araştırmaları ve makale çalışmaları bulunmaktadır. Türk Amerikan Derneğinde İngilizce dil eğitimini ve Aile ve Sosyal Politikalar Bakanlığında AEP (Aile Eğitim Programı) eğitici eğitmeni programını tamamlamıştır. Kanal 7 (1996-97) ve TRT’de Yapım Asistanlığı (1998) görevlerinde bulunmuştur. TURUNCU Dergisinde 2005-2014 yılları arasında yazıları yayınlanmıştır. Artı Yaşam Derneğinde kurucu başkan olarak başladığı yardım faaliyetlerine 2014 yılına kadar devam etmiştir. Aynı dernek çatısı altında 2010 yılından itibaren Ceza ve Tevkif Evleri Genel Müdürlüğü Ankara Yenikent Cezaevinde, AK Parti Ankara İl Başkanlığında ve diğer kuruluşlarda "Öykü Atölyesi Projesinin" koordinatörü ve sorumlusu olarak görev almıştır. AK Parti Genel Merkezinde 2012 yılından itibaren Kadın Kollarında, Tanıtım Medya, Teşkilat ve Yerel Yönetimler birimlerinde, başkanlık ve başkan yardımcılığı görevlerinde bulunmuştur. 2012-2014 yılları arasında 1. Bölge koordinatörü olarak teşkilat çalışmalarında görev almıştır. 2016-2018 yılları arasında Genel Merkez Kadın Kolları Tanıtım Medya Başkanlığı, 2018-2021 yılları arasında Genel Merkez Halka İlişkiler Başkan Yardımcılığı görevlerini yürütmüştür. 2021-2025 yılları arasında Genel Merkez Büyük Kongresi ile MKYK yedek üyesi ve Genel Merkez Sosyal Politikalar Başkan Yardımcısı olarak görevlerini yürütmüştür.'
         birth_place: Ankara
         birth_date: "1978"
-      - match: "1974 yılında Konya’nın Seydişehir ilçesi Tepecik köyünde doğdu. Babasının adı Durmuş, annesinin adı Mümüne’dir."
+      - contains: "1974 yılında Konya’nın Seydişehir ilçesi Tepecik köyünde doğdu. Babasının adı Durmuş, annesinin adı Mümüne’dir."
         birth_place: Konya / Seydişehir
         birth_date: "1974"
       # from source: https://www.tbmm.gov.tr/milletvekili/milletvekilidetay?DonemId=134155f0-c3d6-4d24-893b-f3a2ef695ae7&Id=6d0f8f03-595a-4d5c-8ffe-01884892d207
       # The source previously gave 17.11.1973; it now reads 17.11.1972 (2026-11).
-      - match: "17.11.1972’de Tekirdağ/Süleymanpaşa’da doğmuştur."
+      - contains: "17.11.1972’de Tekirdağ/Süleymanpaşa’da doğmuştur."
         birth_place: Tekirdağ / Süleymanpaşa
         birth_date: "1972-11-17"
-      - match: "1970’te Şanlıurfa’da doğdu. Babası Seyit, annesi Edibe’dir. Öğretmen bir babanın evladı olan Dusak, ilkokulu Manisa’da, ortaokul ve liseyi Şanlıurfa’da tamamladı. Uludağ Üniversitesi Tıp Fakültesini dereceyle kazanarak 1994 yılında mezun oldu."
+      - contains: "1970’te Şanlıurfa’da doğdu. Babası Seyit, annesi Edibe’dir. Öğretmen bir babanın evladı olan Dusak, ilkokulu Manisa’da, ortaokul ve liseyi Şanlıurfa’da tamamladı. Uludağ Üniversitesi Tıp Fakültesini dereceyle kazanarak 1994 yılında mezun oldu."
         birth_place: Şanlıurfa
         birth_date: "1970"
