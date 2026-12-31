@@ -20,7 +20,7 @@ requires-python = ">= 3.12"
 dependencies = [
     "alembic == 1.20.1",
     "followthemoney == 4.13.0",
-    "nomenklatura @ git+https://github.com/opensanctions/nomenklatura.git@0708b4f5ed3cb27e5550e40822c5c96567dedb0f",
+    "nomenklatura @ git+https://github.com/opensanctions/nomenklatura.git@500165844ec09d24f39a49203c58f29892c22ee0",
     "rigour == 2.7.0",
     "datapatch >= 1.2.4, < 1.3",
     "banal >= 1.1.2, < 2.0",

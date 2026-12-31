@@ -34,6 +34,18 @@ def test_store_access(
         assert edge.user == "zavod/xref"
 
 
+def test_excluded_schemata_yield_no_candidates(
+    testdataset1: Dataset, resolver: Resolver[Entity], session: Session
+):
+    crawl_dataset(testdataset1, settings.RUN_VERSION)
+    store = get_store(get_manifest(testdataset1), resolver.linker)
+    state_path = dataset_state_path(testdataset1.name)
+    blocking_xref(
+        resolver, session, store, state_path, exclude_schemata=["LegalEntity"]
+    )
+    assert list(resolver.get_candidates()) == []
+
+
 def test_resolve_dedupe(testdataset1: Dataset, resolver: Resolver[Entity]):
     stats = crawl_dataset(testdataset1, settings.RUN_VERSION)
     assert list(resolver.get_candidates()) == []

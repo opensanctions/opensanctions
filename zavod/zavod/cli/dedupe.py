@@ -13,7 +13,12 @@ from nomenklatura.wikidata.write import serialize
 from zavod.archive import dataset_state_path
 from zavod.cli import DatasetInPath, _load_datasets, _load_query, cli, log
 from zavod.integration import get_resolver
-from zavod.integration.dedupe import blocking_xref, explode_cluster, merge_entities
+from zavod.integration.dedupe import (
+    EXCLUDE_SCHEMATA,
+    blocking_xref,
+    explode_cluster,
+    merge_entities,
+)
 from zavod.runtime.manifest import Manifest
 from zavod.store import get_store
 
@@ -41,6 +46,15 @@ refresh_option = click.option(
 @click.option("-a", "--algorithm", type=str, default=DefaultAlgorithm.NAME)
 @click.option("-t", "--threshold", type=float, default=None)
 @click.option("-d", "--discount-internal", "discount_internal", type=float, default=1.0)
+@click.option(
+    "-x",
+    "--exclude-schema",
+    "exclude_schemata",
+    type=str,
+    multiple=True,
+    default=EXCLUDE_SCHEMATA,
+    help="Schema to leave out of blocking, with its descendants",
+)
 def xref(
     query: str,
     refresh: bool,
@@ -50,6 +64,7 @@ def xref(
     focus: tuple[str, ...] = tuple(),
     schema: str | None = None,
     discount_internal: float = 1.0,
+    exclude_schemata: tuple[str, ...] = EXCLUDE_SCHEMATA,
 ) -> None:
     dataset = _load_query(query)
     with make_session() as session:
@@ -68,6 +83,7 @@ def xref(
             focus_datasets=set(focus),
             schema_range=schema,
             discount_internal=discount_internal,
+            exclude_schemata=exclude_schemata,
         )
 
 

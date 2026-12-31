@@ -1,3 +1,4 @@
+from collections.abc import Iterable
 from pathlib import Path
 from typing import TYPE_CHECKING
 
@@ -17,6 +18,10 @@ if TYPE_CHECKING:
     from zavod.store import ManifestStore
 
 log = get_logger(__name__)
+
+# Addresses are short, near-identical records: left in, their pairs crowd the
+# front of the candidate queue and displace the entities they belong to.
+EXCLUDE_SCHEMATA = ("Address",)
 
 
 def get_resolver(session: Session) -> Resolver[Entity]:
@@ -53,10 +58,14 @@ def blocking_xref(
     user: str = "zavod/xref",
     discount_internal: float = 1.0,
     min_threshold: float = 0.01,
+    exclude_schemata: Iterable[str] = EXCLUDE_SCHEMATA,
 ) -> None:
     """This runs the deduplication process, which compares all entities in the given
     dataset against each other, and stores the highest-scoring candidates for human
     review. Candidates above the given threshold score will be merged automatically.
+
+    Entities of the excluded schemata, and of schemata that descend from them, are
+    left out of blocking altogether.
     """
     # resolver.prune()
     log.info(
@@ -68,6 +77,7 @@ def blocking_xref(
         raise ValueError(f"Invalid algorithm: {algorithm}")
     range = model.get(schema_range) if schema_range is not None else None
     index_dir = state_path / "dedupe-index"
+    excluded = [model.schemata[name] for name in exclude_schemata]
 
     xref(
         resolver,
@@ -84,6 +94,7 @@ def blocking_xref(
         discount_internal=discount_internal,
         heuristic=logic_decide,
         user=user,
+        exclude_schemata=excluded,
     )
 
 
