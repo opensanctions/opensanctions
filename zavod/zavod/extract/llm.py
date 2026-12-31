@@ -17,7 +17,7 @@ from zavod.context import Context
 from zavod.exc import ConfigurationException
 from zavod.logs import get_logger
 
-DEFAULT_MODEL = "openai:gpt-4o"
+DEFAULT_MODEL = "openai:gpt-6.2-sol"
 
 log = get_logger(__name__)
 logging.getLogger("httpx").setLevel(logging.WARNING)
@@ -30,7 +30,7 @@ ResponseType = TypeVar("ResponseType", bound=BaseModel)
 def get_model(name: str) -> Model:
     """Get a model by name.
 
-    Names are given as `provider:model`, e.g. `openai:gpt-4o`,
+    Names are given as `provider:model`, e.g. `openai:gpt-6.2-sol`,
     `openrouter:anthropic/claude-sonnet-4.6` or `ollama:qwen3`. Providers read
     their credentials from their standard environment variables, e.g.
     `OPENAI_API_KEY` or `OPENROUTER_API_KEY`.

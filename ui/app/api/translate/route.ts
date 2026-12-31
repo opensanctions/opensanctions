@@ -3,7 +3,7 @@ import { NextRequest, NextResponse } from 'next/server';
 import { verify } from '../../../lib/auth';
 
 const OPENAI_API_KEY = process.env.OPENAI_API_KEY;
-const MODEL = process.env.ZAVOD_TRANSLATE_MODEL || 'gpt-4o-mini';
+const MODEL = process.env.ZAVOD_TRANSLATE_MODEL || 'gpt-6-luna';
 const MAX_TEXT_LENGTH = 3000;
 
 // The hovered value is untrusted data. The prompt is baked in server-side and

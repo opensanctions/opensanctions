@@ -35,7 +35,6 @@ SEARCH_DATA = {
     "sort3": "0",
     "sort4": "DESC",
 }
-LLM_VERSION = "openai:gpt-6.1-sol"
 PROMPT = """This is an image of a numeric CAPTCHA.
 Extract the 5-digit number shown in the image and return it as JSON: {"code": "XXXXX"}.
 Preserve leading zeros. The answer is always exactly 5 digits."""
@@ -61,7 +60,6 @@ def attempt_login(context: Context) -> None:
                 prompt=PROMPT,
                 image_path=Path(tmp.name),
                 cache_days=0,
-                model=LLM_VERSION,
             )
             code = result["code"]
         except (AssertionError, KeyError) as exc:

@@ -3,18 +3,16 @@ from typing import Literal
 from urllib.parse import urljoin
 
 from pydantic import BaseModel, Field
+
+from zavod import Context
+from zavod import helpers as h
 from zavod.entity import Entity
-from zavod.extract.llm import run_typed_text_prompt
+from zavod.extract.llm import DEFAULT_MODEL, run_typed_text_prompt
 from zavod.stateful.review import (
     HtmlSourceValue,
     assert_all_accepted,
     review_extraction,
 )
-
-from zavod import Context
-from zavod import helpers as h
-
-LLM_MODEL = "openai:gpt-6.1-sol"
 
 # Notices issued before 5 July 2016 are PDFs
 MAX_AGE_DAYS = (date.today() - date(2016, 7, 8)).days
@@ -137,13 +135,13 @@ def crawl_enforcement_action(context: Context, url: str) -> None:
         url=url,
     )
     prompt_result = run_typed_text_prompt(
-        context, PROMPT, source_value.value_string, Defendants, model=LLM_MODEL
+        context, PROMPT, source_value.value_string, Defendants
     )
     review = review_extraction(
         context,
         source_value=source_value,
         original_extraction=prompt_result,
-        origin=LLM_MODEL,
+        origin=DEFAULT_MODEL,
     )
 
     if not review.accepted:

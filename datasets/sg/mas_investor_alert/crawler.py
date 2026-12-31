@@ -9,7 +9,7 @@ from rigour.mime.types import JSON
 from zavod import Context
 from zavod import helpers as h
 from zavod.entity import Entity
-from zavod.extract.llm import run_typed_text_prompt
+from zavod.extract.llm import DEFAULT_MODEL, run_typed_text_prompt
 from zavod.stateful.review import (
     JSONSourceValue,
     assert_all_accepted,
@@ -53,7 +53,6 @@ RELATIONSHIP_KEYWORDS = [
 IMPERSONATED = re.compile(r"\s*\(impersonated\)", re.IGNORECASE)
 # Distinct addresses are separated by a blank line; single newlines break lines within one.
 ADDRESS_SPLITTER = re.compile(r"\n\s*\n")
-LLM_MODEL_VERSION = "openai:gpt-5.4"
 EXTRACT_PROMPT = """Extract structured entity data from an entry on the Monetary
 Authority of Singapore's Investor Alert List.
 
@@ -205,13 +204,12 @@ def apply_source_names(
             prompt=EXTRACT_PROMPT,
             string=json.dumps(source_data, ensure_ascii=False),
             response_type=EntityData,
-            model=LLM_MODEL_VERSION,
         )
         review = review_extraction(
             context=context,
             source_value=source_value,
             original_extraction=result,
-            origin=LLM_MODEL_VERSION,
+            origin=DEFAULT_MODEL,
         )
         review.link_entity(context, entity)
         if not review.accepted:

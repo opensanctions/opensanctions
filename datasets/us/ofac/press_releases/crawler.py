@@ -2,17 +2,15 @@ from typing import Literal
 
 from lxml.html import tostring
 from pydantic import BaseModel, Field
-from zavod.extract.llm import run_typed_text_prompt
+
+from zavod import Context
+from zavod import helpers as h
+from zavod.extract.llm import DEFAULT_MODEL, run_typed_text_prompt
 from zavod.stateful.review import (
     HtmlSourceValue,
     assert_all_accepted,
     review_extraction,
 )
-
-from zavod import Context
-from zavod import helpers as h
-
-LLM_MODEL = "openai:gpt-6.1-sol"
 
 Schema = Literal[
     "Person", "Organization", "Company", "LegalEntity", "Vessel", "Airplane"
@@ -190,13 +188,12 @@ def crawl_press_release(context: Context, url: str) -> None:
         source_value.value_string,
         Designees,
         MAX_TOKENS,
-        model=LLM_MODEL,
     )
     review = review_extraction(
         context,
         source_value=source_value,
         original_extraction=prompt_result,
-        origin=LLM_MODEL,
+        origin=DEFAULT_MODEL,
     )
     if not review.accepted:
         return

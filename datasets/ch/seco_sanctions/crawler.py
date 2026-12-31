@@ -26,7 +26,7 @@ from pydantic import BaseModel, Field
 from zavod import Context, Entity
 from zavod import helpers as h
 from zavod.constants import ORIGIN_INFERRED
-from zavod.extract.llm import run_typed_text_prompt
+from zavod.extract.llm import DEFAULT_MODEL, run_typed_text_prompt
 from zavod.stateful.review import (
     TextSourceValue,
     review_extraction,
@@ -113,15 +113,6 @@ class OtherInfo(BaseModel):
     )
 
 
-# gpt-4o keeps extracting dissolution date from
-# > Travel ban according to article 3 paragraph 1 and financial sanctions
-# > according to article 1 do not apply until 15 March 2016.
-# It also keenly creates lots of entries no matter how many ways I tell it not to.
-# gpt-4.1-mini was hallucinating values.
-# gpt-4o-mini was filling in Unknown for props not in the data.
-# gpt-5 is very slow as at 2026-01-05.
-# gpt-5-mini is a bit slow but it seems to hallucinate less than gpt-4o or gpt-4o-mini.
-LLM_VERSION = "openai:gpt-6.2-sol"
 PROMPT = """
 The attached text is the XML of an international
 financial sanctions entry about an entity type of {schema}.
@@ -456,14 +447,13 @@ def crawl_other_info(
         prompt,
         source_value.value_string,
         OtherInfo,
-        model=LLM_VERSION,
         max_tokens=6000,
     )
     review = review_extraction(
         context=context,
         source_value=source_value,
         original_extraction=extraction,
-        origin=LLM_VERSION,
+        origin=DEFAULT_MODEL,
     )
     review.link_entity(context, entity)
 
