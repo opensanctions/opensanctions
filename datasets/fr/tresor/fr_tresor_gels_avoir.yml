@@ -196,17 +196,21 @@ lookups:
         value: PS
       - match:
           - "Saint-Pétersbourg, Fédération de Russie"
+          - "Moscou, Fédération de Russie"
           - "125130, Moscou"
         value: RU
       - match:
           - "Sharjah, Émirats arabes unis"
           - "Ajman, Émirats arabes unis"
+          - "Émirats arabes uni"
         value: AE
   type.identifier:
     options:
       - match:
           - 5878431
           - 644101001
+          # Labelled INN, but nine digits in the KPP pattern rather than an INN.
+          - 622601001
         prop: registrationNumber
       # Remapping free-text wrongly placed in the UN reference (unscId) field.
       - match: "Al-Goney Hamdan Dagalo a été inscrit sur la liste le 28 avril 2026 en application du point 3, c), de la résolution 1591 (2005)."
@@ -12696,6 +12700,171 @@ lookups:
       # Both fields are bare labels and carry no identifier; the OGRN is given in a
       # separate entry of the same record, and no INN value is published.
       - match: "INN: OGRN"
+      - match: "Principal lieu d’activité: Chili"
+        props:
+          jurisdiction: cl
+      - match: "Principal lieu d’activité: Ukraine"
+        props:
+          jurisdiction: ua
+      - match: "Principal lieu d’activité: Union des Comores"
+        props:
+          jurisdiction: km
+      - match: "Lieu d’enregistrement: Fédération de Russie - Date d’enregistrement: 1.3.2023 - Principal lieu d’activité: Fédération de Russie"
+        props:
+          jurisdiction: ru
+          incorporationDate: 2023-03-01
+      - match: "Lieu d’enregistrement: Fédération de Russie - Date d’enregistrement: 3.4.2024 - Principal lieu d’activité: Fédération de Russie"
+        props:
+          jurisdiction: ru
+          incorporationDate: 2024-04-03
+      - match: "Lieu d’enregistrement: Fédération de Russie - Date d’enregistrement: 6.2.2026 - Principal lieu d’activité: Fédération de Russie"
+        props:
+          jurisdiction: ru
+          incorporationDate: 2026-02-06
+      # The source truncates the registration years in these fields, so only the
+      # unambiguous parts are mapped and the full text is kept in the notes.
+      - match:
+          - "Lieu d’enregistrement: Fédération de Russie - Date d’enregistrement: 9.9.199 - Principal lieu d’activité: Fédération de Russie"
+          - "Lieu d’enregistrement: Fédération de Russi - Date d’enregistrement: 25.11.201 - Principal lieu d’activité: Fédération de Russie"
+        note: true
+        props:
+          jurisdiction: ru
+      - match: "Type d’entité: société publique par action - Lieu d’enregistrement: Russie - Date d’enregistrement: 22.9.199 - Principal lieu d’activité: Fédération de Russie"
+        note: true
+        props:
+          jurisdiction: ru
+          legalForm: société publique par action
+      - match: "Type d’entité: société publique par action - Lieu d’enregistrement: Russi - Date d’enregistrement: 22.11.199 - Principal lieu d’activité: Fédération de Russie"
+        note: true
+        props:
+          jurisdiction: ru
+          legalForm: société publique par action
+      - match: "Type d’entité: société à responsabilité limité - Lieu d’enregistrement: Fédération de Russi - Date d’enregistrement: 13.9.202 - Numéro d’enregistrement: 1057748192094"
+        note: true
+        props:
+          jurisdiction: ru
+          legalForm: société à responsabilité limitée
+          registrationNumber: "1057748192094"
+      - match: "Date d’enregistrement: 17.4.200 - INN: 7710373095"
+        note: true
+        props:
+          innCode: "7710373095"
+      # The truncated first date is repeated in full in the second half of the field.
+      - match: "Type d’entité: société par action - Lieu d’enregistrement: Russi - Date d’enregistrement: 21.5.199 - Type d’entité: société par actions - Lieu d’enregistrement: Russie- Date d’enregistrement: 21.5.1992"
+        props:
+          jurisdiction: ru
+          legalForm: société par actions
+          incorporationDate: 1992-05-21
+      - match: "Type d’entité: société par action - Lieu d’enregistrement: Russie - Date d’enregistrement: 26.2.1990 - Principal lieu d’activité: Fédération de Russie"
+        props:
+          jurisdiction: ru
+          legalForm: société par action
+          incorporationDate: 1990-02-26
+      - match: "Type d’entité: société par action - Lieu d’enregistrement: Russie- Date d’enregistrement: 22.9.1994 - Principal lieu d’activité: Fédération de Russie"
+        props:
+          jurisdiction: ru
+          legalForm: société par action
+          incorporationDate: 1994-09-22
+      - match: "Date d’enregistrement: 3.3.1992 - Principal lieu d’activité: Fédération de Russie- Type d’entité: société à responsabilité limitée - Lieu d’enregistrement: Fédération de Russie"
+        props:
+          jurisdiction: ru
+          legalForm: société à responsabilité limitée
+          incorporationDate: 1992-03-03
+      - match: "Lieu d’enregistrement: Nigeria - Numéro d’enregistrement: 1893259 - Principal lieu d’activité: Nigeria"
+        props:
+          jurisdiction: ng
+          registrationNumber: "1893259"
+      - match: "Lieu de fondation: Moscou"
+        props:
+          jurisdiction: ru
+      - match: "Numéro d'enregistrement (UNP): 193271844"
+        props:
+          registrationNumber: "193271844"
+      - match: "Numéro d'enregistrement (UNP): 391278329"
+        props:
+          registrationNumber: "391278329"
+      - match: "Numéro d'enregistrement: (UNP): 193883959"
+        props:
+          registrationNumber: "193883959"
+      - match: "Numéro d’identification: 1196196042987"
+        props:
+          registrationNumber: "1196196042987"
+      - match: "OGRN/BIN: 1097746637779"
+        props:
+          ogrnCode: "1097746637779"
+      - match: "OKPO: 503146205000"
+        props:
+          okpoCode: "503146205000"
+      - match: "KPP: 616401001"
+        schema: Company
+        props:
+          kppCode: "616401001"
+      - match: "KPP: 665801001"
+        schema: Company
+        props:
+          kppCode: "665801001"
+      - match: "KPP: 950001001"
+        schema: Company
+        props:
+          kppCode: "950001001"
+      - match: "Autre courriel: sales+177904@argusm.ru"
+        props:
+          email: sales+177904@argusm.ru
+      - match: "Autre courriel: 5038079440_784243001@eo. tensor.ru"
+        props:
+          email: 5038079440_784243001@eo.tensor.ru
+      - match: "izograf.ru - autre site internet"
+        props:
+          website: izograf.ru
+      - match: "site internet - HeliVert.aero"
+        props:
+          website: HeliVert.aero
+      - match: "www.deandes.com: site internet"
+        props:
+          website: www.deandes.com
+      # Social media pages, with the "ysclid" Yandex click-tracking parameter removed.
+      - match: "Page sur le réseau social Vkontakte: https://vk.ru/sofrino_ru ; Page sur Telegram: https://t.me/hppsofrino: Page sur le réseau social Vkontakte ; page sur Telegram"
+        props:
+          website:
+            - https://vk.ru/sofrino_ru
+            - https://t.me/hppsofrino
+      - match: "VKontakte: https://vk.com/eisragenda - Telegram: https://t.me/eisragenda - Canal Telegram régional: https://t.me/eisr_region - МАХ: https://max.ru/eisragenda?ysclid=mt6trsg4we762005605"
+        props:
+          website:
+            - https://vk.com/eisragenda
+            - https://t.me/eisragenda
+            - https://t.me/eisr_region
+            - https://max.ru/eisragenda
+      - match: "https://t.me/morethantrip_ru? ysclid=mtb1yl4cnl386357019: Telegram"
+        props:
+          website: https://t.me/morethantrip_ru
+      - match: "https://vk.ru/morethantrip? ysclid=mtb1yikes9268189765: VKontakte"
+        props:
+          website: https://vk.ru/morethantrip
+      - match: "Entité associée: LLC “Argus-M”"
+        associates:
+          - LLC “Argus-M”
+      - match: "Entité associée: NPO Kaysant LLC"
+        associates:
+          - NPO Kaysant LLC
+      - match: "Entité associée: Russian Helicopters"
+        associates:
+          - Russian Helicopters
+      - match: "Entités associées: JSC Russian Helicopters"
+        associates:
+          - JSC Russian Helicopters
+      - match: "Entités associées: Russie unie"
+        associates:
+          - Russie unie
+      - match: "Entités associées: agence fédérale pour les affaires de la communauté des États indépendants, les compatriotes vivant à l’étranger et la coopération humanitaire internationale"
+        associates:
+          - agence fédérale pour les affaires de la communauté des États indépendants, les compatriotes vivant à l’étranger et la coopération humanitaire internationale
+      - match: "Personne associée: Grigory Alexandrovich Gurov"
+        associates:
+          - Grigory Alexandrovich Gurov
+      - match: "Personnes associées: Vladimir Anatolyevich Levin"
+        associates:
+          - Vladimir Anatolyevich Levin
   # =====================================
   #
   #  ADDRESSES
@@ -12890,3 +13059,20 @@ lookups:
       # A single address where ";" only separates its components.
       - match: "124460, ville de Moscou, ville de Zelenograd, prospekt Panfilovskiy, bld. 4, str. 1, premises V; room 1-9"
         addresses: "124460, ville de Moscou, ville de Zelenograd, prospekt Panfilovskiy, bld. 4, str. 1, premises V, room 1-9"
+      - match: "RMB, KG 9 Avenue, Kigali, Rwanda; P.O. Box 937 Kigali"
+        addresses:
+          - "RMB, KG 9 Avenue, Kigali, Rwanda"
+          - "P.O. Box 937 Kigali"
+      - match: "5, Zatsepskiy Val Street, Moscou, 115054, Fédération de Russie; 4, Preobrazhenskaya Street, Kirov, oblast de Kirov, 610000, Fédération de Russie"
+        addresses:
+          - "5, Zatsepskiy Val Street, Moscou, 115054, Fédération de Russie"
+          - "4, Preobrazhenskaya Street, Kirov, oblast de Kirov, 610000, Fédération de Russie"
+      - match: "Fédération de Russie, 125464, Moscou, Pyatnitskoye shosse, 7, apt. 173; Fédération de Russie, 141420, Khimki, Skhodnya microdistrict, Nekrasova st. 2"
+        addresses:
+          - "Fédération de Russie, 125464, Moscou, Pyatnitskoye shosse, 7, apt. 173"
+          - "Fédération de Russie, 141420, Khimki, Skhodnya microdistrict, Nekrasova st. 2"
+      # The same address, given in Latin and then in Cyrillic script.
+      - match: "141270, région de Moscou, Pushkino, Sofrino urban-type settlement, Patriarch Pimen street, 3 ; En russe: 141270, Московская область, г. Пушкино, пгт Софрино, ул. Патриарха Пимена, д. 3"
+        addresses:
+          - "141270, région de Moscou, Pushkino, Sofrino urban-type settlement, Patriarch Pimen street, 3"
+          - "141270, Московская область, г. Пушкино, пгт Софрино, ул. Патриарха Пимена, д. 3"
