@@ -41,6 +41,7 @@ VESSEL_SKIP_LABELS = {
     "Length (m)",  # no FtM vessel property
     "Sanctions",  # sanctioning country, already on the Sanction via publisher
     "Sanctions canceled",
+    "Sanctions lifted",  # newer label for "Sanctions canceled"
     "Cases of AIS shutdown",  # behavioural flags — revisit if we want them as notes
     "Calling at russian ports",
     "Visited ports",
@@ -85,8 +86,9 @@ SWIFT_STATUS_RE = re.compile(r"\s*\([^)]*\)\s*$")
 PERSON_CITIZENSHIP_LABELS = ["Citizenship"]
 
 # Person sections carry a "Jurisdiction" field, which maps to the FtM property of the same
-# name: the country a person is listed as operating under. Some cells name two ("Israel,
-# russian federation"); the type.country lookups split those into components.
+# name: the country a person is listed as operating under. Citizenship and Jurisdiction cells
+# can name several countries, comma-separated in no fixed order ("russian federation,
+# Ukraine"); crawl_person_page splits them into components.
 PERSON_JURISDICTION_LABELS = ["Jurisdiction"]
 
 PERSON_DOB_LABELS = ["Date and place of birth", "DOB"]
@@ -761,9 +763,9 @@ def crawl_person_page(
     add_person_names(context, person, take_lines("Name"), name_langs, url)
     person.add("taxNumber", take_lines("TIN"))
     for label in PERSON_CITIZENSHIP_LABELS:
-        person.add("citizenship", take_lines(label))
+        person.add("citizenship", h.multi_split(take_lines(label), [","]))
     for label in PERSON_JURISDICTION_LABELS:
-        person.add("jurisdiction", take_lines(label))
+        person.add("jurisdiction", h.multi_split(take_lines(label), [","]))
     for label in PERSON_BIRTHPLACE_LABELS:
         person.add("birthPlace", take_lines(label))
     for label in PERSON_PASSPORT_LABELS:
