@@ -77,6 +77,35 @@ goes further, into individual past runs and deltas — follow it only in an inte
 session with a human, who likely has the Google Cloud credentials it needs. The command
 above works over plain HTTPS.
 
+### If the question needs production state
+
+Only in an interactive session with a human who is in the `data@` Google group.
+BigQuery gives read-only access to the production `etlprod` database:
+
+```bash
+bq query --use_legacy_sql=false <<'EOF'
+SELECT * FROM EXTERNAL_QUERY(
+  'opensanctions-ops.europe-west3.etl-prod-postgres-connection',
+  """SELECT * FROM review WHERE dataset = '<dataset_name>' AND NOT accepted AND deleted_at IS NULL LIMIT 10"""
+)
+EOF
+```
+
+The inner SQL runs on the shared production database. Filter on an indexed column
+and use `LIMIT`. Useful tables:
+
+- `cache`: the responses that production runs cached (`fetch_text(cache_days=...)` and
+  similar). Shows what the crawler saw in production. Filter on the exact `key` or on
+  `timestamp`; `dataset` has no index and the table is large.
+- `resolver`: deduplication judgements (`source`, `target`, `judgement`, `user`,
+  `deleted_at`). Shows why an entity was merged with another one or got a new ID.
+  Filter on `source` or `target`.
+  Write `"user"` with double quotes: in Postgres, a bare `user` is the current
+  database user.
+- `review` and `review_entity`: the extraction reviews of `zavod.stateful.review`.
+  Show which reviews are not accepted, what was extracted, and which entities come
+  from a review. Filter on `dataset`.
+
 ### Common failures
 
 | Symptom | Cause | Fix |
