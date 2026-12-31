@@ -1,0 +1,17 @@
+title: Kuwait Counter-Terrorism (UNSCR 1373) Sanctions Regime
+key: KW-UNSC1373
+url: https://www.mofa.gov.kw/en/CTC/
+summary: >
+  Kuwait implements UN Security Council Resolution 1373 (2001) through a national
+  designation list maintained by the Security Council Resolutions Implementation
+  Committee, formed by Cabinet Resolution No. 1396 of 2013 and chaired by the Ministry
+  of Foreign Affairs. Designations rest on Law No. 106 of 2013 on combating money
+  laundering and the financing of terrorism and impose a freeze on the funds and
+  assets of the listed individuals and entities.
+issuer: kw_kuwait
+dataset: kw_mofa_national_list
+aliases:
+  - Resolution 1373
+  - Law No. 106 of 2013
+measures:
+  - Asset freeze
