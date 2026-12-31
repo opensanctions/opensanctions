@@ -7,14 +7,13 @@ from rigour.names import contains_split_phrase
 from zavod import Context
 from zavod import helpers as h
 from zavod.entity import Entity
-from zavod.extract.llm import run_typed_text_prompt
+from zavod.extract.llm import DEFAULT_MODEL, run_typed_text_prompt
 from zavod.stateful.review import (
     JSONSourceValue,
     assert_all_accepted,
     review_extraction,
 )
 
-LLM_MODEL_VERSION = "openai:gpt-5.4"
 EXTRACT_PROMPT = """Extract structured entity data from an entry from a list
 of debarments from a development bank.
 
@@ -103,13 +102,12 @@ def crawl_row(context: Context, row: dict[str, str | None]) -> None:
             prompt=EXTRACT_PROMPT,
             string=json.dumps(source_data, ensure_ascii=False),
             response_type=EntityExtractionResult,
-            model=LLM_MODEL_VERSION,
         )
         review = review_extraction(
             context=context,
             source_value=source_value,
             original_extraction=result,
-            origin=LLM_MODEL_VERSION,
+            origin=DEFAULT_MODEL,
         )
         if review.accepted:
             entities_data = review.extracted_data.entities

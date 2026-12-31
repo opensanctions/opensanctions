@@ -1,15 +1,16 @@
-from typing import Any
 import json
-from urllib.parse import parse_qs, urlsplit
 from datetime import datetime, timedelta
+from typing import Any
+from urllib.parse import parse_qs, urlsplit
+
 from lxml import html
-from pydantic import BaseModel
 from lxml.html import HtmlElement
+from pydantic import BaseModel
 
 from zavod import Context, settings
 from zavod import helpers as h
 from zavod.entity import Entity
-from zavod.extract.llm import run_typed_text_prompt
+from zavod.extract.llm import DEFAULT_MODEL, run_typed_text_prompt
 from zavod.stateful.review import (
     TextSourceValue,
     assert_all_accepted,
@@ -18,7 +19,6 @@ from zavod.stateful.review import (
 
 BASE_URL = "https://www.nfa.futures.org"
 
-LLM_MODEL_VERSION = "openai:gpt-5.4"
 EXTRACT_PROMPT = """
 Extract name by removing any parenthetical clauses and the
 'et al' clause. For example:
@@ -108,13 +108,12 @@ def crawl_respondent(
             prompt=EXTRACT_PROMPT,
             string=name,
             response_type=EntityData,
-            model=LLM_MODEL_VERSION,
         )
         review = review_extraction(
             context=context,
             source_value=source_value,
             original_extraction=result,
-            origin=LLM_MODEL_VERSION,
+            origin=DEFAULT_MODEL,
         )
 
         if not review.accepted:

@@ -3,18 +3,16 @@ from time import sleep
 from typing import Literal
 
 from pydantic import BaseModel, Field
+
+from zavod import helpers as h
 from zavod.context import Context
-from zavod.extract.llm import run_typed_text_prompt
+from zavod.extract.llm import DEFAULT_MODEL, run_typed_text_prompt
 from zavod.stateful.review import (
     HtmlSourceValue,
     assert_all_accepted,
     review_extraction,
 )
 from zavod.util import Element
-
-from zavod import helpers as h
-
-LLM_MODEL = "openai:gpt-6.1-sol"
 
 # Ensure never more than 10 requests per second
 # https://www.sec.gov/about/privacy-information#security
@@ -166,13 +164,13 @@ def crawl_release(
         url=url,
     )
     prompt_result = run_typed_text_prompt(
-        context, PROMPT, source_value.value_string, Defendants, model=LLM_MODEL
+        context, PROMPT, source_value.value_string, Defendants
     )
     review = review_extraction(
         context,
         source_value=source_value,
         original_extraction=prompt_result,
-        origin=LLM_MODEL,
+        origin=DEFAULT_MODEL,
     )
 
     if not review.accepted:

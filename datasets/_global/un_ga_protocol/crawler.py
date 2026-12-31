@@ -8,8 +8,6 @@ from zavod import Context
 from zavod import helpers as h
 from zavod.extract.llm import run_image_prompt
 
-LLM_MODEL = "openai:gpt-6.1-sol"
-
 prompt = """
 Extract structured data from the following page of a PDF document. Return
 a JSON list (`holders`) in which each object represents an office-holder
@@ -41,7 +39,7 @@ def crawl(context: Context) -> None:
     path = context.fetch_resource("source.pdf", pdf_url)
     context.export_resource(path, PDF, title=context.SOURCE_TITLE)
     for page_path in h.make_pdf_page_images(path):
-        data = run_image_prompt(context, prompt, page_path, model=LLM_MODEL)
+        data = run_image_prompt(context, prompt, page_path)
         assert "holders" in data, data
         for holder in data.get("holders", []):
             person_name = holder.get("person_name")
