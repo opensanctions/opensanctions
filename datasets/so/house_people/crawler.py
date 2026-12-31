@@ -52,13 +52,15 @@ def crawl_member(context: Context, member_id: str, member: dict[str, str]) -> No
     if unbracketed != clean_name:
         person.add("name", unbracketed)
     person.add("citizenship", "so")
-    # Besides the seat number and a WhatsApp link (number field), the extra fields
-    # hold the date of birth, on five cards typed into a text field.
+    # Besides the seat number, a WhatsApp link (number field) and on staff cards an
+    # email address, the extra fields hold the date of birth, on five cards typed
+    # into a text field.
     for field in html.fragments_fromstring(
         member.pop("extra_fields"), no_leading_text=True
     ):
         value = h.element_text(field)
-        if "HOP#" in value or field.get("class", "").endswith("-number"):
+        css_class = field.get("class", "")
+        if "HOP#" in value or css_class.endswith(("-number", "-email")):
             continue
         h.apply_date(person, "birthDate", value)
 
