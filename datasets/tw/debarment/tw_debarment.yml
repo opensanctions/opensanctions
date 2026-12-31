@@ -1,0 +1,50 @@
+title: Taiwan Government Procurement Debarred Suppliers
+entry_point: crawler.py
+prefix: tw-debar
+coverage:
+  frequency: daily
+  start: 2027-01-01
+load_statements: true
+ci_test: false
+summary: >-
+  Companies barred from taking part in Taiwan's public tenders under the
+  Government Procurement Act.
+description: |
+  Suppliers announced under Articles 101 to 103 of the Government Procurement
+  Act, for example for bid rigging, borrowing another firm's licence, forged
+  documents or bribery. The source holds the bans currently in force.
+
+  Sole proprietorships and other suppliers whose registered name may be a
+  person's name are left out, as are responsible persons and agency contacts.
+url: https://web.pcc.gov.tw/
+publisher:
+  name: Public Construction Commission
+  name_en: Public Construction Commission, Executive Yuan
+  acronym: PCC
+  description: >
+    The commission supervises government procurement in Taiwan and runs the
+    government e-procurement system.
+  country: tw
+  url: https://www.pcc.gov.tw/
+  official: true
+data:
+  url: https://web.pcc.gov.tw/vms/rvlm/rvlmPublicSearch/queryRVFile/json
+  format: JSON
+  lang: zho
+tags:
+  - list.debarment
+  - risk.misconduct
+assertions:
+  min:
+    schema_entities:
+      Company: 300
+  max:
+    schema_entities:
+      Company: 2500
+lookups:
+  type.country:
+    options:
+      - match: 中華民國(Republic of China (Taiwan))
+        value: tw
+      - match: 澳洲(Australia)
+        value: au
