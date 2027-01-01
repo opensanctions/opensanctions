@@ -5,12 +5,11 @@ from nomenklatura.judgement import Judgement
 
 from zavod import settings
 from zavod.archive import dataset_state_path
+from zavod.crawl import crawl_dataset
 from zavod.entity import Entity
+from zavod.integration.dedupe import blocking_xref, explode_cluster, merge_entities
 from zavod.meta import Dataset
 from zavod.store import get_store
-from zavod.crawl import crawl_dataset
-from zavod.integration.dedupe import blocking_xref
-from zavod.integration.dedupe import merge_entities, explode_cluster
 from zavod.tests.util import get_manifest
 
 
@@ -21,7 +20,7 @@ def test_store_access(
     assert list(resolver.get_candidates()) == []
     assert list(resolver.get_judgements()) == []
 
-    store = get_store(get_manifest(testdataset1), resolver)
+    store = get_store(get_manifest(testdataset1), resolver.linker)
     state_path = dataset_state_path(testdataset1.name)
     blocking_xref(resolver, session, store, state_path)
     candidates = list(resolver.get_candidates())
@@ -35,6 +34,18 @@ def test_store_access(
         assert edge.user == "zavod/xref"
 
 
+def test_excluded_schemata_yield_no_candidates(
+    testdataset1: Dataset, resolver: Resolver[Entity], session: Session
+):
+    crawl_dataset(testdataset1, settings.RUN_VERSION)
+    store = get_store(get_manifest(testdataset1), resolver.linker)
+    state_path = dataset_state_path(testdataset1.name)
+    blocking_xref(
+        resolver, session, store, state_path, exclude_schemata=["LegalEntity"]
+    )
+    assert list(resolver.get_candidates()) == []
+
+
 def test_resolve_dedupe(testdataset1: Dataset, resolver: Resolver[Entity]):
     stats = crawl_dataset(testdataset1, settings.RUN_VERSION)
     assert list(resolver.get_candidates()) == []
@@ -42,7 +53,7 @@ def test_resolve_dedupe(testdataset1: Dataset, resolver: Resolver[Entity]):
     canonical = resolver.decide(
         "osv-john-doe", "osv-johnny-does", Judgement.POSITIVE, user="test"
     )
-    store = get_store(get_manifest(testdataset1), resolver)
+    store = get_store(get_manifest(testdataset1), resolver.linker)
     view = store.default_view()
     for ent in view.entities():
         assert ent.id != "osv-john-doe"

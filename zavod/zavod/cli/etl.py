@@ -5,14 +5,17 @@ import click
 from followthemoney.dataset import Version
 
 from zavod import settings
-from zavod.archive import clear_data_path, latest_local_artifact_version
-from zavod.archive import STATEMENTS_FILE
-from zavod.cli import cli, DatasetInPath, _load_dataset, log
+from zavod.archive import (
+    STATEMENTS_FILE,
+    clear_data_path,
+    latest_local_artifact_version,
+)
+from zavod.cli import DatasetInPath, _load_dataset, cli, log
 from zavod.crawl import crawl_dataset
 from zavod.exc import RunFailedException
 from zavod.exporters import export_dataset
 from zavod.integration import get_dataset_linker
-from zavod.publish import publish_dataset, archive_failure
+from zavod.publish import archive_failure, publish_dataset
 from zavod.runtime.manifest import Manifest
 from zavod.store import get_store
 from zavod.tools.load_db import load_dataset_to_db
@@ -88,7 +91,7 @@ def export(
             )
             sys.exit(1)
     try:
-        store = get_store(manifest, linker)
+        store = get_store(manifest, linker, external=False)
         try:
             export_dataset(dataset, run_version, store, validate=validate)
         finally:
@@ -146,7 +149,7 @@ def run(
     linker = get_dataset_linker(dataset)
     # Export and validation
     try:
-        store = get_store(manifest, linker)
+        store = get_store(manifest, linker, external=False)
         try:
             export_dataset(dataset, run_version, store)
         finally:

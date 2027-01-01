@@ -1,3 +1,4 @@
+from collections.abc import Iterable
 from pathlib import Path
 from typing import TYPE_CHECKING, Any
 
@@ -14,9 +15,13 @@ from zavod.logs import get_logger
 from zavod.meta import Dataset
 
 if TYPE_CHECKING:
-    from zavod.store import LakeStore
+    from zavod.store import ManifestStore
 
 log = get_logger(__name__)
+
+# Addresses are short, near-identical records: left in, their pairs crowd the
+# front of the candidate queue and displace the entities they belong to.
+EXCLUDE_SCHEMATA = ("Address",)
 
 
 def get_resolver(session: Session) -> Resolver[Entity]:
@@ -32,7 +37,7 @@ def get_resolver(session: Session) -> Resolver[Entity]:
 def get_dataset_linker(dataset: Dataset) -> Linker[Entity]:
     """Get a resolver linker for the given dataset."""
     if not dataset.model.resolve:
-        return Linker[Entity]({})
+        return Linker[Entity]()
     with make_session() as session:
         resolver = get_resolver(session)
         log.info(f"Loading linker from: {resolver!r}")
@@ -42,7 +47,7 @@ def get_dataset_linker(dataset: Dataset) -> Linker[Entity]:
 def blocking_xref(
     resolver: Resolver[Entity],
     session: Session,
-    store: "LakeStore",
+    store: "ManifestStore",
     state_path: Path,
     limit: int = 5000,
     patience: int = 500000,
@@ -53,11 +58,16 @@ def blocking_xref(
     user: str = "zavod/xref",
     discount_internal: float = 1.0,
     min_threshold: float = 0.01,
+    exclude_schemata: Iterable[str] = EXCLUDE_SCHEMATA,
     blocker_options: dict[str, Any] | None = None,
 ) -> None:
     """This runs the deduplication process, which compares all entities in the given
     dataset against each other, and stores the highest-scoring candidates for human
     review. Candidates above the given threshold score will be merged automatically.
+
+    Entities of the excluded schemata, and of schemata that descend from them, are
+    left out of blocking altogether. `blocker_options` are passed to the blocking
+    index, to trade the cost of a run against the candidates it reaches.
     """
     # resolver.prune()
     log.info(
@@ -69,6 +79,7 @@ def blocking_xref(
         raise ValueError(f"Invalid algorithm: {algorithm}")
     range = model.get(schema_range) if schema_range is not None else None
     index_dir = state_path / "dedupe-index"
+    excluded = [model.schemata[name] for name in exclude_schemata]
 
     xref(
         resolver,
@@ -78,15 +89,15 @@ def blocking_xref(
         limit=limit,
         patience=patience,
         range=range,
-        scored=True,
         auto_threshold=auto_threshold,
         focus_datasets=focus_datasets,
         algorithm=algorithm_type,
         min_threshold=min_threshold,
         discount_internal=discount_internal,
         heuristic=logic_decide,
-        blocker_options=blocker_options,
         user=user,
+        exclude_schemata=excluded,
+        blocker_options=blocker_options,
     )
 
 

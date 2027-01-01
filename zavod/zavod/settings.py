@@ -64,6 +64,9 @@ ARCHIVE_BUCKET = env.get("ZAVOD_ARCHIVE_BUCKET", None)
 ARCHIVE_BUCKET = env.get("OPENSANCTIONS_BACKFILL_BUCKET", ARCHIVE_BUCKET)
 ARCHIVE_PATH = Path(env.get("ZAVOD_ARCHIVE_PATH", DATA_PATH.joinpath("archive")))
 
+# Select the experimental native store for a run with ZAVOD_STORE_BACKEND=redb.
+STORE_BACKEND = env.get("ZAVOD_STORE_BACKEND", "duckdb")
+
 # Memory limits (in MB) for the DuckDB instances of the store and of the delta
 # hash lookup. The two are separate instances open at the same time during an
 # export, and each would otherwise assume DuckDB's default share (80%) of the

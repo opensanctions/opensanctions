@@ -8,6 +8,7 @@ pairs that came out.
 
 from nomenklatura.resolver import Linker
 from nomenklatura.store.memory import MemoryStore
+
 from zavod import Context, Dataset, Entity
 from zavod.logs import get_logger
 
@@ -60,7 +61,7 @@ def _entity(
 def _store(
     entities: list[Entity], scope: Dataset = SOURCE
 ) -> MemoryStore[Dataset, Entity]:
-    linker: Linker[Entity] = Linker({})
+    linker: Linker[Entity] = Linker()
     store: MemoryStore[Dataset, Entity] = MemoryStore(scope, linker)
     # Return zavod's Entity subclass (which carries ``external``) from view
     # lookups, matching what the analyzer sees at runtime.

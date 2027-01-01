@@ -1,14 +1,15 @@
 import logging
 from collections.abc import Generator, Iterator, Sequence
+from contextlib import closing
 
 from followthemoney import model, registry
 from followthemoney.helpers import check_person_cutoff
 from nomenklatura import Judgement
-from nomenklatura.blocker.index import BlockingMatches, Index
+from nomenklatura.blocker.index import BlockingMatches, Index, batched
 from nomenklatura.cache import Cache
 from nomenklatura.enrich.common import BaseEnricher, EnricherConfig, EnrichmentException
 from nomenklatura.matching import EntityResolveRegression, get_algorithm
-from nomenklatura.resolver import Identifier
+from nomenklatura.resolver import Identifier, LiveLinker
 
 from zavod.archive import dataset_state_path
 from zavod.context import Context
@@ -28,18 +29,19 @@ from zavod.store import View, get_store
 
 log = logging.getLogger(__name__)
 
+# A search against a large register has to read further down the lists of
+# entities sharing a term than the blocker's default, which is set for xref:
+# there, most subjects would be left with few candidates or none.
+BLOCKER_OPTIONS = {"posting_budget": 1500, "max_candidates": 50}
+
 
 class LocalEnricher(BaseEnricher[Dataset]):
     """
     Uses a local index to look up entities in a given dataset.
 
-    The blocking index selects candidates for each subject entity, returning a
-    ranked list already trimmed inside its matching query: at most
-    `index_options.max_candidates` (default 75) candidates per subject, each
-    scoring at least `index_options.min_score_ratio` (default 0.1) of that
-    subject's best candidate. Every candidate in the list is then scored by the
-    matching algorithm, so those two options directly set the matcher CPU cost
-    per subject.
+    Discovery scores a bounded shortlist with the configured matcher.
+    Shared IDs and confirmed aliases are retrieved separately, even when
+    no terms match. The cutoff and limit apply only to discovery.
 
     Args:
         `config`: a dictionary of configuration options.
@@ -47,9 +49,11 @@ class LocalEnricher(BaseEnricher[Dataset]):
           `cutoff`: `float` - (default 0.5) the minimum score required to be a match.
           `limit`: `int` - (default 10) the maximum number of top scoring matches
             to return.
-          `algorithm`: `str` (default logic-v1) - the name of the algorithm
+          `algorithm`: `str` (default er-unstable) - the name of the algorithm
               to use for matching.
-          `index_options`: `dict` - options to pass to the index.
+          `blocker`: `dict` - options of the blocking index, such as
+            `posting_budget` and `max_candidates`, in place of the defaults
+            in `BLOCKER_OPTIONS`.
 
     """
 
@@ -58,18 +62,6 @@ class LocalEnricher(BaseEnricher[Dataset]):
         assert dataset.model.full_dataset is not None, (
             "LocalEnricher requires a target dataset name as `full_dataset`"
         )
-        target_dataset = get_catalog().require(dataset.model.full_dataset)
-        target_linker = get_dataset_linker(target_dataset)
-        self.target_store = get_store(
-            Manifest.get_transient(target_dataset), target_linker
-        )
-        self.target_view = self.target_store.view(target_dataset)
-        index_path = dataset_state_path(target_dataset.name) / "enrich-index"
-        self._index = Index(
-            self.target_view, index_path, config.get("index_options", {})
-        )
-        self._index.build()
-
         algo_name = config.get("algorithm", EntityResolveRegression.NAME)
         _algorithm = get_algorithm(algo_name)
         if _algorithm is None:
@@ -79,9 +71,26 @@ class LocalEnricher(BaseEnricher[Dataset]):
         self._cutoff = float(config.get("cutoff", 0.5))
         self._limit = int(config.get("limit", 10))
 
+        target_dataset = get_catalog().require(dataset.model.full_dataset)
+        target_linker = get_dataset_linker(target_dataset)
+        self.target_store = get_store(
+            Manifest.get_transient(target_dataset), target_linker, external=False
+        )
+        try:
+            self.target_view = self.target_store.view(target_dataset)
+            index_path = dataset_state_path(target_dataset.name) / "enrich-index"
+            options = {**BLOCKER_OPTIONS, **config.get("blocker", {})}
+            self._index = Index(self.target_view, index_path, options=options)
+            self._index.build()
+        except BaseException:
+            self.target_store.close()
+            raise
+
     def close(self) -> None:
-        self.target_store.close()
-        self._index.close()
+        try:
+            self._index.close()
+        finally:
+            self.target_store.close()
 
     def candidates(
         self, subjects: Iterator[Entity]
@@ -91,30 +100,86 @@ class LocalEnricher(BaseEnricher[Dataset]):
         )
         yield from self._index.match_entities(entity_generator)
 
+    def direct_matches(
+        self, ids: list[str], linker: LiveLinker[Entity] | None
+    ) -> dict[str, list[Entity]]:
+        """Look up shared IDs and confirmed aliases even for empty shortlists."""
+        canonical = self.target_store.linker.get_canonical
+        keys: dict[str, dict[str, None]] = {}
+        for key in ids:
+            direct = [key]
+            if linker is not None:
+                direct.extend(sorted(linker.get_referents(key)))
+            keys[key] = dict.fromkeys(map(canonical, direct))
+
+        # Subjects often share the same target. Fetch each target once per batch.
+        unique = dict.fromkeys(key for group in keys.values() for key in group)
+        hits: dict[str, Entity] = {}
+        for batch in batched(unique, 128):
+            for hit in self.target_view.get_entities_aligned(list(batch)):
+                if hit is not None and hit.id is not None:
+                    hits[hit.id] = hit
+        return {
+            key: [hits[k] for k in group if k in hits] for key, group in keys.items()
+        }
+
     def match_candidates(
-        self, entity: Entity, candidates: BlockingMatches
+        self,
+        entity: Entity,
+        candidates: BlockingMatches,
+        linker: LiveLinker[Entity] | None = None,
+        *,
+        direct: list[Entity] | None = None,
+        targets: dict[str, Entity | None] | None = None,
     ) -> Generator[Entity, None, None]:
-        # Make sure an entity with the same ID is yielded. E.g. a QID or ID scheme
-        # intentionally consistent between datasets.
+        """Keep confirmed targets outside the discovery limit and score cutoff."""
         assert entity.id is not None
-        same_id_match = self.target_view.get_entity(entity.id)
-        if same_id_match is not None:
-            yield same_id_match
+        if direct is None:
+            direct = self.direct_matches([entity.id], linker)[entity.id]
+        for hit in direct:
+            if hit.id is None or not entity.schema.can_match(hit.schema):
+                continue
+            if (
+                linker is None
+                or linker.get_judgement(entity.id, hit.id) == Judgement.POSITIVE
+            ):
+                yield hit
+        known = {hit.id for hit in direct}
+        canonical = self.target_store.linker.get_canonical
+        keys = dict.fromkeys(canonical(key.id) for key, _ in candidates)
+        for key in known:
+            if key is not None:
+                keys.pop(key, None)
 
         scores: list[tuple[float, Entity]] = []
-        for match_id, _index_score in candidates:
-            match = self.target_view.get_entity(match_id.id)
-            if match is None:
-                continue
+        if targets is None:
+            targets = {}
+        for batch in batched(keys, 128):
+            missing = [key for key in batch if key not in targets]
+            if missing:
+                found = self.target_view.get_entities_aligned(missing)
+                targets.update(zip(missing, found, strict=True))
+            for key in batch:
+                match = targets[key]
+                if (
+                    match is None
+                    or match.id is None
+                    or not entity.schema.can_match(match.schema)
+                ):
+                    continue
+                if linker is not None:
+                    decision = linker.get_judgement(entity.id, match.id)
+                    if decision in (Judgement.NEGATIVE, Judgement.UNSURE):
+                        continue
+                    if decision == Judgement.POSITIVE:
+                        yield match
+                        continue
 
-            if not entity.schema.can_match(match.schema):
-                continue
+                result = self._algorithm.compare(entity, match, self._algorithm_config)
+                if result.score < self._cutoff:
+                    continue
 
-            result = self._algorithm.compare(entity, match, self._algorithm_config)
-            if result.score < self._cutoff:
-                continue
-
-            scores.append((result.score, match))
+                scores.append((result.score, match))
 
         scores.sort(key=lambda s: s[0], reverse=True)
         for algo_score, proxy in scores[: self._limit]:
@@ -191,6 +256,9 @@ def save_match(
             for adj in expanded:
                 external = not should_promote(adj, publishable)
                 if not external:
+                    # A batch may share this target across subjects. Pruning
+                    # is specific to the current expansion.
+                    adj = adj.clone_without_statements({})
                     pruned = prune_unpublishable_references(context, adj, publishable)
                     emit_external_reference_stub(context, adj, pruned)
                 context.emit(adj, external=external)
@@ -207,7 +275,14 @@ def enrich(context: Context) -> None:
 
     config = dict(context.dataset.config)
     topic_gated: bool = bool(config.get("topic_gated", False))
-    enricher = LocalEnricher(context.dataset, context.cache, config)
+    with closing(LocalEnricher(context.dataset, context.cache, config)) as enricher:
+        _enrich(context, scope, enricher, topic_gated)
+
+
+def _enrich(
+    context: Context, scope: Dataset, enricher: LocalEnricher, topic_gated: bool
+) -> None:
+    """Match subjects while the target index is open."""
     # The same resolved set gates expansion context (check_publishability) and
     # filters which subject entities are matched and expanded at all
     # (BaseEnricher._filter_entity). That coupling guarantees the confirmed match
@@ -220,48 +295,68 @@ def enrich(context: Context) -> None:
             "disconnected supporting entities."
         )
 
+    linker = context.resolver.linker
     # Commit the resolver's load-time read (and the cache-table DDL) so no
     # transaction is held open across the store build and index build below; the
     # resolver is in-memory after the load.
     context.flush()
-    subject_store = get_store(Manifest.get_transient(scope), context.resolver)
+    subject_store = get_store(
+        Manifest.get_transient(scope), linker, external=topic_gated
+    )
     # When topic-gated, read the subject store including external statements so
     # the analyzer's topic patches on ingested-but-untagged neighbours are
     # visible.
-    subject_view = subject_store.view(scope, external=topic_gated)
-
-    reset_caches()
-
     try:
+        subject_view = subject_store.view(scope, external=topic_gated)
+        reset_caches()
         context.log.info("Matching candidates...")
         schemata = list(model.matchable_schemata())
         if len(enricher._filter_schemata):
             schemata = [s for s in schemata if s.name in enricher._filter_schemata]
         entities = subject_view.entities(include_schemata=schemata)
         candidates = enricher.candidates(entities)
-        for entity_idx, (entity_id, candidate_set) in enumerate(candidates):
-            if entity_idx > 0 and entity_idx % 100 == 0:
-                context.flush()
-            if entity_idx > 0 and entity_idx % 10000 == 0:
-                context.log.info(f"Enriched {entity_idx} entities...")
-            subject_entity = subject_view.get_entity(entity_id.id)
-            if subject_entity is None:
-                context.log.error(f"Missing entity: {entity_id!r}")
-                continue
-            try:
-                for match in enricher.match_candidates(subject_entity, candidate_set):
-                    save_match(
-                        context,
-                        enricher,
+        entity_idx = 0
+        for batch in batched(candidates, 128):
+            # The target snapshot is immutable. Reuse shared candidates only
+            # within this batch, retaining at most one shortlist of discovery
+            # records for each of its 128 subjects.
+            targets: dict[str, Entity | None] = {}
+            direct = enricher.direct_matches([key.id for key, _ in batch], linker)
+            # Subjects with neither direct hits nor tokens need no second assembly.
+            active = [
+                (key, matches) for key, matches in batch if matches or direct[key.id]
+            ]
+            subjects = subject_view.get_entities_aligned([key.id for key, _ in active])
+            for (entity_id, candidate_set), subject_entity in zip(
+                active, subjects, strict=True
+            ):
+                entity_idx += 1
+                if entity_idx > 0 and entity_idx % 100 == 0:
+                    context.flush()
+                if entity_idx > 0 and entity_idx % 10000 == 0:
+                    context.log.info(f"Enriched {entity_idx} entities...")
+                if subject_entity is None:
+                    context.log.error(f"Missing entity: {entity_id!r}")
+                    continue
+                try:
+                    for match in enricher.match_candidates(
                         subject_entity,
-                        match,
-                        subject_view,
-                        topic_gated,
-                        enrich_topics,
-                    )
-            except EnrichmentException as exc:
-                context.log.error(f"Enrichment error {subject_entity!r}: {exc!s}")
+                        candidate_set,
+                        linker,
+                        direct=direct[entity_id.id],
+                        targets=targets,
+                    ):
+                        save_match(
+                            context,
+                            enricher,
+                            subject_entity,
+                            match,
+                            subject_view,
+                            topic_gated,
+                            enrich_topics,
+                        )
+                except EnrichmentException as exc:
+                    context.log.error(f"Enrichment error {subject_entity!r}: {exc!s}")
         context.log.info("Enrichment process complete.")
     finally:
-        enricher.close()
         subject_store.close()

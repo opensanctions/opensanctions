@@ -22,7 +22,7 @@ def test_consolidate_leaves_the_entity_unchanged() -> None:
     )
     statements = {p: set(s) for p, s in entity._statements.items()}
 
-    consolidated = consolidate_entity(Linker({}), entity)
+    consolidated = consolidate_entity(Linker(), entity)
 
     assert consolidated is not entity
     assert consolidated.get("birthDate") == ["1972-04-12"]
@@ -37,4 +37,4 @@ def test_consolidate_leaves_the_entity_unchanged() -> None:
 
 def test_consolidate_returns_an_entity_with_nothing_to_simplify() -> None:
     entity = make_person("jane", name=["Jane Doe"], birthDate=["1972-04-12"])
-    assert consolidate_entity(Linker({}), entity) is entity
+    assert consolidate_entity(Linker(), entity) is entity

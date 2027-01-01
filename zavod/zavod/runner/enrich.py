@@ -52,10 +52,11 @@ def save_match(
 def enrich(context: Context) -> None:
     scope = get_multi_dataset(get_catalog(), context.dataset.inputs)
     context.log.info(f"Enriching {scope.name} ({[d.name for d in scope.datasets]})")
+    linker = context.resolver.linker
     # Commit the resolver's load-time read so no transaction is held open across
     # the (potentially long) store build below; the resolver is in-memory after.
     context.flush()
-    store = get_store(Manifest.get_transient(scope), context.resolver)
+    store = get_store(Manifest.get_transient(scope), linker)
     view = store.view(scope, external=True)
     enricher = make_enricher(
         context.dataset,

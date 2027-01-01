@@ -57,8 +57,6 @@ inputs:
   - maritime
 
 config:
-  index_options:
-    memory: 3000
   topics:
     - sanction
     - sanction.linked

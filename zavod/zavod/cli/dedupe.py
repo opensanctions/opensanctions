@@ -5,15 +5,20 @@ import click
 from followthemoney import Dataset as FTMDataset
 from nomenklatura.cache import Cache
 from nomenklatura.db import make_session
-from nomenklatura.matching import DefaultAlgorithm, DedupeAlgorithm, get_algorithm
+from nomenklatura.matching import DedupeAlgorithm, DefaultAlgorithm, get_algorithm
 from nomenklatura.tui import dedupe_ui, reconcile_ui
 from nomenklatura.wikidata.client import WikidataClient
 from nomenklatura.wikidata.write import serialize
 
 from zavod.archive import dataset_state_path
-from zavod.cli import cli, DatasetInPath, _load_datasets, _load_query, log
+from zavod.cli import DatasetInPath, _load_datasets, _load_query, cli, log
 from zavod.integration import get_resolver
-from zavod.integration.dedupe import blocking_xref, merge_entities, explode_cluster
+from zavod.integration.dedupe import (
+    EXCLUDE_SCHEMATA,
+    blocking_xref,
+    explode_cluster,
+    merge_entities,
+)
 from zavod.runtime.manifest import Manifest
 from zavod.store import get_store
 
@@ -41,6 +46,15 @@ refresh_option = click.option(
 @click.option("-a", "--algorithm", type=str, default=DefaultAlgorithm.NAME)
 @click.option("-t", "--threshold", type=float, default=None)
 @click.option("-d", "--discount-internal", "discount_internal", type=float, default=1.0)
+@click.option(
+    "-x",
+    "--exclude-schema",
+    "exclude_schemata",
+    type=str,
+    multiple=True,
+    default=EXCLUDE_SCHEMATA,
+    help="Schema to leave out of blocking, with its descendants",
+)
 def xref(
     query: str,
     refresh: bool,
@@ -50,13 +64,14 @@ def xref(
     focus: tuple[str, ...] = tuple(),
     schema: str | None = None,
     discount_internal: float = 1.0,
+    exclude_schemata: tuple[str, ...] = EXCLUDE_SCHEMATA,
 ) -> None:
     dataset = _load_query(query)
     with make_session() as session:
         resolver = get_resolver(session)
         resolver.load_into_memory()
         manifest = Manifest.get_transient(dataset, refresh_leaf_versions=refresh)
-        store = get_store(manifest, resolver)
+        store = get_store(manifest, resolver.linker)
         blocking_xref(
             resolver,
             session,
@@ -68,6 +83,7 @@ def xref(
             focus_datasets=set(focus),
             schema_range=schema,
             discount_internal=discount_internal,
+            exclude_schemata=exclude_schemata,
         )
 
 
@@ -98,7 +114,7 @@ def dedupe(query: str, refresh: bool = False) -> None:
         resolver = get_resolver(session)
         resolver.load_into_memory()
         manifest = Manifest.get_transient(dataset, refresh_leaf_versions=refresh)
-        store = get_store(manifest, resolver)
+        store = get_store(manifest, resolver.linker)
         dedupe_ui(
             resolver, session, store, url_base="https://opensanctions.org/entities/%s/"
         )
@@ -147,7 +163,7 @@ def wikidata_reconcile(
     resolver = get_resolver(session)
     resolver.load_into_memory()
     manifest = Manifest.get_transient(dataset, refresh_leaf_versions=refresh)
-    store = get_store(manifest, resolver)
+    store = get_store(manifest, resolver.linker)
 
     # Cite the dataset itself when an entity carries no sourceUrl/retrieved date.
     retrieved: str | None = None
@@ -226,7 +242,7 @@ def dedupe_edges(query: str, refresh: bool = False) -> None:
             resolver = get_resolver(session)
             resolver.load_into_memory()
             manifest = Manifest.get_transient(dataset, refresh_leaf_versions=refresh)
-            store = get_store(manifest, resolver)
+            store = get_store(manifest, resolver.linker)
             edges.dedupe_edges(resolver, session, store.view(dataset, external=True))
     except Exception:
         log.exception(f"Failed to dedupe edge entities: {query!r}")
