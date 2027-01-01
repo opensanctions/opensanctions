@@ -11,10 +11,10 @@ from urllib.parse import urljoin, urlparse
 import requests
 from lxml import html
 from rigour.mime.types import CSV
-from zavod.entity import Entity
 
 from zavod import Context
 from zavod import helpers as h
+from zavod.entity import Entity
 
 LOCAL_PATH = Path(__file__).parent
 # China started to publish counter-sanctions in 2019.
@@ -258,6 +258,21 @@ def discover_candidates(context: Context) -> list[Candidate]:
                 )
             candidates.extend(parse_mofcom_index(content, url))
         except requests.RequestException as exc:
+            # The annual index is only created with the year's first announcement
+            # (2026's first was on 6 January), so a January 404 is expected.
+            if (
+                isinstance(exc, requests.HTTPError)
+                and exc.response is not None
+                and exc.response.status_code == 404
+                and year == current_year
+                and date.today().month == 1
+            ):
+                context.log.info(
+                    "MOFCOM index for the new year not yet published",
+                    year=year,
+                    url=url,
+                )
+                continue
             context.log.warning(
                 "MOFCOM designation index request failed",
                 year=year,
