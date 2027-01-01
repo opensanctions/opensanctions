@@ -1,6 +1,6 @@
 from collections.abc import Iterable
 from pathlib import Path
-from typing import TYPE_CHECKING
+from typing import TYPE_CHECKING, Any
 
 from followthemoney import model
 from nomenklatura.db import Session, make_session
@@ -59,13 +59,15 @@ def blocking_xref(
     discount_internal: float = 1.0,
     min_threshold: float = 0.01,
     exclude_schemata: Iterable[str] = EXCLUDE_SCHEMATA,
+    blocker_options: dict[str, Any] | None = None,
 ) -> None:
     """This runs the deduplication process, which compares all entities in the given
     dataset against each other, and stores the highest-scoring candidates for human
     review. Candidates above the given threshold score will be merged automatically.
 
     Entities of the excluded schemata, and of schemata that descend from them, are
-    left out of blocking altogether.
+    left out of blocking altogether. `blocker_options` are passed to the blocking
+    index, to trade the cost of a run against the candidates it reaches.
     """
     # resolver.prune()
     log.info(
@@ -95,6 +97,7 @@ def blocking_xref(
         heuristic=logic_decide,
         user=user,
         exclude_schemata=excluded,
+        blocker_options=blocker_options,
     )
 
 

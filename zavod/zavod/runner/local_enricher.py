@@ -29,6 +29,11 @@ from zavod.store import View, get_store
 
 log = logging.getLogger(__name__)
 
+# A search against a large register has to read further down the lists of
+# entities sharing a term than the blocker's default, which is set for xref:
+# there, most subjects would be left with few candidates or none.
+BLOCKER_OPTIONS = {"posting_budget": 1500, "max_candidates": 50}
+
 
 class LocalEnricher(BaseEnricher[Dataset]):
     """
@@ -46,6 +51,9 @@ class LocalEnricher(BaseEnricher[Dataset]):
             to return.
           `algorithm`: `str` (default er-unstable) - the name of the algorithm
               to use for matching.
+          `blocker`: `dict` - options of the blocking index, such as
+            `posting_budget` and `max_candidates`, in place of the defaults
+            in `BLOCKER_OPTIONS`.
 
     """
 
@@ -71,7 +79,8 @@ class LocalEnricher(BaseEnricher[Dataset]):
         try:
             self.target_view = self.target_store.view(target_dataset)
             index_path = dataset_state_path(target_dataset.name) / "enrich-index"
-            self._index = Index(self.target_view, index_path)
+            options = {**BLOCKER_OPTIONS, **config.get("blocker", {})}
+            self._index = Index(self.target_view, index_path, options=options)
             self._index.build()
         except BaseException:
             self.target_store.close()
@@ -309,7 +318,8 @@ def _enrich(
         entity_idx = 0
         for batch in batched(candidates, 128):
             # The target snapshot is immutable. Reuse shared candidates only
-            # within this batch, retaining at most 128 x 50 discovery records.
+            # within this batch, retaining at most one shortlist of discovery
+            # records for each of its 128 subjects.
             targets: dict[str, Entity | None] = {}
             direct = enricher.direct_matches([key.id for key, _ in batch], linker)
             # Subjects with neither direct hits nor tokens need no second assembly.

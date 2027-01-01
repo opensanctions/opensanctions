@@ -1,3 +1,4 @@
+from contextlib import closing
 from copy import deepcopy
 
 import pytest
@@ -225,6 +226,28 @@ def test_limit(vcontext: Context):
     candidates = {id_.id: cands for id_, cands in enricher.candidates([entity])}
     results = list(enricher.match_candidates(entity, candidates[entity.id]))
     assert len(results) == 0, results
+
+
+@pytest.mark.parametrize(
+    ("blocker", "budget", "candidates"),
+    [
+        (None, 1500, 50),
+        ({}, 1500, 50),
+        ({"posting_budget": 300}, 300, 50),
+        ({"max_candidates": 20}, 1500, 20),
+        ({"posting_budget": 300, "max_candidates": 20}, 300, 20),
+    ],
+)
+def test_blocker_options_default_to_a_deep_search_unless_the_dataset_sets_them(
+    vcontext: Context, blocker, budget, candidates
+):
+    crawl_dataset(vcontext.dataset, Version.new())
+    dataset_data = deepcopy(DATASET_DATA)
+    if blocker is not None:
+        dataset_data["config"]["blocker"] = blocker
+    with closing(load_enricher(vcontext, dataset_data, "testdataset1")) as enricher:
+        assert enricher._index.posting_budget == budget
+        assert enricher._index.max_candidates == candidates
 
 
 def test_topic_gated_requires_topics(testdataset1: Dataset):
