@@ -36,6 +36,16 @@ data:
   format: HTML
   lang: eng
 
+names:
+  # "S/S" and "SS": self-styled, for ranks held in an armed group. Listed with the
+  # rank because a bare "SS" can also be a person's initials.
+  prefixes_strip:
+    - S/S Lt. Col.
+    - S/S Lt.
+    - SS Lt. Gen
+    - SS Col.
+    - Dr.
+
 assertions:
   min:
     schema_entities:
