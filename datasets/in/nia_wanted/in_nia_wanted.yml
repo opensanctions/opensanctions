@@ -18,7 +18,7 @@ description: |
 tags:
   - list.wanted
   - risk.terror
-url: https://www.nia.gov.in/en/most-wanted-photos
+url: https://nia.mha.gov.in/en/most-wanted-photos
 publisher:
   name: National Investigation Agency
   acronym: NIA
@@ -28,13 +28,23 @@ publisher:
     of 2008 after the Mumbai attacks. It investigates and prosecutes offences
     affecting the sovereignty, security and integrity of India, under the
     supervision of the Ministry of Home Affairs.
-  url: https://www.nia.gov.in/
+  url: https://nia.mha.gov.in/
   country: in
   official: true
 data:
-  url: https://www.nia.gov.in/en/most-wanted-photos
+  url: https://nia.mha.gov.in/en/most-wanted-photos
   format: HTML
   lang: eng
+
+names:
+  # "S/S" and "SS": self-styled, for ranks held in an armed group. Listed with the
+  # rank because a bare "SS" can also be a person's initials.
+  prefixes_strip:
+    - S/S Lt. Col.
+    - S/S Lt.
+    - SS Lt. Gen
+    - SS Col.
+    - Dr.
 
 assertions:
   min:

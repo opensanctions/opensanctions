@@ -21,11 +21,21 @@ def crawl_person(context: Context, card: Element, page_url: str) -> None:
     aliases = row.pop("Aliases")
     person = context.make("Person")
     person.id = context.make_id(name, aliases, row.pop("Wanted in"))
-    person.add("name", ACCUSED_NO.sub("", name))
-    for alias in h.multi_split(aliases, "@"):
-        alias = ACCUSED_NO.sub("", alias)
+    clean_name = h.strip_name_titles(context, ACCUSED_NO.sub("", name))
+    person.add("name", clean_name, original_value=name)
+    for raw_alias in h.multi_split(aliases, "@"):
+        alias = ACCUSED_NO.sub("", raw_alias)
+        # A title with no name after it.
+        if alias == "Dr.":
+            continue
+        clean_alias = h.strip_name_titles(context, alias)
         # Treat single-word aliases as weak.
-        person.add("alias" if " " in alias else "weakAlias", alias)
+        is_full = clean_alias is not None and " " in clean_alias
+        person.add(
+            "alias" if is_full else "weakAlias",
+            clean_alias,
+            original_value=raw_alias,
+        )
     h.copy_address(person, h.make_address(context, full=row.pop("Address")))
     person.add("topics", "wanted")
     status = row.pop("Accused Status")
